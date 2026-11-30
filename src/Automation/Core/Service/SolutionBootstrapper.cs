@@ -115,7 +115,7 @@ public static class SolutionBootstrapper
         FileHelper.WriteNewText(Path.Combine(root, CentralPackages.FileName), CentralPackages.Render(packageVersions));
 
         report("Creating the build host");
-        BuildHostScaffolder.Create(root, null);
+        BuildHostScaffolder.Create(root, null, plan.Name);
 
         report("Installing the scaffold and creating the solution");
         SolutionScaffolder.Create(root, plan.Name, new ScaffoldOptions { Items = plan.AgentSkills ? "all,skills" : null, Exclude = "core,samples" });

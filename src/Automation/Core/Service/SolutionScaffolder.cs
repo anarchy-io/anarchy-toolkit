@@ -151,7 +151,38 @@ public static class SolutionScaffolder
 
         var propsPath = FileHelper.ExistingEntryPath(root, "Directory.Build.props");
         if (createProps && !File.Exists(propsPath))
-            FileHelper.WriteNewText(propsPath, "<Project>\n  <ItemGroup>\n    <EmbeddedResource Include=\"**\\Queries\\**\\*.sql\" />\n  </ItemGroup>\n</Project>\n");
+            FileHelper.WriteNewText(propsPath, """
+                <Project>
+
+                  <!-- Build configuration -->
+                  <PropertyGroup>
+                    <TargetFramework>net10.0</TargetFramework>
+                    <LangVersion>14.0</LangVersion>
+                    <Nullable>enable</Nullable>
+                    <ImplicitUsings>enable</ImplicitUsings>
+                  </PropertyGroup>
+
+                  <!-- Code analysis and documentation -->
+                  <PropertyGroup>
+                    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+                    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+                    <NoWarn>$(NoWarn);1591</NoWarn>
+                  </PropertyGroup>
+
+                  <ItemGroup>
+                    <EmbeddedResource Include="**\Queries\**\*.sql" />
+                  </ItemGroup>
+
+                  <!-- CPM visible from all projects -->
+                  <ItemGroup>
+                    <Content Include="$(MSBuildThisFileDirectory)Directory.Packages.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Packages.props')" Pack="false">
+                      <Link>Directory.Packages.props</Link>
+                    </Content>
+                  </ItemGroup>
+
+                </Project>
+
+                """);
         else if (createProps)
             log($"Preserving existing {propsPath}");
 

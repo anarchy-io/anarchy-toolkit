@@ -1,5 +1,11 @@
 ## Releases
 
+### 4.0.1
+
+- Generate shared build configuration, code-analysis and documentation settings in new solutions, and derive the build-host namespace from the solution name. Existing solutions are unchanged.
+- Fix bootstrapped build hosts by importing the Fallout extension methods, removing an unused import and declaring a namespace.
+- Make the boilerplate `.gitignore` ignore only the solution-root `packages/` folder, so source folders named `Packages` are tracked again.
+
 ### 4.0.0
 
 - **Breaking:** the default layers become `Core < Infrastructure < Bootstrap < Runtime < Apps`: applications go to `src/Apps/{Apis,Jobs,Ui}` (or `src/Apps.<Kind>.<Name>`), libraries to `src/Library/<Layer>` (or `src/Library.<Layer>`), and no Automation library is created.

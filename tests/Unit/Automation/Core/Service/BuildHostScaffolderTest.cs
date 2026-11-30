@@ -16,13 +16,39 @@ public class BuildHostScaffolderTest
 
             ToolkitPackageVersions.AutomationBuild.Should().Be("Anarchy.Toolkit.Automation.Build");
             typeof(ToolkitPackageVersions).GetField("BuildFallout").Should().BeNull();
-            typeof(BuildHostScaffolder).GetMethod(nameof(BuildHostScaffolder.Create))!.GetParameters()[1].Name
+            typeof(BuildHostScaffolder).GetMethod(nameof(BuildHostScaffolder.Create), [typeof(string), typeof(string)])!.GetParameters()[1].Name
                 .Should().Be("automationBuildVersion");
             File.ReadAllText(Path.Combine(root, "build", "_build.csproj"))
                 .Should().Contain("<PackageReference Include=\"Anarchy.Toolkit.Automation.Build\" Version=\"1.2.3\" />")
+                .And.Contain("<RootNamespace>Build</RootNamespace>")
                 .And.Contain(@"<None Include=""..\.fallout\parameters.json"" Link="".fallout\parameters.json"" />");
             File.ReadAllText(Path.Combine(root, "build", "Build.cs"))
-                .Should().Contain("class Build : AnarchyBuild,").And.NotContain("using Fallout.Common;");
+                .Should().Contain("class Build : AnarchyBuild,")
+                .And.Contain("using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common;")
+                .And.Contain("namespace Build;")
+                .And.NotContain("using Anarchy.Toolkit.Automation.Build;")
+                .And.NotContain("using Fallout.Common;");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("Anarchy.Echoes", "Anarchy.Echoes.Build")]
+    [InlineData("9-shop.class", "_9_shop._class.Build")]
+    public void Create_GivenSolutionName_UsesAValidMatchingBuildNamespace(string solutionName, string expected)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "anarchy-host-" + Guid.NewGuid());
+        try
+        {
+            BuildHostScaffolder.Create(root, null, solutionName);
+
+            File.ReadAllText(Path.Combine(root, "build", "_build.csproj"))
+                .Should().Contain($"<RootNamespace>{expected}</RootNamespace>")
+                .And.Contain(@"<Content Include=""..\Directory.Build.props"" Link=""Directory.Build.props""");
+            File.ReadAllText(Path.Combine(root, "build", "Build.cs")).Should().Contain($"namespace {expected};");
         }
         finally
         {
