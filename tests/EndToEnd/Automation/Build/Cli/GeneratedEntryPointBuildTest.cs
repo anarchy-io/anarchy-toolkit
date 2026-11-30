@@ -10,6 +10,56 @@ namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
 public sealed class GeneratedEntryPointBuildTest
 {
     [Fact]
+    public async Task Bootstrap_BuildHostCompilesAndRootPropsAreVisibleFromNestedProjects()
+    {
+        var root = Directory.CreateTempSubdirectory("anarchy-build-host-").FullName;
+        try
+        {
+            var application = new ToolApplication(new ScriptedPrompter(), Fixture.ToolkitSolutionFixture.Versions, root);
+            application.Run(["bootstrap", "Anarchy.Echoes", "--output", root, "--no-tests"], interactive: false).Should().Be(0);
+
+            var project = Path.Combine(root, "build", "_build.csproj");
+            var content = await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken);
+            content = content.Replace("<PackageReference Include=\"Anarchy.Toolkit.Automation.Build\" />",
+                $"<ProjectReference Include=\"{Path.Combine(FindRepository(), "src", "Automation.Build", "Automation.Build.csproj")}\" />",
+                StringComparison.Ordinal);
+            await File.WriteAllTextAsync(project, content, TestContext.Current.CancellationToken);
+
+            var props = await File.ReadAllTextAsync(Path.Combine(root, "Directory.Build.props"), TestContext.Current.CancellationToken);
+            props.Should().Contain("<LangVersion>14.0</LangVersion>").And.Contain("<GenerateDocumentationFile>true</GenerateDocumentationFile>")
+                .And.Contain("$(MSBuildThisFileDirectory)Directory.Packages.props").And.Contain("Pack=\"false\"");
+
+            var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var argument in new[] { "build", "build/_build.csproj", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
+                start.ArgumentList.Add(argument);
+            using var build = Process.Start(start) ?? throw new InvalidOperationException("Could not start dotnet build.");
+            var stdout = build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+            var stderr = build.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+            await build.WaitForExitAsync(TestContext.Current.CancellationToken);
+            build.ExitCode.Should().Be(0, $"the generated host must compile: {await stdout}\n{await stderr}");
+
+            var query = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var argument in new[] { "msbuild", "src/Library/Core/Core.csproj", "-getItem:Content" }) query.ArgumentList.Add(argument);
+            using var msbuild = Process.Start(query) ?? throw new InvalidOperationException("Could not start dotnet msbuild.");
+            var output = msbuild.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+            var errors = msbuild.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+            await msbuild.WaitForExitAsync(TestContext.Current.CancellationToken);
+            msbuild.ExitCode.Should().Be(0, await errors);
+            using var items = System.Text.Json.JsonDocument.Parse(await output);
+            var central = items.RootElement.GetProperty("Items").GetProperty("Content").EnumerateArray()
+                .Single(item => item.GetProperty("Link").GetString() == "Directory.Packages.props");
+            var actualPath = central.GetProperty("FullPath").GetString()!;
+            actualPath.Should().EndWith(Path.Combine(Path.GetFileName(root), "Directory.Packages.props"));
+            File.ReadAllText(actualPath).Should().Be(File.ReadAllText(Path.Combine(root, "Directory.Packages.props")));
+            central.GetProperty("Pack").GetString().Should().Be("false");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task GeneratedEntryPoints_CompileForEveryHostKind()
     {
         var root = Directory.CreateTempSubdirectory("anarchy-entrypoints-").FullName;

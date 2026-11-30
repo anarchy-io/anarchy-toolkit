@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.0.1
+
+- Update Automation's generated build configuration, documentation settings and build-host namespaces.
+- Update Automation to fix bootstrapped build hosts.
+
 ### 4.0.0
 
 - **Breaking:** the layering check defaults follow the new `Apps` layer and folders (from `Anarchy.Toolkit.Automation` 4.0.0).
