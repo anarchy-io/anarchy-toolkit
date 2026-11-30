@@ -49,4 +49,11 @@
     <EmbeddedResource Include="**\Queries\**\*.sql" />
   </ItemGroup>
 
+  <!-- CPM visible from all projects -->
+  <ItemGroup>
+    <Content Include="$(MSBuildThisFileDirectory)Directory.Packages.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Packages.props')" Pack="false">
+      <Link>Directory.Packages.props</Link>
+    </Content>
+  </ItemGroup>
+
 </Project>

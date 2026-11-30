@@ -1,7 +1,7 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
+using Anarchy.Toolkit.Build;
 using AwesomeAssertions;
-using global::Build;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 

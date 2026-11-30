@@ -5,7 +5,7 @@ using Fallout.Common;
 using Fallout.Common.IO;
 using System.Text.RegularExpressions;
 
-namespace Build;
+namespace Anarchy.Toolkit.Build;
 
 internal sealed partial class Build
 {

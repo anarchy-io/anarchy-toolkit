@@ -1,7 +1,7 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
 
-namespace Build;
+namespace Anarchy.Toolkit.Build;
 
 /// <summary>
 /// A same-layer project reference outside the package's name ancestors that the toolkit accepts on purpose.
@@ -89,16 +89,11 @@ internal static class PackageHierarchy
             }
         }
 
-        foreach (var entry in allowed.Where(a => string.IsNullOrWhiteSpace(a.Reason)))
-        {
-            violations.Add($"allowed reference {entry.From} -> {entry.To} has no reason");
-        }
+        violations.AddRange(allowed.Where(a => string.IsNullOrWhiteSpace(a.Reason))
+            .Select(entry => $"allowed reference {entry.From} -> {entry.To} has no reason"));
 
-        foreach (var entry in allowed.Where(a => !used.Contains((a.From, a.To))))
-        {
-            violations.Add($"allowed reference {entry.From} -> {entry.To} is stale: no same-layer reference outside the " +
-                           "package-name ancestors matches it; remove it");
-        }
+        violations.AddRange(allowed.Where(a => !used.Contains((a.From, a.To)))
+            .Select(entry => $"allowed reference {entry.From} -> {entry.To} is stale: no same-layer reference outside the " + "package-name ancestors matches it; remove it"));
 
         return violations;
     }

@@ -358,3 +358,4 @@ appsettings.Development.json
 
 # Project-specific entries
 *launchSettings.json*
+.ocr
