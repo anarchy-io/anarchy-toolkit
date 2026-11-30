@@ -3,13 +3,15 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <RootNamespace>Build</RootNamespace>
+    <RootNamespace>Anarchy.Toolkit.Build</RootNamespace>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <NoWarn>CS0649;CS0169</NoWarn>
     <FalloutRootDirectory>..</FalloutRootDirectory>
     <FalloutScriptDirectory>..</FalloutScriptDirectory>
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
     <Verbosity Condition="'$(Verbosity)' == ''">quiet</Verbosity>
+
     <!-- The build project is a tool, never a shipped package. -->
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -26,24 +28,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\Directory.Packages.props">
-      <Link>Directory.Packages.props</Link>
-    </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Include="..\.anarchy-toolkit.json" Link=".anarchy-toolkit.json" />
-    <None Remove="..\.fallout\temp\build.log" />
-    <None Remove="..\.fallout\temp\build.2026-11-27_15-14-43.log" />
-    <None Remove="..\.fallout\temp\build.2026-11-27_15-33-21.log" />
-    <None Remove="..\.fallout\temp\build.2026-11-27_15-56-47.log" />
-    <None Remove="..\.fallout\temp\build.2026-11-27_15-59-05.log" />
-    <None Remove="..\.fallout\temp\build.2026-11-27_16-00-30.log" />
-    <None Remove="..\.fallout\temp\build.2026-11-27_16-04-40.log" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="logs\" />
+    <Content Include="..\Directory.Build.props" Link="Directory.Build.props" Pack="false"  />
+    <Content Include="..\Directory.Packages.props" Link="Directory.Packages.props" Pack="false" />
   </ItemGroup>
 
 </Project>

@@ -8,7 +8,7 @@ using Fallout.Common.CI;
 using Fallout.Common.Tools.DotNet;
 using Serilog;
 
-namespace Build;
+namespace Anarchy.Toolkit.Build;
 
 /// <summary>
 /// The toolkit's build: the standard targets come from <see cref="IStandardBuild"/>
