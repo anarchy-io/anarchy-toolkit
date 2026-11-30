@@ -37,8 +37,8 @@ public static class Labels
     /// <param name="mode">The layering mode.</param>
     /// <returns>The label; the enum name for unknown values.</returns>
     public static string DescribeMode(LayeringMode mode) => mode switch {
-        LayeringMode.Folder => "Folders - src/Library/<Layer> for libraries; src/Apps/Apis, src/Apps/Jobs and src/Apps/Ui for applications",
-        LayeringMode.Prefix => "Name prefixes - src/Library.<Layer> for libraries; src/Apps.<Kind>.<Name> for applications",
+        LayeringMode.Folder => "Folders - src/Library/<Layer>, src/Apps/<Kind>/<Name>",
+        LayeringMode.Prefix => "Name prefixes - src/Library.<Layer>, src/Apps.<Kind>.<Name>",
         _ => mode.ToString()
     };
 }

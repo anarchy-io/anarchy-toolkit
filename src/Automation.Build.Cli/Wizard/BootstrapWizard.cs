@@ -25,11 +25,13 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
         prompter.ShowWelcome("Anarchy solution bootstrap",
             "Creates a solution with Anarchy automation (powered by Fallout Build), layered libraries and the APIs, jobs and UIs you choose.");
 
+        prompter.ShowSection("1 / 5 · Solution", "Name the solution and choose where it will be created.");
         var name = prompter.Ask("Solution name", null,
             answer => NameRules.IsValidSolutionName(answer) ? null : NameRules.SolutionNameHelp);
         var directory = prompter.Ask("Output directory", name, SolutionBootstrapper.ValidateRootDirectory);
         var singleApplication = prompter.SelectOne("Will the solution contain one application or several?", [true, false],
             one => one ? "One application (single-app layout)" : "Several applications (monorepo layout)");
+        prompter.ShowSection("2 / 5 · Layout", "Choose how projects are organized and layers are checked.");
         ApplicationKind? singleKind = singleApplication
             ? prompter.SelectOne("What kind of application?", SolutionLayout.Kinds, Labels.DescribeKind)
             : null;
@@ -39,6 +41,7 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
             : null;
         var layout = AskLayout(singleApplication, singleKind, applicationFolder);
 
+        prompter.ShowSection("3 / 5 · Applications", "Configure each application separately.");
         var applications = new List<ApplicationSpec>();
         if (singleKind is { } kind)
             AskApplications(layout, kind, applications, allowMore: false);
@@ -50,10 +53,11 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
                 AskApplications(layout, selectedKind, applications);
         }
 
+        prompter.ShowSection("4 / 5 · Settings and tooling", "Choose settings, tests and optional tools for the solution.");
         var sharedSettings = layout.SupportsSharedAppSettings && prompter.SelectOne(
             "How should the applications get their settings?", [true, false], shared => shared
-                ? "Shared - one AppSettings in the Infrastructure library, ModuleAppSettings and appsettings*.json in the Bootstrap library"
-                : "Isolated - each application has its own AppSettings, ModuleAppSettings and appsettings.json");
+                ? "Shared (default) - one set of settings for all applications"
+                : "Isolated - each application has its own settings");
         var tests = prompter.Confirm($"Create the {string.Join(", ", SolutionPlan.AllTestKinds)} test projects?", true);
         var mockServer = prompter.Confirm($"Create a mock server host (tests/{Core.Template.TestTemplates.MockServerProject})?", false);
         var skills = prompter.Confirm("Install the toolkit's agent skills (.agents/skills) for AI coding agents?", false);
@@ -64,6 +68,7 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
             MockServer = mockServer,
             SharedAppSettings = sharedSettings
         };
+        prompter.ShowSection("5 / 5 · Review", "Review the plan before creating any files.");
         prompter.ShowPlan(plan);
         var savePreferences = prompter.Confirm("Save the selected layering preferences in .anarchy-toolkit.json?", false);
         plan = plan with { SavePreferences = savePreferences };
@@ -110,6 +115,7 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
             var taken = layout.Layers.Concat(applications.Select(layout.ProjectName)).ToArray();
             var appName = prompter.Ask($"Name of {Labels.Of(kind)} #{number}", null,
                 answer => ApplicationScaffolder.Validate(layout, new ApplicationSpec(kind, answer), taken));
+            prompter.ShowSection($"{Labels.Of(kind)} #{number}: {appName}", "Choose the options for this application.");
             var swagger = kind != ApplicationKind.Api || prompter.Confirm("Include Swagger?", true);
             var swaggerTheme = kind != ApplicationKind.Api || !swagger || prompter.Confirm("Use the toolkit's Swagger UI theme?", true);
             applications.Add(EntryPointWizard.Ask(prompter, new ApplicationSpec(kind, appName, swaggerTheme) { Swagger = swagger }));

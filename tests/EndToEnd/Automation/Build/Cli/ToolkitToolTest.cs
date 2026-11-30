@@ -369,6 +369,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
 
             prompter.BannersShown.Should().Be(1);
             prompter.Progress.Should().Contain("Creating src/Apps/Apis/Orders/Orders.csproj");
+            prompter.Sections.Should().Equal("1 / 5 · Solution", "2 / 5 · Layout", "3 / 5 · Applications",
+                "API #1: Orders", "job #1: Billing", "4 / 5 · Settings and tooling", "5 / 5 · Review");
             var solution = File.ReadAllText(Path.Combine(root, "MyApp.sln"));
             solution.Should().Contain("_build.csproj").And.Contain("Bootstrap.csproj").And.Contain("Orders.csproj").And.Contain("Billing.csproj");
             File.Exists(Path.Combine(root, "src", "Core", "Core.csproj")).Should().BeFalse();
@@ -395,9 +397,12 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .And.Contain("<PackageVersion Include=\"Anarchy.Toolkit.Runtime\" Version=\"3.0.0\" />")
                 .And.NotContain("Anarchy.Toolkit.Runtime.Web.Ui");
             File.ReadAllText(Path.Combine(root, "build", "_build.csproj"))
-                .Should().Contain("<PackageReference Include=\"Anarchy.Toolkit.Automation.Build\" />").And.NotContain("Version=");
+                .Should().Contain("<PackageReference Include=\"Anarchy.Toolkit.Automation.Build\" />").And.NotContain("Version=")
+                .And.Contain("<RootNamespace>MyApp.Build</RootNamespace>");
             File.ReadAllText(Path.Combine(root, "build", "Build.cs"))
                 .Should().Contain("class Build : AnarchyBuild,").And.Contain("using Anarchy.Toolkit.Automation.Build.Component;")
+                .And.Contain("using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common;").And.Contain("namespace MyApp.Build;")
+                .And.NotContain("using Anarchy.Toolkit.Automation.Build;")
                 .And.NotContain("using Fallout.Common;").And.NotContain(": FalloutBuild");
             var api = File.ReadAllText(Path.Combine(root, "src", "Apps", "Apis", "Orders", "Orders.csproj"));
             api.Should().Contain("<PackageReference Include=\"Anarchy.Toolkit.Runtime.Web\" />").And.NotContain("Version=").And.Contain("<IsPackable>false</IsPackable>")
@@ -1364,6 +1369,27 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         var isolated = new ScriptedPrompter(
             "MyApp", root, false, LayeringMode.Folder, "", Array.Empty<object>(), false, false, false, false, false, true);
         new BootstrapWizard(isolated).Run()!.SharedAppSettings.Should().BeFalse();
+    }
+
+    [Fact]
+    public void BootstrapWizard_SeparatesEachApplicationAndTheReview()
+    {
+        var prompter = new ScriptedPrompter(
+            "Anarchy.Echoes", TempRoot(), false, LayeringMode.Folder, "",
+            new object[] { ApplicationKind.Api, ApplicationKind.Job, ApplicationKind.Ui },
+            "EventStore", true, true, true, true, true,
+            "Maintenance", true, true, false, false, false,
+            "Projector", JobExecutionMode.Worker, false, true,
+            "Publisher", JobExecutionMode.Once, true, false,
+            "Backoffice", true, false,
+            true, true, true, true, true, true);
+
+        var plan = new BootstrapWizard(prompter).Run();
+
+        plan!.Applications.Should().HaveCount(5);
+        prompter.Sections.Should().Equal("1 / 5 · Solution", "2 / 5 · Layout", "3 / 5 · Applications",
+            "API #1: EventStore", "API #2: Maintenance", "job #1: Projector", "job #2: Publisher", "UI #1: Backoffice",
+            "4 / 5 · Settings and tooling", "5 / 5 · Review");
     }
 
     [Fact]
