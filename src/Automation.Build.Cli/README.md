@@ -11,7 +11,7 @@ dotnet tool install --global Anarchy.Toolkit.Automation.Build.Cli
 anarchy-toolkit
 ```
 
-Without a command (or with `--help`), the tool shows its usage. Every command starts by printing Anarchy's logo, the same as `scripts/console/banner.sh` (wide on terminals of 116 columns or more, compact from 66, a plain title on narrower ones); it is omitted when the output is redirected.
+Without a command (or with `--help`), the tool shows its usage. Interactive help uses color and spacing; redirected output is plain text, with each command on its own line for scripts and agents. Every command starts by printing Anarchy's logo, the same as `scripts/console/banner.sh` (wide on terminals of 116 columns or more, compact from 66, a plain title on narrower ones); it is omitted when the output is redirected.
 
 | Command | What it does |
 |---|---|
@@ -30,15 +30,17 @@ Without a command (or with `--help`), the tool shows its usage. Every command st
 
 ## Bootstrap
 
-The wizard asks for:
+The wizard separates solution, layout, applications, settings/tooling and review into five numbered steps. Each named
+application gets its own heading while its options are selected. It asks for:
 
 1. the solution name and output directory (default: the solution name under the current directory), which must be empty or not yet exist;
 2. whether it will contain one application or several, before asking about the layering mode;
 3. for one application, its kind and folder name (default: `App`); for several, which application kinds to start with and a name for each, as many as you like;
 4. how `make check_layering` finds each project's layer (see below);
 5. the layers, innermost first. A library project is created per layer but `Apps`, each referencing the one below it;
-6. whether to install the agent skills (default: no);
-7. whether to save selected automation preferences (default: no).
+6. in a supported monorepo layout, shared or isolated application settings (default: shared);
+7. whether to create the test projects (default: yes), a mock server (default: no), and install agent skills (default: no);
+8. whether to save selected automation preferences (default: no).
 
 It then shows the plan, including each web application's local ports, and asks for confirmation before writing anything. Every solution also contains an Anarchy build host, Makefile and scripts. Preferences are not saved unless selected in the wizard or requested with `--save-preferences`; a no-save bootstrap remains fully usable with the defaults or repeated explicit layout arguments. Package versions are always managed centrally: the root `Directory.Packages.props` sets `ManagePackageVersionsCentrally` and pins each toolkit package the solution uses, and the projects' `PackageReference`s carry no versions. Existing files are never overwritten; if a failure occurs after generation starts, inspect the destination before retrying.
 

@@ -30,42 +30,74 @@ public sealed class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompte
     /// <inheritdoc/>
     public void ShowWelcome(string title, string description)
     {
+        console.WriteLine();
         console.Write(new Rule($"[bold yellow]{Markup.Escape(title)}[/]").LeftJustified());
         console.MarkupLine($"[grey]{Markup.Escape(description)}[/]");
+    }
+
+    /// <inheritdoc/>
+    public void ShowSection(string title, string? description = null)
+    {
         console.WriteLine();
+        console.Write(new Rule($"[bold cyan]{Markup.Escape(title)}[/]").LeftJustified());
+        if (description is not null) console.MarkupLine($"[grey]{Markup.Escape(description)}[/]");
     }
 
     /// <inheritdoc/>
     public void ShowHelp()
     {
-        var grid = new Grid().AddColumn(new GridColumn().NoWrap().PadRight(4)).AddColumn();
-        grid.AddRow("[blue]anarchy-toolkit bootstrap[/]", "Guided setup: choose one application or several, then select the layering mode.");
-        grid.AddRow("[blue]anarchy-toolkit bootstrap <name> [[--output <dir>]] [[--with-skills]] [[--layout monorepo|single-app]] [[layout options]] [[--save-preferences]][/]", "Create a solution; preferences are not saved unless requested.");
-        grid.AddRow("[blue]anarchy-toolkit scaffold[/]", "Guided addition of an API, job, UI or test project to the solution here.");
-        grid.AddRow("[blue]anarchy-toolkit scaffold api|job|ui <Name>[/]", "Add one without prompts. Options: --container, --lambda-api, --lambda-event, --job-mode worker|once (where applicable).");
-        grid.AddRow("[blue]anarchy-toolkit scaffold library <Name> --layer <Layer> [[--dry-run]] [[--save-preferences]][/]", "Add a library project in a configured layer.");
-        grid.AddRow("[blue]anarchy-toolkit scaffold tests [[unit|integration|endtoend]] [[--dry-run]] [[--save-preferences]][/]", "Add the shared test project for a kind; no kind starts a wizard.");
-        grid.AddRow("[blue]anarchy-toolkit scaffold api <Name> --no-swagger[/]", "Add an API without Swagger (no Anarchy.Toolkit.Runtime.Web.Swagger).");
-        grid.AddRow("[blue]anarchy-toolkit scaffold api <Name> --no-swagger-theme[/]", "Add an API whose Swagger UI keeps its own look.");
-        grid.AddRow("[blue]anarchy-toolkit scaffold api <Name> --swagger-theme[/]", "Explicitly enable the toolkit's Swagger UI theme.");
-        grid.AddRow("[blue]layout options[/]", "--layout monorepo|single-app, --application-folder <name>, --layering folder|prefix, --layering-layers (JSON array), --layering-root <path>, --layering-library-root <path>, --layering-application-folders (JSON object).");
-        grid.AddRow("[blue]anarchy-toolkit config show|set|unset|configure[/]", "Show, edit or interactively configure optional solution preferences.");
-        grid.AddRow("[blue]anarchy-toolkit skills install [[--output <dir>]][/]", "Install the agent skills into the first configured agentSkills.directories destination.");
-        grid.AddRow("[blue]anarchy-toolkit boilerplate list[/]", "List the packaged boilerplate files (Makefile, scripts, settings, skills).");
-        grid.AddRow("[blue]anarchy-toolkit boilerplate show <path>[/]", "Print a packaged file without installing it.");
-        grid.AddRow("[blue]anarchy-toolkit boilerplate diff [[<path>...]][/]", "Diff the solution's copies against the packaged files (exit code 1 when any differ).");
-        grid.AddRow("[blue]anarchy-toolkit [[--help]][/]", "Show this help.");
+        var commands = new (string Usage, string Description)[] {
+            ("anarchy-toolkit bootstrap", "Guided setup of a new solution."),
+            ("anarchy-toolkit bootstrap <name> [--output <dir>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [layout options] [--save-preferences]", "Create a solution without prompts."),
+            ("anarchy-toolkit scaffold", "Guided addition of an API, job, UI or test project."),
+            ("anarchy-toolkit scaffold api|job|ui <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] [layout options] [--save-preferences]", "Add an application without prompts; options apply to supported kinds."),
+            ("anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]", "Add a library in a configured layer."),
+            ("anarchy-toolkit scaffold tests [unit|integration|endtoend] [layout options] [--dry-run] [--save-preferences]", "Add a test project; without a kind, choose interactively."),
+            ("anarchy-toolkit config show|set <key> <json-value>|unset <key>|configure [--output <dir>]", "Show or edit optional solution preferences."),
+            ("anarchy-toolkit skills install [--output <dir>]", "Install agent skills into the first configured destination."),
+            ("anarchy-toolkit boilerplate list", "List packaged boilerplate files."),
+            ("anarchy-toolkit boilerplate show <path>", "Print a packaged file."),
+            ("anarchy-toolkit boilerplate diff [<path>...]", "Compare solution files with the packaged copies; exit 1 if different."),
+            ("anarchy-toolkit [--help]", "Show this help.")
+        };
+        const string layout = "--layout monorepo|single-app, --application-folder <name>, --layering folder|prefix, --layering-layers <JSON array>, --layering-root <path>, --layering-library-root <path>, --layering-application-folders <JSON object>";
+        const string note = "Existing files are never overwritten. Preferences are saved only when requested. The .NET 10 SDK is required.";
 
-        console.Write(new Panel(grid)
-            .Header("[bold yellow]Anarchy toolkit[/]")
-            .Border(BoxBorder.Rounded));
-        console.MarkupLine("[grey]Existing generated files are never overwritten. Configuration edits are explicit; bootstrap/scaffold do not save preferences unless requested. The .NET 10 SDK is required.[/]");
+        if (!console.Profile.Capabilities.Interactive)
+        {
+            var output = console.Profile.Out.Writer;
+            output.WriteLine("Anarchy toolkit commands:");
+            foreach (var (usage, description) in commands)
+            {
+                output.WriteLine(usage);
+                output.WriteLine("  " + description);
+            }
+            output.WriteLine("Layout options: " + layout);
+            output.WriteLine(note);
+            output.Flush();
+            return;
+        }
+
+        console.WriteLine();
+        console.Write(new Rule("[bold yellow]Anarchy toolkit commands[/]").LeftJustified());
+        foreach (var (usage, description) in commands)
+        {
+            console.WriteLine();
+            console.MarkupLine($"[bold cyan]{Markup.Escape(usage)}[/]");
+            console.MarkupLine($"  [grey]{Markup.Escape(description)}[/]");
+        }
+        console.WriteLine();
+        console.MarkupLine("[bold yellow]Layout options[/]");
+        console.MarkupLine(Markup.Escape(layout));
+        console.WriteLine();
+        console.MarkupLine($"[grey]{Markup.Escape(note)}[/]");
     }
 
     /// <inheritdoc/>
     public string Ask(string prompt, string? defaultValue, Func<string, string?> validate)
     {
-        var textPrompt = new TextPrompt<string>(Markup.Escape(prompt) + ":")
+        console.WriteLine();
+        var textPrompt = new TextPrompt<string>("[bold cyan]" + Markup.Escape(prompt) + "[/]:")
             .Validate(answer => validate(answer.Trim()) is { } error
                 ? ValidationResult.Error("[red]" + Markup.Escape(error) + "[/]")
                 : ValidationResult.Success());
@@ -75,23 +107,33 @@ public sealed class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompte
     }
 
     /// <inheritdoc/>
-    public bool Confirm(string prompt, bool defaultValue) => console.Confirm(Markup.Escape(prompt), defaultValue);
+    public bool Confirm(string prompt, bool defaultValue)
+    {
+        console.WriteLine();
+        return console.Confirm("[bold cyan]" + Markup.Escape(prompt) + "[/]", defaultValue);
+    }
 
     /// <inheritdoc/>
-    public T SelectOne<T>(string title, IReadOnlyList<T> choices, Func<T, string> label) where T : notnull =>
-        console.Prompt(new SelectionPrompt<T>()
-            .Title(Markup.Escape(title))
+    public T SelectOne<T>(string title, IReadOnlyList<T> choices, Func<T, string> label) where T : notnull
+    {
+        console.WriteLine();
+        return console.Prompt(new SelectionPrompt<T> { DefaultValue = choices[0] }
+            .Title("[bold cyan]" + Markup.Escape(title) + "[/]")
             .UseConverter(choice => Markup.Escape(label(choice)))
             .AddChoices(choices));
+    }
 
     /// <inheritdoc/>
-    public IReadOnlyList<T> SelectMany<T>(string title, IReadOnlyList<T> choices, Func<T, string> label) where T : notnull =>
-        console.Prompt(new MultiSelectionPrompt<T>()
-            .Title(Markup.Escape(title))
+    public IReadOnlyList<T> SelectMany<T>(string title, IReadOnlyList<T> choices, Func<T, string> label) where T : notnull
+    {
+        console.WriteLine();
+        return console.Prompt(new MultiSelectionPrompt<T>()
+            .Title("[bold cyan]" + Markup.Escape(title) + "[/]")
             .NotRequired()
-            .InstructionsText("[grey](Space to toggle, Enter to accept; select none for a baseline solution)[/]")
+            .InstructionsText("[grey](Space to toggle, Enter to accept; select none to skip)[/]")
             .UseConverter(choice => Markup.Escape(label(choice)))
             .AddChoices(choices));
+    }
 
     /// <inheritdoc/>
     public void ShowPlan(SolutionPlan plan)
@@ -128,7 +170,8 @@ public sealed class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompte
         console.Write(table);
     }
 
-    private static Table NewProjectTable() => new Table().Border(TableBorder.Rounded).AddColumns("Kind", "Project", "Layer", "Local URLs", "Entry points");
+    private static Table NewProjectTable() => new Table().Border(TableBorder.Rounded).BorderColor(Color.Grey)
+        .AddColumns("[bold cyan]Kind[/]", "[bold cyan]Project[/]", "[bold cyan]Layer[/]", "[bold cyan]Local URLs[/]", "[bold cyan]Entry points[/]");
 
     private static void AddApplicationRow(Table table, SolutionLayout layout, ApplicationSpec app, (int Http, int Https)? port) =>
         table.AddRow(

@@ -14,6 +14,7 @@ internal sealed class ScriptedPrompter(params object[] answers) : IWizardPrompte
     public List<string> Errors { get; } = [];
     public List<string> Progress { get; } = [];
     public List<string> NextSteps { get; } = [];
+    public List<string> Sections { get; } = [];
     public List<(string Prompt, bool DefaultValue)> Confirmations { get; } = [];
     public SolutionPlan? ShownPlan { get; private set; }
     public ApplicationSpec? ShownScaffold { get; private set; }
@@ -23,6 +24,8 @@ internal sealed class ScriptedPrompter(params object[] answers) : IWizardPrompte
     public void ShowBanner() => BannersShown++;
 
     public void ShowWelcome(string title, string description) { }
+
+    public void ShowSection(string title, string? description = null) => Sections.Add(title);
 
     public void ShowHelp() => ShowedHelp = true;
 

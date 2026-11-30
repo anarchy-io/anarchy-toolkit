@@ -25,6 +25,15 @@ public interface IWizardPrompter
     /// <param name="description">A one-line description of what the wizard does.</param>
     void ShowWelcome(string title, string description);
 
+    /// <summary>Separates a wizard phase or application from the preceding questions.</summary>
+    /// <param name="title">The phase or application being configured.</param>
+    /// <param name="description">Optional context for the questions that follow.</param>
+    void ShowSection(string title, string? description = null)
+    {
+        Info(title);
+        if (description is not null) Info(description);
+    }
+
     /// <summary>
     /// Shows the command-line usage.
     /// </summary>

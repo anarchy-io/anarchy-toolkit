@@ -1,5 +1,13 @@
 ## Releases
 
+### 4.1.0
+
+- Fix selection prompts to preselect their first choice, including value types; bootstrapping a supported monorepo selects the documented shared-settings default when Enter is pressed.
+- Add spacing and color to interactive prompts and help, and print unwrapped plain-text help when output is non-interactive.
+- Separate bootstrap into numbered phases and provide a heading for each application.
+- Use the solution name for new build-host namespaces and generate shared build and documentation settings (from `Anarchy.Toolkit.Automation` 4.0.1); existing solutions are unchanged.
+- Fix the generated build host's missing extension import and namespace (from `Anarchy.Toolkit.Automation` 4.0.1).
+
 ### 4.0.0
 
 - **Breaking:** `bootstrap` and `scaffold` create `Apps`-layer solutions with test projects, shared settings and opt-in technologies (from `Anarchy.Toolkit.Automation` 4.0.0).
