@@ -52,4 +52,13 @@ public class ModuleAppSettingsBaseTest : TestCaseBase<AppSettings>
         settings.Should().BeEquivalentTo(TestSettings());
         settings.Aws.EndpointSqs.Should().Be("http://localhost:4566");
     }
+
+    [Fact]
+    public void RegisterServices_KeepsPreRegisteredSettings()
+    {
+        ServiceRegistrationOverrides.AssertPreRegisteredServicesSurvive(
+            services => new ModuleAppSettingsTest().RegisterServices(services, new ConfigurationBuilder().Build(),
+                TestEnvironment()),
+            typeof(AppSettings), typeof(IAppSettings));
+    }
 }

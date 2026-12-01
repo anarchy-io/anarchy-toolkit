@@ -8,7 +8,7 @@ namespace Anarchy.Toolkit.Bootstrap.Aws.Infrastructure.Entity.Configuration;
 /// AWS connection settings, bound from the <c>Aws</c> configuration section (see <see cref="IAwsAppSettings"/>).
 /// </summary>
 /// <remarks>
-/// The optional endpoint and key properties allow pointing SQS/SNS clients at a custom endpoint (e.g. LocalStack) with
+/// The optional endpoint and key properties allow pointing SQS/SNS clients at a custom endpoint (e.g. Moto) with
 /// explicit credentials; see <see cref="SqsUseCustomConnection"/> and <see cref="SnsUseCustomConnection"/>.
 /// </remarks>
 public sealed record AwsSettings
