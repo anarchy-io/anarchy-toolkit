@@ -30,8 +30,9 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
     public bool HasSwagger => Kind == ApplicationKind.Api && Swagger;
 
     /// <summary>
-    /// Whether to generate a container host for a web application: an extra container entry point for an API, the
-    /// container entry point instead of the local one for a UI.
+    /// Whether to generate a container host: an extra container entry point for an API, the container entry point
+    /// instead of the local one for a UI, and for a job a worker that serves its health endpoints in process on the
+    /// <c>PORT</c> environment variable (default 3000), without systemd.
     /// </summary>
     public bool Container { get; init; }
 
@@ -40,6 +41,18 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
 
     /// <summary>Whether to generate a scheduled Lambda handler for a job.</summary>
     public bool EventLambda { get; init; }
+
+    /// <summary>
+    /// Whether a job registers the heartbeat (<c>AddHeartbeat</c>, from <see cref="WorkersPackageId"/>); set from the
+    /// <c>workers.heartbeat</c> preference by the scaffolders.
+    /// </summary>
+    public bool Heartbeat { get; init; }
+
+    /// <summary>The package of the heartbeat and of the in-process worker health.</summary>
+    public const string WorkersPackageId = "Anarchy.Toolkit.Runtime.Workers";
+
+    /// <summary>Whether the application references <see cref="WorkersPackageId"/>: a job with the heartbeat or a container job.</summary>
+    public bool UsesWorkers => Kind == ApplicationKind.Job && (Heartbeat || Container);
 
     /// <summary>How a job runs locally; defaults to a long-running worker.</summary>
     public JobExecutionMode JobMode { get; init; } = JobExecutionMode.Worker;
@@ -71,7 +84,8 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
 
     /// <summary>
     /// Every toolkit package the application references: <see cref="PackageId"/>, then <see cref="SwaggerPackageId"/>
-    /// for an API with <see cref="Swagger"/>.
+    /// for an API with <see cref="Swagger"/>, and <see cref="WorkersPackageId"/> when <see cref="UsesWorkers"/>.
     /// </summary>
-    public IReadOnlyList<string> PackageIds => HasSwagger ? [PackageId, SwaggerPackageId] : [PackageId];
+    public IReadOnlyList<string> PackageIds =>
+        [PackageId, .. HasSwagger ? [SwaggerPackageId] : Array.Empty<string>(), .. UsesWorkers ? [WorkersPackageId] : Array.Empty<string>()];
 }

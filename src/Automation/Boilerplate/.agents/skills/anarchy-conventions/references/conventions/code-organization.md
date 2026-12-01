@@ -110,6 +110,7 @@ Core/
 └── Extensions/                 # extension classes, mirroring their subject
 ```
 
+Generated projects start from the solution's root namespace (see [Generated namespaces](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html#generated-namespaces)).
 Namespaces follow folders and use plural segments (see [Naming](naming.md#namespaces)). When the project boundary already names a layer (a prefix-layered `Core.Orders` project), do not repeat the layer inside its namespaces or folders without a reason.
 
 ### Helpers

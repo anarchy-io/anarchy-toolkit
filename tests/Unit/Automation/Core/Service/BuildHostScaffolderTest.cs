@@ -36,6 +36,32 @@ public class BuildHostScaffolderTest
         }
     }
 
+    [Fact]
+    public void Create_WithAPresetBuild_AddsItsPackagesBaseTypeAndInterfaces()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "anarchy-host-" + Guid.NewGuid());
+        try
+        {
+            BuildHostScaffolder.Create(root, null, "Acme.Orders", new Anarchy.Toolkit.Automation.Core.Entity.Preset.PresetBuild {
+                Packages = [new("Acme.Build", "3.0.0")],
+                BaseType = "AcmeBuild",
+                Interfaces = ["IContainerBuild"],
+                Usings = ["Acme.Build"]
+            });
+
+            File.ReadAllText(Path.Combine(root, "build", "_build.csproj"))
+                .Should().Contain("<PackageReference Include=\"Acme.Build\" />")
+                .And.Contain("<RootNamespace>Acme.Orders.Build</RootNamespace>");
+            File.ReadAllText(Path.Combine(root, "build", "Build.cs"))
+                .Should().Contain("class Build : AcmeBuild,").And.Contain("IBuildTelemetry, IContainerBuild")
+                .And.Contain("using Acme.Build;").And.Contain("namespace Acme.Orders.Build;");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
     [Theory]
     [InlineData("Anarchy.Echoes", "Anarchy.Echoes.Build")]
     [InlineData("9-shop.class", "_9_shop._class.Build")]

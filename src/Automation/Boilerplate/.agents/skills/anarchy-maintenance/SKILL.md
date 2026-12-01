@@ -54,6 +54,10 @@ never overwrites: on a conflict it writes nothing and lists the files. Look befo
 
 To pick up a newer Makefile or scripts, diff them and propose the changes to the user.
 
+**Presets**: a solution bootstrapped with a preset lists it in the top-level `presets` of `.anarchy-toolkit.json`;
+`scaffold` reapplies its modules, host-builder lines and packages to new applications. Install a preset's skills
+later with `anarchy-toolkit skills install --preset <reference>`.
+
 **Agent skills**: skills live in `.agents/skills/<name>/SKILL.md`. A `#@ <skill>` comment ties make targets to a skill:
 at the top of a `.mk` file for all its documented (`#?`) targets, or right below one target for just that one (`#@ -`
 exempts it; a bare `#@` means `<solution-prefix>-<file>`).

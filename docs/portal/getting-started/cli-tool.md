@@ -37,7 +37,7 @@ It asks for:
 It then shows the plan, including each web application's local ports, and writes nothing until you confirm. To skip the questions and create the baseline solution only:
 
 ```bash
-anarchy-toolkit bootstrap MyApp --output ./MyApp [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app] [--application-folder MyApp] [layout options] [--save-preferences]
+anarchy-toolkit bootstrap MyApp --output ./MyApp [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app] [--application-folder MyApp] [--root-namespace Acme.MyApp] [--namespace-prefix Acme] [--preset <path|id[@version]>] [layout options] [--save-preferences]
 ```
 
 `--layout monorepo` keeps shared libraries under `src/`, grouped in `src/Library`, with applications in
@@ -48,7 +48,10 @@ choose names such as `Api`, `Job`, `Cli` or the solution name with `--applicatio
 choose project-name prefixes without the wizard; use
 `--save-preferences` only when the selected preference should be persisted. Otherwise bootstrap and scaffold use
 operation arguments and defaults without creating or changing `.anarchy-toolkit.json`. Use the wizard when you need
-custom layers. For saved defaults and editor commands, see [Automation Preferences](../guides/automation-preferences.md).
+custom layers. `--root-namespace` and `--namespace-prefix` set the root of the generated namespaces (default: the
+solution name), and `--preset` applies a company preset; see [Generated namespaces](../guides/automation-preferences.md#generated-namespaces)
+and [Presets](../guides/automation-preferences.md#presets). For saved defaults and editor commands, see
+[Automation Preferences](../guides/automation-preferences.md).
 
 ### What you get
 

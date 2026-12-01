@@ -33,7 +33,8 @@ public static class ApplicationScaffolder
     public static string? Validate(SolutionLayout layout, ApplicationSpec app, IEnumerable<string> taken)
     {
         if (!NameRules.IsValidApplicationName(app.Name)) return $"'{app.Name}': {NameRules.ApplicationNameHelp}";
-        if (app.Container && !app.IsWebHost) return "Container web hosting is only available for APIs and UIs.";
+        if (app.Container && app.Kind == ApplicationKind.Job && app.JobMode != JobExecutionMode.Worker)
+            return "A container job runs as a long-running worker; drop --job-mode once.";
         if (app.ApiLambda && app.Kind != ApplicationKind.Api) return "API Gateway Lambda is only available for APIs.";
         if (app.EventLambda && app.Kind != ApplicationKind.Job) return "Event Lambda is only available for jobs.";
         if (!Enum.IsDefined(app.JobMode)) return "Invalid job execution mode.";
@@ -61,8 +62,26 @@ public static class ApplicationScaffolder
     /// </param>
     /// <exception cref="System.InvalidOperationException">Thrown when the project directory already exists.</exception>
     public static void Create(string root, SolutionLayout layout, ApplicationSpec app, ToolkitPackageVersions versions, (int Http, int Https)? ports,
-        string solutionName, SharedAppSettings? sharedSettings = null)
+        string solutionName, SharedAppSettings? sharedSettings = null) =>
+        Create(root, layout, app, versions, ports, solutionName, sharedSettings, ScaffoldExtras.None);
+
+    /// <summary>
+    /// Creates the application's project as the overload without <paramref name="extras"/> does, adding what the solution's preferences and presets contribute (<paramref name="extras"/>): their
+    /// packages and modules, the host-builder lines, the Parameter Store source and, for jobs, the heartbeat.
+    /// </summary>
+    /// <param name="root">The solution directory.</param>
+    /// <param name="layout">The solution's layout.</param>
+    /// <param name="app">The application.</param>
+    /// <param name="versions">The toolkit package versions.</param>
+    /// <param name="ports">The local ports of a web host.</param>
+    /// <param name="solutionName">The namespace root.</param>
+    /// <param name="sharedSettings">The libraries holding shared settings, or <see langword="null"/>.</param>
+    /// <param name="extras">The preferences' and presets' contributions.</param>
+    public static void Create(string root, SolutionLayout layout, ApplicationSpec app, ToolkitPackageVersions versions, (int Http, int Https)? ports,
+        string solutionName, SharedAppSettings? sharedSettings, ScaffoldExtras extras)
     {
+        ArgumentNullException.ThrowIfNull(extras);
+        app = app with { Heartbeat = app.Kind == ApplicationKind.Job && extras.Heartbeat };
         root = Path.GetFullPath(root);
         var directory = Path.Combine(root, layout.ProjectDirectory(app));
         if (Directory.Exists(directory) || File.Exists(directory))
@@ -74,15 +93,30 @@ public static class ApplicationScaffolder
         var central = CentralPackages.Find(directory);
         if (central is not null)
             foreach (var packageId in app.PackageIds) CentralPackages.Ensure(central, packageId, versions[packageId]);
+        var presetPackages = extras.PackagesFor(app.Kind);
+        if (central is not null)
+            foreach (var package in presetPackages) CentralPackages.Ensure(central, package.Id, package.Version);
+        var extraPackages = app.PackageIds.Skip(1).Where(id => id != ApplicationSpec.SwaggerPackageId)
+            .Select(id => (id, central is null ? versions[id] : (string?)null))
+            .Concat(presetPackages.Select(package => (package.Id, central is null ? package.Version : (string?)null)))
+            .ToArray();
         var context = new ApplicationContext(app, layout.ProjectName(app), layout.RootNamespace(app, solutionName),
             central is null ? versions[app.PackageId] : null, ports, library) {
             SwaggerPackageVersion = central is null && app.HasSwagger ? versions[ApplicationSpec.SwaggerPackageId] : null,
             LayeringMode = layout.Mode,
-            SharedSettings = sharedSettings
+            SharedSettings = sharedSettings,
+            Extras = extras,
+            ExtraPackages = extraPackages
         };
         foreach (var (file, content) in ApplicationTemplates.Render(context))
             FileHelper.WriteNewText(Path.Combine(directory, file), content);
     }
+
+    /// <summary>
+    /// The path, relative to the Bootstrap library, of the module that applies the presets' modules once for every
+    /// application of a solution with shared settings.
+    /// </summary>
+    public const string LibraryCompositionPath = "DependencyInjection/ModuleLibraryComposition.cs";
 
     /// <summary>
     /// The preference choosing between shared and isolated application settings.
@@ -93,6 +127,21 @@ public static class ApplicationScaffolder
     /// The <see cref="SharedSettingsPreference"/> value of shared settings.
     /// </summary>
     public const string SharedSettingsValue = "shared";
+
+    /// <summary>
+    /// Whether the solution at <paramref name="root"/> shares one <c>AppSettings</c>: the
+    /// <see cref="SharedSettingsPreference"/> when saved (<c>shared</c> or <c>isolated</c>), else whether its
+    /// <c>Directory.Build.props</c> copies the shared settings, as bootstrapping a shared solution writes it.
+    /// </summary>
+    /// <param name="root">The solution directory.</param>
+    /// <returns><see langword="true"/> when applications share the settings.</returns>
+    public static bool UsesSharedSettings(string root)
+    {
+        if (AutomationPreferences.Read(root).Get<string>(SharedSettingsPreference) is { } saved)
+            return saved == SharedSettingsValue;
+        var props = Path.Combine(root, "Directory.Build.props");
+        return File.Exists(props) && File.ReadAllText(props).Contains(SharedAppSettingsTemplates.DirectoryBuildPropsMarker, StringComparison.Ordinal);
+    }
 
     /// <summary>
     /// The shared settings of a solution, whose Infrastructure library must hold the shared <c>AppSettings</c>.
@@ -128,13 +177,17 @@ public static class ApplicationScaffolder
         var report = progress ?? (_ => { });
         var ports = LocalPorts.Assign(app.IsWebHost ? [app] : Array.Empty<ApplicationSpec>(), workspace.UsedPorts);
 
-        var solutionName = Path.GetFileNameWithoutExtension(workspace.SolutionFile);
-        var shared = AutomationPreferences.Read(workspace.Root).Get<string>(SharedSettingsPreference) == SharedSettingsValue
-            ? SharedSettingsOf(workspace.Root, workspace.Layout, solutionName)
+        var solutionNamespace = workspace.Namespace;
+        var shared = UsesSharedSettings(workspace.Root)
+            ? SharedSettingsOf(workspace.Root, workspace.Layout, solutionNamespace)
             : null;
+        var extras = Preset.PresetCatalog.ExtrasOf(workspace.Root);
+        var composition = Path.Combine(workspace.Root, workspace.Layout.LibraryProjectPath(SolutionLayout.BootstrapLayer));
+        if (shared is not null && File.Exists(Path.Combine(Path.GetDirectoryName(composition)!, LibraryCompositionPath)))
+            extras = extras with { ModulesInLibrary = true, LibraryCompositionNamespace = $"{shared.BootstrapNamespace}.DependencyInjection" };
 
         report($"Creating {workspace.Layout.ProjectPath(app)}");
-        Create(workspace.Root, workspace.Layout, app, versions, ports.TryGetValue(app, out var port) ? port : null, solutionName, shared);
+        Create(workspace.Root, workspace.Layout, app, versions, ports.TryGetValue(app, out var port) ? port : null, solutionNamespace, shared, extras);
 
         report($"Adding it to {Path.GetFileName(workspace.SolutionFile)}");
         DotNetCli.Run(workspace.Root, "sln", workspace.SolutionFile, "add", workspace.Layout.ProjectPath(app));

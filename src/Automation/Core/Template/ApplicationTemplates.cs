@@ -22,6 +22,9 @@ public static class ApplicationTemplates
             ApplicationKind.Job => JobTemplate.Render(context),
             _ => throw new ArgumentOutOfRangeException(nameof(context), context.App.Kind, null)
         };
+        var startup = $"Composition/{context.StartupName}.cs";
+        if (files.TryGetValue(startup, out var startupText))
+            files = new Dictionary<string, string>(files) { [startup] = PresetRendering.Startup(startupText, context) };
         return context.SharedSettings is null
             ? files
             : files.Where(file => file.Key is not ("Composition/DependencyInjection/ModuleAppSettings.cs" or
@@ -69,7 +72,7 @@ public static class ApplicationTemplates
             <IsPackable>false</IsPackable>
           </PropertyGroup>
           <ItemGroup>
-            {{PackageReference(context.App.PackageId, context.PackageVersion)}}{{(context.App.HasSwagger ? "\n    " + PackageReference(ApplicationSpec.SwaggerPackageId, context.SwaggerPackageVersion) : "")}}
+            {{PackageReference(context.App.PackageId, context.PackageVersion)}}{{(context.App.HasSwagger ? "\n    " + PackageReference(ApplicationSpec.SwaggerPackageId, context.SwaggerPackageVersion) : "")}}{{string.Concat(context.ExtraPackages.Select(package => "\n    " + PackageReference(package.Id, package.Version)))}}
           </ItemGroup>
         {{References(context.LibraryReference)}}</Project>
 

@@ -404,11 +404,66 @@
         },
         "appSettings": {
           "type": "string",
-          "enum": ["isolated", "shared"],
-          "default": "isolated",
-          "description": "shared: applications use the single AppSettings of the Infrastructure library and the ModuleAppSettings and appsettings*.json of the Bootstrap library; isolated: each application has its own. Bootstrapping a monorepo shares by default and saves shared here, so later scaffolds follow it; isolated applies when nothing is saved."
+          "enum": [
+            "isolated",
+            "shared"
+          ],
+          "default": "shared",
+          "description": "shared: applications use the single AppSettings of the Infrastructure library and the ModuleAppSettings and appsettings*.json of the Bootstrap library; isolated: each application has its own. Bootstrapping shares by default when the layout has Infrastructure and Bootstrap libraries (--isolated-app-settings opts out); later scaffolds follow the solution, detected from its Directory.Build.props unless this key is saved."
+        },
+        "rootNamespace": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Root namespace of generated projects, followed by each project's folders under src (the Library segment stays), Tests.<Kind> for tests and Build for the build host. Defaults to the solution name."
+        },
+        "namespacePrefix": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Prefix put before the root namespace, e.g. Acme for Acme.Orders. No prefix by default."
         }
       }
+    },
+    "aws": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parameterStorePaths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Systems Manager Parameter Store paths loaded by generated entry points of applications that reference Bootstrap.Aws, in order; entries may contain ${env:NAME}. Defaults to the path derived from the application name."
+        }
+      }
+    },
+    "workers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "health": {
+          "type": "string",
+          "enum": [
+            "selfHost",
+            "inProcess"
+          ],
+          "default": "selfHost",
+          "description": "How generated workers serve their health endpoints: selfHost (a second host) or inProcess (the worker's own host). scaffold job --container writes inProcess."
+        },
+        "heartbeat": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether scaffold job registers the heartbeat (AddHeartbeat)."
+        }
+      }
+    },
+    "presets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Presets applied by bootstrap, in order: a folder holding anarchy-preset.json, or a package id with an optional @version found in the NuGet global packages folder. None by default."
     }
   }
 }

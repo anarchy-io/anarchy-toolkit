@@ -24,7 +24,46 @@ public static class SharedAppSettingsTemplates
     /// </summary>
     /// <param name="shared">The libraries' root namespaces.</param>
     /// <returns>The file contents.</returns>
-    public static IReadOnlyDictionary<string, string> Infrastructure(SharedAppSettings shared) => new Dictionary<string, string> {
+    public static IReadOnlyDictionary<string, string> Infrastructure(SharedAppSettings shared) => Infrastructure(shared, false);
+
+    /// <summary>
+    /// The Infrastructure library's files; with <paramref name="withAuth"/> (a solution with an API, whose template
+    /// configures authorization), the shared <c>AppSettings</c> also implements <c>IAuthServiceAppSettings</c>.
+    /// </summary>
+    /// <param name="shared">The libraries' root namespaces.</param>
+    /// <param name="withAuth">Whether the settings carry the auth service.</param>
+    /// <returns>The file contents.</returns>
+    public static IReadOnlyDictionary<string, string> Infrastructure(SharedAppSettings shared, bool withAuth) => !withAuth ? InfrastructureFiles(shared) : new Dictionary<string, string> {
+        [AppSettingsPath] = $$"""
+            using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Api;
+            using System.ComponentModel.DataAnnotations;
+
+            namespace {{shared.InfrastructureNamespace}}.Entity.Configuration;
+
+            /// <summary>
+            /// The settings every application of the solution binds from the shared <c>appsettings*.json</c> files of the
+            /// Bootstrap library, including the auth service the APIs validate tokens against.
+            /// </summary>
+            public sealed class AppSettings : IAuthServiceAppSettings
+            {
+                /// <summary>The auth service APIs validate tokens against.</summary>
+                [Required] public AuthServiceSettings AuthService { get; init; } = default!;
+
+                /// <summary>
+                /// The OAuth service UI users sign in against with their client credentials.
+                /// </summary>
+                [Required] public Uri AuthServiceBaseUrl { get; init; } = new("https://auth.example.local/");
+
+                /// <summary>
+                /// The scope a UI requests at login; empty grants every scope allowed for the client.
+                /// </summary>
+                public string? Scope { get; init; }
+            }
+
+            """
+    };
+
+    private static IReadOnlyDictionary<string, string> InfrastructureFiles(SharedAppSettings shared) => new Dictionary<string, string> {
         [AppSettingsPath] = $$"""
             using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
             using System.ComponentModel.DataAnnotations;
@@ -56,7 +95,83 @@ public static class SharedAppSettingsTemplates
     /// </summary>
     /// <param name="shared">The libraries' root namespaces.</param>
     /// <returns>The file contents.</returns>
-    public static IReadOnlyDictionary<string, string> Bootstrap(SharedAppSettings shared) => new Dictionary<string, string> {
+    public static IReadOnlyDictionary<string, string> Bootstrap(SharedAppSettings shared) => Bootstrap(shared, false);
+
+    /// <summary>
+    /// The Bootstrap library's files; with <paramref name="withAuth"/>, <c>ModuleAppSettings</c> also registers the
+    /// settings as <c>IAuthServiceAppSettings</c> and <c>appsettings.json</c> has an <c>AuthService</c> section.
+    /// </summary>
+    /// <param name="shared">The libraries' root namespaces.</param>
+    /// <param name="withAuth">Whether the settings carry the auth service.</param>
+    /// <returns>The file contents.</returns>
+    public static IReadOnlyDictionary<string, string> Bootstrap(SharedAppSettings shared, bool withAuth) => !withAuth ? BootstrapFiles(shared) : new Dictionary<string, string>(BootstrapFiles(shared)) {
+        ["DependencyInjection/ModuleAppSettings.cs"] = $$"""
+            using {{shared.InfrastructureNamespace}}.Entity.Configuration;
+            using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.Entity;
+            using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Api;
+            using Microsoft.Extensions.DependencyInjection;
+
+            namespace {{shared.BootstrapNamespace}}.DependencyInjection;
+
+            /// <summary>
+            /// Binds the shared <see cref="AppSettings"/> and registers it as itself, as <c>IAppSettings</c> and as
+            /// <c>IAuthServiceAppSettings</c>, which the toolkit's components resolve at runtime.
+            /// </summary>
+            public sealed class ModuleAppSettings : ModuleAppSettingsBase<AppSettings>
+            {
+                /// <inheritdoc />
+                protected override IServiceCollection RegisterAdditionalTypesForSettings(IServiceCollection services) =>
+                    services.AddSingleton<IAuthServiceAppSettings>(sp => sp.GetRequiredService<AppSettings>());
+            }
+
+            """,
+        ["appsettings.json"] = """
+            {
+              "AuthService": {
+                "Host": "https://auth.example.local/",
+                "ClientId": "api",
+                "ClientSecretName": "api-client-secret"
+              },
+              "AuthServiceBaseUrl": "https://auth.example.local/"
+            }
+
+            """
+    };
+
+    /// <summary>
+    /// The module of the Bootstrap library that applies the presets' modules once, for every application of a
+    /// solution with shared settings; each startup applies it before the toolkit's modules.
+    /// </summary>
+    /// <param name="shared">The libraries' root namespaces.</param>
+    /// <param name="modules">The presets' module expressions and usings.</param>
+    /// <returns>The file content.</returns>
+    public static string LibraryComposition(SharedAppSettings shared, Entity.Preset.PresetCode modules)
+    {
+        ArgumentNullException.ThrowIfNull(modules);
+        var usings = string.Concat(modules.Usings.Select(ns => $"using {ns};\n"));
+        var lines = string.Concat(modules.Lines.Select(line => $"\n            .UseModule({line}, configuration, environment)"));
+        return $$"""
+            using Anarchy.Toolkit.Core.Composition.Module;
+            using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
+            using Microsoft.Extensions.Configuration;
+            using Microsoft.Extensions.DependencyInjection;
+            using Microsoft.Extensions.Hosting;
+            {{usings}}
+            namespace {{shared.BootstrapNamespace}}.DependencyInjection;
+
+            /// <summary>The solution's own modules, applied by every application before the toolkit's modules.</summary>
+            public sealed class ModuleLibraryComposition : IDependencyInjectionModule
+            {
+                /// <inheritdoc />
+                public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration,
+                                                           IHostEnvironment environment) =>
+                    services{{lines}};
+            }
+
+            """;
+    }
+
+    private static IReadOnlyDictionary<string, string> BootstrapFiles(SharedAppSettings shared) => new Dictionary<string, string> {
         ["DependencyInjection/ModuleAppSettings.cs"] = $$"""
             using {{shared.InfrastructureNamespace}}.Entity.Configuration;
             using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.Entity;
@@ -83,6 +198,9 @@ public static class SharedAppSettingsTemplates
 
             """
     };
+
+    /// <summary>The comment <see cref="DirectoryBuildProps"/> starts with, which marks a solution sharing its settings.</summary>
+    public const string DirectoryBuildPropsMarker = "<!-- The shared settings of ";
 
     /// <summary>
     /// The root <c>Directory.Build.props</c> item group that links the Bootstrap library's <c>appsettings*.json</c>

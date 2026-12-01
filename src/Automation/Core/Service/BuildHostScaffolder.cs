@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
+using Anarchy.Toolkit.Automation.Core.Entity.Preset;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Helpers.Files;
 
@@ -28,9 +29,25 @@ public static class BuildHostScaffolder
     /// <param name="root">The solution directory.</param>
     /// <param name="automationBuildVersion">The build package version, or null under central package management.</param>
     /// <param name="solutionName">The solution's namespace prefix, or null to use <c>Build</c>.</param>
-    public static void Create(string root, string? automationBuildVersion, string? solutionName)
+    public static void Create(string root, string? automationBuildVersion, string? solutionName) =>
+        Create(root, automationBuildVersion, solutionName, null);
+
+    /// <summary>
+    /// Writes the build host with a namespace derived from <paramref name="solutionName"/> and a preset's
+    /// contribution: extra package references, the base type of <c>Build</c> and extra component interfaces.
+    /// </summary>
+    /// <param name="root">The solution directory.</param>
+    /// <param name="automationBuildVersion">The build package version, or null under central package management.</param>
+    /// <param name="solutionName">The solution's namespace root, or null to use <c>Build</c>.</param>
+    /// <param name="build">The presets' contribution; <see langword="null"/> for none.</param>
+    public static void Create(string root, string? automationBuildVersion, string? solutionName, PresetBuild? build)
     {
         var rootNamespace = solutionName is null ? "Build" : BuildNamespace(solutionName);
+        var extraPackages = string.Concat((build?.Packages ?? []).Select(package =>
+            "\n                " + ApplicationTemplates.PackageReference(package.Id, automationBuildVersion is null ? null : package.Version)));
+        var baseType = build?.BaseType ?? "AnarchyBuild";
+        var interfaces = string.Concat((build?.Interfaces ?? []).Select(type => ", " + type));
+        var usings = string.Concat((build?.Usings ?? []).Select(ns => $"\n            using {ns};"));
         FileHelper.WriteNewText(Path.Combine(root, "build", "_build.csproj"), $$"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -44,7 +61,7 @@ public static class BuildHostScaffolder
                 <NoWarn>$(NoWarn);CS0649;CS0169</NoWarn>
               </PropertyGroup>
               <ItemGroup>
-                {{ApplicationTemplates.PackageReference(ToolkitPackageVersions.AutomationBuild, automationBuildVersion)}}
+                {{ApplicationTemplates.PackageReference(ToolkitPackageVersions.AutomationBuild, automationBuildVersion)}}{{extraPackages}}
               </ItemGroup>
               <ItemGroup>
                 <!-- Shown in the solution view: the parameters Fallout reads, e.g. the solution file. -->
@@ -58,14 +75,14 @@ public static class BuildHostScaffolder
             using Anarchy.Toolkit.Automation.Build.Component;
             using Anarchy.Toolkit.Automation.Build.Core.Entity.Build;
             using Anarchy.Toolkit.Automation.Build.Extensions.Common;
-            using Anarchy.Toolkit.Automation.Build.Infrastructure.Telemetry;
+            using Anarchy.Toolkit.Automation.Build.Infrastructure.Telemetry;{{usings}}
 
             namespace {{rootNamespace}};
 
             [BuildTelemetry]
-            class Build : AnarchyBuild, INuGetBuild, ILayeringBuild, IDependencyMapBuild,
+            class Build : {{baseType}}, INuGetBuild, ILayeringBuild, IDependencyMapBuild,
                           IDependencyUpgradeBuild, IGitHooksBuild, IBoilerplateBuild, IDockerBuild,
-                          IAgentSkillsBuild, IBuildTelemetry
+                          IAgentSkillsBuild, IBuildTelemetry{{interfaces}}
             {
                 public IReadOnlyCollection<Artifact> Artifacts => [];
                 public static int Main() => Execute<Build>(x => x.As<IDefaultBuild>().Clean);

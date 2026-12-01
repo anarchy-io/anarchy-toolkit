@@ -38,7 +38,8 @@ This works from any repository that uses `Automation.Build`, to any NuGet feed (
 registry: confirm with the user first.
 The registry is `ContainerRegistry` (or `container.registry`); the image name defaults to `<solution>-<app>` and the tag
 to the short commit. `IDockerBuild` is only the local Compose environment, and `IContainerBuild` is not in the
-generated `build/Build.cs` component list: add it to the `Build` class's interfaces to get these targets.
+generated `build/Build.cs` component list: add it to the `Build` class's interfaces to get these targets, or let a
+preset add it (its `build.interfaces`), together with build packages and a company base type.
 
 ## Commands
 

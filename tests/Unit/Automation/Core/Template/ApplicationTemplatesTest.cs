@@ -107,7 +107,8 @@ public class ApplicationTemplatesTest
 
         files.Should().ContainKeys("EntryPointLocal.cs", "EntryPointLambda.cs");
         files["EntryPointLocal.cs"].Should().Contain(mode == JobExecutionMode.Worker ? "RunAsync()" : "job.RunAsync");
-        files["EntryPointLambda.cs"].Should().Contain("LambdaJobEntryPointBase<JobStartup>").And.Contain("BeginInvocation()");
+        files["EntryPointLambda.cs"].Should().Contain("LambdaJobEntryPointBase<JobStartup>").And.Contain("InvokeAsync(services =>")
+            .And.Contain("AddAwsSystemsManagerParameterStore(context.HostingEnvironment");
         files.ContainsKey("Core/Service/JobWorker.cs").Should().Be(mode == JobExecutionMode.Worker);
     }
 

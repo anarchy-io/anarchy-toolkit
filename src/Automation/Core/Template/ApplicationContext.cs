@@ -32,6 +32,12 @@ public sealed record ApplicationContext(
     /// </summary>
     public string? SwaggerPackageVersion { get; init; }
 
+    /// <summary>What the solution's preferences and presets add (modules, hooks, Parameter Store, heartbeat).</summary>
+    public ScaffoldExtras Extras { get; init; } = ScaffoldExtras.None;
+
+    /// <summary>Extra package references (presets, heartbeat), versioned unless central package management is used.</summary>
+    public IReadOnlyList<(string Id, string? Version)> ExtraPackages { get; init; } = [];
+
     /// <summary>The effective layering mode; folder mode uses project-specific startup names.</summary>
     public LayeringMode LayeringMode { get; init; } = LayeringMode.Prefix;
 

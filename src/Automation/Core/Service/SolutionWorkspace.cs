@@ -25,6 +25,12 @@ public sealed partial record SolutionWorkspace(
     IReadOnlyCollection<int> UsedPorts)
 {
     /// <summary>
+    /// The namespace root of generated projects (see <see cref="SolutionNamespace"/>): the solution name unless the
+    /// preferences or explicit values say otherwise.
+    /// </summary>
+    public string Namespace { get; init; } = Path.GetFileNameWithoutExtension(SolutionFile);
+
+    /// <summary>
     /// The directory of the solution containing <paramref name="directory"/>, searching upwards, or null if there is none.
     /// </summary>
     /// <param name="directory">The directory to start from.</param>
@@ -49,7 +55,7 @@ public sealed partial record SolutionWorkspace(
     /// <param name="directory">The directory to start from.</param>
     /// <returns>The nearest workspace, or <see langword="null"/>.</returns>
     /// <exception cref="System.InvalidOperationException">
-    /// Thrown when the solution's preferences or effective layout are invalid (see <see cref="Load"/>).
+    /// Thrown when the solution's preferences or effective layout are invalid (see <see cref="Load(string, JsonObject?)"/>).
     /// </exception>
     public static SolutionWorkspace? Find(string directory) => FindRoot(directory) is { } root ? Load(root) : null;
 
@@ -63,7 +69,18 @@ public sealed partial record SolutionWorkspace(
     /// <exception cref="System.InvalidOperationException">
     /// Thrown when <c>.fallout/parameters.json</c> defines no solution, or preferences/effective layout are invalid.
     /// </exception>
-    public static SolutionWorkspace Load(string root, JsonObject? layoutOverrides = null)
+    public static SolutionWorkspace Load(string root, JsonObject? layoutOverrides = null) => Load(root, layoutOverrides, null, null);
+
+    /// <summary>
+    /// Reads the workspace at <paramref name="root"/> as <see cref="Load(string, JsonObject?)"/> does, with explicit
+    /// namespace values that take precedence over the saved preferences.
+    /// </summary>
+    /// <param name="root">The solution directory.</param>
+    /// <param name="layoutOverrides">Explicit layout fields that take precedence over saved preferences.</param>
+    /// <param name="rootNamespace">An explicit root namespace.</param>
+    /// <param name="namespacePrefix">An explicit namespace prefix.</param>
+    /// <returns>The workspace.</returns>
+    public static SolutionWorkspace Load(string root, JsonObject? layoutOverrides, string? rootNamespace, string? namespacePrefix)
     {
         root = Path.GetFullPath(root);
         var parameters = BuildEngineParameters.Read(root);
@@ -86,7 +103,9 @@ public sealed partial record SolutionWorkspace(
                 : [LocalPorts.First, LocalPorts.First + 1])
             .ToHashSet();
 
-        return new SolutionWorkspace(root, Path.Combine(root, solution), layout, projects, ports);
+        return new SolutionWorkspace(root, Path.Combine(root, solution), layout, projects, ports) {
+            Namespace = SolutionNamespace.Of(root, Path.GetFileNameWithoutExtension(solution), rootNamespace, namespacePrefix)
+        };
     }
 
     /// <summary>

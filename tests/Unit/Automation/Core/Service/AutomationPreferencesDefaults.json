@@ -28,5 +28,7 @@
   "gitHooks.skipTestRuntime": false,
   "scaffolding.swagger": true,
   "scaffolding.swaggerTheme": true,
-  "scaffolding.appSettings": "isolated"
+  "scaffolding.appSettings": "shared",
+  "workers.health": "selfHost",
+  "workers.heartbeat": true
 }
