@@ -43,6 +43,25 @@ and connection cleanup both fail, the connection failure is available on the tra
 
 See [adding a database provider](https://anarchy-io.github.io/anarchy-toolkit/guides/database-providers.html#adding-a-database-provider) and the [persistence notes](https://anarchy-io.github.io/anarchy-toolkit/guides/database-providers.html#provider-notes), including known limitations.
 
+## Options
+
+`DbResilienceOptions` sets the retries next to `RetryCount`: `BackoffBase` (default 2 seconds, doubled per attempt, so
+2 s, 4 s, 8 s, ...), `MaximumBackoff` (default none), `UseJitter` (default `false`) and `AdditionalTransientErrors`
+(predicates retried on top of the dialect). `DbConnectionOptions` adds `ConnectionTimeout` (10 seconds),
+`MinimumPoolSize` (1) and `MaximumPoolSize` (100); providers add their keepalive, idle and lifetime settings. See the
+[options table](https://anarchy-io.github.io/anarchy-toolkit/guides/database-providers.html#options-and-defaults) and
+[several providers in one process](https://anarchy-io.github.io/anarchy-toolkit/guides/database-providers.html#several-providers-in-one-process).
+
+## Metrics
+
+Each `DbPolicyBase` execution records `<policy_class>.execute_async.execution_time`, a duration in seconds measured
+from before the connection is acquired, tagged:
+
+| Tag | Value |
+|---|---|
+| `success` | `true`, or `false` when the callback or the connection acquisition failed |
+| `operation_name` | the name passed to `ExecuteAsync` (the repository bases pass the SQL file name); the calling member's name when none is passed on a call through the policy class |
+
 ## Third-party dependencies
 
 This package brings these libraries, which its name does not announce:

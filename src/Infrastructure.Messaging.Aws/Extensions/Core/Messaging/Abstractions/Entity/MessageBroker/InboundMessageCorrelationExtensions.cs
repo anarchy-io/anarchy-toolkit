@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Entity.MessageBroker;
+using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.ValueSet;
 using Microsoft.Extensions.Logging;
@@ -10,7 +11,8 @@ public static class InboundMessageCorrelationExtensions
 {
     /// <summary>
     /// Opens a provider-neutral correlation scope from the message's string attributes. Use it around message handling
-    /// so the identifiers flow through async work, logger scopes and the current activity.
+    /// so the identifiers flow through async work, logger scopes and the current activity. A missing attribute falls
+    /// back to the current context, then to a new id; it never throws.
     /// </summary>
     /// <param name="message">The mapped inbound message.</param>
     /// <param name="logger">The logger whose provider receives the structured scope.</param>
@@ -37,10 +39,30 @@ public static class InboundMessageCorrelationExtensions
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(logger);
 
-        message.Attributes.TryGetValue(correlationIdAttributeName, out var correlationId);
-        message.Attributes.TryGetValue(attemptIdAttributeName, out var attemptId);
+        var options = new CorrelationIdOptions {
+            CorrelationIdAttributeName = correlationIdAttributeName,
+            AttemptIdAttributeName = attemptIdAttributeName,
+            CorrelationIdPropertyName = correlationIdAttributeName,
+            AttemptIdPropertyName = attemptIdAttributeName
+        };
 
-        return CorrelationContext.BeginScope(logger, correlationId, attemptId,
-            correlationIdAttributeName, attemptIdAttributeName);
+        return CorrelationContext.BeginScopeFromAttributes(logger, message.Attributes, options);
+    }
+
+    /// <summary>
+    /// Opens a correlation scope from the message's attributes using the attribute names, aliases and log property
+    /// names of <paramref name="options"/>. A missing attribute falls back to the current context, then to a new id.
+    /// </summary>
+    /// <param name="message">The mapped inbound message.</param>
+    /// <param name="logger">The logger whose provider receives the structured scope.</param>
+    /// <param name="options">The registered correlation options.</param>
+    /// <returns>A scope that restores the prior correlation context when disposed.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public static IDisposable BeginCorrelationScope(this InboundMessage message, ILogger logger,
+                                                    CorrelationIdOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+
+        return CorrelationContext.BeginScopeFromAttributes(logger, message.Attributes, options);
     }
 }

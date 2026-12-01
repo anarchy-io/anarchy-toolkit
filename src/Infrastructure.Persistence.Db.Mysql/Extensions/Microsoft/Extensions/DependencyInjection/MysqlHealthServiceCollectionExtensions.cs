@@ -10,8 +10,8 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Extensions.Microso
 public static class MysqlHealthServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the MySQL reader and writer health reports and exposes them as an
-    /// <see cref="IReadOnlyCollection{T}"/> of <c>IHealthCheck</c>.
+    /// Registers the MySQL reader and writer health reports as scoped
+    /// <c>IHealthCheck</c> services, added to the other registered checks.
     /// </summary>
     /// <param name="services">The service collection to add the reports to.</param>
     /// <returns>The same service collection, for chaining.</returns>

@@ -59,8 +59,8 @@ public sealed class SnsAwsPublisherRequestBuilder(
     protected override long AttributeByteSize(string key, MessageAttributeValue value)
     {
         var size = key.Utf8ByteCount()
-            + value.DataType?.Utf8ByteCount() ?? 0
-            + value.StringValue?.Utf8ByteCount() ?? 0;
+            + (value.DataType?.Utf8ByteCount() ?? 0)
+            + (value.StringValue?.Utf8ByteCount() ?? 0);
 
         if (value.BinaryValue != null) size += (int)value.BinaryValue.Length;
 

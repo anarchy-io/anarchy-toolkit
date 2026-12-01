@@ -1,5 +1,12 @@
 ## Releases
 
+### 5.0.0
+
+- Add connection and retry options, keyed reader/writer services and database duration metrics.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- build(solution): Register cache packages and update tooling
+
 ### 4.0.0
 
 - **Breaking:** extension classes take the `Extensions` suffix under `Extensions/<extended namespace>/`, helpers live in `Helpers/<Subject>/`, and their namespaces follow those folders: update `using` directives.

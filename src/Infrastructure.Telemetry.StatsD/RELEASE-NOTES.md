@@ -1,5 +1,11 @@
 ## Releases
 
+### 2.1.0
+
+- Add recorder flush support and configurable duration units and distributions; defaults remain seconds and histograms.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+
 ### 2.0.0
 
 - **Breaking:** extension classes take the `Extensions` suffix under `Extensions/<extended namespace>/`, helpers live in `Helpers/<Subject>/`, and their namespaces follow those folders: update `using` directives.

@@ -13,4 +13,13 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Service.Storage
 /// <param name="options">Resilience options; <c>RetryCount</c> sets the maximum number of retries.</param>
 /// <param name="telemetry">Application telemetry used to log a warning on every retry.</param>
 public class PostgresAsyncRetryPolicyBuilder(PostgresResilienceOptions options, AppTelemetry? telemetry = null)
-    : DbAsyncRetryPolicyBuilder<NpgsqlConnection, PostgresDbDialect>(options, telemetry);
+    : DbAsyncRetryPolicyBuilder<NpgsqlConnection, PostgresDbDialect>(options, telemetry)
+{
+    private readonly IReadOnlyCollection<string> _additionalTransientSqlStates = options.AdditionalTransientSqlStates;
+
+    /// <inheritdoc/>
+    /// <remarks>Also retries a <see cref="PostgresException"/> whose <c>SqlState</c> is listed in <c>AdditionalTransientSqlStates</c>.</remarks>
+    protected override bool IsTransient(Exception exception) =>
+        base.IsTransient(exception)
+        || (exception is PostgresException providerException && _additionalTransientSqlStates.Contains(providerException.SqlState));
+}

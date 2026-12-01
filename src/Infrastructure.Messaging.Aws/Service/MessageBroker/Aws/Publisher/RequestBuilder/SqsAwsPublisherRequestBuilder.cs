@@ -10,7 +10,8 @@ namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws
 
 /// <summary>
 /// SQS implementation of <see cref="AwsPublisherRequestBuilderBase{TRequest, TBatchRequest, TAttr}"/>: builds
-/// SQS requests whose destination is the queue URL <c>https://sqs.{region}.amazonaws.com/{accountId}/{name}</c>.
+/// SQS requests whose destination is the queue URL <c>https://sqs.{region}.amazonaws.com/{accountId}/{name}</c>, or
+/// <c>{serviceUrl}/{accountId}/{name}</c> when <see cref="AwsMessagingOptions.ServiceUrl"/> is set.
 /// </summary>
 /// <remarks>
 /// Batch requests take their destination from the first message; FIFO group/deduplication ids are set per entry when
@@ -37,8 +38,14 @@ public sealed class SqsAwsPublisherRequestBuilder(
         new() { DataType = "Binary", BinaryValue = new MemoryStream(value) };
 
     /// <inheritdoc/>
-    protected override string BuildDestinationAddress(string destinationName) => string.Format(
-        TemplateDestinationAddress, options.Region, options.AccountId, destinationName);
+    /// <remarks>
+    /// When <see cref="AwsMessagingOptions.ServiceUrl"/> is set, the queue URL is
+    /// <c>{serviceUrl}/{accountId}/{name}</c> instead.
+    /// </remarks>
+    protected override string BuildDestinationAddress(string destinationName) =>
+        string.IsNullOrWhiteSpace(options.ServiceUrl)
+            ? string.Format(TemplateDestinationAddress, options.Region, options.AccountId, destinationName)
+            : $"{options.ServiceUrl.TrimEnd('/')}/{options.AccountId}/{destinationName}";
 
     /// <inheritdoc/>
     protected override void SetDestination(SendMessageRequest request, string destinationAddress) =>
@@ -60,8 +67,8 @@ public sealed class SqsAwsPublisherRequestBuilder(
     protected override long AttributeByteSize(string key, MessageAttributeValue value)
     {
         var size = key.Utf8ByteCount()
-            + value.DataType?.Utf8ByteCount() ?? 0
-            + value.StringValue?.Utf8ByteCount() ?? 0;
+            + (value.DataType?.Utf8ByteCount() ?? 0)
+            + (value.StringValue?.Utf8ByteCount() ?? 0);
 
         if (value.BinaryValue != null) size += (int)value.BinaryValue.Length;
 

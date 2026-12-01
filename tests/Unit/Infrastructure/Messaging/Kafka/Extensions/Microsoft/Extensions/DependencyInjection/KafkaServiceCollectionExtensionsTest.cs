@@ -38,6 +38,26 @@ public class KafkaServiceCollectionExtensionsTest
     }
 
     [Fact]
+    public void AddKafkaMessageBroker_ResolvesAsUnkeyedPublisher_AndKeepsServicesRegisteredBeforeIt()
+    {
+        var producer = Mock.Of<IProducer<string, string>>();
+        var keyed = Mock.Of<IMessageBrokerPublisher>();
+        IServiceCollection services = new ServiceCollection();
+        services.AddSingleton(AppTelemetry.Null);
+        services.AddSingleton(producer);
+        services.AddKeyedSingleton(MessageBrokerPublisherKeys.Kafka, keyed);
+
+        services.AddKafkaMessageBroker(new ProducerConfig { BootstrapServers = "localhost:9092" });
+
+        using var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IProducer<string, string>>().Should().BeSameAs(producer);
+        provider.GetRequiredKeyedService<IMessageBrokerPublisher>(MessageBrokerPublisherKeys.Kafka).Should().BeSameAs(keyed);
+        provider.GetRequiredService<IMessageBrokerPublisher>()
+            .Should().BeSameAs(provider.GetRequiredService<KafkaMessageBrokerPublisher>());
+        services.Count(d => d.ServiceType == typeof(IProducer<string, string>)).Should().Be(1);
+    }
+
+    [Fact]
     public void AddKafkaMessageBroker_WhenConfigIsNull_ThrowsSpecificNullArgumentException()
     {
         IServiceCollection services = new ServiceCollection();

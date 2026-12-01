@@ -2,6 +2,7 @@ using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Infrastructure.Telemetry.Serilog.Metrics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Extensions.Logging;
@@ -36,7 +37,7 @@ public static class SerilogTelemetryExtensions
         {
             services.AddLogging();
             services.AddSingleton(new SerilogLoggerRegistration(logger));
-            services.AddSingleton<ILoggerProvider>(new SerilogLoggerProvider(logger, dispose: false));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider>(new SerilogLoggerProvider(logger, dispose: false)));
         }
 
         return services.AddCoreTelemetry();
@@ -58,7 +59,8 @@ public static class SerilogTelemetryExtensions
         var configuration = new LoggerConfiguration();
         configure(configuration);
         services.AddLogging();
-        services.AddSingleton<ILoggerProvider>(_ => new SerilogLoggerProvider(configuration.CreateLogger(), dispose: true));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider, SerilogLoggerProvider>(
+            _ => new SerilogLoggerProvider(configuration.CreateLogger(), dispose: true)));
         return services.AddCoreTelemetry();
     }
 

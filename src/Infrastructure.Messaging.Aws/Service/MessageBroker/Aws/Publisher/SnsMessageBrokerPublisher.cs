@@ -1,6 +1,8 @@
 using Amazon.SimpleNotificationService;
 using Amazon.SimpleNotificationService.Model;
+using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker;
 using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Entity.Configuration.Amazon;
 
 namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher;
 
@@ -11,12 +13,28 @@ namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws
 /// <param name="clientSns">The SNS client.</param>
 /// <param name="builderPublisherRequest">Builds SNS requests from outbound messages.</param>
 /// <param name="telemetry">The application telemetry used for logging and metrics.</param>
+/// <param name="enrichers">The registered outbound message enrichers, run before each request is built.</param>
+/// <param name="options">The messaging options; supplies <see cref="AwsMessagingOptions.BatchSize"/>.</param>
 public class SnsMessageBrokerPublisher(
     IAmazonSimpleNotificationService clientSns,
     IAwsPublisherRequestBuilder<PublishRequest, PublishBatchRequest> builderPublisherRequest,
-    AppTelemetry telemetry)
-    : AwsMessageBrokerPublisherBase<PublishRequest, PublishBatchRequest>(builderPublisherRequest, telemetry)
+    AppTelemetry telemetry,
+    IEnumerable<IOutboundMessageEnricher>? enrichers,
+    AwsMessagingOptions? options = null)
+    : AwsMessageBrokerPublisherBase<PublishRequest, PublishBatchRequest>(builderPublisherRequest, telemetry, enrichers,
+        options?.BatchSize ?? AwsMessagingOptions.AwsMaxBatchSize)
 {
+    /// <summary>Creates a publisher without enrichers and with the AWS batch limit of 10.</summary>
+    /// <param name="clientSns">The SNS client.</param>
+    /// <param name="builderPublisherRequest">Builds SNS requests from outbound messages.</param>
+    /// <param name="telemetry">The application telemetry used for logging and metrics.</param>
+    public SnsMessageBrokerPublisher(IAmazonSimpleNotificationService clientSns,
+                                     IAwsPublisherRequestBuilder<PublishRequest, PublishBatchRequest> builderPublisherRequest,
+                                     AppTelemetry telemetry)
+        : this(clientSns, builderPublisherRequest, telemetry, null)
+    {
+    }
+
     /// <inheritdoc/>
     protected override async Task SendRequestAsync(PublishRequest request, CancellationToken cancellationToken)
     {

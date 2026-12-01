@@ -1,9 +1,11 @@
 using Amazon.SimpleNotificationService;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker;
+using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Entity.Configuration.Amazon;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher.RequestBuilder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SnsBatchRequest = Amazon.SimpleNotificationService.Model.PublishBatchRequest;
 using SnsRequest = Amazon.SimpleNotificationService.Model.PublishRequest;
 
@@ -25,22 +27,26 @@ public static class SnsServiceCollectionExtensions
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     /// <remarks>
     /// <para>
-    /// Registers <paramref name="options"/> as a singleton, a scoped <see cref="AmazonSimpleNotificationServiceClient"/>
-    /// using the default AWS credential and region resolution, a scoped
-    /// <see cref="SnsAwsPublisherRequestBuilder"/> (gzip compression for oversized messages), a scoped
-    /// <see cref="SnsMessageBrokerPublisher"/> and a keyed (<c>"topic"</c>) <see cref="IMessageBrokerPublisher"/>.
+    /// Replaces any registered <see cref="AwsMessagingOptions"/> with <paramref name="options"/> (an explicit argument
+    /// wins). Every other registration uses <c>TryAdd</c>, so a service registered earlier is kept: a scoped
+    /// <see cref="IAmazonSimpleNotificationService"/> using the default AWS credential and region resolution (and
+    /// <see cref="AwsMessagingOptions.ServiceUrl"/> when set), a scoped <see cref="SnsAwsPublisherRequestBuilder"/>
+    /// using <see cref="AwsMessagingOptions.Compression"/>, a scoped <see cref="SnsMessageBrokerPublisher"/> and a
+    /// keyed (<see cref="MessageBrokerPublisherKeys.Topic"/>) <see cref="IMessageBrokerPublisher"/>.
     /// </para>
     /// </remarks>
     /// <example>
     /// <code language="csharp">
     /// services.AddSnsMessageBroker(new AwsMessagingOptions("eu-west-1", "123456789012"));
     ///
-    /// public class OrderNotifier([FromKeyedServices("topic")] IMessageBrokerPublisher publisher) { }
+    /// public class OrderNotifier([FromKeyedServices(MessageBrokerPublisherKeys.Topic)] IMessageBrokerPublisher publisher) { }
     /// </code>
     /// </example>
     public static IServiceCollection AddSnsMessageBroker(this IServiceCollection services, AwsMessagingOptions options)
     {
-        services.AddSingleton(options);
+        ArgumentNullException.ThrowIfNull(options);
+
+        services.Replace(ServiceDescriptor.Singleton(options));
 
         AddClients(services);
         AddRequestBuilders(services);
@@ -51,19 +57,34 @@ public static class SnsServiceCollectionExtensions
 
     private static void AddClients(IServiceCollection services)
     {
-        services.AddScoped<IAmazonSimpleNotificationService>(_ => new AmazonSimpleNotificationServiceClient());
+        services.TryAddScoped<IAmazonSimpleNotificationService>(sp => {
+            var options = sp.GetRequiredService<AwsMessagingOptions>();
+            return string.IsNullOrWhiteSpace(options.ServiceUrl)
+                ? new AmazonSimpleNotificationServiceClient()
+                : new AmazonSimpleNotificationServiceClient(new AmazonSimpleNotificationServiceConfig {
+                    ServiceURL = options.ServiceUrl,
+                    AuthenticationRegion = options.Region
+                });
+        });
     }
 
     private static void AddRequestBuilders(IServiceCollection services)
     {
-        services.AddScoped<IAwsPublisherRequestBuilder<SnsRequest, SnsBatchRequest>, SnsAwsPublisherRequestBuilder>();
+        services.TryAddScoped<IAwsPublisherRequestBuilder<SnsRequest, SnsBatchRequest>>(sp => {
+            var options = sp.GetRequiredService<AwsMessagingOptions>();
+            return new SnsAwsPublisherRequestBuilder(options, options.Compression);
+        });
     }
 
     private static void AddMessagePublishers(IServiceCollection services)
     {
-        services
-            .AddScoped<IAwsMessageBrokerPublisher<SnsRequest>, SnsMessageBrokerPublisher>()
-            .AddKeyedScoped<IMessageBrokerPublisher>("topic",
-                (sp, _) => sp.GetRequiredService<IAwsMessageBrokerPublisher<SnsRequest>>());
+        services.TryAddScoped<IAwsMessageBrokerPublisher<SnsRequest>>(sp => new SnsMessageBrokerPublisher(
+            sp.GetRequiredService<IAmazonSimpleNotificationService>(),
+            sp.GetRequiredService<IAwsPublisherRequestBuilder<SnsRequest, SnsBatchRequest>>(),
+            sp.GetRequiredService<AppTelemetry>(),
+            sp.GetServices<IOutboundMessageEnricher>(),
+            sp.GetRequiredService<AwsMessagingOptions>()));
+        services.TryAddKeyedScoped<IMessageBrokerPublisher>(MessageBrokerPublisherKeys.Topic,
+            (sp, _) => sp.GetRequiredService<IAwsMessageBrokerPublisher<SnsRequest>>());
     }
 }

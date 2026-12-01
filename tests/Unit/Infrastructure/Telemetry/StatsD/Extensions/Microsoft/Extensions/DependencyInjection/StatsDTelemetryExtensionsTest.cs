@@ -42,6 +42,42 @@ public class StatsDTelemetryExtensionsTest
         services.AddSingleton<IMetricRecorder>(NullMetricRecorder.Instance);
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<AppTelemetry>().Metrics.Should().BeSameAs(NullMetricRecorder.Instance);
+        provider.GetRequiredService<IMetricRecorder>().Should().NotBeAssignableTo<IFlushableMetricRecorder>();
+    }
+
+    [Fact]
+    public async Task AddStatsDTelemetry_WithOptions_UsesActiveRecorderForUnitsAndFlush()
+    {
+        var client = new Mock<IDogStatsd>();
+        var services = new ServiceCollection();
+        services.AddStatsDTelemetry(new StatsdConfig(), new StatsDTelemetryOptions {
+            UseDistributions = true,
+            DurationUnit = StatsDDurationUnit.Milliseconds
+        });
+        services.AddSingleton(client.Object);
+
+        using var provider = services.BuildServiceProvider();
+        var recorder = provider.GetRequiredService<AppTelemetry>().Metrics;
+        recorder.Should().BeSameAs(provider.GetRequiredService<IMetricRecorder>());
+        recorder.RecordDuration("duration", TimeSpan.FromSeconds(1.25));
+        await ((IFlushableMetricRecorder)recorder).FlushAsync(TestContext.Current.CancellationToken);
+
+        client.Verify(c => c.Distribution("duration", 1250, 1, It.IsAny<string[]>(), null), Times.Once);
+        client.Verify(c => c.Flush(It.IsAny<bool>()), Times.Once);
+    }
+
+    [Fact]
+    public void AddStatsDTelemetry_WithLegacyBool_UsesDistributionsInSeconds()
+    {
+        var client = new Mock<IDogStatsd>();
+        var services = new ServiceCollection();
+        services.AddStatsDTelemetry(new StatsdConfig(), useDistributions: true);
+        services.AddSingleton(client.Object);
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IMetricRecorder>().RecordDuration("duration", TimeSpan.FromSeconds(1.25));
+
+        client.Verify(c => c.Distribution("duration", 1.25, 1, It.IsAny<string[]>(), null), Times.Once);
     }
 
     [Fact]
@@ -61,5 +97,21 @@ public class StatsDTelemetryExtensionsTest
         host.Should().Be("example.invalid");
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         provider.GetRequiredService<AppTelemetry>().Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ModuleStatsDTelemetry_WithOptions_UsesConfiguredUnits()
+    {
+        var client = new Mock<IDogStatsd>();
+        var services = new ServiceCollection();
+        new ModuleStatsDTelemetry(_ => new StatsdConfig(), new StatsDTelemetryOptions {
+            DurationUnit = StatsDDurationUnit.Milliseconds
+        }).RegisterServices(services, new ConfigurationBuilder().Build(), Mock.Of<IHostEnvironment>());
+        services.AddSingleton(client.Object);
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IMetricRecorder>().RecordDuration("duration", TimeSpan.FromSeconds(1.25));
+
+        client.Verify(c => c.Histogram("duration", 1250, 1, It.IsAny<string[]>(), null), Times.Once);
     }
 }

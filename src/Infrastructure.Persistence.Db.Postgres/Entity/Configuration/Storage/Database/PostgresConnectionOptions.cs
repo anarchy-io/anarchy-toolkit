@@ -25,4 +25,14 @@ public sealed record PostgresConnectionOptions(
     string TimeZone,
     uint? Port,
     int CommandTimeout)
-    : DbConnectionOptions(HostReader, HostWriter, Username, Password, DbName, Port, CommandTimeout);
+    : DbConnectionOptions(HostReader, HostWriter, Username, Password, DbName, Port, CommandTimeout)
+{
+    /// <summary>Seconds between keepalive probes on an idle connection (TCP keepalive is enabled too). Defaults to 30.</summary>
+    public int Keepalive { get; init; } = 30;
+
+    /// <summary>Seconds an idle pooled connection is kept before being closed. Defaults to 60.</summary>
+    public int ConnectionIdleLifetime { get; init; } = 60;
+
+    /// <summary>Seconds between two prunings of idle pooled connections. Defaults to 10.</summary>
+    public int ConnectionPruningInterval { get; init; } = 10;
+}

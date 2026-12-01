@@ -11,7 +11,7 @@ dotnet add package Anarchy.Toolkit.Infrastructure.Messaging.Aws
 - Register publishers with `AddSnsMessageBroker` or `AddSqsMessageBroker` and `AwsMessagingOptions`, or use `ModuleSnsMessageBroker` and `ModuleSqsMessageBroker` with configuration-based options factories.
 - The package also provides shared publisher and request-builder bases, inbound mapping and compression.
 - `InboundMessage.BeginCorrelationScope(logger)` is the consumer entry point for correlation: it reads the correlation and attempt IDs from the mapped message's string attributes and opens the provider-neutral scope from `Infrastructure.CorrelationId`.
-- For integration tests, see [Testing.Aws](https://www.nuget.org/packages/Anarchy.Toolkit.Testing.Aws) and its LocalStack helpers.
+- For integration tests, see [Testing.Aws](https://www.nuget.org/packages/Anarchy.Toolkit.Testing.Aws) and its SNS/SQS helpers, which the toolkit runs against Moto.
 
 ## When to use it
 
@@ -30,7 +30,21 @@ services.AddSnsMessageBroker(options);
 services.AddSqsMessageBroker(options);
 ```
 
-Alternatively, register the modules with options factories using `UseModule`. Resolve the keyed `topic` or `queue` publisher and build messages with `OutboundMessageBuilder` from the abstractions package. Configure AWS credentials and permissions for the actual destinations, and plan for broker size limits, batch failures and duplicate delivery.
+Alternatively, register the modules with options factories using `UseModule`. Resolve the keyed `topic` or `queue` publisher (`MessageBrokerPublisherKeys.Topic` / `MessageBrokerPublisherKeys.Queue`) and build messages with `OutboundMessageBuilder` from the abstractions package. Configure AWS credentials and permissions for the actual destinations, and plan for broker size limits, batch failures and duplicate delivery.
+
+### Options and overrides
+
+`AwsMessagingOptions` also carries `BatchSize` (messages per batch request, 1 to 10, default 10), `Compression` (applied above the 256 KB limit, default `Gzip`; `Uncompressed` rejects oversized messages) and `ServiceUrl` (default `null`; set it to an emulator endpoint such as Moto's `http://localhost:4566` to point the default clients and the SQS queue URLs at it).
+
+The options you pass replace any registered earlier. Every other registration uses `TryAdd`/`TryAddKeyed`: register your own `IAmazonSQS` or `IAmazonSimpleNotificationService` (scoped), request builder or keyed publisher before the call or module and it is kept.
+
+### Enriching outbound messages
+
+Every registered `IOutboundMessageEnricher` runs on each message, in registration order, before the request is built, so the attributes it adds count towards the size limit and the compression decision. None is registered by default. `AddCorrelationMessageEnricher()` opts in to the built-in `CorrelationMessageEnricher`, which writes the ambient `CorrelationContext` ids to the `CorrelationIdOptions.CorrelationIdAttributeName` and `AttemptIdAttributeName` attributes (default `CorrelationId` and `AttemptId`; separate from the header and log property names) and keeps any attribute the caller already set. Enrichers apply to every Toolkit publisher in the container, Kafka included; register them as singletons.
+
+```csharp
+services.AddSnsMessageBroker(options).AddCorrelationMessageEnricher();
+```
 
 ### Consuming messages with correlation
 
@@ -47,7 +61,7 @@ foreach (var message in InboundMessageMapper.FromSqs(sqsEvent))
 }
 ```
 
-The scope sets the async-flowing `CorrelationContext`, opens a standard `ILogger` scope with the correlation and attempt properties (so every logging provider sees them) and tags the current `Activity`. The attribute names default to `CorrelationId` and `AttemptId`; pass other names when the publisher uses different ones. A missing attribute leaves that ID empty rather than generating one. Publishers do not add the attributes: copy `CorrelationContext.CorrelationId` into the outbound message attributes yourself if downstream consumers need it.
+The scope sets the async-flowing `CorrelationContext`, opens a standard `ILogger` scope with the correlation and attempt properties (so every logging provider sees them) and tags the current `Activity`. The attribute names default to `CorrelationId` and `AttemptId`; pass other names, or the registered `CorrelationIdOptions` (`message.BeginCorrelationScope(logger, correlationOptions)`) to use its attribute names and aliases: the attribute name is read first, then each alias, and the first non-empty value wins. A missing attribute falls back to the current context's ID, then to a new one; it never throws. Custom pipelines can call `CorrelationContext.BeginScopeFromAttributes(logger, attributes, options)` directly. Publishers add the attributes only when an enricher such as `CorrelationMessageEnricher` is registered.
 
 ### Structured CloudEvents over SQS and SNS
 

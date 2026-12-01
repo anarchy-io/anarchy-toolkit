@@ -40,11 +40,10 @@ public interface IHttpClientConfiguration
 /// <see cref="IHttpAdapterSettings{TClient}"/>.
 /// </summary>
 /// <remarks>
-/// <see cref="Configure"/> validates the settings, then sets <see cref="HttpClient.Timeout"/> from
+/// <see cref="Configure"/> validates the settings, sets <see cref="HttpClient.Timeout"/> from
 /// <see cref="IHttpAdapterSettings{TClient}.DefaultTimeoutMSec"/>, <see cref="HttpClient.BaseAddress"/> from
 /// <see cref="IHttpAdapterSettings{TClient}.BaseUrl"/>, adds an <c>Accept: application/json</c> header and appends an
-/// <see cref="HttpTimeoutHandler"/>. Derived classes override <see cref="Configure"/> to add more handlers (e.g.
-/// authentication), calling the base implementation first.
+/// <see cref="HttpTimeoutHandler"/>. Derived classes can override <see cref="Configure"/> to add more handlers.
 /// </remarks>
 /// <typeparam name="TClient">Marker type identifying the client/adapter the settings belong to.</typeparam>
 /// <param name="settings">The adapter settings.</param>

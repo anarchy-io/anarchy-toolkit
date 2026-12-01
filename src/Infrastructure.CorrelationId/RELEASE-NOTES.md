@@ -1,5 +1,10 @@
 ## Releases
 
+### 3.1.0
+
+- Add opt-in outgoing HTTP propagation, message attribute names and aliases, and scoped inbound correlation.
+- feat(Infrastructure): Add configurable provider and messaging seams
+
 ### 3.0.0
 
 - **Breaking:** extension classes take the `Extensions` suffix under `Extensions/<extended namespace>/`, helpers live in `Helpers/<Subject>/`, and their namespaces follow those folders: update `using` directives.

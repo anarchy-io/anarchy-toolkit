@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.1.0
+
+- **Behavior change:** caller cancellation and unrelated cancellations now propagate. Only explicitly reported inner timeouts produce a 504; `HttpClient.Timeout` itself propagates as cancellation.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+
 ### 3.0.0
 
 - **Breaking:** the MSAL certificate authentication handler, its settings and exceptions move to the new opt-in `Anarchy.Toolkit.Infrastructure.Http.Msal`, so this package no longer depends on Microsoft.Identity.Client.

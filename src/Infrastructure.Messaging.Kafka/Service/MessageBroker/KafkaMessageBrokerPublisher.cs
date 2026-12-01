@@ -11,8 +11,24 @@ using System.Diagnostics;
 namespace Anarchy.Toolkit.Infrastructure.Messaging.Kafka.Service.MessageBroker;
 
 /// <summary>Publishes messages to Kafka. The supplied producer is owned by its caller.</summary>
-public sealed class KafkaMessageBrokerPublisher(IProducer<string, string> producer, AppTelemetry telemetry) : IMessageBrokerPublisher
+/// <remarks>Every registered <see cref="IOutboundMessageEnricher"/> runs on each message, in registration order, before
+/// it is mapped to a Kafka record.</remarks>
+/// <param name="producer">The Kafka producer.</param>
+/// <param name="telemetry">The application telemetry used for logging and metrics.</param>
+/// <param name="enrichers">The outbound message enrichers to run; <see langword="null"/> for none.</param>
+public sealed class KafkaMessageBrokerPublisher(IProducer<string, string> producer, AppTelemetry telemetry,
+    IEnumerable<IOutboundMessageEnricher>? enrichers) : IMessageBrokerPublisher
 {
+    /// <summary>Creates a publisher without enrichers.</summary>
+    /// <param name="producer">The Kafka producer.</param>
+    /// <param name="telemetry">The application telemetry used for logging and metrics.</param>
+    public KafkaMessageBrokerPublisher(IProducer<string, string> producer, AppTelemetry telemetry)
+        : this(producer, telemetry, null)
+    {
+    }
+
+    private readonly IOutboundMessageEnricher[] _enrichers = enrichers?.ToArray() ?? [];
+
     /// <inheritdoc/>
     public async Task PublishAsync(OutboundMessage outboundMessage, CancellationToken? cancellationToken = null)
     {
@@ -24,7 +40,8 @@ public sealed class KafkaMessageBrokerPublisher(IProducer<string, string> produc
         {
             var token = cancellationToken ?? CancellationToken.None;
             token.ThrowIfCancellationRequested();
-            await producer.ProduceAsync(outboundMessage.Destination, KafkaMessageMapper.ToKafka(outboundMessage), token);
+            var enriched = OutboundMessageEnrichment.Apply(_enrichers, outboundMessage);
+            await producer.ProduceAsync(enriched.Destination, KafkaMessageMapper.ToKafka(enriched), token);
             success = true;
         }
         catch (OperationCanceledException) when (cancellationToken?.IsCancellationRequested == true)

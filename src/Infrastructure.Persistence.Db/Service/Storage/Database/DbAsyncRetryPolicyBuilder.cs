@@ -15,10 +15,13 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 /// </summary>
 /// <typeparam name="TDbConnection">The type of database connection the pipeline is used with.</typeparam>
 /// <typeparam name="TDialect">The provider dialect classifying transient exceptions.</typeparam>
-/// <param name="options">Resilience options; <see cref="DbResilienceOptions.RetryCount" /> sets the maximum retries.</param>
+/// <param name="options">
+///     Resilience options: maximum retries, back-off base, maximum and jitter, and extra transient errors.
+/// </param>
 /// <param name="telemetry">Application telemetry used to log a warning on every retry.</param>
 /// <remarks>
-///     The delay before retry attempt <c>n</c> (zero-based) is <c>2^(n + 1)</c> seconds, i.e. 2s, 4s, 8s, ...
+///     The delay before retry attempt <c>n</c> (zero-based) is computed by <see cref="RetryDelay" />; with the default
+///     options it is <c>2^(n + 1)</c> seconds, i.e. 2s, 4s, 8s, ...
 ///     The pipeline is consumed by <see cref="ResilienceDbPolicy{TDbConnection}" />.
 /// </remarks>
 public class DbAsyncRetryPolicyBuilder<TDbConnection, TDialect>(DbResilienceOptions options, AppTelemetry? telemetry = null)
@@ -34,9 +37,8 @@ public class DbAsyncRetryPolicyBuilder<TDbConnection, TDialect>(DbResilienceOpti
         return new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions {
                 MaxRetryAttempts = options.RetryCount,
-                ShouldHandle = new PredicateBuilder().Handle<Exception>(exception => TDialect.IsTransient(exception)),
-                DelayGenerator = args =>
-                    new ValueTask<TimeSpan?>(TimeSpan.FromSeconds(Math.Pow(2, args.AttemptNumber + 1))),
+                ShouldHandle = new PredicateBuilder().Handle<Exception>(IsTransient),
+                DelayGenerator = args => new ValueTask<TimeSpan?>(RetryDelay(options, args.AttemptNumber)),
                 OnRetry = args => {
                     var exception = args.Outcome.Exception;
                     if (exception is not null)
@@ -56,5 +58,38 @@ public class DbAsyncRetryPolicyBuilder<TDbConnection, TDialect>(DbResilienceOpti
                 }
             })
             .Build();
+    }
+
+    /// <summary>
+    ///     Whether the exception is retried: the dialect's <see cref="IDbDialect.IsTransient" /> or any of
+    ///     <see cref="DbResilienceOptions.AdditionalTransientErrors" />. Providers override it to add their own error lists.
+    /// </summary>
+    /// <param name="exception">The exception raised by the operation.</param>
+    /// <returns><see langword="true" /> when the operation may be retried.</returns>
+    protected virtual bool IsTransient(Exception exception) =>
+        TDialect.IsTransient(exception) || options.AdditionalTransientErrors.Any(isTransient => isTransient(exception));
+
+    /// <summary>Computes the delay before retry attempt <paramref name="attemptNumber" />.</summary>
+    /// <param name="options">The resilience options.</param>
+    /// <param name="attemptNumber">Zero-based retry attempt number.</param>
+    /// <returns>
+    ///     <c>BackoffBase * 2^attemptNumber</c>, multiplied by a random factor in [0.5, 1.5) when jitter is enabled, and
+    ///     capped at <see cref="DbResilienceOptions.MaximumBackoff" /> when set.
+    /// </returns>
+    public static TimeSpan RetryDelay(DbResilienceOptions options, int attemptNumber)
+    {
+        var seconds = options.BackoffBase.TotalSeconds * Math.Pow(2, attemptNumber);
+
+        if (options.UseJitter)
+        {
+            seconds *= 0.5 + Random.Shared.NextDouble();
+        }
+
+        if (options.MaximumBackoff is { } maximum && seconds > maximum.TotalSeconds)
+        {
+            return maximum;
+        }
+
+        return seconds >= TimeSpan.MaxValue.TotalSeconds ? TimeSpan.MaxValue : TimeSpan.FromSeconds(seconds);
     }
 }

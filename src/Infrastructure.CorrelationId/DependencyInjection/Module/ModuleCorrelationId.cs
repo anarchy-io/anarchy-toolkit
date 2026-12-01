@@ -16,7 +16,8 @@ namespace Anarchy.Toolkit.Infrastructure.CorrelationId.DependencyInjection.Modul
 /// </remarks>
 /// <param name="options">
 /// Optional factory building the options from <see cref="IConfiguration"/>. When <see langword="null"/> (or when it
-/// returns <see langword="null"/>), a default <see cref="CorrelationIdOptions"/> is used.
+/// returns <see langword="null"/>), existing options are kept or defaults are added when none exist.
+/// An options instance returned by the factory replaces any previous registration.
 /// </param>
 /// <example>
 /// <code language="csharp">
@@ -34,7 +35,10 @@ public sealed class ModuleCorrelationId(Func<IConfiguration, CorrelationIdOption
     public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration,
                                                IHostEnvironment environment)
     {
-        services.AddCorrelationId(options?.Invoke(configuration) ?? new CorrelationIdOptions());
+        if (options?.Invoke(configuration) is { } configured)
+            services.AddCorrelationId(configured);
+        else
+            services.AddCorrelationId();
 
         return services;
     }

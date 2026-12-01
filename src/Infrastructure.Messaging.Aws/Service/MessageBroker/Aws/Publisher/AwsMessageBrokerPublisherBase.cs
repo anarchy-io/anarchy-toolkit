@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker.Exceptions;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
+using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Entity.Configuration.Amazon;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 
@@ -24,7 +25,11 @@ public interface IAwsMessageBrokerPublisher<TRequest> : IMessageBrokerPublisher;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Batch publishing splits the messages into chunks of 10 (the AWS batch limit) and sends them sequentially. The
+/// Every registered <see cref="IOutboundMessageEnricher"/> runs on each message, in registration order, before the
+/// request is built, so enriched attributes count towards the size limit and the compression decision.
+/// </para>
+/// <para>
+/// Batch publishing splits the messages into chunks of <c>batchSize</c> (10 by default, the AWS batch limit) and sends them sequentially. The
 /// optional "before" callback runs before each chunk is sent, and the "after" callback runs after each chunk with a
 /// success flag. Duration and count metrics are recorded per chunk (suffix <c>.chunk</c>) and for the whole call.
 /// </para>
@@ -42,11 +47,30 @@ public interface IAwsMessageBrokerPublisher<TRequest> : IMessageBrokerPublisher;
 /// <typeparam name="TBatchRequest">The AWS batch request type.</typeparam>
 /// <param name="builderPublisherRequest">Builds AWS requests from outbound messages.</param>
 /// <param name="telemetry">The application telemetry used for logging and metrics.</param>
+/// <param name="enrichers">The outbound message enrichers to run; <see langword="null"/> for none.</param>
+/// <param name="batchSize">Messages per batch request, between 1 and 10. Defaults to 10.</param>
+/// <exception cref="ArgumentOutOfRangeException"><paramref name="batchSize"/> is outside 1 to 10.</exception>
 public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
     IAwsPublisherRequestBuilder<TRequest, TBatchRequest> builderPublisherRequest,
-    AppTelemetry telemetry) : IAwsMessageBrokerPublisher<TRequest>
+    AppTelemetry telemetry,
+    IEnumerable<IOutboundMessageEnricher>? enrichers,
+    int batchSize = AwsMessagingOptions.AwsMaxBatchSize) : IAwsMessageBrokerPublisher<TRequest>
 {
-    private const int MaxBatchSize = 10; // AWS limit for batch operations
+    /// <summary>Creates a publisher without enrichers and with the AWS batch limit of 10.</summary>
+    /// <param name="builderPublisherRequest">Builds AWS requests from outbound messages.</param>
+    /// <param name="telemetry">The application telemetry used for logging and metrics.</param>
+    public AwsMessageBrokerPublisherBase(IAwsPublisherRequestBuilder<TRequest, TBatchRequest> builderPublisherRequest,
+                                         AppTelemetry telemetry)
+        : this(builderPublisherRequest, telemetry, null)
+    {
+    }
+
+    private readonly IOutboundMessageEnricher[] _enrichers = enrichers?.ToArray() ?? [];
+
+    private readonly int _batchSize = batchSize is >= 1 and <= AwsMessagingOptions.AwsMaxBatchSize
+        ? batchSize
+        : throw new ArgumentOutOfRangeException(nameof(batchSize), batchSize,
+            $"The batch size must be between 1 and {AwsMessagingOptions.AwsMaxBatchSize}.");
 
     /// <inheritdoc/>
     /// <exception cref="MessagePublishException">Building or sending the request failed; wraps the original exception.</exception>
@@ -59,7 +83,8 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
 
         try
         {
-            await SendRequestAsync(builderPublisherRequest.FromOutboundMessage(outboundMessage),
+            await SendRequestAsync(
+                builderPublisherRequest.FromOutboundMessage(OutboundMessageEnrichment.Apply(_enrichers, outboundMessage)),
                 cancellationToken ?? CancellationToken.None);
 
             telemetry.Log(LogLevel.Information, caller, null,
@@ -133,7 +158,7 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
         {
             // Split messages into chunks of max batch size
             var batches = outboundMessages
-                .Chunk(MaxBatchSize)
+                .Chunk(_batchSize)
                 .ToList();
 
             foreach (var batch in batches)
@@ -142,7 +167,8 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
 
                 try
                 {
-                    var batchRequest = builderPublisherRequest.FromOutboundMessage(batch);
+                    var batchRequest = builderPublisherRequest.FromOutboundMessage(
+                        batch.Select(message => OutboundMessageEnrichment.Apply(_enrichers, message)).ToArray());
                     if (chunkCallbackBeforeAsync != null)
                     {
                         await chunkCallbackBeforeAsync(batch, cancellationToken ?? CancellationToken.None);

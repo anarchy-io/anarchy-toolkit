@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.0.0
+
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- build(solution): Register cache packages and update tooling
+
 ### 2.0.0
 
 - **Breaking:** types follow the new `Core` and `Infrastructure.Persistence.Db` namespaces.

@@ -26,6 +26,8 @@ Use this adapter when relational persistence runs on Oracle and your application
 
 See the [Oracle and persistence notes](https://anarchy-io.github.io/anarchy-toolkit/guides/database-providers.html#provider-notes) and [toolkit overview](https://anarchy-io.github.io/anarchy-toolkit/overview/).
 
+The connection and resilience options expose today's fixed values as settings with the same defaults: `ExpireTime` (1 minute), `ConnectionLifetime` (300 s) and `AdditionalTransientErrorNumbers`, next to the shared `ConnectionTimeout`, `MinimumPoolSize`, `BackoffBase`, `MaximumBackoff` and `UseJitter`. The module adds its services with `TryAdd` and registers its `IUnitOfWork` keyed `ModuleOracle.UnitOfWorkKey` (`oracle`) as well as unkeyed, so it can run next to another provider; see [several providers in one process](https://anarchy-io.github.io/anarchy-toolkit/guides/database-providers.html#several-providers-in-one-process). Queries record `oracle_resilience_db_policy.execute_async.execution_time` (seconds, tagged `success` and `operation_name`).
+
 ## Third-party dependencies
 
 This package brings these libraries, which its name does not announce:

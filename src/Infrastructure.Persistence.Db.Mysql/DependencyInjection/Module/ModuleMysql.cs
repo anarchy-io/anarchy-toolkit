@@ -9,6 +9,7 @@ using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Service.Storage.Databa
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using MySqlConnector;
 
@@ -24,38 +25,64 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.DependencyInjectio
 ///     cfg =&gt; new MysqlResilienceOptions(RetryCount: 3));
 /// module.RegisterServices(builder.Services, builder.Configuration, builder.Environment);
 ///
-/// // In a repository: unkeyed policy = writer; [FromKeyedServices("reader")] = reader.
+/// // In a repository: unkeyed policy = writer; [FromKeyedServices(ModuleMysql.ReaderKey)] = reader.
+/// // With several providers: [FromKeyedServices(ModuleMysql.UnitOfWorkKey)] IUnitOfWork unitOfWork.
 /// </code>
 /// </example>
 public sealed class ModuleMysql(
     Func<IConfiguration, MysqlConnectionOptions> connectionOptions,
     Func<IConfiguration, MysqlResilienceOptions> resilienceOptions) : IDependencyInjectionModule
 {
+    /// <summary>
+    /// Key of the MySQL <see cref="IUnitOfWork"/>: <c>mysql</c>. Resolve it with
+    /// <c>[FromKeyedServices(ModuleMysql.UnitOfWorkKey)]</c> when several providers are registered.
+    /// </summary>
+    public const string UnitOfWorkKey = "mysql";
+
+    /// <summary>Key of the writer connection pool and storage policy (<see cref="DbServiceKeys.Writer"/>).</summary>
+    public const string WriterKey = DbServiceKeys.Writer;
+
+    /// <summary>Key of the reader connection pool and storage policy (<see cref="DbServiceKeys.Reader"/>).</summary>
+    public const string ReaderKey = DbServiceKeys.Reader;
+
     /// <inheritdoc/>
-    public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    /// <remarks>
+    /// The options returned by the factories replace earlier registrations of the same options type; every other
+    /// service is added only when not registered yet, so a registration made before the module wins. The unkeyed
+    /// <see cref="IUnitOfWork"/> is the first provider module's; the keyed one (<see cref="UnitOfWorkKey"/>) is
+    /// always this provider's.
+    /// </remarks>
+    public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration,
+                                               IHostEnvironment environment)
     {
-        services.AddSingleton(connectionOptions(configuration))
-            .AddSingleton(resilienceOptions(configuration))
-            .AddSingleton<MysqlConnectionString>()
-            .AddSingleton<IAsyncRetryPolicyBuilder<MySqlConnection>, MysqlAsyncRetryPolicyBuilder>()
-            .AddSingleton<IAsyncFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>>, AsyncLocalFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>>>()
-            .AddScoped<IUnitOfWork, MysqlDbUnitOfWork>()
-            .AddSingleton<IStoragePolicy<MySqlConnection>>(sp => sp.GetRequiredKeyedService<IStoragePolicy<MySqlConnection>>(DataStorageInstanceType.Writer.ToDescription()));
+        services.Replace(ServiceDescriptor.Singleton(connectionOptions(configuration)));
+        services.Replace(ServiceDescriptor.Singleton(resilienceOptions(configuration)));
+        services.TryAddSingleton<MysqlConnectionString>();
+        services.TryAddSingleton<IAsyncRetryPolicyBuilder<MySqlConnection>, MysqlAsyncRetryPolicyBuilder>();
+        services.TryAddSingleton<IAsyncFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>>,
+            AsyncLocalFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>>>();
+        services.TryAddKeyedScoped<IUnitOfWork, MysqlDbUnitOfWork>(UnitOfWorkKey);
+        services.TryAddScoped<IUnitOfWork>(sp => sp.GetRequiredKeyedService<IUnitOfWork>(UnitOfWorkKey));
+        services.TryAddSingleton<IStoragePolicy<MySqlConnection>>(sp =>
+            sp.GetRequiredKeyedService<IStoragePolicy<MySqlConnection>>(WriterKey));
+
         RegisterInstance(services, DataStorageInstanceType.Writer);
         RegisterInstance(services, DataStorageInstanceType.Reader);
+
         return services;
     }
 
     private static void RegisterInstance(IServiceCollection services, DataStorageInstanceType instanceType)
     {
         var key = instanceType.ToDescription();
-        services.AddKeyedSingleton<IDbConnectionPool<MySqlConnection>>(key,
-                (sp, _) => new MysqlConnectionPool(instanceType, sp.GetRequiredService<MysqlConnectionString>()))
-            .AddKeyedSingleton<IStoragePolicy<MySqlConnection>>(key,
-                (sp, _) => new MysqlResilienceDbPolicy(
-                    sp.GetRequiredService<IAsyncRetryPolicyBuilder<MySqlConnection>>(),
-                    sp.GetRequiredKeyedService<IDbConnectionPool<MySqlConnection>>(key),
-                    sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>>>(),
-                    sp.GetRequiredService<AppTelemetry>()));
+
+        services.TryAddKeyedSingleton<IDbConnectionPool<MySqlConnection>>(key,
+            (sp, _) => new MysqlConnectionPool(instanceType, sp.GetRequiredService<MysqlConnectionString>()));
+        services.TryAddKeyedSingleton<IStoragePolicy<MySqlConnection>>(key,
+            (sp, _) => new MysqlResilienceDbPolicy(
+                sp.GetRequiredService<IAsyncRetryPolicyBuilder<MySqlConnection>>(),
+                sp.GetRequiredKeyedService<IDbConnectionPool<MySqlConnection>>(key),
+                sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>>>(),
+                sp.GetRequiredService<AppTelemetry>()));
     }
 }
