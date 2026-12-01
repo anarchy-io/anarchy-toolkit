@@ -78,8 +78,8 @@ public class InboundMessageCorrelationExtensionsTest
     public void BeginCorrelationScope_WithOptions_ReadsAttributeAliases()
     {
         var message = new InboundMessage("id", "receipt", "body", "queue",
-            attributes: new Dictionary<string, string> { ["Coolblue-CorrelationId"] = "aliased" });
-        var options = new CorrelationIdOptions { CorrelationIdAttributeAliases = ["Coolblue-CorrelationId"] };
+            attributes: new Dictionary<string, string> { ["Acme-CorrelationId"] = "aliased" });
+        var options = new CorrelationIdOptions { CorrelationIdAttributeAliases = ["Acme-CorrelationId"] };
 
         using (message.BeginCorrelationScope(NullLogger.Instance, options))
         {
