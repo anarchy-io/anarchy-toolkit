@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.1.0
+
+- Update dependencies for the current package release.
+
 ### 4.0.0
 
 - Expose connection and retry options and allow provider services to be overridden.

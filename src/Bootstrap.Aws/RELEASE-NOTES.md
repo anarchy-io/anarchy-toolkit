@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.1.0
+
+- Add an `AddAwsSystemsManagerParameterStore(environment, prefix, appNamePrefix, optional, reloadAfter)` overload, so the derived path can be optional and reload.
+
 ### 2.0.0
 
 - Add explicit Systems Manager paths and an injectable Secrets Manager service; use registered AWS clients.

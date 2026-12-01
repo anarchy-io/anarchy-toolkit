@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.1.0
+
+- `LambdaJobEntryPointBase.InvokeAsync` flushes buffered metrics after every invocation, after the heartbeat's end beat; a failed flush is logged, never thrown.
+
 ### 2.0.0
 
 - Add Lambda job host context, invocation scopes and opt-in start/end heartbeat metrics.

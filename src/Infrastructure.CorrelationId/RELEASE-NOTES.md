@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.2.0
+
+- Add `CorrelationMessageEnricher` and `AddCorrelationMessageEnricher()`, moved from `Infrastructure.Messaging.Aws` so any broker (Kafka included) can carry the correlation attributes. The package now references `Core.Messaging.Abstractions`.
+
 ### 3.1.0
 
 - Add opt-in outgoing HTTP propagation, message attribute names and aliases, and scoped inbound correlation.

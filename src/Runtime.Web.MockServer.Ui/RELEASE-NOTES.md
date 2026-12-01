@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.0.0
+
+- Update dependencies for the current package release.
+
 ### 2.0.0
 
 - The UI theme can follow the system preference automatically and respond to preference changes.

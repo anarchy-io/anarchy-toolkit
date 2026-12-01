@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.2.0
+
+- Update dependencies for the current package release.
+
 ### 4.1.0
 
 - Allow pre-registered local event services to take precedence.

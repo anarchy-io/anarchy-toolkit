@@ -1,5 +1,10 @@
 ## Releases
 
+### 3.0.0
+
+- `AddToolkitSwagger(..., addToPipeline: false)` lets the application place `UseToolkitSwagger` itself; the startup filter is registered once and `UseToolkitSwagger` never adds Swagger twice. Its steps are public blocks.
+- Update dependencies for the current package release.
+
 ### 2.0.0
 
 - Add Swagger configuration options and a three-state theme control that reuses the built-in toggle.

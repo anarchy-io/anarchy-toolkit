@@ -1,5 +1,10 @@
 ## Releases
 
+### 2.2.0
+
+- Document the correlation enricher from `Infrastructure.CorrelationId`.
+- Update dependencies for the current package release.
+
 ### 2.1.0
 
 - Support outbound message enrichers and keyed publisher overrides.

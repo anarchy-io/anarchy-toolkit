@@ -1,5 +1,12 @@
 ## Releases
 
+### 6.0.0
+
+- **Breaking:** follows `Automation` (heartbeat by default, `scaffolding.appSettings` saved only on request).
+- Add `--root-namespace`, `--namespace-prefix`, `--preset`, `scaffold job --container` and `skills install --preset`.
+- **Breaking:** follows `Automation`: single `EntryPoint`s, a local fake auth service for UIs, and single-app projects named after their folder (`scaffold` names the single application itself).
+- Add the "Packages" solution kind to the wizard and `--layout packages`, with an optional organization namespace prefix.
+
 ### 5.0.0
 
 - The UI wizard chooses the local or container host for its single generated entry point.

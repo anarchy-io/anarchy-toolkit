@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.2.0
+
+- Update dependencies for the current package release.
+
 ### 3.1.0
 
 - **Behavior change:** caller cancellation and unrelated cancellations now propagate. Only explicitly reported inner timeouts produce a 504; `HttpClient.Timeout` itself propagates as cancellation.

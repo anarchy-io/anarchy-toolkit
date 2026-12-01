@@ -4,7 +4,7 @@
     <AssemblyName>Anarchy.Toolkit.Bootstrap.Aws</AssemblyName>
     <PackageId>Anarchy.Toolkit.Bootstrap.Aws</PackageId>
     <RootNamespace>Anarchy.Toolkit.Bootstrap.Aws</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Description>Opt-in AWS configuration: AWS settings (IAwsAppSettings), KMS secret management (ModuleAwsSecretManagement), Secrets Manager values, the SSM Parameter Store configuration source and the X-Ray trace id context (IAmazonRequestContext).</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>

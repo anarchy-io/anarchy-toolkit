@@ -1,5 +1,10 @@
 ## Releases
 
+### 2.1.0
+
+- `DiFactory.AddDefaults` registers `MetricsFlushOnShutdownService` once: buffered metrics are flushed when the host stops.
+- Add `AppHostBuilder.CreateJobBuilder`, `CreateWorkerBuilder` and `CreateBaseBuilder`, which return the host builder before `Build()`, and make `UseStartup(Type, appRunnerType)` public.
+
 ### 2.0.0
 
 - Add host-builder hooks and injectable host context; preserve caller-registered defaults.

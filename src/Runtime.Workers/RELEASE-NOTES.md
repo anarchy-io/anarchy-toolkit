@@ -1,5 +1,10 @@
 ## Releases
 
+### 3.0.0
+
+- **Breaking:** worker bases built through the new `IServiceProvider` constructors read `CorrelationIdOptions` from the container when no options are passed (explicit options still win).
+- Add `AddApplicationHealthCore()`, the public block behind `AddApplicationHealthEndpoints`.
+
 ### 2.0.0
 
 - **Breaking:** `ApplicationInformation` and `OperatingSystemInfo` moved to Core.Health, and health check constructor contracts now accept `IEnumerable<IHealthCheck>`. Update imports and rebuild consumers.
