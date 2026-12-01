@@ -64,3 +64,23 @@ docs_api_serve: $(if $(filter true,$(NO_BUILD)),,docs_api_build) #? Serves the D
 		cp "$(DOCS_API_DIR)/template/public/main.css" "$(DOCS_DIR)/assets/css/tokens.css" "$(DOCS_API_OUTPUT)/public/"; \
 	fi
 	@cd "$(DOCS_API_OUTPUT)" && python3 -m http.server 8080
+
+.PHONY: samples_run_api
+samples_run_api: #? Compiles and runs the API Sample application from the CLI
+	@${MAKE} run_app PROJECT="./samples/Samples.Api/Samples.Api.csproj"
+
+.PHONY: samples_run_job
+samples_run_job: #? Compiles and runs the Job Sample application from the CLI
+	@${MAKE} run_app PROJECT="./samples/Samples.Job/Samples.Job.csproj"
+
+.PHONY: samples_run_mockserver
+samples_run_mockserver: #? Compiles and runs the MockServer Sample application from the CLI
+	@${MAKE} run_app PROJECT="./samples/Samples.MockServer/Samples.MockServer.csproj"
+
+.PHONY: samples_run_ui
+samples_run_ui: #? Compiles and runs the UI Sample application from the CLI
+	@${MAKE} run_app PROJECT="./samples/Samples.Ui/Samples.Ui.csproj"
+
+.PHONY: samples_run_worker
+samples_run_worker: #? Compiles and runs the Worker Sample application from the CLI
+	@${MAKE} run_app PROJECT="./samples/Samples.Worker/Samples.Worker.csproj"

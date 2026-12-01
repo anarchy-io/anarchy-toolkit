@@ -40,4 +40,9 @@ Run them from the repository root; `make help COMMAND=<target>` describes one.
 | `make docs_serve` | Serves the documentation site locally with live reload |  |
 | `make docs_api_build` | Builds the DocFX API reference into artifacts/docs-api |  |
 | `make docs_api_serve` | Serves the DocFX API reference locally on http://localhost:8080 | `NO_BUILD` (bool): Serve the existing build as is, refreshing only its stylesheets (template and tokens), to check style changes quickly |
+| `make samples_run_api` | Compiles and runs the API Sample application from the CLI |  |
+| `make samples_run_job` | Compiles and runs the Job Sample application from the CLI |  |
+| `make samples_run_mockserver` | Compiles and runs the MockServer Sample application from the CLI |  |
+| `make samples_run_ui` | Compiles and runs the UI Sample application from the CLI |  |
+| `make samples_run_worker` | Compiles and runs the Worker Sample application from the CLI |  |
 <!-- anarchy:commands:end -->
