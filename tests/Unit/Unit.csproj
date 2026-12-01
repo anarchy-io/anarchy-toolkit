@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\src\Infrastructure.Caching\Infrastructure.Caching.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure.Caching.DynamoDb\Infrastructure.Caching.DynamoDb.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure.Caching.Redis\Infrastructure.Caching.Redis.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Workers.Caching\Runtime.Workers.Caching.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure.CorrelationId\Infrastructure.CorrelationId.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure.Messaging.Aws\Infrastructure.Messaging.Aws.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure.Messaging.CloudEvents\Infrastructure.Messaging.CloudEvents.csproj" />

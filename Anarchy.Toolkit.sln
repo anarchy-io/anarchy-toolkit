@@ -140,6 +140,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure.Caching.Redi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Infrastructure.Caching.DynamoDb", "src\Infrastructure.Caching.DynamoDb\Infrastructure.Caching.DynamoDb.csproj", "{A593AC59-B359-4950-BE4E-C275B9809327}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Runtime.Workers.Caching", "src\Runtime.Workers.Caching\Runtime.Workers.Caching.csproj", "{39981993-D652-4F29-88E9-CF6F55E350C2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -845,6 +847,18 @@ Global
 		{A593AC59-B359-4950-BE4E-C275B9809327}.Release|x64.Build.0 = Release|Any CPU
 		{A593AC59-B359-4950-BE4E-C275B9809327}.Release|x86.ActiveCfg = Release|Any CPU
 		{A593AC59-B359-4950-BE4E-C275B9809327}.Release|x86.Build.0 = Release|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Debug|x64.Build.0 = Debug|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Debug|x86.Build.0 = Debug|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Release|x64.ActiveCfg = Release|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Release|x64.Build.0 = Release|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Release|x86.ActiveCfg = Release|Any CPU
+		{39981993-D652-4F29-88E9-CF6F55E350C2}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -907,5 +921,6 @@ Global
 		{D7AF91C3-7D1E-443D-8DA4-8A0BA345822F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{B2353AD0-425A-44A2-BC55-DF56BF6C5722} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{A593AC59-B359-4950-BE4E-C275B9809327} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{39981993-D652-4F29-88E9-CF6F55E350C2} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal
