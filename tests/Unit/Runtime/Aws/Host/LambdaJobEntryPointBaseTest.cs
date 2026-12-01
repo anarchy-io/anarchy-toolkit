@@ -69,6 +69,39 @@ public class LambdaJobEntryPointBaseTest
         ran.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task InvokeAsync_FlushesTheRecorderOncePerInvocation_AlsoWhenTheHandlerThrows()
+    {
+        var recorder = FlushingJobStartup.Reset();
+        await using var entryPoint = new FlushingLambdaJobEntryPoint();
+
+        await entryPoint.RunAsync(_ => Task.CompletedTask);
+        var act = () => entryPoint.RunAsync(_ => throw new InvalidOperationException("boom"));
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        recorder.FailFlush = true;
+        await entryPoint.RunAsync(_ => Task.CompletedTask);
+
+        recorder.Flushes.Should().Be(3);
+    }
+
+    private sealed class FlushingJobStartup(IHostEnvironment environment, IConfiguration configuration) : IStartup
+    {
+        private static FlushCountingRecorder _recorder = new();
+
+        public static FlushCountingRecorder Reset() => _recorder = new FlushCountingRecorder();
+
+        public void ConfigureServices(IServiceCollection services)
+        {
+            _ = (environment, configuration);
+            services.AddSingleton(_recorder.Telemetry);
+        }
+    }
+
+    private sealed class FlushingLambdaJobEntryPoint : LambdaJobEntryPointBase<FlushingJobStartup>
+    {
+        public Task RunAsync(Func<IServiceProvider, Task> handler) => InvokeAsync(handler);
+    }
+
     private sealed class HeartbeatJobStartup(IHostEnvironment environment, IConfiguration configuration) : IStartup
     {
         private static TestTelemetry _telemetry = new();

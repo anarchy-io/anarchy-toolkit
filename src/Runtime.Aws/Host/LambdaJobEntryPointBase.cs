@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Bootstrap.Aws.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Runtime.Host;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,8 @@ namespace Anarchy.Toolkit.Runtime.Aws.Host;
 /// <see cref="HeartbeatMetricSuffixKey"/>), <see cref="InvokeAsync"/> increments
 /// <c>lambda_job_entry_point.invoke_async.{suffix}</c> once tagged <c>phase=start</c> and once tagged
 /// <c>phase=end</c> (with <c>success</c>), also when the handler throws. There is no timer.</para>
+/// <para><see cref="InvokeAsync"/> flushes buffered metrics after the <c>end</c> beat, so a buffering recorder
+/// (DogStatsD) sends them before the execution environment is frozen.</para>
 /// </remarks>
 /// <typeparam name="TJobStartup">The startup type used to configure services.</typeparam>
 /// <example>
@@ -73,7 +76,9 @@ public abstract class LambdaJobEntryPointBase<TJobStartup> : JobEntryPointBase<T
     /// <summary>
     /// Runs one invocation in its own scope (see <see cref="BeginInvocation"/>), recording the heartbeat's
     /// <c>start</c> and <c>end</c> beats when it is enabled. An exception from <paramref name="handler"/> is rethrown
-    /// unchanged after the <c>end</c> beat.
+    /// unchanged after the <c>end</c> beat. Buffered metrics are flushed at the end of every invocation
+    /// (<c>FlushMetricsAsync</c>: only when the recorder is an <see cref="IFlushableMetricRecorder"/>; a failed flush is
+    /// logged, never thrown).
     /// </summary>
     /// <param name="handler">The invocation's work, given the scope's services.</param>
     /// <returns>A task that completes when the invocation ends.</returns>
@@ -95,6 +100,7 @@ public abstract class LambdaJobEntryPointBase<TJobStartup> : JobEntryPointBase<T
         finally
         {
             Beat(telemetry, suffix, "end", success);
+            await App.Services.FlushMetricsAsync();
         }
     }
 
