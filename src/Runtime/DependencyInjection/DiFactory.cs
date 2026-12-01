@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Bootstrap.Service.AppSecret;
 using Anarchy.Toolkit.Core.Composition.Module;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
+using Anarchy.Toolkit.Runtime.Host;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,6 +74,12 @@ public static class DiFactory<TAppSettingsDiModule, TAppSettings>
     }
 
     /// <summary>Adds cross-cutting defaults without replacing application registrations.</summary>
+    /// <remarks>
+    /// Adds, with <c>TryAdd</c>: <see cref="CorrelationIdOptions"/>, <see cref="IHttpContextAccessor"/>,
+    /// <see cref="ICachedSecretManagementService"/> and <see cref="TimeProvider.System"/>; and, once
+    /// (<c>TryAddEnumerable</c>), <see cref="MetricsFlushOnShutdownService"/>, which flushes buffered metrics when the
+    /// host stops.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddDefaults(IServiceCollection services)
@@ -81,6 +88,7 @@ public static class DiFactory<TAppSettingsDiModule, TAppSettings>
         services.TryAddSingleton<IHttpContextAccessor, HttpContextAccessor>();
         services.TryAddScoped<ICachedSecretManagementService, CachedSecretManagementService>();
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, MetricsFlushOnShutdownService>());
         return services;
     }
 }
