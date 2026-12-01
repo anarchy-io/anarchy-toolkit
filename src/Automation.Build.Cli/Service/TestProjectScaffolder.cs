@@ -78,7 +78,7 @@ public static class TestProjectScaffolder
             return;
         }
 
-        var solutionName = Path.GetFileNameWithoutExtension(solutionFile);
+        var solutionName = SolutionNamespace.Of(root, Path.GetFileNameWithoutExtension(solutionFile));
         var commonDirectory = Path.GetDirectoryName(Path.Combine(root, plan.RelativeCommonProjectPath))!;
         if (!plan.CommonExists)
         {

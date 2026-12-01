@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Bootstrap\Bootstrap.csproj" ReferenceOutputAssembly="false" ToolkitPackage="true" />
     <ProjectReference Include="..\Runtime\Runtime.csproj" ReferenceOutputAssembly="false" ToolkitPackage="true" />
     <ProjectReference Include="..\Runtime.Aws\Runtime.Aws.csproj" ReferenceOutputAssembly="false" ToolkitPackage="true" />
+    <ProjectReference Include="..\Runtime.Workers\Runtime.Workers.csproj" ReferenceOutputAssembly="false" ToolkitPackage="true" />
     <ProjectReference Include="..\Runtime.Web\Runtime.Web.csproj" ReferenceOutputAssembly="false" ToolkitPackage="true" />
     <ProjectReference Include="..\Runtime.Web.Aws\Runtime.Web.Aws.csproj" ReferenceOutputAssembly="false" ToolkitPackage="true" />
     <ProjectReference Include="..\Runtime.Web.Swagger\Runtime.Web.Swagger.csproj" ReferenceOutputAssembly="false" ToolkitPackage="true" />

@@ -23,7 +23,9 @@ internal static class EntryPointWizard
 
         var mode = prompter.SelectOne("How should the job run locally?", [JobExecutionMode.Worker, JobExecutionMode.Once],
             value => value == JobExecutionMode.Worker ? "Long-running worker" : "Run once and exit");
+        var containerJob = mode == JobExecutionMode.Worker &&
+                           prompter.Confirm("Run the worker in a container (health endpoints in process, port from PORT)?", false);
         var eventLambda = prompter.Confirm("Add a scheduled Lambda entry point?", false);
-        return app with { JobMode = mode, EventLambda = eventLambda };
+        return app with { JobMode = mode, Container = containerJob, EventLambda = eventLambda };
     }
 }

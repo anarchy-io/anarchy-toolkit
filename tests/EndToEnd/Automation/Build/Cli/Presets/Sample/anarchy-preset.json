@@ -1,0 +1,29 @@
+{
+  "id": "Sample.Preset",
+  "version": "1.0.0",
+  "preferences": {
+    "layering": { "layers": ["Core", "Infrastructure", "Bootstrap", "Apps"] },
+    "scaffolding": { "rootNamespace": "Orders", "namespacePrefix": "Acme" },
+    "aws": { "parameterStorePaths": ["/sample/${env:SAMPLE_STAGE}/orders", "/sample/shared"] },
+    "workers": { "heartbeat": true }
+  },
+  "sources": [
+    { "key": "sample", "url": "https://nuget.sample.test/v3/index.json", "patterns": ["Sample.*"] }
+  ],
+  "packages": {
+    "all": [
+      { "id": "Anarchy.Toolkit.Infrastructure.Telemetry.StatsD", "version": "9.9.9" },
+      { "id": "Anarchy.Toolkit.Core.Health", "version": "9.9.9" }
+    ]
+  },
+  "modules": {
+    "usings": ["Sample.Preset"],
+    "lines": ["new SamplePresetModule()"]
+  },
+  "hostBuilderHooks": {
+    "lines": ["System.Environment.SetEnvironmentVariable(\"SAMPLE_PRESET_HOOK\", \"ran\")"]
+  },
+  "boilerplate": [
+    { "source": "files/SamplePresetModule.cs.txt", "target": "src/Library/Bootstrap/Preset/SamplePresetModule.cs" }
+  ]
+}

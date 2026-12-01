@@ -53,7 +53,7 @@ public static class LibraryProjectScaffolder
     private static string Normalize(string path) => path.Replace('\\', '/').TrimEnd('/');
 
     /// <summary>
-    /// The library's root namespace: the solution name and its directory under the layout's root, e.g.
+    /// The library's root namespace: the solution's namespace root and its directory under the layout's root, e.g.
     /// <c>Shop.Library.Core.Pricing</c>.
     /// </summary>
     public static string RootNamespace(SolutionWorkspace workspace, LibraryProjectPlan plan)
@@ -61,7 +61,7 @@ public static class LibraryProjectScaffolder
         var root = Normalize(workspace.Layout.Root);
         var directory = plan.RelativeDirectory;
         if (root != "." && directory.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase)) directory = directory[(root.Length + 1)..];
-        return SolutionLayout.Namespace(Path.GetFileNameWithoutExtension(workspace.SolutionFile), directory);
+        return SolutionLayout.Namespace(workspace.Namespace, directory);
     }
 
     /// <summary>Creates a planned library and adds it to the solution, or reports it without writing in dry-run mode.</summary>
