@@ -40,7 +40,7 @@ public static class ApplicationHealthServiceCollectionExtensions
             where TImplementation : class, IBuildMetadata
         {
             services.TryAddSingleton<IBuildMetadata, TImplementation>();
-            AddRequiredServices(services);
+            services.AddApplicationHealthCore();
         }
 
         /// <summary>
@@ -51,7 +51,7 @@ public static class ApplicationHealthServiceCollectionExtensions
         public void AddApplicationHealthEndpoints(Assembly assembly)
         {
             services.TryAddSingleton<IBuildMetadata>(_ => new BuildMetadataFromEmbeddedResource(assembly));
-            AddRequiredServices(services);
+            services.AddApplicationHealthCore();
         }
 
         /// <summary>
@@ -86,17 +86,27 @@ public static class ApplicationHealthServiceCollectionExtensions
 
             return services;
         }
-    }
 
-    private static void AddRequiredServices(IServiceCollection services)
-    {
-        services.AddToolkitHealthEndpoints();
-        services.TryAddSingleton<ApplicationInformation>();
-        services.TryAddTransient<ApplicationHealthApi>(provider => new ApplicationHealthApi(
-            provider.GetHealthChecks(),
-            provider.GetRequiredService<ApplicationInformation>(),
-            provider.GetService<IHealthResponseWriter>(),
-            provider.GetService<IOptions<HealthEndpointOptions>>(),
-            provider.GetService<IHostEnvironment>()));
+        /// <summary>
+        /// Registers what every application health host needs, without <see cref="IBuildMetadata"/>: the health endpoint
+        /// defaults (<c>AddToolkitHealthEndpoints</c>), <see cref="ApplicationInformation"/> (singleton) and
+        /// <see cref="ApplicationHealthApi"/> (transient, so each request's scope runs fresh scoped checks), all with
+        /// <c>TryAdd</c>.
+        /// </summary>
+        /// <remarks>The <c>AddApplicationHealthEndpoints</c> overloads call it after registering the build metadata.</remarks>
+        /// <returns>The service collection, for chaining.</returns>
+        public IServiceCollection AddApplicationHealthCore()
+        {
+            services.AddToolkitHealthEndpoints();
+            services.TryAddSingleton<ApplicationInformation>();
+            services.TryAddTransient<ApplicationHealthApi>(provider => new ApplicationHealthApi(
+                provider.GetHealthChecks(),
+                provider.GetRequiredService<ApplicationInformation>(),
+                provider.GetService<IHealthResponseWriter>(),
+                provider.GetService<IOptions<HealthEndpointOptions>>(),
+                provider.GetService<IHostEnvironment>()));
+
+            return services;
+        }
     }
 }
