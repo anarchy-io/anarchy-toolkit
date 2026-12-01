@@ -1,16 +1,16 @@
+using Anarchy.Toolkit.Core.Health.Helpers.OperatingSystems;
 using Anarchy.Toolkit.Core.Health.Service.Health;
-using Anarchy.Toolkit.Runtime.Workers.Helpers.OperatingSystems;
 using System.Diagnostics;
-using System.Reflection;
 
-namespace Anarchy.Toolkit.Runtime.Workers.Service.Health;
+namespace Anarchy.Toolkit.Core.Health.Status;
 
 /// <summary>
 /// Information about the application's environment and build process.
 /// </summary>
 /// <remarks>
 /// Build-related values come from an <see cref="IBuildMetadata"/>; runtime values (machine name, system time,
-/// up-time, OS) are evaluated on each access. Serialized by <see cref="ApplicationHealthApi.GetApplicationInformationAsJson"/>.
+/// up-time, OS) are evaluated on each access. Written by <see cref="Endpoints.IHealthResponseWriter.WriteStatusAsync"/>;
+/// the default writer serializes it as <see cref="ApplicationStatusOutput"/>.
 /// </remarks>
 public class ApplicationInformation
 {
@@ -113,23 +113,6 @@ public class ApplicationInformation
         ApplicationStartTime = applicationStartTime;
 
         Clock = () => DateTimeOffset.Now;
-    }
-
-    /// <summary>
-    /// Create a new <see cref="ApplicationInformation" />, reading build metadata embedded in the specified
-    /// assembly.
-    /// </summary>
-    /// <param name="assembly">The assembly containing the embedded build metadata.</param>
-    /// <param name="applicationStartTime">The time the application started, used to compute up-time.</param>
-    /// <returns>The new application information.</returns>
-    public static ApplicationInformation WithMetadataFromAssembly(
-        Assembly assembly,
-        DateTimeOffset applicationStartTime
-    )
-    {
-        var buildMetadata = new BuildMetadataFromEmbeddedResource(assembly);
-
-        return new ApplicationInformation(buildMetadata, applicationStartTime);
     }
 
     /// <summary>

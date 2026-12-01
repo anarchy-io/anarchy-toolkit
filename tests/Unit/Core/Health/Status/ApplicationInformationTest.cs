@@ -1,10 +1,11 @@
+using Anarchy.Toolkit.Core.Health.Helpers.OperatingSystems;
 using Anarchy.Toolkit.Core.Health.Service.Health;
-using Anarchy.Toolkit.Runtime.Workers.Helpers.OperatingSystems;
+using Anarchy.Toolkit.Core.Health.Status;
 using Anarchy.Toolkit.Runtime.Workers.Service.Health;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestAssemblies;
 using AwesomeAssertions;
 
-namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Health;
+namespace Anarchy.Toolkit.Tests.Unit.Core.Health.Status;
 
 public class ApplicationInformationTest
 {
@@ -69,8 +70,8 @@ public class ApplicationInformationTest
     [Fact]
     public void CreateWithNullAssemblyShouldThrowException()
     {
-        Action create = () => ApplicationInformation.WithMetadataFromAssembly(
-            assembly: null!,
+        Action create = () => ApplicationInformation.WithCustomMetadata(
+            buildMetadata: new BuildMetadataFromEmbeddedResource(null!),
             applicationStartTime: DateTimeOffset.Now
         );
 
@@ -104,8 +105,8 @@ public class ApplicationInformationTest
     [Fact]
     public void WithAssemblyMetadataBuildMetadataPropertiesShouldReflectAssemblyMetadata()
     {
-        var sut = ApplicationInformation.WithMetadataFromAssembly(
-            assembly: WithMetadataHelper.Assembly,
+        var sut = ApplicationInformation.WithCustomMetadata(
+            buildMetadata: new BuildMetadataFromEmbeddedResource(WithMetadataHelper.Assembly),
             applicationStartTime: DateTimeOffset.Now
         );
 

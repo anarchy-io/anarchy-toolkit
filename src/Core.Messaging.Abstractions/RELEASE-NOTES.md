@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.1.0
+
+- Add outbound message enrichment and publisher service keys.
+- feat(Core)!: Add health and telemetry extension points
+
 ### 4.0.0
 
 - **Breaking:** `OutboundMessageBuilder` follows the new `Core` namespaces.

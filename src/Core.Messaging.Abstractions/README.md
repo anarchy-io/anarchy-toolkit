@@ -30,6 +30,8 @@ await publisher.PublishAsync(message, cancellationToken);
 
 Register a concrete `IMessageBrokerPublisher` in the host and resolve the appropriate keyed publisher. The builder also accepts partition keys, optional deduplication IDs and attributes; enum destinations are resolved through their descriptions. An inbound message's `BrokerReference` is an opaque broker location, not necessarily an acknowledgement token. Batch publishing can report per-chunk outcomes and may throw if any chunk fails, so handle partial success deliberately.
 
+Implement `IOutboundMessageEnricher` to add attributes to every published message; the Toolkit's SNS, SQS and Kafka publishers run all registered enrichers in registration order before building the transport request. `OutboundMessageEnrichment.WithAttributeIfMissing` helps keep caller-set values. `MessageBrokerPublisherKeys` names the keyed publishers: `topic` (SNS), `queue` (SQS) and `kafka`.
+
 See the [toolkit overview](https://anarchy-io.github.io/anarchy-toolkit/overview/).
 
 ## Releases
