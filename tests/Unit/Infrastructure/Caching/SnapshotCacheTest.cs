@@ -181,4 +181,21 @@ public class SnapshotCacheTest
         provider.GetRequiredService<SnapshotCacheOptions<Carriers>>().Should().BeSameAs(custom);
         services.Count(d => d.ServiceType == typeof(ISnapshotCache<Carriers>)).Should().Be(1);
     }
+
+    [Fact]
+    public async Task AddSnapshotFreshnessHealthCheck_AddsTheCheckToTheReportsOnce()
+    {
+        var services = new ServiceCollection();
+        services.AddSnapshotCache<Carriers>();
+
+        services.Count(d => d.ServiceType == typeof(IHealthCheck)).Should().Be(0, "the check is opt-in");
+
+        services.AddSnapshotFreshnessHealthCheck<Carriers>().AddSnapshotFreshnessHealthCheck<Carriers>();
+
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        await using var scope = provider.CreateAsyncScope();
+        scope.ServiceProvider.GetServices<IHealthCheck>().Should().ContainSingle()
+            .Which.Should().BeOfType<SnapshotFreshnessHealthCheck<Carriers>>();
+        provider.GetService<SnapshotFreshnessHealthCheck<Carriers>>().Should().NotBeNull("the concrete registration is kept");
+    }
 }

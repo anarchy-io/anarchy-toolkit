@@ -35,6 +35,12 @@ await cache.SetAsync(carriers, cancellationToken);
 var snapshot = await cache.GetAsync(cancellationToken) ?? throw new CarriersUnavailableException();
 ```
 
+`AddSnapshotCache<T>` registers `SnapshotFreshnessHealthCheck<T>` as its concrete type only, so it is not in the
+health reports. `AddSnapshotFreshnessHealthCheck<T>()` adds it as a scoped `IHealthCheck` (once per type): it fails
+until the first snapshot is stored and again once the snapshot is older than `MaxAge`. To refresh snapshots on an
+interval, `AddSnapshotLoader<T, TLoader>()` from `Anarchy.Toolkit.Runtime.Workers.Caching` registers a loader, the
+refresher worker and this check.
+
 Registration uses `TryAdd`, so an application can replace any part. Values are serialized with System.Text.Json
 unless you configure another `HybridCache` serializer. Hits, misses and writes are counted through `AppTelemetry`
 when it is registered.

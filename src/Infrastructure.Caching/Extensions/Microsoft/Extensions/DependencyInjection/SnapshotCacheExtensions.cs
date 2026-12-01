@@ -1,3 +1,4 @@
+using Anarchy.Toolkit.Core.Health.Checks;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Caching.Core.Entity;
 using Anarchy.Toolkit.Infrastructure.Caching.Health;
@@ -18,6 +19,8 @@ public static class SnapshotCacheExtensions
     /// adding <see cref="HybridCache"/> when none is registered. Existing registrations are kept.
     /// </summary>
     /// <remarks>
+    /// The freshness check is registered as its concrete type only, so it is not part of the health reports; add it
+    /// with <see cref="AddSnapshotFreshnessHealthCheck{T}"/>.
     /// The shared layer is whichever <c>IDistributedCache</c> is registered (for example through
     /// <c>ModuleRedisCache</c> or <c>ModuleDynamoDbCache</c>); without one, the cache is local to the process.
     /// </remarks>
@@ -39,6 +42,23 @@ public static class SnapshotCacheExtensions
             provider.GetRequiredService<TimeProvider>(),
             provider.GetService<AppTelemetry>() ?? AppTelemetry.Null));
         services.TryAddSingleton<SnapshotFreshnessHealthCheck<T>>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds <see cref="SnapshotFreshnessHealthCheck{T}"/> to the health reports: a scoped <see cref="IHealthCheck"/>,
+    /// once per <typeparamref name="T"/> (<c>TryAddEnumerable</c>). Also registers the snapshot cache of
+    /// <typeparamref name="T"/> with <see cref="AddSnapshotCache{T}"/>.
+    /// </summary>
+    /// <remarks>The check fails until the first snapshot is stored, and again when it gets older than its maximum age.</remarks>
+    /// <typeparam name="T">The cached value's type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns><paramref name="services"/>, for chaining.</returns>
+    public static IServiceCollection AddSnapshotFreshnessHealthCheck<T>(this IServiceCollection services)
+    {
+        services.AddSnapshotCache<T>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IHealthCheck, SnapshotFreshnessHealthCheck<T>>());
 
         return services;
     }
