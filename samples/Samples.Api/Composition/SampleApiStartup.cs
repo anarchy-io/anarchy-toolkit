@@ -2,19 +2,15 @@ using Anarchy.Toolkit.Bootstrap.Aws.DependencyInjection.Module;
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Core.Health.Checks;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.DependencyInjection.Module;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Service.Health.Report.Mysql;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.DependencyInjection.Module;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Service.Health.Report.Oracle;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.DependencyInjection.Module;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Service.Health.Report.Postgres;
 using Anarchy.Toolkit.Runtime.Web.Composition.Startup;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Web.Swagger.Extensions.Microsoft.Extensions.DependencyInjection;
@@ -45,15 +41,6 @@ public sealed class SampleApiStartup(IWebHostEnvironment environment, IConfigura
                     _ => new OracleResilienceOptions(settings.Resilience.RetryCount)), Configuration, Environment))
             .AddMysqlHealthReports()
             .AddOracleHealthReports()
-            .AddScoped<IReadOnlyCollection<IHealthCheck>>(sp =>
-            [
-                sp.GetRequiredService<PostgresHealthReportReader>(),
-                sp.GetRequiredService<PostgresHealthReportWriter>(),
-                sp.GetRequiredService<MysqlHealthReportReader>(),
-                sp.GetRequiredService<MysqlHealthReportWriter>(),
-                sp.GetRequiredService<OracleHealthReportReader>(),
-                sp.GetRequiredService<OracleHealthReportWriter>(),
-            ])
             .SetupAuthorization(readScope: "samples:read", writeScope: "samples:write", adminScope: "samples:admin")
             .AddToolkitSwagger(ApiName, AppSettings, Environment);
     }

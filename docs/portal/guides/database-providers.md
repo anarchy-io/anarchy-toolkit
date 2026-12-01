@@ -36,6 +36,53 @@ Applications reference a provider package and register its module; their own cod
 
 Test with [`Testing.Db.Mysql`](../packages/Testing.Db.Mysql/README.md), which provides `IMysqlAppSettings` in `Anarchy.Toolkit.Testing.Db.Mysql.Entity.Configuration` for the settings-based fixtures. Table truncation resets auto-increment and may fail on tables referenced by foreign keys.
 
+## Options and defaults
+
+Every option below keeps today's value when not set.
+
+| Option | Where | Default |
+|---|---|---|
+| `RetryCount` | `<Provider>ResilienceOptions` | required |
+| `BackoffBase` | `DbResilienceOptions` | 2 s; the delay before retry `n` (zero-based) is `BackoffBase * 2^n`: 2 s, 4 s, 8 s, ... |
+| `MaximumBackoff` | `DbResilienceOptions` | none (no cap) |
+| `UseJitter` | `DbResilienceOptions` | `false`; when `true`, each delay is multiplied by a random factor in [0.5, 1.5) before the cap |
+| `AdditionalTransientErrors` | `DbResilienceOptions` | empty; predicates retried on top of the dialect's transient errors |
+| `AdditionalTransientSqlStates` / `AdditionalTransientErrorNumbers` | `PostgresResilienceOptions` / `MysqlResilienceOptions`, `OracleResilienceOptions` | empty; extra SQL states or error numbers retried |
+| `ConnectionTimeout`, `MinimumPoolSize`, `MaximumPoolSize` | `DbConnectionOptions` | 10 s, 1, 100 |
+| `Keepalive`, `ConnectionIdleLifetime`, `ConnectionPruningInterval` | `PostgresConnectionOptions` | 30 s, 60 s, 10 s |
+| `Keepalive`, `ConnectionIdleTimeout` | `MysqlConnectionOptions` | 30 s, 60 s |
+| `ExpireTime`, `ConnectionLifetime` | `OracleConnectionOptions` | 1 minute, 300 s |
+
+## Several providers in one process
+
+The provider modules register their services with `TryAdd`, so a registration made before the module wins; only the
+options returned by the module's factories replace earlier registrations. Pools and storage policies are typed by
+connection (`IStoragePolicy<NpgsqlConnection>`, `IStoragePolicy<MySqlConnection>`, ...) and keyed `writer` and
+`reader` (`DbServiceKeys.Writer`, `DbServiceKeys.Reader`, also `Module<Provider>.WriterKey` and `ReaderKey`), so
+PostgreSQL, Oracle and MySQL can be registered together. Each module also registers its `IUnitOfWork` keyed by
+`Module<Provider>.UnitOfWorkKey` (`postgres`, `oracle`, `mysql`); the unkeyed `IUnitOfWork` is the first registered
+provider's. With several providers, inject the unit of work by key:
+
+```csharp
+public sealed class TransferService(
+    [FromKeyedServices(ModuleMysql.UnitOfWorkKey)] IUnitOfWork mysqlUnitOfWork,
+    [FromKeyedServices(ModuleOracle.UnitOfWorkKey)] IUnitOfWork oracleUnitOfWork);
+```
+
+With a single provider, resolution is unchanged.
+
+## Query duration metric
+
+Every storage policy execution records a histogram named `<policy_class>.execute_async.execution_time` (for example
+`postgres_resilience_db_policy.execute_async.execution_time`), in seconds, through `AppTelemetry`. The timer starts
+before the connection is acquired. Tags:
+
+- `success`: `true`, or `false` when the callback or the connection acquisition failed.
+- `operation_name`: the name passed to `ExecuteAsync`; the repository bases pass the SQL file name. When no name is
+  passed on a call made through the policy class, the calling member's name is used.
+
+This is the per-query timing for PostgreSQL, Oracle and MySQL alike; no separate timing package is needed.
+
 ## Provider notes
 
 Provide SQL written for the target database for your repositories and outbox implementations; the toolkit does not translate it.

@@ -72,7 +72,7 @@ Give each adapter you register a module, smallest first, applied from the `Start
 
 ### Startup, health and background work
 
-Build hosts on the toolkit's startup base, keeping every middleware in the same order, then add [health checks](onboarding-recipes.md#add-a-health-check) and [workers](onboarding-recipes.md#add-a-worker). Keep the health paths and bodies load balancers already depend on.
+Build hosts on the toolkit's startup base, keeping every middleware in the same order, then add [health checks](onboarding-recipes.md#add-a-health-check) and [workers](onboarding-recipes.md#add-a-worker). Keep the health paths and bodies load balancers already depend on: change the toolkit's paths with `HealthEndpointOptions` and its bodies and status codes with an `IHealthResponseWriter` registered before the toolkit modules.
 
 ### Telemetry last
 

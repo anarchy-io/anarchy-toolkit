@@ -44,7 +44,27 @@ Event-store bases and Outbox contracts and records are in `Infrastructure.Persis
 
 ## Inside a project
 
-A project's code sits at its root, organized by responsibility folders (`Entity/`, `Service/`, `Repository/`, `DependencyInjection/`, ...), and namespaces follow folders. Folders named after a lower layer hold the classes a project introduces for that layer. The full rules, with the table of allowed layer folders, are in the [Layering convention](../conventions/layering.md#inside-a-project); [Where does a new file go?](../conventions/layering.md#where-does-a-new-file-go) answers the everyday question.
+A project's code sits at its root, organized by responsibility folders with plural names (`Repositories/`, `UseCases/`, `Services/`, `Extensions/`, `DependencyInjection/`, ...), and namespaces follow folders. (Some of the toolkit's own packages still use older singular folders such as `Entity/` and `Service/`; new code, yours included, follows the plural rule of [Code Organization](../conventions/code-organization.md#inside-a-project) and [Naming](../conventions/naming.md#namespaces).) Folders named after a lower layer hold the classes a project introduces for that layer. The full rules, with the table of allowed layer folders, are in the [Layering convention](../conventions/layering.md#inside-a-project); [Where does a new file go?](../conventions/layering.md#where-does-a-new-file-go) answers the everyday question.
+
+### Worked example: namespaces in a folder-mode solution
+
+In folder mode, a generated project's namespace is the solution name followed by its folder path under `src` (the `Library` segment included), and the namespaces inside it follow its folders. For a solution `Acme.Shop` with two APIs and a job:
+
+```text
+src/
+├── Library/
+│   ├── Core/Repositories/Orders/IOrderRepository.cs                      // Acme.Shop.Library.Core.Repositories.Orders
+│   ├── Core/UseCases/Orders/PlaceOrderUseCase.cs                        // Acme.Shop.Library.Core.UseCases.Orders
+│   ├── Infrastructure/Repositories/Orders/Postgres/PostgresOrderRepository.cs // Acme.Shop.Library.Infrastructure.Repositories.Orders.Postgres
+│   ├── Bootstrap/DependencyInjection/Module/ModuleOrders.cs             // Acme.Shop.Library.Bootstrap.DependencyInjection.Module
+│   └── Runtime/Presentation/Entities/Output/OrderOutput.cs              // Acme.Shop.Library.Runtime.Presentation.Entities.Output
+└── Apps/
+    ├── Apis/Orders/Composition/OrdersStartup.cs                         // Acme.Shop.Apps.Apis.Orders.Composition
+    ├── Apis/Backoffice/...                                              // Acme.Shop.Apps.Apis.Backoffice
+    └── Jobs/OrderExport/...                                             // Acme.Shop.Apps.Jobs.OrderExport
+```
+
+There is no option yet to change the root (the solution name) or add a prefix to it.
 
 ## Dependency-injection modules
 
@@ -58,9 +78,10 @@ A project that has concrete services to register exposes them through one or mor
 | `Infrastructure.Messaging.Aws` | `ModuleSnsMessageBroker(options)`, `ModuleSqsMessageBroker(options)` | Keyed `topic` (SNS) and `queue` (SQS) publishers. |
 | `Infrastructure.Messaging.Kafka` | `ModuleKafkaMessageBroker(options)` | Keyed `kafka` publisher. The application owns the consumer loop and offset policy. |
 | `Infrastructure.CorrelationId` | `ModuleCorrelationId(options?)` | Defaults unless a factory supplies options. |
-| `Bootstrap.Aws` | `ModuleAwsSecretManagement`, `ModuleAwsRequestContext` | Opt-in: KMS secret management in remote environments (in-memory locally), passed to `ModuleLibConfiguration.WithSecretManagement`; the AWS request context (`IAmazonRequestContext`). |
+| `Bootstrap.Aws` | `ModuleAwsSecretManagement`, `ModuleAwsSecretsManager`, `ModuleAwsRequestContext` | Opt-in: KMS secret management in remote environments (in-memory locally), passed to `ModuleLibConfiguration.WithSecretManagement`; AWS Secrets Manager as the `ISecretManagementService`; the AWS request context (`IAmazonRequestContext`). |
+| `Infrastructure.Caching.Redis`, `Infrastructure.Caching.DynamoDb` | `ModuleRedisCache(options)`, `ModuleDynamoDbCache(options)` | The shared `IDistributedCache` layer of the snapshot caches. |
 | `Infrastructure.Telemetry.Serilog` | `ModuleSerilogTelemetry(logger)` | Optional: Serilog as a logging provider (a `ModuleTelemetryBase`). |
-| `Runtime.Workers` | `ModuleApplicationHealth(assembly)` | The workers' health endpoints (`/health/instance`, `/health/services`, `/health/status`) with the build metadata embedded in `assembly`. `AddServiceHealthCheckWorker(assembly)` registers them together with the `ServiceHealthCheckWorker` that serves them. |
+| `Runtime.Workers` | `ModuleApplicationHealth(assembly)` | The workers' health endpoints (`/health/instance`, `/health/services`, `/health/status`) with the build metadata embedded in `assembly`. `AddServiceHealthCheckWorker(assembly)` registers them together with the `ServiceHealthCheckWorker` that serves them. `ModuleHeartbeat(options?)`: the opt-in heartbeat. |
 | `Bootstrap` | `ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings>(telemetry?)`, `ModuleTelemetry(coreTelemetry?, correlationIdOptions?)`, `ModuleAppSettingsBase<TAppSettings>` | `ModuleLibConfiguration` registers the consumer's settings module (a `ModuleAppSettingsBase` subclass), `ModuleTelemetry` and the secret management in one go; secrets stay in memory locally, and a remote provider is opt-in with `.WithSecretManagement(...)`. `ModuleTelemetry` takes an optional `ModuleTelemetryBase` for the application's logging providers and metric recorder. |
 
 How to write your own modules (no hard-coded configuration, wrap `Add*` extensions) is covered by the [Dependency Injection convention](../conventions/dependency-injection.md). `Core.*` projects ship plain [`IServiceCollection`](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) extensions instead of modules (e.g. `AddCoreTelemetry()`, `AddLocalEventBus()`); `Core.Telemetry` also offers `ModuleTelemetryBase`, the base for an application's own telemetry module.
@@ -91,4 +112,4 @@ Run it after moving code, adding folders or adding project references.
 
 [Open the dependency map in full](../dependency-map.html){: .btn .btn--primary target="_blank" rel="noopener"}
 
-<iframe src="../dependency-map.html" title="Anarchy.Toolkit dependency map" loading="lazy" style="width: 100%; height: 900px; border: 1px solid #DCDCE2; border-radius: 8px;"></iframe>
+<iframe src="../dependency-map.html?embedded=1" title="Anarchy.Toolkit dependency map" loading="lazy" style="width: 100%; height: 900px; border: 1px solid #DCDCE2; border-radius: 8px;"></iframe>

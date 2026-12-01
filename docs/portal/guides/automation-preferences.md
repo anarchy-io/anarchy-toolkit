@@ -91,7 +91,7 @@ that target. `set` accepts a JSON value, and `unset` removes that override so th
 ```bash
 anarchy-toolkit config show
 anarchy-toolkit config set build.configuration '"Release"'
-anarchy-toolkit config set docker.waitFor '["postgres", "localstack"]'
+anarchy-toolkit config set docker.waitFor '["anarchy-db-postgres", "anarchy-infra-aws"]'
 anarchy-toolkit config unset build.configuration
 anarchy-toolkit config configure
 ```

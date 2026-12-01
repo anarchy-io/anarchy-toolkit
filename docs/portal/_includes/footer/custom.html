@@ -30,3 +30,22 @@
     await mermaid.run({ querySelector: ".mermaid" });
   }
 </script>
+
+<!-- Posts the page's light/dark mode to embedded generated pages (the dependency map), on load and on change, for
+     iframes the map cannot read directly (cross-origin, file://) -->
+<script>
+  (() => {
+    const frames = () => document.querySelectorAll('iframe[src*="dependency-map.html"]');
+    if (frames().length === 0) return;
+    const root = document.documentElement;
+    const mode = () => {
+      const value = root.dataset.theme || root.dataset.mode || root.getAttribute("data-color-scheme");
+      if (value === "dark" || value === "light") return value;
+      return root.classList.contains("dark") ? "dark" : "light";
+    };
+    const post = () => frames().forEach((frame) => frame.contentWindow?.postMessage({ type: "anarchy-theme", theme: mode() }, "*"));
+    frames().forEach((frame) => frame.addEventListener("load", post));
+    new MutationObserver(post).observe(root, { attributes: true });
+    post();
+  })();
+</script>

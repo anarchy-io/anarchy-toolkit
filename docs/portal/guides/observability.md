@@ -81,7 +81,8 @@ The toolkit's logger category and meter share one name, exposed as `CoreTelemetr
 
 `AddCoreTelemetry()` registers `IMetricRecorder`, `ICoreTelemetry` and `AppTelemetry` with `TryAdd`, then calls `AddLogging()` and `AddMetrics()`, which only fill in what is missing:
 
-- **Precedence.** A registration made before `AddCoreTelemetry()` is kept. One made after it wins, because the container resolves the last registration; `services.Replace(...)` makes that explicit. Registering your own `IMetricRecorder`, `ICoreTelemetry` or even `AppTelemetry` is supported, in any order.
+- **Seams.** `ICoreTelemetry`, its `IMetricRecorder` and the application's `ILoggerProvider`s are what you replace or decorate. `AppTelemetry` is a sealed, concrete convenience over `ICoreTelemetry`: inject it and call it with a `CallSite`, but do not subclass, wrap or re-register it; replace what it delegates to instead.
+- **Precedence.** A registration made before `AddCoreTelemetry()` is kept. One made after it wins, because the container resolves the last registration; `services.Replace(...)` makes that explicit.
 - **Providers.** The default adds no sink. Logs go wherever the application's logging providers send them.
 - **Ownership.** The toolkit types never dispose what they are given. Instances you register stay yours; the default logger and meter belong to their factories, which the container disposes.
 
@@ -144,8 +145,8 @@ Keep keys out of source control: they belong in the host's secret store or envir
 
 When a DogStatsD-compatible receiver is required instead of OTLP, `Infrastructure.Telemetry.StatsD` supplies
 `AddStatsDTelemetry` and `ModuleStatsDTelemetry`. The composition root supplies a `StatsdClient.StatsdConfig` with
-its own endpoint, prefix and tags. Histograms and durations use DogStatsD histograms, or distributions when enabled;
-durations remain in seconds. This replaces the toolkit's standard meter recorder, not the logging pipeline. See the
+its own endpoint, prefix and tags. Histograms and durations use DogStatsD histograms, or distributions when enabled
+(`StatsDTelemetryOptions.UseDistributions`); durations are in seconds unless `DurationUnit` is `Milliseconds`. This replaces the toolkit's standard meter recorder, not the logging pipeline. See the
 [package README](../packages/Infrastructure.Telemetry.StatsD/README.md) for protocol compatibility, ownership and
 serverless flushing.
 
@@ -200,7 +201,65 @@ services.UseModule(
 
 The base calls `RegisterCoreTelemetry` first, then `AddCoreTelemetry()`, which keeps what you registered and fills in the rest. See [Bringing your company stack](bringing-your-company-stack.md).
 
-An `IMetricRecorder` is four methods (counter, gauge, histogram, duration in seconds). Implement it only when the standard meter is not enough; to add behavior to the default, decorate the registered recorder.
+An `IMetricRecorder` is four methods: counter, gauge, histogram and duration. It takes the metric name verbatim; only `AppTelemetry` builds `{class}.{method}.{suffix}` from a `CallSite`, and there is no prefix or constant-tag option. `RecordHistogram` records the value it is given, in whatever unit the caller chose; `RecordDuration`, `StartTimer` and `MonitoredActionAsync` record seconds with the default recorder. There is no timer instrument. Implement a recorder only when the standard meter is not enough; to add a prefix, constant tags or a unit conversion, decorate the active recorder.
+
+#### Decorating the recorder
+
+A decorator wraps the `IMetricRecorder` registered before it. When it wraps a recorder that buffers (the StatsD recorder implements `IFlushableMetricRecorder`), it must implement `IFlushableMetricRecorder` too and forward `FlushAsync`, otherwise a flush through `AppTelemetry.Metrics` never reaches the buffer:
+
+```csharp
+public sealed class AcmeMetricRecorder(IMetricRecorder inner) : IMetricRecorder, IFlushableMetricRecorder
+{
+    private static readonly KeyValuePair<string, object?> Team = new("team", "orders");
+
+    public void IncrementCounter(string name, long amount = 1, params KeyValuePair<string, object?>[] tags) =>
+        inner.IncrementCounter($"acme.{name}", amount, [.. tags, Team]);
+    public void RecordGauge(string name, double value, params KeyValuePair<string, object?>[] tags) =>
+        inner.RecordGauge($"acme.{name}", value, [.. tags, Team]);
+    public void RecordHistogram(string name, double value, params KeyValuePair<string, object?>[] tags) =>
+        inner.RecordHistogram($"acme.{name}", value, [.. tags, Team]);
+    public void RecordDuration(string name, TimeSpan duration, params KeyValuePair<string, object?>[] tags) =>
+        inner.RecordDuration($"acme.{name}", duration, [.. tags, Team]);
+
+    public Task FlushAsync(CancellationToken? cancellationToken = null) =>
+        inner is IFlushableMetricRecorder flushable ? flushable.FlushAsync(cancellationToken) : Task.CompletedTask;
+}
+```
+
+`AddStatsDTelemetry` adds its recorder with a plain `Add`: it is the one deliberate replacement of the recorder, and a decorator registered before it would be bypassed. So the rule is: **call `AddStatsDTelemetry` once per application, in your company telemetry module, and register the decorator right after it in the same module**. No toolkit module applied by default calls it (`ModuleTelemetry` only `TryAdd`s the meter recorder), so nothing registered later replaces the decorator:
+
+```csharp
+protected override void RegisterCoreTelemetry(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+{
+    services.AddStatsDTelemetry(new StatsdConfig { StatsdServerName = "localhost", StatsdPort = 8125 });
+    var previous = services.Last(descriptor => descriptor.ServiceType == typeof(IMetricRecorder));
+    services.Remove(previous);
+    services.AddSingleton<IMetricRecorder>(provider =>
+        new AcmeMetricRecorder((IMetricRecorder)previous.ImplementationFactory!(provider)));
+}
+```
+
+Nothing in the toolkit calls `FlushAsync` for you, not even the Lambda entry points: call it at the end of a Lambda invocation or before a short-lived process exits, on `AppTelemetry.Metrics` (see the [StatsD README](../packages/Infrastructure.Telemetry.StatsD/README.md)). The provider also flushes when the container is disposed.
+
+## Metrics the toolkit emits
+
+Every name below is built by `AppTelemetry` from the call site (`{class}.{method}.{suffix}`, snake case, where the class is the runtime type, so your derived class when you derive from a toolkit base); durations are histograms in seconds with the default recorder.
+
+| Source | Metric | Tags |
+|---|---|---|
+| Database policies (`Infrastructure.Persistence.Db.*`) | `<policy_class>.execute_async.execution_time`, for example `postgres_resilience_db_policy.execute_async.execution_time` | `success`, `operation_name` (see [Query duration metric](database-providers.md#query-duration-metric)) |
+| HTTP repositories (`HttpRepositoryBase`) | `<repository_class>.<method>.execution_time` and `.execution_count`, per call through `MonitoredActionAsync` | `success` (and `cancelled` when the caller cancelled); a non-success HTTP status still counts as `success=true` |
+| Web requests (`LoggingMiddleware`) | `logging_middleware.invoke_async.execution_time` | `success` (2xx), `status_code`, `controller`, `controller_action`, `request_method` |
+| Health endpoints (web hosts) | `health_endpoints_middleware.invoke_async.execution_time` | `success` |
+| Workers (`MonitoredWorkerBase`) | `<worker_class>.loop_interval_async.health.ping` per iteration; `failed` and `failed.action` counters, named after the failing call site | `success` |
+| Heartbeat (`AddHeartbeat`) | `heartbeat_worker.run_iteration_async.heartbeat` | `success` |
+| Lambda job heartbeat (`LambdaJobEntryPointBase`, when the heartbeat is registered) | `lambda_job_entry_point.invoke_async.heartbeat` | `phase` (`start`, `end`), `success` |
+| SNS and SQS publishers | `<publisher_class>.<method>.execution_time` and `.execution_count` (counting published or failed messages), also per batch chunk | `success` |
+| Kafka publisher | `kafka_message_broker_publisher.<method>.execution_time` and `.execution_count` | `success` |
+| Domain events (`DomainEventProcessorBase`) | `<processor_class>.<method>.no_handlers` and `.empty_state_after_handler_bus` | `success` |
+| Snapshot caches (`Infrastructure.Caching`) | `hybrid_snapshot_cache.get_async.hit` / `.miss`, `hybrid_snapshot_cache.set_async.write` | `type` (the cached type's name) |
+
+Assert on them in tests with `TestTelemetry` rather than relying on this table for exact class names, which follow your own types where you derive from a toolkit base.
 
 ## Correlation IDs
 
@@ -219,13 +278,31 @@ A correlation ID ties together the log lines and traces of one request; an attem
 | Any other entry point | `using (CorrelationContext.BeginScope(logger, correlationId, attemptId)) { ... }` |
 | SQS message | `using (message.BeginCorrelationScope(logger)) { ... }` on the `InboundMessage` returned by `InboundMessageMapper.FromSqs(...)`. |
 
-The AWS package maps inbound messages but ships no consumer loop, so nothing propagates IDs automatically: `BeginCorrelationScope` is the entry point your handler calls around each message. It reads the IDs from the message's string attributes (named `CorrelationId` and `AttemptId` unless you pass other names) and leaves an ID empty when the attribute is missing. Publishers do not add the attributes; copy `CorrelationContext.CorrelationId` into the outbound message attributes if consumers downstream need it.
+The AWS package maps inbound messages but ships no consumer loop: `BeginCorrelationScope` is the entry point your handler calls around each message. It reads the IDs from the message's string attributes: pass the registered `CorrelationIdOptions` to use its attribute names and aliases (the name first, then each alias; the first non-empty value wins), or pass names yourself. A missing attribute falls back to the current context, then to a new ID; it never throws. Your own message pipelines call `CorrelationContext.BeginScopeFromAttributes(logger, attributes, options)`.
 
-Header names, property names and missing-header behavior are `CorrelationIdOptions`; pass a factory to `ModuleTelemetry` or `ModuleCorrelationId`. Coordinate header names with upstream and downstream services.
+### Propagating IDs on outgoing calls
+
+Nothing is forwarded until you opt in:
+
+- **HTTP.** `services.AddHttpClient("orders").AddCorrelationId()` adds `CorrelationIdHandler`, which writes the ambient IDs with the configured header names. Empty values and headers the request already has are left alone. `OutgoingAttemptId` is `Forward` (the ambient attempt ID) by default, or `NewPerCall` (a new attempt ID on every send); place the handler inside a retry handler to get a new attempt ID per retry. See [Infrastructure.Http](../packages/Infrastructure.Http/README.md#client-configuration-and-handler-order) for the handler order.
+- **Messages.** `AddCorrelationMessageEnricher()` (in `Infrastructure.Messaging.Aws`) registers the opt-in `CorrelationMessageEnricher`, an `IOutboundMessageEnricher` that the SNS, SQS and Kafka publishers run on each message. It writes the IDs to the attribute names below and keeps attributes the caller already set.
+
+### Options
+
+`CorrelationIdOptions` holds three separately settable contracts, plus the behaviors:
+
+| Contract | Properties | Defaults |
+|---|---|---|
+| HTTP headers | `CorrelationIdHeaderName`, `AttemptIdHeaderName` | `X-Correlation-Id`, `X-Attempt-Id` |
+| Log scope properties and `Activity` tags | `CorrelationIdPropertyName`, `AttemptIdPropertyName` | `CorrelationId`, `AttemptId` |
+| Message attributes | `CorrelationIdAttributeName`, `AttemptIdAttributeName`; inbound only: `CorrelationIdAttributeAliases`, `AttemptIdAttributeAliases` | `CorrelationId`, `AttemptId`; no aliases |
+| Behaviors | `Behavior` (missing incoming header: `GenerateValues`, `IgnoreIfMissing`, `ThrowIfMissing`), `OutgoingAttemptId` (`Forward`, `NewPerCall`) | `GenerateValues`, `Forward` |
+
+Set them through `ModuleCorrelationId` or the factory of `ModuleTelemetry` (`config => new CorrelationIdOptions { ... }`), or `AddCorrelationId(options)`. Passing options or a factory that returns options replaces earlier ones; `AddCorrelationId()` and the modules without a factory keep options registered earlier and only add defaults when there are none; `AddCorrelationId(Action<IServiceCollection>)` leaves registration to your delegate. So a company module can set the names before the default `ModuleTelemetry` runs. The middleware, the scopes, the `Activity` tags, the HTTP handler and the message enricher all use these names; Serilog's `Enrich.WithCorrelationId(...)` takes the property names as arguments, so pass the same ones. No custom enricher is needed. Coordinate header and attribute names with upstream and downstream services.
 
 ### With Serilog
 
-A Serilog provider already receives the scope properties, so nothing more is needed. For events written outside such a scope, `Enrich.WithCorrelationId()` (in `Infrastructure.Telemetry.Serilog`) reads `CorrelationContext` and adds each property only when the event does not already have it, so it never duplicates the scope's properties. Its property names must match the ones the scopes use.
+A Serilog provider already receives the scope properties, so nothing more is needed. For events written outside such a scope, `Enrich.WithCorrelationId()` (in `Infrastructure.Telemetry.Serilog`) reads `CorrelationContext` and adds each property only when the event does not already have it, so it never duplicates the scope's properties. Its property names must match the ones the scopes use. `AddSerilogTelemetry(Action<LoggerConfiguration>)`, or a `Serilog.ILogger` you build yourself, takes any further enrichers and sinks.
 
 ## Testing telemetry
 

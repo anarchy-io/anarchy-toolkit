@@ -34,6 +34,33 @@ Modules follow two rules:
 
 Modules live under `DependencyInjection/Module/` and are named `Module<Concern>` (`ModulePostgres`, `ModuleCarrierClient`). `Core.*` projects ship plain [`IServiceCollection`](https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection) extensions instead (e.g. `AddLocalEventBus()`), since they have no configuration to receive.
 
+## Overriding a toolkit registration
+
+Toolkit modules and `Add*` extensions register their services with `TryAdd` (`TryAddKeyed*` for keyed services, `TryAddEnumerable` for services meant to add up), so the first registration of a service type wins. To use your own implementation:
+
+- **Register it before the toolkit module**, for example in a company module applied first, or
+- **`services.Replace(...)` after it**, when you cannot control the order.
+
+```csharp
+services.AddSingleton<IHealthResponseWriter, AcmeHealthResponseWriter>(); // before: the toolkit default is skipped
+services.UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(), configuration, environment);
+services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FakeTimeProvider())); // after: replaces explicitly
+```
+
+The startup bases help with the order. `WebAppStartupBase` and `JobStartupBase` apply the settings module first, then call your `ConfigureWebCustomServices` / `ConfigureJobCustomServices` hook, and only then add the runtime defaults (`CorrelationIdOptions`, `IHttpContextAccessor`, `ICachedSecretManagementService`, `TimeProvider.System`) with `TryAdd`, so whatever the hook registers wins. The settings module is applied once, even when `ModuleLibConfiguration` applies it again from the hook, so list-valued settings are not bound twice.
+
+The exceptions to "first registration wins":
+
+| Registration | Behavior | Why |
+|---|---|---|
+| Options objects you pass to a module or extension (SQS and SNS options, database connection and resilience options, UI options) | `Replace` | An explicit argument must not be ignored. |
+| `CorrelationIdOptions` | `Replace` only when you pass options or a factory that returns them (`AddCorrelationId(options)`, `ModuleCorrelationId` or `ModuleTelemetry` with a factory); `TryAdd` otherwise (`AddCorrelationId()`, the modules without a factory); `AddCorrelationId(Action<IServiceCollection>)` runs only your delegate | A module that passes nothing must not overwrite the names a company module set earlier. |
+| `IHealthCheck` (`AddHealthCheck<T>()`, the database health reports), `IOutboundMessageEnricher`, `ILoggerProvider` (Serilog), the heartbeat's hosted service | `TryAddEnumerable` | Several are expected; they add up. |
+| `AddStatsDTelemetry` / `ModuleStatsDTelemetry` | plain `Add` of `IMetricRecorder` | The one deliberate replacement: call it once, in your telemetry module, and register a decorator right after it (see [Observability](../guides/observability.md#decorating-the-recorder)). |
+| Keyed publishers (`topic`, `queue`, `kafka`, see `MessageBrokerPublisherKeys`) and the database `writer`/`reader` pools, policies and per-provider units of work | `TryAddKeyed*` | Override one key without touching the others. |
+
+AWS clients are services like any other: `IAmazonSQS` and `IAmazonSimpleNotificationService` (scoped), `IAmazonKeyManagementService` and `IAmazonSecretsManager` (singletons) are added with `TryAdd`, so pre-register one to set its region, credentials or service URL. Options still come from module arguments (`Func<IConfiguration, TOptions>`), not from `IOptions<T>`, except where a package README says otherwise (for example `HealthEndpointOptions` and `ToolkitSwaggerOptions`, which are configured with `services.Configure<T>(...)`).
+
 ## Opting out or adapting
 
 | You want to... | Do this |

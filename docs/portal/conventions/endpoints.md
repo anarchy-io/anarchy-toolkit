@@ -19,7 +19,7 @@ Use the same layers as the toolkit (see [Layered Architecture](../guides/archite
 src/
 └── Library/
     ├── Core/
-    │   └── Entity/
+    │   └── Entities/
     │       ├── DomainModel/
     │       │   ├── UserEntity.cs
     │       │   └── UserRoleEntity.cs
@@ -33,7 +33,7 @@ src/
             ├── Contract/
             │   └── User/
             │       └── IUserController.cs
-            └── Entity/
+            └── Entities/
                 ├── Input/
                 │   └── CreateUserInput.cs
                 └── Output/
@@ -43,19 +43,19 @@ src/
 
 ### What each layer owns
 
-- `Core/Entity/DomainModel`: internal business state and behavior. Keep it free to evolve without forcing HTTP contract changes.
-- `Core/Entity/Api/Input`: service/use-case inputs when arguments are complex and do not map to a single domain entity.
-- `Core/Entity/Api/Output`: DTOs produced by services when combining several domain sources (in the toolkit, `HealthCheckReport` and `ExceptionReport` in `Anarchy.Toolkit.Core.Health.Reports` play this role).
+- `Core/Entities/DomainModel`: internal business state and behavior. Keep it free to evolve without forcing HTTP contract changes.
+- `Core/Entities/Api/Input`: service/use-case inputs when arguments are complex and do not map to a single domain entity.
+- `Core/Entities/Api/Output`: DTOs produced by services when combining several domain sources (in the toolkit, `HealthCheckReport` and `ExceptionReport` in `Anarchy.Toolkit.Core.Health.Reports` play this role).
 - `Runtime/Presentation/Contract`: endpoint routes and signatures. One stable contract surface helps tests and client integrations. Controller contracts may extend the toolkit's `IToolkitController` marker.
-- `Runtime/Presentation/Entity/Input` and `Runtime/Presentation/Entity/Output`: HTTP request/response shapes owned by the presentation layer. Output DTOs also own their own Core-to-DTO mapping (see below); there is no separate `Runtime/Service/Builder` layer.
+- `Runtime/Presentation/Entities/Input` and `Runtime/Presentation/Entities/Output`: HTTP request/response shapes owned by the presentation layer. Output DTOs also own their own Core-to-DTO mapping (see below); there is no separate `Runtime/Service/Builder` layer.
 
 ## Endpoint rules
 
 - Every endpoint must declare explicit response types (`ProducesResponseType`) using Web entities.
 - **Use [`ActionResult<T>`](https://learn.microsoft.com/aspnet/core/web-api/action-return-types) for endpoints that return payloads.** This enforces type safety at the interface level and improves API documentation. For example, `Task<ActionResult<UserOutput>>` makes the contract explicit.
 - Only use bare `IActionResult` for endpoints without a response body (e.g. `204 No Content`, `202 Accepted`).
-- **Never expose Core domain entities (or Core `Api` DTOs) in response payloads.** Every response payload must be a dedicated Web `*Output` type under `Runtime/Presentation/Entity/Output`, even when its shape mirrors a Core entity/DTO one-to-one.
-- **Never accept Core domain entities (or Core `Api` DTOs) as controller parameters.** Every non-primitive request payload (`[FromBody]`, or an implicit-body complex parameter) must be a dedicated Web `*Input` type under `Runtime/Presentation/Entity/Input`. Route/query parameters may stay primitive (`string`, `long`, `int`, `double`, `bool`, enums, etc.).
+- **Never expose Core domain entities (or Core `Api` DTOs) in response payloads.** Every response payload must be a dedicated Web `*Output` type under `Runtime/Presentation/Entities/Output`, even when its shape mirrors a Core entity/DTO one-to-one.
+- **Never accept Core domain entities (or Core `Api` DTOs) as controller parameters.** Every non-primitive request payload (`[FromBody]`, or an implicit-body complex parameter) must be a dedicated Web `*Input` type under `Runtime/Presentation/Entities/Input`. Route/query parameters may stay primitive (`string`, `long`, `int`, `double`, `bool`, enums, etc.).
 - Controllers must never call repositories directly. Call abstraction services such as Use Cases and Entity-based Aggregates.
 - Keep controllers thin: validate input, call the service, map output via the DTO's own static factory method, return a status.
 - Only expose fields intentionally meant for API consumers.
@@ -91,7 +91,7 @@ Rules for this mapping:
 
 - The factory method lives on the DTO it produces, not on a separate class. If you find yourself creating a `Runtime/Service/Builder/Output` folder, fold that logic into the DTO instead.
 - When a DTO nests other DTOs (e.g. a collection of items), give each nested DTO its own static factory method and have the parent call it (`Tests = dto.Tests.Select(HealthCheckOutcomeOutput.FromDto).ToArray()`), rather than inlining the nested mapping.
-- Prefer `FromEntity` when mapping directly from a `Core/Entity/DomainModel(/Persisted)` entity, and `FromDto` when mapping from a `Core/Entity/Api/Output` DTO.
+- Prefer `FromEntity` when mapping directly from a `Core/Entities/DomainModel(/Persisted)` entity, and `FromDto` when mapping from a `Core/Entities/Api/Output` DTO.
 - **Every `FromEntity`/`FromDto` method must have a unit test** that mirrors the DTO's folder (e.g. `tests/Unit/Runtime/Web/Presentation/Entity/Output/Health/HealthCheckReportOutputTest.cs`). At minimum, cover field-by-field mapping, nested-collection mapping (count + ordering), and null/optional-field handling.
 
 ## Mapping Web Input records to Core Input DTOs/entities
@@ -164,10 +164,10 @@ public interface IUserController : IToolkitController
 
 ## Recommended endpoint flow
 
-1. Receive and validate the transport input (`Runtime/Presentation/Entity/Input`).
-2. Convert it to a use-case/service input (`Core/Entity/Api/Input`) or a Core entity via the Input record's own `ToDto()`/`ToEntity()` method.
+1. Receive and validate the transport input (`Runtime/Presentation/Entities/Input`).
+2. Convert it to a use-case/service input (`Core/Entities/Api/Input`) or a Core entity via the Input record's own `ToDto()`/`ToEntity()` method.
 3. Execute the service/application logic through abstractions (Use Cases / Aggregates), never repositories from controllers.
-4. Map the domain/service output to `Runtime/Presentation/Entity/Output` via the Output DTO's own `FromEntity()`/`FromDto()` method.
+4. Map the domain/service output to `Runtime/Presentation/Entities/Output` via the Output DTO's own `FromEntity()`/`FromDto()` method.
 5. Return explicit status codes and typed responses.
 
 Unhandled exceptions are translated centrally by the toolkit's `ExceptionMiddleware`: `InvalidOperationException` and `JsonException` become `400 Bad Request`, everything else becomes `500` with an exception report body. Expected outcomes such as "not found" are part of the contract, so return them explicitly from the controller (`NotFound()`) instead of relying on the middleware. Endpoints that must handle exceptions themselves can opt out with `[IgnoreExceptionHandling]`.

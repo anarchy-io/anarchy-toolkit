@@ -1,10 +1,10 @@
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.Hosting;
 using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Runtime.Web.Ui.Composition.Startup;
 using Anarchy.Toolkit.Runtime.Web.Ui.Core.Entity.Ui;
 using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
+using Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.AspNetCore.Routing;
 using Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Samples.Ui.Composition.DependencyInjection;
 using Anarchy.Toolkit.Samples.Ui.Core.Service;
@@ -59,16 +59,6 @@ public sealed class SampleUiStartup(IWebHostEnvironment environment, IConfigurat
             endpoints.MapStubEndpoints();
         }
 
-        endpoints.MapStaticAssets();
-        endpoints
-            .MapRazorComponents<App>()
-            .AddInteractiveServerRenderMode();
-    }
-
-    public override void Configure(IApplicationBuilder app)
-    {
-        base.Configure(app);
-
-        LogStartupInformation(app, this.CalledFrom());
+        endpoints.MapToolkitUiComponents<App>();
     }
 }

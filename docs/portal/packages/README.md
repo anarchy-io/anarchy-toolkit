@@ -33,8 +33,48 @@ Packages that share a family name are split by role. The parent holds what every
 | An OpenAPI document and Swagger UI for a REST API | [`Runtime.Web.Swagger`](Runtime.Web.Swagger/README.md) | Opt-in: `Runtime.Web` references neither Swashbuckle nor Microsoft.OpenApi. |
 | Call an API protected by Microsoft Entra ID with certificate credentials | [`Infrastructure.Http.Msal`](Infrastructure.Http.Msal/README.md) | Opt-in: keeps MSAL out of `Infrastructure.Http`. |
 | Send toolkit metrics to a DogStatsD-compatible receiver | [`Infrastructure.Telemetry.StatsD`](Infrastructure.Telemetry.StatsD/README.md) | Optional recorder; configure the endpoint and choose histograms or distributions. |
+| Share typed snapshots written by a job and read by APIs | [`Infrastructure.Caching.Redis`](Infrastructure.Caching.Redis/README.md) or [`.DynamoDb`](Infrastructure.Caching.DynamoDb/README.md) | One package per shared store; each brings `Infrastructure.Caching` (`ISnapshotCache<T>` over `HybridCache`). Reference `Infrastructure.Caching` alone for a process-local cache. |
 
 Each row's packages work without the others. See [Observability](../guides/observability.md) for how the telemetry packages fit together.
+
+### Not in the toolkit
+
+Some concerns are deliberately left out. Use these instead:
+
+| Concern | Use |
+|---|---|
+| Retries, circuit breakers and hedging for HTTP clients | [`Microsoft.Extensions.Http.Resilience`](https://learn.microsoft.com/dotnet/core/resilience/http-resilience), chained on the client builder (see [`Infrastructure.Http`](Infrastructure.Http/README.md#client-configuration-and-handler-order)). |
+| OAuth client-credentials (secret-based) authentication for outgoing calls | Your own `DelegatingHandler` or an OIDC client library; `Infrastructure.Http.Msal` covers Microsoft Entra ID with certificates only. |
+| A fake identity provider for tests | A test double of your own, or [MockServer](../guides/mock-server.md) expectations for the token endpoint. |
+| OpenTelemetry exporters | The OpenTelemetry packages, configured by the application ([Observability](../guides/observability.md#opentelemetry-and-otlp-preferred)). |
+| Feature flags | A feature-management library of your choice. |
+| Strongly typed IDs | A source generator or library of your choice. |
+| An outbox relay (reading the outbox and publishing) | Your own job; `Infrastructure.Persistence.Db.Events` provides the outbox contracts and records only. |
+| A dependency-injection container other than Microsoft's | Modules only touch `IServiceCollection`, which other containers can populate from. |
+| Target frameworks other than .NET 10 | None: every package targets `net10.0` only. |
+
+Where each cross-cutting concern lives: health in `Core.Health` (endpoints in `Runtime.Web` and `Runtime.Workers`), telemetry in `Core.Telemetry` (backends in `Infrastructure.Telemetry.*`), correlation in `Infrastructure.CorrelationId`, outgoing HTTP in `Infrastructure.Http`, messaging in `Core.Messaging.Abstractions` and `Infrastructure.Messaging.*`, settings and secrets in `Bootstrap` and `Bootstrap.Aws`, caching in `Infrastructure.Caching.*`, and test kits in `Testing.*`.
+
+### Renamed packages
+
+Packages renamed in earlier releases keep their history in the release notes of the new ID, and new releases are published only under the new ID (all prefixed `Anarchy.Toolkit.`):
+
+| Old package ID | Current package ID |
+|---|---|
+| `Build.Cli` | `Automation` |
+| `Build.Fallout` (earlier `Build.Nuke`) | `Automation.Build` |
+| `Build.Cli.Tool` | `Automation.Build.Cli` (tool command `anarchy-toolkit`) |
+| `Configuration` | `Bootstrap` |
+| `Hosting` | `Runtime` |
+| `Hosting.Workers` | `Runtime.Workers` |
+| `Web` | `Runtime.Web` |
+| `Web.GraphQL`, `Web.MockServer`, `Web.MockServer.Ui`, `Web.Ui` | `Runtime.Web.GraphQL`, `Runtime.Web.MockServer`, `Runtime.Web.MockServer.Ui`, `Runtime.Web.Ui` |
+| `Testing.Web` | `Testing.Runtime.Web` |
+| `Infrastructure.Persistence.Mysql`, `.Oracle`, `.Postgres` | `Infrastructure.Persistence.Db.Mysql`, `.Oracle`, `.Postgres` |
+| `Testing.Mysql`, `Testing.Oracle`, `Testing.Postgres` | `Testing.Db.Mysql`, `Testing.Db.Oracle`, `Testing.Db.Postgres` |
+| `Core.Observability` | `Core.Telemetry` |
+
+To switch, change the `PackageVersion` and `PackageReference` IDs (in `Directory.Packages.props` and the project files), update the `using` directives to the new namespaces (they follow the package ID), build, and refresh the dependency map with `make dependency_map`. NUKE is the build engine's predecessor; `make nuke` remains only as a compatibility alias of `make anarchy`.
 
 ## Core: domain and application abstractions
 
@@ -63,6 +103,9 @@ Each row's packages work without the others. See [Observability](../guides/obser
 | [`Infrastructure.Messaging.Kafka`](Infrastructure.Messaging.Kafka/README.md) **[Impl]** | Apache Kafka publisher and inbound mapping over `Core.Messaging.Abstractions`; applications own consumer loops, offsets, retries and deduplication policy. | Core.Messaging.Abstractions, Core.Telemetry |
 | [`Infrastructure.Telemetry.Serilog`](Infrastructure.Telemetry.Serilog/README.md) [📦](https://www.nuget.org/packages/Anarchy.Toolkit.Infrastructure.Telemetry.Serilog "Anarchy.Toolkit.Infrastructure.Telemetry.Serilog on NuGet.org") **[Impl]** | Optional Serilog integration for `Core.Telemetry`: Serilog as one more logging provider (`AddSerilogTelemetry`), console defaults for tools, the correlation-ID and structured-exception enrichers and opt-in log-based metrics. No AWS or vendor dependency. | Core.Telemetry, Infrastructure.CorrelationId |
 | [`Infrastructure.Telemetry.StatsD`](Infrastructure.Telemetry.StatsD/README.md) **[Impl]** | Optional DogStatsD recorder for `Core.Telemetry`: caller-configured client, histograms or distributions, DI and module registration. | Core.Telemetry |
+| [`Infrastructure.Caching`](Infrastructure.Caching/README.md) **[Impl]** | Typed snapshot cache over `HybridCache`: `CacheSnapshot<T>`, `ISnapshotCache<T>` with a read-only `GetAsync` (a miss returns null and stores nothing), per-type `SnapshotCacheOptions<T>` (key, expirations, maximum age), `SnapshotFreshnessHealthCheck<T>` and `AddSnapshotCache<T>`. The shared layer is any registered `IDistributedCache`. | Core.Health, Core.Telemetry |
+| [`Infrastructure.Caching.Redis`](Infrastructure.Caching.Redis/README.md) **[Impl]** | `ModuleRedisCache`: Microsoft's StackExchange Redis `IDistributedCache` as the snapshot caches' shared layer, with caller-supplied options. | Core, Infrastructure.Caching |
+| [`Infrastructure.Caching.DynamoDb`](Infrastructure.Caching.DynamoDb/README.md) **[Impl]** | `ModuleDynamoDbCache`: AWS's DynamoDB `IDistributedCache` provider as the snapshot caches' shared layer, with caller-supplied options. | Core, Infrastructure.Caching |
 | [`Infrastructure.CorrelationId`](Infrastructure.CorrelationId/README.md) [📦](https://www.nuget.org/packages/Anarchy.Toolkit.Infrastructure.CorrelationId "Anarchy.Toolkit.Infrastructure.CorrelationId on NuGet.org") **[Impl]** | Provider-neutral correlation and attempt IDs: async-local `CorrelationContext`, the `UseCorrelationId()` ASP.NET Core middleware (`X-Correlation-Id`/`X-Attempt-Id` headers by default), `CorrelationContext.BeginScope(...)` for workers and consumers (`ILogger` scope plus activity tags) and `ModuleCorrelationId`. | Core |
 
 ## Bootstrap: settings, secrets and telemetry bootstrap
@@ -108,7 +151,7 @@ Outside the layer chain: they may reference any layer, but no production package
 | [`Testing.Db.Postgres`](Testing.Db.Postgres/README.md) [📦](https://www.nuget.org/packages/Anarchy.Toolkit.Testing.Db.Postgres "Anarchy.Toolkit.Testing.Db.Postgres on NuGet.org") | `PostgresHelper`/`SingletonPostgresHelper`, `PostgresOptionsMapper` and enum type handlers. | Core.Telemetry, Testing, Testing.Db, Infrastructure.Persistence.Db.Postgres |
 | [`Testing.Db.Oracle`](Testing.Db.Oracle/README.md) [📦](https://www.nuget.org/packages/Anarchy.Toolkit.Testing.Db.Oracle "Anarchy.Toolkit.Testing.Db.Oracle on NuGet.org") | `OracleHelper`/`SingletonOracleHelper`, `OracleOptionsMapper` and enum type handlers. | Core.Telemetry, Testing, Testing.Db, Infrastructure.Persistence.Db.Oracle |
 | [`Testing.Db.Mysql`](Testing.Db.Mysql/README.md) [📦](https://www.nuget.org/packages/Anarchy.Toolkit.Testing.Db.Mysql "Anarchy.Toolkit.Testing.Db.Mysql on NuGet.org") | `MysqlHelper`/`SingletonMysqlHelper`, `MysqlOptionsMapper`, `IMysqlAppSettings`, enum type handlers and table cleanup. | Core.Telemetry, Testing, Testing.Db, Infrastructure.Persistence.Db.Mysql |
-| [`Testing.Aws`](Testing.Aws/README.md) [📦](https://www.nuget.org/packages/Anarchy.Toolkit.Testing.Aws "Anarchy.Toolkit.Testing.Aws on NuGet.org") | AWS-specific tests: LocalStack SNS/SQS helpers (`SqsHelper`, `AwsMessageBrokerHelper`), `SqsMessageFixture` and `LambdaContextFixture`. | Testing, Bootstrap.Aws, Infrastructure.Messaging.Aws |
+| [`Testing.Aws`](Testing.Aws/README.md) [📦](https://www.nuget.org/packages/Anarchy.Toolkit.Testing.Aws "Anarchy.Toolkit.Testing.Aws on NuGet.org") | AWS-specific tests: SNS/SQS helpers for Moto or AWS (`SqsHelper`, `AwsMessageBrokerHelper`), `SqsMessageFixture` and `LambdaContextFixture`. | Testing, Bootstrap.Aws, Infrastructure.Messaging.Aws |
 | [`Testing.Kafka`](Testing.Kafka/README.md) | Kafka message fixture and a real consumer helper for Kafka-compatible brokers. | Infrastructure.Messaging.Kafka |
 | [`Testing.Runtime.Web`](Testing.Runtime.Web/README.md) | `RestApiTestCaseBase<TStartup, TAppSettings>` (native pipeline) and `MockAuthorizationToken<TAppSettings>(scopes)`. | Testing, Runtime.Web |
 | [`Testing.Runtime.Web.Aws`](Testing.Runtime.Web.Aws/README.md) | `AwsRestApiTestCaseBase<TStartup, TAppSettings>` (native and Lambda pipelines), `TestableLambdaEntrypoint`, API Gateway request conversion and response assertions. | Testing.Runtime.Web, Runtime.Web.Aws |

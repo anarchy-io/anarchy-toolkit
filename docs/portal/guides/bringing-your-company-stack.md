@@ -20,9 +20,12 @@ Once two solutions need it, move it to a shared internal package (`Acme.Toolkit.
 |---|---|---|
 | Logging providers (Serilog, JSON console, a vendor's provider) | Register them in a `ModuleTelemetryBase` (`RegisterCoreTelemetry`), or with `AddLogging(...)` / `AddSerilogTelemetry(...)` | [Observability](observability.md#your-companys-setup) |
 | Metrics and traces backend (Datadog, New Relic, [Prometheus](https://prometheus.io/), CloudWatch) | An OpenTelemetry OTLP exporter listening to `CoreTelemetry.InstrumentationName`, configured with `OTEL_EXPORTER_OTLP_*` | [Observability](observability.md#datadog-and-new-relic) |
-| A metrics client the exporter cannot reach | Your own `IMetricRecorder` registered in DI, or a decorator around the default | [Observability](observability.md#your-companys-setup) |
+| A metrics client the exporter cannot reach | Your own `IMetricRecorder` registered in DI, or a decorator around the default; with DogStatsD, call `AddStatsDTelemetry` once in your telemetry module and register the decorator right after it | [Observability](observability.md#decorating-the-recorder) |
 | Vendor events (Datadog Events, New Relic custom events) | A logging provider or log exporter that maps the toolkit's structured log events (stable `EventId`) | [Observability](observability.md#notable-events) |
-| Log property names, correlation headers | `CorrelationIdOptions` passed to `ModuleTelemetry` / `ModuleCorrelationId`; standard properties through your provider's enrichers | [Infrastructure.CorrelationId](../packages/Infrastructure.CorrelationId/README.md) |
+| Log property names, correlation headers and message attributes | `CorrelationIdOptions` passed to `ModuleTelemetry` / `ModuleCorrelationId`; outgoing propagation with `.AddCorrelationId()` on an `IHttpClientBuilder` and `AddCorrelationMessageEnricher()` for SNS, SQS and Kafka | [Observability](observability.md#options) |
+| Health contract (paths, body, status codes) | `HealthEndpointOptions` and your own `IHealthResponseWriter`, registered before the toolkit's default | [Core.Health](../packages/Core.Health/README.md) |
+| Environment names | `AppEnvironments.Configure` / `Attach` in the entry point's host-builder hook | [Environments](#environments) |
+| Any toolkit service | Register yours before the toolkit module, or `Replace` after it | [Dependency Injection](../conventions/dependency-injection.md#overriding-a-toolkit-registration) |
 | Configuration sources and secrets | `ConfigureAppConfiguration` hooks on the hosts; a remote secret store through `ModuleLibConfiguration.WithSecretManagement(...)` (secrets stay in memory locally). On AWS, the opt-in `Bootstrap.Aws` package adds SSM Parameter Store (`AddAwsSystemsManagerParameterStore`), Secrets Manager (`GetAwsSecretValue`) and KMS (`ModuleAwsSecretManagement`) | [Runtime](../packages/Runtime/README.md), [Bootstrap.Aws](../packages/Bootstrap.Aws/README.md) |
 | Outbound auth (token handlers) | A [`DelegatingHandler`](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) registered in your own module; for Microsoft Entra ID with certificate credentials, the opt-in `MsalCertificateHttpClientConfiguration<TClient>` | [Infrastructure.Http](../packages/Infrastructure.Http/README.md), [Infrastructure.Http.Msal](../packages/Infrastructure.Http.Msal/README.md) |
 | Inbound auth in tests | Mock-server expectations for your identity provider and an unsigned-token handler in test settings | [Mock Server](mock-server.md#your-own-host) |
@@ -31,6 +34,40 @@ Once two solutions need it, move it to a shared internal package (`Acme.Toolkit.
 | Deployment ([CodeDeploy](https://aws.amazon.com/codedeploy/), Lambda zips, your deploy tool) | A separate release build next to `build/`, with its own make targets | [ADR 0011](../decisions/0011-fallout-build.md) |
 | Messaging transport | `Core.Messaging.Abstractions` defines the broker-neutral extension point. The toolkit supplies AWS SNS/SQS in `Infrastructure.Messaging.Aws` and Kafka in `Infrastructure.Messaging.Kafka`; applications still own consumer loops, offset/acknowledgement policy, retries and deduplication. | [Package Catalog](../packages/README.md#infrastructure-adapters-to-external-systems) |
 | Pipeline-specific targets | Your own `.mk` files in `MAKE_EXTRA_TARGETS` | [Adopting an existing solution](adopting-existing-solution.md#anarchy-automation-next-to-your-pipeline) |
+
+## Environments
+
+The toolkit decides between local and remote behavior with `IHostEnvironment.IsLocal()` / `IsRemote()` from `Anarchy.Toolkit.Bootstrap`. By default only `Development` and `Local` (case-insensitive) are local; `Testing`, `Acceptance`, `Staging`, `Production`, any other name and a missing name are remote. Remote means: JWT signatures are validated, secrets come from the configured remote store instead of memory, the SSM Parameter Store source is read, and there is no developer exception page. `Development` is always local, and the framework's `IsDevelopment()` is separate: a custom local name does not enable `IsDevelopment()` features.
+
+The deployment sets the environment name (`ASPNETCORE_ENVIRONMENT` or `DOTNET_ENVIRONMENT`). To make another name local, configure the classification in the entry point's host-builder hook (see below), not in a module: by the time modules run, configuration sources and secrets have already been chosen by `IsRemote()`.
+
+```csharp
+protected override void ConfigureHostBuilder(IHostBuilder builder)
+{
+    var options = new AppEnvironmentOptions();
+    options.LocalEnvironments.Add("Workstation");
+    AppEnvironments.Configure(options);
+}
+```
+
+The first classification freezes the options; configuring different ones afterwards throws `AppEnvironmentsAlreadyEvaluatedException`, and configuring the same ones again is a no-op. `AppEnvironments.Attach(environment, options)` sets them for one host only, for several hosts in one process. See [Bootstrap](../packages/Bootstrap/README.md).
+
+## Host-builder hooks
+
+Each entry point has a hook that runs before the toolkit first evaluates the environment, including in the configuration callbacks. Put environment options, extra configuration sources and logging setup there:
+
+| Host | Hook | `HostKind` |
+|---|---|---|
+| Job (`JobEntryPointBase`) | override `ConfigureHostBuilder(IHostBuilder)` | `Job` |
+| Worker (`WorkerEntryPointBase`) | override `ConfigureHostBuilder(IHostBuilder)`; systemd integration opts out with `new AppHostOptions { UseSystemd = false }` | `Worker` |
+| Plain web host | `WebAppEntryPoint.RunWebHost<TStartup>(args, new WebHostOptions(), configureWebHostBuilder)`; `WebHostOptions` sets the local ports (5000/5001) | `Web` |
+| Container web host | `WebAppEntryPoint.RunContainerWebHost<TStartup>(args, configureWebApplicationBuilder, configureAppConfiguration, options)`; `ContainerWebHostOptions` sets the port (`PORT`, else 3000) and the trusted forwarded-header proxies and networks | `Container` |
+| Lambda API (`AwsWebAppEntryPointBase`) | override `ConfigureWebHostBuilder(IWebHostBuilder)`, called first in `Init` | `Lambda` |
+| Lambda job (`LambdaJobEntryPointBase`) | override `ConfigureHostBuilder(IHostBuilder)` | `LambdaJob` |
+
+The job, worker and Lambda hooks run from the base constructor, so they must not use the derived class's state. Every entry point registers an `IAppHostContext` with its `HostKind` before the startup's `ConfigureServices`, so a startup shared by several hosts can register host-specific services: `services.FindAppHostContext()?.Kind`, or the `HostContext` property of the startup bases.
+
+For AWS, the SSM Parameter Store is one more configuration source in these hooks: `AddAwsSystemsManagerParameterStore(environment, paths, optional, reloadAfter)` reads explicit paths in order (later wins, `${env:NAME}` tokens resolved from environment variables), and the older overload reads the path from `PARAMETER_STORE_CONFIGURATION_PATH` or derives it from the entry assembly. Both are skipped in local environments and use the default AWS credential chain, so they work with Lambda and ECS task roles. See [Bootstrap.Aws](../packages/Bootstrap.Aws/README.md).
 
 ## One module for all of it
 
@@ -65,4 +102,4 @@ The destination (endpoint, API key, temporality) is the exporter's configuration
 
 ## Offering it back
 
-A gap that isn't company-specific (a forwarding middleware for the mock server, an outbound correlation handler) belongs upstream: open an issue or a pull request on the toolkit.
+A gap that isn't company-specific (a forwarding middleware for the mock server, a generic outbound authentication handler) belongs upstream: open an issue or a pull request on the toolkit.
