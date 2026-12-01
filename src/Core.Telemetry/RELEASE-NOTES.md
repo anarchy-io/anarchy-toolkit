@@ -1,5 +1,10 @@
 ## Releases
 
+### 2.1.0
+
+- Split `AppTelemetry` into grouped partials and add the optional `IFlushableMetricRecorder` capability.
+- feat(Core)!: Add health and telemetry extension points
+
 ### 2.0.0
 
 - **Breaking:** extension classes take the `Extensions` suffix under `Extensions/<extended namespace>/`, helpers live in `Helpers/<Subject>/`, and their namespaces follow those folders: update `using` directives.

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Anarchy.Toolkit.Runtime.Workers.Helpers.OperatingSystems;
+namespace Anarchy.Toolkit.Core.Health.Helpers.OperatingSystems;
 
 /// <summary>
 /// Provides utilities for describing the current operating system.

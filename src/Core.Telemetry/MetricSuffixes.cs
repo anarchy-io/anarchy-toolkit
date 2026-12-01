@@ -24,6 +24,12 @@ public static class MetricSuffixes
     /// <summary>Process heartbeats: <c>heartbeat</c>.</summary>
     public const string Heartbeat = "heartbeat";
 
+    /// <summary>
+    /// The service key under which an enabled heartbeat registers its metric suffix as a keyed <see cref="string"/>,
+    /// so hosts in other packages (e.g. Lambda jobs) can tell whether to record per-invocation beats.
+    /// </summary>
+    public const string HeartbeatServiceKey = "Anarchy.Toolkit.Heartbeat.MetricSuffix";
+
     /// <summary>Items no handler was found for: <c>no_handlers</c>.</summary>
     public const string NoHandlers = "no_handlers";
 }

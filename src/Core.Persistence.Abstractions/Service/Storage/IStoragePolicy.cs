@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Entity.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage.Exceptions;
+using System.Runtime.CompilerServices;
 
 namespace Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
 
@@ -36,10 +37,12 @@ public interface IStoragePolicy<TStorage>
     /// </summary>
     /// <typeparam name="TResult">The type of the operation result.</typeparam>
     /// <param name="callback">The callback function that is provided by the user that will be executed</param>
-    /// <param name="operationName">Optional name of the operation that is executed, that will be used for observability</param>
+    /// <param name="operationName">Optional name of the operation that is executed, that will be used for observability;
+    /// defaults to the calling member's name</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>Database result mapped to the provided type</returns>
     /// <exception cref="StoragePolicyExecutionException">Thrown when executing the callback function failed</exception>
-    Task<TResult> ExecuteAsync<TResult>(StoragePolicyCallback<TStorage, TResult> callback, string? operationName = null,
+    Task<TResult> ExecuteAsync<TResult>(StoragePolicyCallback<TStorage, TResult> callback,
+                                        [CallerMemberName] string? operationName = null,
                                         CancellationToken? cancellationToken = null);
 }

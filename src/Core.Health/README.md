@@ -10,7 +10,9 @@ dotnet add package Anarchy.Toolkit.Core.Health
 
 - Implement `IHealthCheck` or derive from `HealthCheckBase` for timed, exception-safe checks.
 - Use `HealthCheckReport.RunAsync(reports)` to run reports in parallel and aggregate their results.
-- `HealthCheckOutcome`, `ExceptionReport`, `IBuildMetadata` and `ApplicationRunbookUriAttribute` provide shared health and status metadata.
+- `HealthCheckOutcome`, `ExceptionReport`, `IBuildMetadata`, `ApplicationInformation` and `ApplicationRunbookUriAttribute` provide shared health and status metadata.
+- `IHealthResponseWriter`, `HealthEndpointOptions` and `HealthEndpointDispatcher` define the health endpoint contract every toolkit host serves.
+- `IHealthCheck` is the toolkit's own interface, not Microsoft's; `MicrosoftHealthCheckAdapter` (`AddMicrosoftHealthCheck<T>(name)`) runs a `Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck`, such as an open-source Redis or DynamoDB check, as a toolkit check.
 
 ## When to use it
 
@@ -35,7 +37,33 @@ public sealed class ExampleHealthReport : HealthCheckBase
 }
 ```
 
-Supply reports as an `IReadOnlyCollection<IHealthCheck>` to the toolkit's web or worker health endpoints, or call `HealthCheckReport.RunAsync(reports)` to aggregate them directly. A successful placeholder check does not establish that a real dependency is healthy.
+Register checks with `services.AddHealthCheck<ExampleHealthReport>()`: they are scoped `IHealthCheck` services, they add up with the providers' checks (`AddPostgresHealthReports()` and the like), and every toolkit runner resolves them from a new scope per request. Or call `HealthCheckReport.RunAsync(reports)` to aggregate them directly. A successful placeholder check does not establish that a real dependency is healthy.
+
+A legacy `IReadOnlyCollection<IHealthCheck>` registration is still read by the toolkit runners (`GetHealthChecks()`) during the migration; replace it with `AddHealthCheck<T>()`.
+
+## Health endpoints
+
+| Path (`HealthEndpointOptions`) | Default writer | Status |
+|---|---|---|
+| `InstancePath` = `/health/instance` | `{"status":"healthy"}` | `200` |
+| `ServicesPath` = `/health/services` | the `HealthCheckReport` as JSON (`Passed`, `Duration`, `Tests` with `Name`, `Result`, `TestedAt`, `Duration`, `Problem`) | `200`, `500` when a check fails |
+| `StatusPath` = `/health/status` | `ApplicationStatusOutput` (snake_case: `artifact_id`, `version`, `git_sha1`, `up_since`, `up_duration`, ...) | `200` |
+
+The endpoints are anonymous. `IHealthResponseWriter` is stream based: each method writes the body and returns the HTTP status code, so a company contract (for example `200` with `is_healthy=false`) is one class, registered before the toolkit's `TryAdd` default. A writer always receives the full report (name, outcome, duration, timestamp and exception of every check). `ExposeDetails` (`null` by default: on locally, off in deployed environments) only decides whether the default writer shows exception text; it sets `Problem` to `null` and keeps the outcomes.
+
+```csharp
+services
+    .AddHealthCheck<ExampleHealthReport>()
+    .AddMicrosoftHealthCheck<RedisHealthCheck>("redis")
+    .AddToolkitHealthEndpoints(options => options.ServicesPath = "/health/service")
+    .AddSingleton<IHealthResponseWriter, MyCompanyHealthWriter>();
+```
+
+### Breaking changes in this release line
+
+- `ApplicationInformation` and its `OperatingSystemInfo` helper moved here from `Anarchy.Toolkit.Runtime.Workers`, to the namespaces `Anarchy.Toolkit.Core.Health.Status` and `Anarchy.Toolkit.Core.Health.Helpers.OperatingSystems`; there is no type forwarding, so update the `using` directives and recompile.
+- The health runners take `IEnumerable<IHealthCheck>` instead of `IReadOnlyCollection<IHealthCheck>` (`HealthController`, `ApplicationHealthApi`), a source and binary change.
+- Deployed environments no longer show exception text in `/health/services` by default; set `ExposeDetails = true` if your monitoring reads it.
 
 The [Runtime.Web](https://www.nuget.org/packages/Anarchy.Toolkit.Runtime.Web) and [Runtime.Workers](https://www.nuget.org/packages/Anarchy.Toolkit.Runtime.Workers) packages expose health endpoints. See the [toolkit overview](https://anarchy-io.github.io/anarchy-toolkit/overview/).
 

@@ -27,7 +27,8 @@ public interface IMetricRecorder
     /// <param name="tags">Low-cardinality tags.</param>
     void RecordHistogram(string name, double value, params KeyValuePair<string, object?>[] tags);
 
-    /// <summary>Records a duration, in seconds, in a histogram.</summary>
+    /// <summary>Records a duration as a histogram sample, normally in seconds.</summary>
+    /// <remarks>Some providers allow an explicit unit override; consumers must account for the configured unit.</remarks>
     /// <param name="name">The metric name.</param>
     /// <param name="duration">The measured duration.</param>
     /// <param name="tags">Low-cardinality tags.</param>

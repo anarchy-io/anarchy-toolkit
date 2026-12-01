@@ -11,11 +11,26 @@ dotnet add package Anarchy.Toolkit.Core.Telemetry
   them from the application's `ILoggerFactory` and `IMeterFactory`.
 - `IMetricRecorder` records counters, gauges, histograms and durations (in seconds) with tags. The default
   `MeterMetricRecorder` creates each instrument once on the `Anarchy.Toolkit.Telemetry` meter, so OpenTelemetry collects
-  it with `AddMeter(CoreTelemetry.InstrumentationName)` and no custom code.
+  it with `AddMeter(CoreTelemetry.InstrumentationName)` and no custom code. A provider may offer an explicit unit
+  override; make sure dashboards use the configured unit.
 - `AppTelemetry` receives `ICoreTelemetry` and holds the toolkit conventions: call-site attribution (`CallSite`,
   `this.CalledFrom()`), standard metric names (`{class_name}.{method_name}.{suffix}`, see `MetricSuffixes`),
   `StartTimer`, `RecordDuration`, `MonitoredActionAsync` (execution count and duration), log helpers and `LogContext`
   scopes. Toolkit packages depend on `AppTelemetry`.
+
+**Seams.** `ICoreTelemetry`, `IMetricRecorder` and the application's `ILoggerProvider`s are what an application or a
+company module replaces or decorates. `AppTelemetry` is a sealed, concrete convenience registered with `TryAdd` over
+`ICoreTelemetry`: inject it and call it with a `CallSite`, but never subclass, wrap or re-register it.
+
+`IMetricRecorder` takes metric names verbatim: only `AppTelemetry` builds `{class}.{method}.{suffix}` from a
+`CallSite`, and there is no prefix or constant-tag option (decorate the recorder instead). The instruments are
+counter, gauge, histogram and duration; there is no timer type. `RecordHistogram` records the value it is given, in
+the caller's unit; `RecordDuration`, `StartTimer` and `MonitoredActionAsync` record seconds with the default recorder.
+See [decorating the recorder](https://anarchy-io.github.io/anarchy-toolkit/guides/observability.html#decorating-the-recorder).
+
+`IFlushableMetricRecorder` is an optional capability, not a requirement on every recorder. Inspect the active
+`AppTelemetry.Metrics` instance for it; a decorator can implement the capability and forward to its wrapped recorder.
+Flush and cancellation guarantees depend on the implementation, and flushing does not guarantee backend delivery.
 
 ## How to use it
 

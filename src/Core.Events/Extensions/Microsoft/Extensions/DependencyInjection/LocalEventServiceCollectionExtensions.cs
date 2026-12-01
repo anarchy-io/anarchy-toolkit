@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Core.Events.Local;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Anarchy.Toolkit.Core.Events.Extensions.Microsoft.Extensions.DependencyInjection;
 
@@ -27,8 +28,7 @@ public static class LocalEventServiceCollectionExtensions
     /// <returns>The same <paramref name="services"/> instance, for chaining.</returns>
     public static IServiceCollection AddLocalEventBus(this IServiceCollection services)
     {
-        return services
-                .AddSingleton<ILocalEventBus, LocalEventBus>()
-            ;
+        services.TryAddSingleton<ILocalEventBus, LocalEventBus>();
+        return services;
     }
 }

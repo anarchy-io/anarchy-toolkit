@@ -1,5 +1,12 @@
 ## Releases
 
+### 4.0.0
+
+- **Breaking:** health checks use scoped `IEnumerable<IHealthCheck>`; `ApplicationInformation` and `OperatingSystemInfo` moved from Runtime.Workers into Core.Health namespaces. Update imports and constructor calls.
+- Add configurable health endpoints and response writers, plus an adapter for Microsoft health checks.
+- feat(Core)!: Add health and telemetry extension points
+- build(solution): Register cache packages and update tooling
+
 ### 3.0.0
 
 - **Breaking:** types moved to folders and namespaces that follow the conventions.

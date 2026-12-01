@@ -1,5 +1,10 @@
 ## Releases
 
+### 3.1.0
+
+- Capture the calling member name as the default storage operation name.
+- feat(Core)!: Add health and telemetry extension points
+
 ### 3.0.0
 
 - **Breaking:** depends on the new major versions of `Core`.

@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.1.0
+
+- Allow pre-registered local event services to take precedence.
+- feat(Core)!: Add health and telemetry extension points
+
 ### 4.0.0
 
 - **Breaking:** extension classes take the `Extensions` suffix under `Extensions/<extended namespace>/`, helpers live in `Helpers/<Subject>/`, and their namespaces follow those folders: update `using` directives.
