@@ -2,6 +2,7 @@ using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.Entity;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Runtime.Web.Composition.Startup;
+using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.AspNetCore.Builder;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Web.Service.Host.ExceptionHandling;
 using Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware;
@@ -101,6 +102,54 @@ public sealed class RestApiWebAppStartupBaseTest : IDisposable
 
         builder.Should().NotBeNull();
         app.Services.GetService<IExceptionResponseMapper>().Should().BeOfType<DefaultExceptionResponseMapper>();
+    }
+
+    [Theory]
+    [InlineData("/health/instance")]
+    [InlineData("/rest-api-startup-test/ok")]
+    [InlineData("/rest-api-startup-test/fail")]
+    [InlineData("/rest-api-startup-test/missing")]
+    public async Task HandComposedPipeline_FromTheBlocks_AnswersLikeTheBundledStartup(string path)
+    {
+        await using var bundled = await StartAsync(new StartupOptions());
+        await using var composed = await StartComposedAsync();
+
+        var expected = await bundled.GetTestClient().GetAsync(path, TestContext.Current.CancellationToken);
+        var actual = await composed.GetTestClient().GetAsync(path, TestContext.Current.CancellationToken);
+
+        actual.StatusCode.Should().Be(expected.StatusCode);
+        (await actual.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
+            .Should().Be(await expected.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    private async Task<WebApplication> StartComposedAsync()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
+            ApplicationName = typeof(RestApiWebAppStartupBaseTest).Assembly.GetName().Name,
+            EnvironmentName = "Testing",
+        });
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddSingleton(_telemetry.Telemetry);
+        builder.Services.AddAuthentication(Scheme).AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(Scheme, null);
+        Anarchy.Toolkit.Runtime.DependencyInjection.DiFactory<TestSettingsModule, TestSettings>
+            .AddSettings(builder.Services, builder.Configuration, builder.Environment);
+        Anarchy.Toolkit.Runtime.DependencyInjection.DiFactory<TestSettingsModule, TestSettings>.AddDefaults(builder.Services)
+            .AddToolkitExceptionHandling()
+            .AddCompressionProviders()
+            .AddToolkitControllers()
+            .AddToolkitNewtonsoft()
+            .AddToolkitJsonOptions();
+
+        var app = builder.Build();
+        app.UseToolkitRestApiStaticFiles(app.Environment)
+            .UseToolkitHealthEndpoints()
+            .UseToolkitCommonMiddlewares(app.Environment)
+            .UseToolkitLogging()
+            .UseToolkitExceptionHandling()
+            .UseToolkitEndpointsRest();
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        return app;
     }
 
     private async Task<WebApplication> StartAsync(StartupOptions options)

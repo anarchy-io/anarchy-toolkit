@@ -10,6 +10,17 @@ public static partial class ApplicationBuilderExtensions
 
     extension(IApplicationBuilder app)
     {
+        /// <summary>
+        /// Applies the forwarded headers configured by <c>WebAppEntryPoint.ConfigureToolkitForwardedHeaders</c>
+        /// (<c>X-Forwarded-For</c>, <c>X-Forwarded-Proto</c>). Call it first, so the rest of the pipeline sees the
+        /// original scheme and client address.
+        /// </summary>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitForwardedHeaders()
+        {
+            return app.UseForwardedHeaders();
+        }
+
         /// <summary>Enables the developer exception page in local environments (<c>IsLocal()</c>) only.</summary>
         /// <param name="environment">The hosting environment.</param>
         /// <returns>The application builder, for chaining.</returns>

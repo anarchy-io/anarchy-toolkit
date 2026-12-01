@@ -29,11 +29,6 @@ public static class WebAppEntryPoint
     private const int DefaultContainerPort = 3000;
 
     /// <summary>
-    /// Path served by the container-level health endpoint. Must match the health check path
-    /// configured by the ECS service construct.
-    /// </summary>
-
-    /// <summary>
     /// Builds and runs a generic host with Kestrel listening on <c>localhost</c> over HTTP and HTTPS, using
     /// <typeparamref name="TStartup"/> as the startup class. Blocks until the host shuts down.
     /// </summary>
@@ -79,14 +74,27 @@ public static class WebAppEntryPoint
         BuildWebHost<TStartup>(args, options, configureWebHostBuilder).Run();
     }
 
-    internal static IHost BuildWebHost<TStartup>(
+    /// <summary>
+    /// Creates the local host builder that <see cref="RunWebHost{TStartup}(string[], WebHostOptions, Action{IWebHostBuilder})"/>
+    /// builds and runs, so a program can add to it before building.
+    /// </summary>
+    /// <remarks>
+    /// Steps: <see cref="Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder(string[])"/> with the content root at
+    /// <see cref="AppContext.BaseDirectory"/>, then in the web host: <paramref name="configureWebHostBuilder"/>,
+    /// <c>TryAddAppHostContext(HostKind.Web)</c>, <c>UseStartup&lt;TStartup&gt;()</c> and
+    /// <see cref="ConfigureToolkitKestrel"/>.
+    /// </remarks>
+    /// <typeparam name="TStartup">The startup class.</typeparam>
+    /// <param name="args">The process arguments.</param>
+    /// <param name="options">The ports to listen on.</param>
+    /// <param name="configureWebHostBuilder">Customises the web host builder first.</param>
+    /// <returns>The host builder, not built yet.</returns>
+    public static IHostBuilder CreateWebHostBuilder<TStartup>(
         string[] args,
         WebHostOptions options,
-        Action<IWebHostBuilder>? configureWebHostBuilder) where TStartup : class, IWebAppStartup
+        Action<IWebHostBuilder>? configureWebHostBuilder = null) where TStartup : class, IWebAppStartup
     {
         ArgumentNullException.ThrowIfNull(options);
-        var portInsecure = options.PortInsecure;
-        var portSecure = options.PortSecure;
 
         return Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder(args)
             .UseContentRoot(AppContext.BaseDirectory)
@@ -94,13 +102,34 @@ public static class WebAppEntryPoint
                 configureWebHostBuilder?.Invoke(builderWebHost);
                 builderWebHost.ConfigureServices(services => services.TryAddAppHostContext(HostKind.Web));
                 builderWebHost.UseStartup<TStartup>();
-                builderWebHost.ConfigureKestrel(kestrel => {
-                    kestrel.ListenLocalhost(portInsecure);
-                    kestrel.ListenLocalhost(portSecure, x => x.UseHttps());
-                });
-            })
-            .Build();
+                ConfigureToolkitKestrel(builderWebHost, options);
+            });
     }
+
+    /// <summary>
+    /// Makes Kestrel listen on <c>localhost</c> over HTTP (<see cref="WebHostOptions.PortInsecure"/>) and HTTPS
+    /// (<see cref="WebHostOptions.PortSecure"/>), as the local host does.
+    /// </summary>
+    /// <param name="builder">The web host builder.</param>
+    /// <param name="options">The ports.</param>
+    /// <returns>The web host builder, for chaining.</returns>
+    public static IWebHostBuilder ConfigureToolkitKestrel(IWebHostBuilder builder, WebHostOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(options);
+        var (portInsecure, portSecure) = (options.PortInsecure, options.PortSecure);
+
+        return builder.ConfigureKestrel(kestrel => {
+            kestrel.ListenLocalhost(portInsecure);
+            kestrel.ListenLocalhost(portSecure, x => x.UseHttps());
+        });
+    }
+
+    internal static IHost BuildWebHost<TStartup>(
+        string[] args,
+        WebHostOptions options,
+        Action<IWebHostBuilder>? configureWebHostBuilder) where TStartup : class, IWebAppStartup =>
+        CreateWebHostBuilder<TStartup>(args, options, configureWebHostBuilder).Build();
 
     /// <summary>
     /// Runs the web application as a long-lived container process listening on all interfaces
@@ -157,12 +186,28 @@ public static class WebAppEntryPoint
         BuildContainerWebHost<TStartup>(args, configureWebApplicationBuilder, configureAppConfiguration, options).Run();
     }
 
-    internal static WebApplication BuildContainerWebHost<TStartup>(
+    /// <summary>
+    /// Creates the container's <see cref="WebApplicationBuilder"/> without a startup and before <c>Build</c>, so a
+    /// program can compose its own container host.
+    /// </summary>
+    /// <remarks>
+    /// Steps: <see cref="WebApplication.CreateBuilder(WebApplicationOptions)"/> with the content root at
+    /// <see cref="AppContext.BaseDirectory"/>, <paramref name="configureWebApplicationBuilder"/>,
+    /// <paramref name="configureAppConfiguration"/>, environment variables, listening on <c>http://0.0.0.0:{port}</c>
+    /// (<see cref="ContainerWebHostOptions.Port"/>, else <see cref="ResolveContainerPort"/>),
+    /// <see cref="ConfigureToolkitForwardedHeaders"/> and <c>TryAddAppHostContext(HostKind.Container)</c>. After
+    /// <c>Build</c>, call <c>app.UseToolkitForwardedHeaders()</c> first, then <c>app.UseToolkitHealthEndpoints()</c>.
+    /// </remarks>
+    /// <param name="args">The process arguments.</param>
+    /// <param name="configureWebApplicationBuilder">Customises the builder first.</param>
+    /// <param name="configureAppConfiguration">Adds the application's own configuration sources.</param>
+    /// <param name="options">The container options; defaults keep the existing behaviour.</param>
+    /// <returns>The builder.</returns>
+    public static WebApplicationBuilder CreateContainerBuilder(
         string[] args,
-        Action<WebApplicationBuilder>? configureWebApplicationBuilder,
-        Action<IConfigurationBuilder, IHostEnvironment>? configureAppConfiguration,
-        ContainerWebHostOptions? options)
-        where TStartup : class, IWebAppStartup
+        Action<WebApplicationBuilder>? configureWebApplicationBuilder = null,
+        Action<IConfigurationBuilder, IHostEnvironment>? configureAppConfiguration = null,
+        ContainerWebHostOptions? options = null)
     {
         var resolved = options ?? new ContainerWebHostOptions();
         var port = resolved.Port ?? ResolveContainerPort();
@@ -177,30 +222,54 @@ public static class WebAppEntryPoint
         builder.Configuration.AddEnvironmentVariables();
 
         builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+        ConfigureToolkitForwardedHeaders(builder.Services, resolved);
+        builder.Services.TryAddAppHostContext(HostKind.Container);
 
-        // The container runs plain HTTP behind a TLS-terminating internal ALB. Honour the
-        // X-Forwarded-Proto / X-Forwarded-For headers it sets so ASP.NET Core reconstructs the
-        // original HTTPS scheme. Without this, scheme-dependent behaviour (HTTPS redirects,
-        // generated URLs, and the SameAsRequest cookie SecurePolicy dropping the Secure flag)
-        // would be wrong. The ALB and tasks live in trusted private subnets, so we clear the
-        // known-network/proxy allow-lists rather than enumerating ephemeral task IPs, unless the
-        // options list the trusted proxies or networks.
-        builder.Services.Configure<ForwardedHeadersOptions>(forwarded => {
+        return builder;
+    }
+
+    /// <summary>
+    /// Honours <c>X-Forwarded-For</c> and <c>X-Forwarded-Proto</c> from the proxies and networks listed in
+    /// <paramref name="options"/>, or from any proxy when both lists are empty (the default: a container behind a
+    /// TLS-terminating load balancer in a trusted network). Apply the middleware with <c>app.UseToolkitForwardedHeaders()</c>
+    /// before the rest of the pipeline.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">The trusted proxies and networks.</param>
+    /// <returns>The service collection, for chaining.</returns>
+    public static IServiceCollection ConfigureToolkitForwardedHeaders(IServiceCollection services, ContainerWebHostOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+
+        // The container runs plain HTTP behind a TLS-terminating load balancer. Honour the X-Forwarded-Proto /
+        // X-Forwarded-For headers it sets so ASP.NET Core reconstructs the original HTTPS scheme. The load balancer and
+        // tasks live in trusted private subnets, so the allow-lists are cleared rather than enumerating ephemeral IPs,
+        // unless the options list the trusted proxies or networks.
+        return services.Configure<ForwardedHeadersOptions>(forwarded => {
             forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             forwarded.KnownIPNetworks.Clear();
             forwarded.KnownProxies.Clear();
-            foreach (var proxy in resolved.KnownProxies)
+            foreach (var proxy in options.KnownProxies)
             {
                 forwarded.KnownProxies.Add(proxy);
             }
 
-            foreach (var network in resolved.KnownIPNetworks)
+            foreach (var network in options.KnownIPNetworks)
             {
                 forwarded.KnownIPNetworks.Add(network);
             }
         });
+    }
 
-        builder.Services.TryAddAppHostContext(HostKind.Container);
+    internal static WebApplication BuildContainerWebHost<TStartup>(
+        string[] args,
+        Action<WebApplicationBuilder>? configureWebApplicationBuilder,
+        Action<IConfigurationBuilder, IHostEnvironment>? configureAppConfiguration,
+        ContainerWebHostOptions? options)
+        where TStartup : class, IWebAppStartup
+    {
+        var builder = CreateContainerBuilder(args, configureWebApplicationBuilder, configureAppConfiguration, options);
 
         var startup = (TStartup)Activator.CreateInstance(typeof(TStartup), builder.Environment, builder.Configuration)!;
         startup.ConfigureServices(builder.Services);
@@ -209,7 +278,7 @@ public static class WebAppEntryPoint
 
         // Must run before the startup pipeline (which invokes UseHttpsRedirection and the auth
         // middleware) so downstream middleware observes the forwarded scheme.
-        app.UseForwardedHeaders();
+        app.UseToolkitForwardedHeaders();
 
         app.UseToolkitHealthEndpoints();
 
@@ -218,7 +287,9 @@ public static class WebAppEntryPoint
         return app;
     }
 
-    private static int ResolveContainerPort()
+    /// <summary>The container's port: the <c>PORT</c> environment variable when it is a positive number, else <c>3000</c>.</summary>
+    /// <returns>The port.</returns>
+    public static int ResolveContainerPort()
     {
         var rawPort = Environment.GetEnvironmentVariable("PORT");
 
