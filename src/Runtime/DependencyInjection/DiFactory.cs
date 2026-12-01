@@ -3,11 +3,11 @@ using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Bootstrap.Service.AppSecret;
 using Anarchy.Toolkit.Core.Composition.Module;
-using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace Anarchy.Toolkit.Runtime.DependencyInjection;
@@ -49,23 +49,38 @@ public static class DiFactory<TAppSettingsDiModule, TAppSettings>
         IHostEnvironment environment,
         params IDependencyInjectionModule[] extraModules)
     {
-        ServiceCollectionServiceExtensions
-
-            // Generic cross-cutting registrations
-            .AddSingleton<CorrelationIdOptions>(services
-                .AddSingleton(environment)
-                .AddMemoryCache()
-                .UseModule<TAppSettingsDiModule>(configuration, environment))
-            .AddSingleton<IHttpContextAccessor, HttpContextAccessor>()
-            .AddScoped<ICachedSecretManagementService, CachedSecretManagementService>()
-            .AddSingleton(TimeProvider.System)
-            ;
+        AddSettings(services, configuration, environment);
 
         foreach (var module in extraModules)
         {
             module.RegisterServices(services, configuration, environment);
         }
 
+        return AddDefaults(services);
+    }
+
+    /// <summary>Registers the environment, cache and settings needed by application modules.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration.</param>
+    /// <param name="environment">The hosting environment.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddSettings(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    {
+        services.AddSingleton(environment);
+        services.AddMemoryCache();
+        services.UseAppSettingsModuleOnce<TAppSettingsDiModule, TAppSettings>(configuration, environment);
+        return services;
+    }
+
+    /// <summary>Adds cross-cutting defaults without replacing application registrations.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddDefaults(IServiceCollection services)
+    {
+        services.TryAddSingleton<CorrelationIdOptions>();
+        services.TryAddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+        services.TryAddScoped<ICachedSecretManagementService, CachedSecretManagementService>();
+        services.TryAddSingleton(TimeProvider.System);
         return services;
     }
 }

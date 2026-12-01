@@ -19,6 +19,7 @@ namespace Anarchy.Toolkit.Runtime.Web.MockServer;
 /// <list type="bullet">
 /// <item><c>GET /__mock/health</c>: <c>200</c> once ready.</item>
 /// <item><c>GET /__mock/requests</c> (optional <c>method</c> and <c>path</c> regular-expression filters) and <c>DELETE /__mock/requests</c>.</item>
+/// <item><c>GET /__mock/unmatched</c>: requests no expectation matched, or only a match-all expectation (empty matcher) answered.</item>
 /// <item><c>GET /__mock/expectations</c>, <c>PUT /__mock/expectations</c> (one or an array, added at runtime) and
 /// <c>DELETE /__mock/expectations[?id=…]</c> (removes runtime ones).</item>
 /// <item><c>POST /__mock/reset</c>: forgets requests and runtime expectations; <c>POST /__mock/reload</c>: reloads files.</item>
@@ -111,6 +112,11 @@ public sealed class MockServerHost : IAsyncDisposable
         var app = webBuilder.Build();
         var host = new MockServerHost(app, builder, console, store, recorder);
         var load = host.LoadExpectations();
+        if (options.StrictExpectations && load.Errors.Count > 0)
+        {
+            await app.DisposeAsync();
+            throw new InvalidOperationException("Strict expectation loading failed: " + string.Join("; ", load.Errors.Select(e => $"{e.Source}: {e.Error}")));
+        }
         host.ConfigurePipeline();
 
         await app.StartAsync(cancellationToken);
@@ -139,8 +145,9 @@ public sealed class MockServerHost : IAsyncDisposable
     /// <returns>What was loaded.</returns>
     public ExpectationLoader.Result LoadExpectations()
     {
-        var load = ExpectationLoader.Load(Options.ExpectationPaths);
-        Expectations.ReplaceLoaded(_builder.Expectations.Concat(load.Expectations));
+        var load = ExpectationLoader.Load(Options.ExpectationPaths, Options.StrictExpectations);
+        if (!Options.StrictExpectations || load.Errors.Count == 0)
+            Expectations.ReplaceLoaded(_builder.Expectations.Concat(load.Expectations));
         return load;
     }
 
@@ -215,6 +222,9 @@ public sealed class MockServerHost : IAsyncDisposable
             Headers = request.Headers.ToDictionary(),
             Body = body,
             MatchedExpectation = feature.AnsweredBy,
+            MatchedExpectationId = feature.RespondingExpectationId,
+            MatchedMatchAll = feature.RespondedByMatchAll,
+            WasUnmatched = feature.RespondedWithoutMatch || !feature.RespondedByExpectation && feature.AnsweredBy is null,
             StatusCode = context.Response.StatusCode,
             DurationMs = stopwatch.Elapsed.TotalMilliseconds,
         };
@@ -229,6 +239,7 @@ public sealed class MockServerHost : IAsyncDisposable
 
         if (feature.Expectation is not { } expectation)
         {
+            feature.RespondedWithoutMatch = true;
             context.Response.StatusCode = Options.UnmatchedStatusCode;
             await context.Response.WriteAsJsonAsync(new {
                 error = "No expectation matches this request.",
@@ -242,6 +253,9 @@ public sealed class MockServerHost : IAsyncDisposable
         }
 
         feature.AnsweredBy ??= expectation.DisplayName;
+        feature.RespondedByExpectation = true;
+        feature.RespondingExpectationId = expectation.Id;
+        feature.RespondedByMatchAll = expectation.HttpRequest.IsMatchAll;
         var response = expectation.HttpResponse;
         if (DelayOf(response.Delay) is { } delay && delay > TimeSpan.Zero) await Task.Delay(delay, context.RequestAborted);
 
@@ -309,6 +323,10 @@ public sealed class MockServerHost : IAsyncDisposable
             case ("requests", "DELETE"):
                 await context.Response.WriteAsJsonAsync(new { cleared = Recorder.Clear() }, MockServerJson.Options);
                 break;
+            case ("unmatched", "GET"):
+                var unmatched = Recorder.All.Where(r => r.IsUnmatched);
+                await context.Response.WriteAsJsonAsync(unmatched, MockServerJson.Options);
+                break;
             case ("logs", "GET"):
                 var after = long.TryParse(context.Request.Query["after"], out var sequence) ? sequence : 0;
                 await context.Response.WriteAsJsonAsync(Log.After(after), MockServerJson.Options);
@@ -322,7 +340,8 @@ public sealed class MockServerHost : IAsyncDisposable
             case ("expectations", "PUT" or "POST"):
                 try
                 {
-                    var added = ExpectationLoader.Parse(request.Body ?? "", "runtime");
+                    var added = ExpectationLoader.Parse(request.Body ?? "", "runtime", Options.StrictExpectations, out var warnings);
+                    foreach (var warning in warnings) Console.Warning($"runtime: {warning}");
                     Expectations.AddRuntime(added);
                     Console.Info($"Added {added.Count} runtime expectation(s).");
                     context.Response.StatusCode = StatusCodes.Status201Created;
@@ -345,7 +364,8 @@ public sealed class MockServerHost : IAsyncDisposable
                 break;
             case ("reload", "POST"):
                 var load = Reload();
-                await context.Response.WriteAsJsonAsync(new { loaded = load.Expectations.Count, errors = load.Errors.Select(e => $"{e.Source}: {e.Error}") }, MockServerJson.Options);
+                if (Options.StrictExpectations && load.Errors.Count > 0) context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await context.Response.WriteAsJsonAsync(new { loaded = load.Expectations.Count, errors = load.Errors.Select(e => $"{e.Source}: {e.Error}"), warnings = load.Warnings.Select(e => $"{e.Source}: {e.Warning}") }, MockServerJson.Options);
                 break;
             default:
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
@@ -359,6 +379,7 @@ public sealed class MockServerHost : IAsyncDisposable
         var load = LoadExpectations();
         Console.Info($"Reloaded {load.Expectations.Count} expectation(s) from {load.Files.Count} file(s).");
         foreach (var (source, error) in load.Errors) Console.Warning($"{source}: {error}");
+        foreach (var (source, warning) in load.Warnings) Console.Warning($"{source}: {warning}");
         return load;
     }
 

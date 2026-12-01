@@ -73,6 +73,16 @@ public sealed class MockRequestMatcher
     /// "subString": true }</c> or <c>{ "type": "REGEX", "regex": … }</c>.
     /// </summary>
     public JsonElement? Body { get; set; }
+
+    /// <summary>
+    /// Whether nothing is set (no method, path, query, header or body matcher), so every request matches. A request
+    /// answered by such an expectation counts as unmatched in <c>GET /__mock/unmatched</c>.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsMatchAll =>
+        string.IsNullOrEmpty(Method) && string.IsNullOrEmpty(Path)
+        && QueryStringParameters is not { Count: > 0 } && Headers is not { Count: > 0 }
+        && Body is not { ValueKind: not (JsonValueKind.Undefined or JsonValueKind.Null) };
 }
 
 /// <summary>

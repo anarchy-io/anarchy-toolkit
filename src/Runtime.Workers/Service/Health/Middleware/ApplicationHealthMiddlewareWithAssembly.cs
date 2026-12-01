@@ -5,8 +5,8 @@ using System.Reflection;
 namespace Anarchy.Toolkit.Runtime.Workers.Service.Health.Middleware;
 
 /// <summary>
-/// ASP.NET Core middleware that handles GET requests to the known health endpoints (/health/instance,
-/// /health/services, and /health/status).
+/// ASP.NET Core middleware that handles GET requests to the health endpoints (by default /health/instance,
+/// /health/services, and /health/status) with the default writer and options.
 /// Build information is read from the <c>Properties/build.meta.json</c> resource embedded in an assembly.
 /// </summary>
 /// <remarks>See <see cref="ApplicationHealthMiddlewareBase"/> for the endpoint behavior.</remarks>
@@ -21,7 +21,7 @@ public class ApplicationHealthMiddlewareWithMetadataFromAssembly : ApplicationHe
     /// <param name="applicationStartTime">The time the application started, used to compute up-time.</param>
     public ApplicationHealthMiddlewareWithMetadataFromAssembly(
         RequestDelegate next,
-        IReadOnlyCollection<IHealthCheck> reports,
+        IEnumerable<IHealthCheck> reports,
         Assembly assembly,
         DateTimeOffset applicationStartTime) : base(next)
     {
@@ -41,7 +41,7 @@ public class ApplicationHealthMiddlewareWithMetadataFromAssembly : ApplicationHe
         return InvokeWithHealthApi(context, healthApi);
     }
 
-    private readonly IReadOnlyCollection<IHealthCheck> _reports;
+    private readonly IEnumerable<IHealthCheck> _reports;
     private readonly Assembly _assembly;
     private readonly DateTimeOffset _applicationStartTime;
 }

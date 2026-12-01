@@ -76,6 +76,7 @@ public sealed class MockServerConsole
         }
 
         foreach (var (source, error) in load.Errors) Warning($"{source}: {error}");
+        foreach (var (source, warning) in load.Warnings) Warning($"{source}: {warning}");
     }
 
     /// <summary>Writes the machine-readable ready line, whatever the verbosity.</summary>

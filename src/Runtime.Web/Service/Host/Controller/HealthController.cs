@@ -10,18 +10,24 @@ using System.Diagnostics;
 namespace Anarchy.Toolkit.Runtime.Web.Service.Host.Controller;
 
 /// <summary>
-/// Controller exposing the dependency health check endpoint (<c>GET /health/services</c>).
+/// MVC action running the dependency health checks (<c>GET /health/services</c>).
 /// </summary>
 /// <remarks>
-/// Runs every registered <see cref="Anarchy.Toolkit.Core.Health.Checks.IHealthCheck"/> and returns a
-/// <see cref="HealthCheckReportOutput"/>. Anonymous access is allowed.
+/// <para>Not discovered as a controller (<see cref="NonControllerAttribute"/>): the health endpoints are served by
+/// <c>UseToolkitHealthEndpoints()</c> on every host, before routing, so this controller would never be reached at
+/// the default path and would keep answering <c>/health/services</c> after <c>HealthEndpointOptions.ServicesPath</c>
+/// changes. The type stays public for applications that call it directly; it ignores
+/// <c>IHealthResponseWriter</c>.</para>
+/// <para>Runs every <see cref="Anarchy.Toolkit.Core.Health.Checks.IHealthCheck"/> and returns a
+/// <see cref="HealthCheckReportOutput"/>. Anonymous access is allowed.</para>
 /// </remarks>
 /// <param name="reports">The health reports to run.</param>
 /// <param name="telemetry">Application telemetry used for logging and metrics.</param>
+[NonController]
 [Route("health")]
 [Produces("application/json")]
 public class HealthController(
-    IReadOnlyCollection<IHealthCheck> reports,
+    IEnumerable<IHealthCheck> reports,
     AppTelemetry telemetry) : ControllerBase
 {
     /// <summary>Runs all registered health checks.</summary>

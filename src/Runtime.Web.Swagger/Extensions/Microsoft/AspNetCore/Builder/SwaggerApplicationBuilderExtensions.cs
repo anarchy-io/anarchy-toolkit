@@ -25,7 +25,8 @@ public static class SwaggerApplicationBuilderExtensions
         /// package are served after the application's own <c>wwwroot</c>, so an application file at the same path
         /// (e.g. <c>wwwroot/css/swagger-colors.css</c>) replaces the packaged one. Swagger UI is themed according to
         /// <see cref="SwaggerThemeOptions"/> (enabled by default); outside the local environment the theme assets are
-        /// prefixed with <c>/{EnvironmentName}</c>.
+        /// prefixed with <c>/{EnvironmentName}</c>. <see cref="ToolkitSwaggerOptions.UiEnvironments"/> can restrict
+        /// the UI and root redirect; the OpenAPI document remains available in every environment.
         /// </remarks>
         /// <param name="environment">The hosting environment.</param>
         /// <param name="apiName">The API name.</param>
@@ -35,13 +36,20 @@ public static class SwaggerApplicationBuilderExtensions
         {
             var baseUri = environment.IsLocal() ? string.Empty : "/" + environment.EnvironmentName;
             var theme = app.ApplicationServices.GetRequiredService<IOptions<SwaggerThemeOptions>>().Value;
+            var options = app.ApplicationServices.GetRequiredService<IOptions<ToolkitSwaggerOptions>>().Value;
+
+            if (options.UiEnvironments is { } environments &&
+                !environments.Contains(environment.EnvironmentName, StringComparer.OrdinalIgnoreCase))
+            {
+                return app.UseSwagger();
+            }
 
             return app
                 .UseToolkitSwaggerStaticFiles(environment)
                 .UseToolkitSwaggerRootRedirect()
                 .UseSwagger()
                 .UseSwaggerUI(c => {
-                    c.SwaggerEndpoint("spec/swagger.json", "Default");
+                    c.SwaggerEndpoint($"{Uri.EscapeDataString(options.DocumentName)}/swagger.json", "Default");
                     c.DocumentTitle = $"{titlePrefix} {apiName}";
                     c.RoutePrefix = "swagger";
                     if (theme.Enabled) c.ApplySwaggerTheme(theme, baseUri);

@@ -1,6 +1,8 @@
 using Anarchy.Toolkit.Bootstrap.Aws.Telemetry;
+using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Runtime.Host;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Anarchy.Toolkit.Runtime.Aws.Host;
 
@@ -8,21 +10,23 @@ namespace Anarchy.Toolkit.Runtime.Aws.Host;
 /// Base entry point for Jobs and event handlers hosted as AWS Lambda functions.
 /// </summary>
 /// <remarks>
-/// The package references <c>Amazon.Lambda.Core</c>, so handlers can take an <c>ILambdaContext</c>.
+/// <para>The package references <c>Amazon.Lambda.Core</c>, so handlers can take an <c>ILambdaContext</c>.
 /// The host is built once per execution environment, as in <see cref="JobEntryPointBase{TJobStartup}"/>. Each handler
 /// starts its invocation with <see cref="BeginInvocation"/>, which stores the invocation's X-Ray trace id in
-/// <see cref="AmazonRequestContext"/> and opens a service scope.
+/// <see cref="AmazonRequestContext"/> and opens a service scope, or runs it whole with <see cref="InvokeAsync"/>.</para>
+/// <para>The heartbeat is opt-in: when the application registers it (<c>AddHeartbeat</c> in
+/// <c>Anarchy.Toolkit.Runtime.Workers</c>, which sets the keyed <see cref="string"/>
+/// <see cref="HeartbeatMetricSuffixKey"/>), <see cref="InvokeAsync"/> increments
+/// <c>lambda_job_entry_point.invoke_async.{suffix}</c> once tagged <c>phase=start</c> and once tagged
+/// <c>phase=end</c> (with <c>success</c>), also when the handler throws. There is no timer.</para>
 /// </remarks>
 /// <typeparam name="TJobStartup">The startup type used to configure services.</typeparam>
 /// <example>
 /// <code language="csharp">
 /// public sealed class EntryPointLambda : LambdaJobEntryPointBase&lt;Startup&gt;
 /// {
-///     public async Task HandleAsync(SQSEvent sqsEvent, ILambdaContext context)
-///     {
-///         await using var scope = BeginInvocation();
-///         await scope.ServiceProvider.GetRequiredService&lt;IOrderHandler&gt;().HandleAsync(sqsEvent);
-///     }
+///     public Task HandleAsync(SQSEvent sqsEvent, ILambdaContext context) =>
+///         InvokeAsync(services => services.GetRequiredService&lt;IOrderHandler&gt;().HandleAsync(sqsEvent));
 /// }
 /// </code>
 /// </example>
@@ -35,6 +39,27 @@ public abstract class LambdaJobEntryPointBase<TJobStartup> : JobEntryPointBase<T
     public const string TraceIdEnvironmentVariable = "_X_AMZN_TRACE_ID";
 
     /// <summary>
+    /// The service key of the heartbeat's metric suffix (a keyed <see cref="string"/>); the heartbeat is enabled when
+    /// it is registered. Same value as <c>HeartbeatServiceCollectionExtensions.HeartbeatMetricSuffixKey</c>.
+    /// </summary>
+    public const string HeartbeatMetricSuffixKey = global::Anarchy.Toolkit.Core.Telemetry.MetricSuffixes.HeartbeatServiceKey;
+
+    private static readonly CallSite HeartbeatCallSite = new("LambdaJobEntryPoint", nameof(InvokeAsync));
+
+    /// <summary>
+    /// Builds the job host, registering <see cref="HostKind.LambdaJob"/> as <see cref="IAppHostContext"/>.
+    /// </summary>
+    protected LambdaJobEntryPointBase() : base(HostKind.LambdaJob)
+    {
+    }
+
+    /// <summary>
+    /// The heartbeat's metric suffix, or <see langword="null"/> when the heartbeat is not enabled. Reads the keyed
+    /// <see cref="string"/> <see cref="HeartbeatMetricSuffixKey"/>; override to enable it without registering it.
+    /// </summary>
+    protected virtual string? HeartbeatMetricSuffix => App.Services.GetKeyedService<string>(HeartbeatMetricSuffixKey);
+
+    /// <summary>
     /// Starts an invocation: stores its X-Ray trace id (from <see cref="TraceIdEnvironmentVariable"/>) in
     /// <see cref="AmazonRequestContext"/> for the current async flow and creates a service scope for it.
     /// </summary>
@@ -43,5 +68,61 @@ public abstract class LambdaJobEntryPointBase<TJobStartup> : JobEntryPointBase<T
     {
         AmazonRequestContext.SetValues(Environment.GetEnvironmentVariable(TraceIdEnvironmentVariable));
         return App.Services.CreateAsyncScope();
+    }
+
+    /// <summary>
+    /// Runs one invocation in its own scope (see <see cref="BeginInvocation"/>), recording the heartbeat's
+    /// <c>start</c> and <c>end</c> beats when it is enabled. An exception from <paramref name="handler"/> is rethrown
+    /// unchanged after the <c>end</c> beat.
+    /// </summary>
+    /// <param name="handler">The invocation's work, given the scope's services.</param>
+    /// <returns>A task that completes when the invocation ends.</returns>
+    protected async Task InvokeAsync(Func<IServiceProvider, Task> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+
+        var suffix = HeartbeatMetricSuffix;
+        var telemetry = suffix is null ? null : App.Services.GetService<AppTelemetry>();
+        Beat(telemetry, suffix, "start", null);
+
+        var success = false;
+        try
+        {
+            await using var scope = BeginInvocation();
+            await handler(scope.ServiceProvider);
+            success = true;
+        }
+        finally
+        {
+            Beat(telemetry, suffix, "end", success);
+        }
+    }
+
+    private static void Beat(AppTelemetry? telemetry, string? suffix, string phase, bool? success)
+    {
+        if (telemetry is null || suffix is null)
+        {
+            return;
+        }
+
+        try
+        {
+            KeyValuePair<string, object?>[] tags = success is null
+                ? [new("phase", phase)]
+                : [new("phase", phase), new("success", success.Value)];
+            telemetry.IncrementCounter(HeartbeatCallSite, suffix, 1, tags);
+        }
+        catch (Exception exception)
+        {
+            // A beat must never fail the invocation nor hide its outcome.
+            try
+            {
+                telemetry.Log(LogLevel.Warning, HeartbeatCallSite, exception, "The heartbeat's {Phase} beat failed", phase);
+            }
+            catch
+            {
+                // Telemetry is failing; the invocation's outcome still wins.
+            }
+        }
     }
 }

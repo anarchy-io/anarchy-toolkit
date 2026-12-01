@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Api;
 using Anarchy.Toolkit.Core.Health.Checks;
+using Anarchy.Toolkit.Core.Health.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
@@ -40,6 +41,25 @@ public class ServiceHealthCheckWorkerTest
     }
 
     [Fact]
+    public async Task ResolvesScopedHealthChecksPerRequest()
+    {
+        var services = new ServiceCollection();
+        services.AddApplicationHealthEndpoints(WithMetadataHelper.Assembly);
+        services.AddSingleton<CheckCounter>().AddHealthCheck<CountingCheck>();
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
+        using var sut = CreateSut(provider);
+        await sut.StartAsync(TestContext.Current.CancellationToken);
+        using var client = new HttpClient { BaseAddress = new Uri($"http://localhost:{sut.HealthApiPort}") };
+
+        using var first = await client.GetAsync("/health/services", TestContext.Current.CancellationToken);
+        using var second = await client.GetAsync("/health/services", TestContext.Current.CancellationToken);
+        await sut.StopAsync(TestContext.Current.CancellationToken);
+
+        first.StatusCode.Should().Be(HttpStatusCode.OK);
+        provider.GetRequiredService<CheckCounter>().Instances.Should().Be(2);
+    }
+
+    [Fact]
     public async Task StartFailsWhenTheHealthApiIsNotRegistered()
     {
         await using var provider = new ServiceCollection().BuildServiceProvider();
@@ -48,6 +68,20 @@ public class ServiceHealthCheckWorkerTest
         var act = () => sut.StartAsync(TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    private sealed class CheckCounter
+    {
+        public int Instances;
+    }
+
+    private sealed class CountingCheck : HealthCheckBase
+    {
+        public CountingCheck(CheckCounter counter) => Interlocked.Increment(ref counter.Instances);
+
+        protected override string Name => "counting";
+
+        protected override Task CheckAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class WorkerHealthCheckAppSettings(int port) : IWorkerHealthCheckAppSettings

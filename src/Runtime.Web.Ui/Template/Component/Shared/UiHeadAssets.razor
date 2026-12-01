@@ -14,8 +14,9 @@ else
 {
     <link rel="icon" href="@Presenter.GetRoute(FaviconPath)" />
 }
-@* Applies the remembered light/dark choice before the first paint (see ThemeToggle) *@
-<script>try{var t=localStorage.getItem("toolkit-ui-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+@* Applies the remembered choice before the first paint (see ThemeToggle): data-theme is the resolved light|dark mode
+   and data-theme-mode the choice (auto|light|dark). *@
+<script>try{var k="toolkit-ui-theme",m=localStorage.getItem(k);if(m!=="light"&&m!=="dark")m="auto";var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=m==="auto"?(d?"dark":"light"):m;document.documentElement.dataset.themeMode=m}catch(e){}</script>
 <link rel="stylesheet" href="@Presenter.GetRoute("css/toolkit-ui.css")" />
 @foreach (var stylesheet in Stylesheets)
 {

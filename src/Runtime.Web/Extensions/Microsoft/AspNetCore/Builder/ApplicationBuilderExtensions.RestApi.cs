@@ -47,6 +47,7 @@ public static partial class ApplicationBuilderExtensions
         /// </summary>
         /// <remarks>
         /// Order: static files (the application's <c>wwwroot</c>, then the assets embedded in this package),
+        /// <c>UseToolkitHealthEndpoints</c> (anonymous, before HTTPS redirection and authentication),
         /// <c>UseToolkitCommonMiddlewares</c>, then
         /// <see cref="Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware.LoggingMiddleware"/> and
         /// <see cref="Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware.ExceptionMiddleware"/>, and finally all
@@ -60,6 +61,7 @@ public static partial class ApplicationBuilderExtensions
         {
             return app
                     .UseToolkitRestApiStaticFiles(environment)
+                    .UseToolkitHealthEndpoints()
                     .UseToolkitMiddlewaresRest(environment)
                     .UseToolkitEndpointsRest()
                 ;

@@ -1,5 +1,11 @@
 ## Releases
 
+### 2.0.0
+
+- The UI theme can follow the system preference automatically and respond to preference changes.
+- refactor(MockServer.Ui): mount the UI with `MapToolkitUiBranch` and `UseToolkitUiStaticWebAssetsManifest` from `Anarchy.Toolkit.Runtime.Web.Ui` instead of its own static-asset loading, routing and antiforgery setup; behavior is unchanged.
+- Update dependencies for the current package release.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Web.MockServer.Ui`, whose last release was 2.1.0; the releases below were published under that name.

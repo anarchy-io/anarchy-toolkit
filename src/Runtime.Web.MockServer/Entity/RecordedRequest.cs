@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Anarchy.Toolkit.Runtime.Web.MockServer.Entity;
 
 /// <summary>
@@ -30,8 +32,23 @@ public sealed class RecordedRequest
     /// <summary>The request body as text, or <see langword="null"/> when empty.</summary>
     public string? Body { get; set; }
 
-    /// <summary>The expectation that answered, or <see langword="null"/> when none matched (or a middleware answered).</summary>
+    /// <summary>The display name of the expectation or label of the middleware that answered, or <see langword="null"/> when unanswered.</summary>
     public string? MatchedExpectation { get; set; }
+
+    /// <summary>The ID of the expectation that actually answered (after any middleware replaced it), if it has one.</summary>
+    public string? MatchedExpectationId { get; set; }
+
+    /// <summary>Whether the expectation that answered has an empty matcher and so matches every request.</summary>
+    public bool MatchedMatchAll { get; set; }
+
+    /// <summary>Whether the server answered with its no-match response or no responder was labelled; null in older recordings.</summary>
+    public bool? WasUnmatched { get; set; }
+
+    /// <summary>
+    /// Whether the request counts as unmatched: no expectation matched it, or only a match-all expectation answered it.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsUnmatched => (WasUnmatched ?? MatchedExpectation is null) || MatchedMatchAll;
 
     /// <summary>The response status code.</summary>
     public int StatusCode { get; set; }

@@ -98,7 +98,8 @@ the system under test sent:
 - **In memory**, always: the last `--record-limit` requests (1000 by default, `0` keeps them all), served by
   `GET /__mock/requests` and cleared by `DELETE /__mock/requests` or `POST /__mock/reset`. This is what
   `MockServerClient.GetRequestsAsync` and the `AssertReceivedAsync` assertions of `Anarchy.Toolkit.Testing.MockServer`
-  read, while the server runs.
+  read, while the server runs. `GET /__mock/unmatched` returns the retained requests no expectation matched and those
+  answered only by a match-all expectation (an empty `httpRequest`), so a catch-all does not hide misses.
 - **In a file**, with `--record <file>`: one JSON object per line, truncated at startup and never cleared by the control
   API. Read it with `RecordedRequestsFile.Read`, e.g. after the server stopped or from another process. The Anarchy
   `IMockServerBuild` targets record to `artifacts/mock-server/requests.jsonl` by default.

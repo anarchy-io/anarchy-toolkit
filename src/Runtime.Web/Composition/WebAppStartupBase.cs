@@ -2,6 +2,8 @@ using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Infrastructure.Http.Common;
 using Anarchy.Toolkit.Runtime.DependencyInjection;
+using Anarchy.Toolkit.Runtime.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Runtime.Host;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Web.Presentation.Converter.Json;
 using Anarchy.Toolkit.Runtime.Web.Service.Worker;
@@ -20,8 +22,8 @@ namespace Anarchy.Toolkit.Runtime.Web.Composition;
 /// (<see cref="IWebHostEnvironment"/>, <see cref="IConfiguration"/>).
 /// </para>
 /// <para>
-/// <see cref="ConfigureServices"/> runs <c>DiFactory&lt;TAppSettingsDiModule, TAppSettings&gt;.Build</c>, passes the
-/// result to <see cref="ConfigureWebCustomServices"/>, then adds compression and controllers with Newtonsoft
+/// <see cref="ConfigureServices"/> registers settings, calls <see cref="ConfigureWebCustomServices"/>, adds the
+/// remaining runtime defaults, then adds compression and controllers with Newtonsoft
 /// (multi-case contract resolver) and System.Text.Json (no naming policy plus the toolkit converters in
 /// <c>Anarchy.Toolkit.Runtime.Web.Presentation.Converter.Json</c>).
 /// </para>
@@ -49,6 +51,12 @@ public abstract class WebAppStartupBase<TAppSettingsDiModule, TAppSettings>(
     protected abstract string ApiName { get; }
 
     /// <summary>
+    /// The host this startup runs in, registered by the toolkit entry point; <see langword="null"/> before
+    /// <see cref="ConfigureServices"/> runs or when the startup is used outside a toolkit entry point.
+    /// </summary>
+    protected IAppHostContext? HostContext { get; private set; }
+
+    /// <summary>
     /// Hook to register additional services after the application DI module has been built.
     /// </summary>
     /// <remarks>
@@ -74,8 +82,10 @@ public abstract class WebAppStartupBase<TAppSettingsDiModule, TAppSettings>(
     /// <param name="services">The service collection.</param>
     public void ConfigureServices(IServiceCollection services)
     {
-        ConfigureWebCustomServices(
-                DiFactory<TAppSettingsDiModule, TAppSettings>.Build(services, Configuration, Environment))
+        HostContext = services.FindAppHostContext();
+        DiFactory<TAppSettingsDiModule, TAppSettings>.AddSettings(services, Configuration, Environment);
+        var configured = ConfigureWebCustomServices(services);
+        DiFactory<TAppSettingsDiModule, TAppSettings>.AddDefaults(configured)
             .AddCompressionProviders()
             .AddControllers()
             .AddNewtonsoftJson(opt =>

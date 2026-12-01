@@ -17,6 +17,7 @@ public static class MockServerArguments
               --host <host>            Host to listen on (default localhost)                       MOCKSERVER_HOST
           -e, --expectations <path>    Expectation file, directory or glob; repeatable             MOCKSERVER_EXPECTATIONS (;-separated)
           -w, --watch                  Reload expectations when their files change                 MOCKSERVER_WATCH
+              --strict                 Reject unsupported expectation members                   MOCKSERVER_STRICT
           -r, --record <file>          Append every request to <file> as JSON lines                MOCKSERVER_RECORD
               --record-limit <n>       Requests kept in memory for /__mock/requests (0 = all)      MOCKSERVER_RECORD_LIMIT
               --log-buffer <n>         Log entries kept in memory for the UI and /__mock/logs      MOCKSERVER_LOG_BUFFER
@@ -76,6 +77,7 @@ public static class MockServerArguments
                 case "--host": if (Value() is { } host) options.Host = host; break;
                 case "-e" or "--expectations": if (Value() is { } path) expectationsFromArgs.Add(path); break;
                 case "-w" or "--watch": options.WatchExpectations = true; break;
+                case "--strict": options.StrictExpectations = true; break;
                 case "-r" or "--record": if (Value() is { } file) options.RecordFile = file; break;
                 case "--record-limit": SetInt(Value(), arg, v => options.RecordLimit = v, errors, 0); break;
                 case "--log-buffer": SetInt(Value(), arg, v => options.LogBuffer = v, errors, 0); break;
@@ -127,6 +129,7 @@ public static class MockServerArguments
         if (environment("MOCKSERVER_EXPECTATIONS") is { Length: > 0 } paths)
             options.ExpectationPaths.AddRange(paths.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         if (IsTrue(environment("MOCKSERVER_WATCH"))) options.WatchExpectations = true;
+        if (IsTrue(environment("MOCKSERVER_STRICT"))) options.StrictExpectations = true;
         if (environment("MOCKSERVER_RECORD") is { Length: > 0 } record) options.RecordFile = record;
         SetInt(environment("MOCKSERVER_RECORD_LIMIT"), "MOCKSERVER_RECORD_LIMIT", v => options.RecordLimit = v, errors, 0);
         SetInt(environment("MOCKSERVER_LOG_BUFFER"), "MOCKSERVER_LOG_BUFFER", v => options.LogBuffer = v, errors, 0);

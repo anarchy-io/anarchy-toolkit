@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Runtime.Web.Composition;
 using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
 using Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.AspNetCore.Builder;
@@ -21,7 +22,10 @@ namespace Anarchy.Toolkit.Runtime.Web.Ui.Composition.Startup;
 /// </para>
 /// <para>
 /// <see cref="Configure"/> runs <c>UseToolkitHostUi</c>, maps the toolkit UI endpoints (<c>MapToolkitUi</c>: login/logout when the cookie
-/// session is enabled), and then calls <see cref="ConfigureUiEndpoints"/>.
+/// session is enabled), calls <see cref="ConfigureUiEndpoints"/>, and then maps the static assets (<c>MapToolkitUiStaticAssets</c>,
+/// which serves <c>_framework/blazor.web.js</c>) unless <see cref="ConfigureUiEndpoints"/> already did or the host has no
+/// static web assets endpoints manifest (opt out with <see cref="MapsStaticAssets"/>). It also logs the startup
+/// information (<see cref="LogStartupInformation"/>; opt out with <see cref="LogsStartupInformation"/>).
 /// </para>
 /// </remarks>
 /// <example>
@@ -35,7 +39,7 @@ namespace Anarchy.Toolkit.Runtime.Web.Ui.Composition.Startup;
 ///
 ///     protected override void ConfigureUiEndpoints(IEndpointRouteBuilder endpoints)
 ///     {
-///         endpoints.MapRazorComponents&lt;App&gt;().AddInteractiveServerRenderMode();
+///         endpoints.MapToolkitUiComponents&lt;App&gt;();
 ///     }
 /// }
 /// </code>
@@ -118,17 +122,43 @@ public abstract class UiWebAppStartupBase<TAppSettingsDiModule, TAppSettings>(
             .UseEndpoints(endpoints => {
                 endpoints.MapToolkitUi();
                 ConfigureUiEndpoints(endpoints);
+                // On .NET 10 the Blazor script (_framework/blazor.web.js) is only served by the static assets endpoints.
+                if (MapsStaticAssets) endpoints.MapToolkitUiStaticAssets();
             });
+
+        if (LogsStartupInformation && app.ApplicationServices.GetService<AppTelemetry>() is not null)
+        {
+            LogStartupInformation(app, this.CalledFrom());
+        }
     }
 
     /// <summary>
+    /// Whether <see cref="Configure"/> maps the static assets (<c>MapToolkitUiStaticAssets</c>, which serves
+    /// <c>_framework/blazor.web.js</c>) after <see cref="ConfigureUiEndpoints"/>, unless it already did or the host has
+    /// no static web assets endpoints manifest. <see langword="true"/> by default; override to opt out.
+    /// </summary>
+    protected virtual bool MapsStaticAssets => true;
+
+    /// <summary>
+    /// Whether <see cref="Configure"/> calls <see cref="LogStartupInformation"/> (when <see cref="AppTelemetry"/> is
+    /// registered). <see langword="true"/> by default; override to opt out.
+    /// </summary>
+    protected virtual bool LogsStartupInformation => true;
+
+    private bool _startupInformationRegistered;
+
+    /// <summary>
     /// Logs the environment name and the <c>RUNTIME_HOST</c> environment variable (or <c>unknown</c>) once the
-    /// application has started. Not called automatically; invoke it from <see cref="Configure"/> overrides if desired.
+    /// application has started. <see cref="Configure"/> calls it unless <see cref="LogsStartupInformation"/> is
+    /// <see langword="false"/>; further calls on the same startup do nothing.
     /// </summary>
     /// <param name="app">The application builder, used to resolve application telemetry and application lifetime.</param>
     /// <param name="caller">The call site attributed to the log entry.</param>
     protected void LogStartupInformation(IApplicationBuilder app, CallSite caller)
     {
+        if (_startupInformationRegistered) return;
+        _startupInformationRegistered = true;
+
         var telemetry = app.ApplicationServices.GetRequiredService<AppTelemetry>();
         var lifetime = app.ApplicationServices.GetRequiredService<IHostApplicationLifetime>();
 

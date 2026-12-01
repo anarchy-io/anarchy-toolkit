@@ -2,8 +2,8 @@ namespace Anarchy.Toolkit.Runtime.Web.Swagger.Entity;
 
 /// <summary>
 /// The Swagger UI theme of toolkit REST APIs: a colours stylesheet with light and dark values, a theme stylesheet that
-/// reads only those colours, a script remembering the light/dark choice, a header logo for each mode, and a favicon. Enabled by default with the
-/// Anarchy palette.
+/// reads only those colours, a script following the system light/dark preference with an explicit override, a header
+/// logo for each mode, and a favicon. Enabled by default with the Anarchy palette.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -51,24 +51,26 @@ public sealed class SwaggerThemeOptions
     public string? Stylesheet { get; set; } = "css/swagger-theme.css";
 
     /// <summary>
-    /// The script remembering the light/dark choice made with Swagger UI's header toggle; <see langword="null"/> adds
-    /// none, leaving Swagger UI to follow the system preference on every load.
+    /// The script adding the three-state theme control (auto, light, dark) to the header. The page follows the
+    /// system light/dark preference in auto, the default, and remembers an explicit choice;
+    /// <see langword="null"/> adds none, leaving Swagger UI without a theme control.
     /// </summary>
     /// <value>Defaults to <c>js/swagger-theme.js</c>.</value>
     public string? Script { get; set; } = "js/swagger-theme.js";
 
     /// <summary>
-    /// The logo replacing Swagger's in the header, in light mode (and in dark mode without a
-    /// <see cref="DarkLogo"/>); <see langword="null"/> keeps Swagger's logo.
-    /// </summary>
-    /// <value>Defaults to <c>images/logo.png</c> (the Anarchy I/O logo with dark text).</value>
-    public string? Logo { get; set; } = "images/logo.png";
-
-    /// <summary>
-    /// The header logo in dark mode; <see langword="null"/> uses <see cref="Logo"/>.
+    /// The logo replacing Swagger's in the header, in both modes unless a <see cref="DarkLogo"/> is set;
+    /// <see langword="null"/> keeps Swagger's logo. The default header bar is dark in both modes.
     /// </summary>
     /// <value>Defaults to <c>images/logo-dark.png</c> (the Anarchy I/O logo with white text).</value>
-    public string? DarkLogo { get; set; } = "images/logo-dark.png";
+    public string? Logo { get; set; } = "images/logo-dark.png";
+
+    /// <summary>
+    /// The header logo in dark mode, for custom colours whose header changes with the mode;
+    /// <see langword="null"/> uses <see cref="Logo"/>.
+    /// </summary>
+    /// <value>Defaults to <see langword="null"/>: the default header is dark in both modes, so the logo does not switch.</value>
+    public string? DarkLogo { get; set; }
 
     /// <summary>
     /// The favicon of the Swagger UI page; <see langword="null"/> adds none. An <c>.svg</c> is declared as

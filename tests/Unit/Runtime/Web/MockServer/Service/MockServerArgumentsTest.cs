@@ -18,6 +18,7 @@ public class MockServerArgumentsTest : TestCaseBase
         result.Errors.Should().BeEmpty();
         result.Options.Port.Should().BeNull();
         result.Options.Verbosity.Should().Be(MockServerVerbosity.Normal);
+        result.Options.StrictExpectations.Should().BeFalse();
     }
 
     [Fact]
@@ -25,7 +26,7 @@ public class MockServerArgumentsTest : TestCaseBase
     {
         var result = Parse([
             "--port=7000", "-e", "a.json", "--expectations", "mocks/**/*.json", "-r", "out.jsonl", "--record-limit", "5",
-            "--kill-timeout", "30", "--unmatched-status", "500", "-v", "diag", "--watch", "--no-color",
+            "--kill-timeout", "30", "--unmatched-status", "500", "-v", "diag", "--watch", "--no-color", "--strict",
         ]);
 
         result.Errors.Should().BeEmpty();
@@ -39,6 +40,7 @@ public class MockServerArgumentsTest : TestCaseBase
         options.Verbosity.Should().Be(MockServerVerbosity.Diagnostic);
         options.WatchExpectations.Should().BeTrue();
         options.NoColor.Should().BeTrue();
+        options.StrictExpectations.Should().BeTrue();
     }
 
     [Fact]

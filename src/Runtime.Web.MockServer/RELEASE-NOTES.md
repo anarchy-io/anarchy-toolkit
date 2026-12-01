@@ -1,5 +1,10 @@
 ## Releases
 
+### 1.1.0
+
+- Add strict expectation validation, unmatched request reporting, and expectation IDs on recorded requests.
+- Update dependencies for the current package release.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Web.MockServer`, whose last release was 2.0.1; the releases below were published under that name.

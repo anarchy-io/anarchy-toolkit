@@ -22,8 +22,8 @@ public class AspNetCoreTest : AspNetCoreBaseTest
             url: "/health/instance",
             verb: HttpMethod.Get,
             expectedStatusCode: HttpStatusCode.OK,
-            expectedContentType: null,
-            contentAssertion: content => content.Should().BeEmpty()
+            expectedContentType: MediaTypeNames.Application.Json,
+            contentAssertion: content => content.Should().Be("{\"status\":\"healthy\"}")
         );
     }
 

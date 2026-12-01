@@ -1,5 +1,13 @@
 ## Releases
 
+### 2.0.0
+
+- The shared theme control supports auto, light and dark modes and follows live system preference changes in auto mode.
+- fix(Ui): `UiWebAppStartupBase` maps the static assets (`MapStaticAssets`) after `ConfigureUiEndpoints` unless it already did, so scaffolded UIs serve `_framework/blazor.web.js` instead of a 404 on .NET 10.
+- feat(Ui): `UiWebAppStartupBase` maps the static assets through the new `MapToolkitUiStaticAssets` (opt out with `MapsStaticAssets => false`) and logs the startup information (`LogStartupInformation`, now idempotent and only when `AppTelemetry` is registered; opt out with `LogsStartupInformation => false`), so startups no longer call `MapStaticAssets()` or `LogStartupInformation` themselves.
+- feat(Ui): add `MapToolkitUiComponents<TApp>()` (interactive-server Razor components), `MapToolkitUiBranch<TApp>(path, UiBranchOptions)` (a UI under a sub-path: trailing-slash redirect, isolated routes, static files, antiforgery, static assets; each opt-out through `UiBranchOptions`) and `IWebHostBuilder.UseToolkitUiStaticWebAssetsManifest` (fall back to a UI package's runtime manifest).
+- Update dependencies for the current package release.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Web.Ui`, whose last release was 3.1.0; the releases below were published under that name.

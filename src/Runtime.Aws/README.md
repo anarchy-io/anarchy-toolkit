@@ -9,6 +9,7 @@ dotnet add package Anarchy.Toolkit.Runtime.Aws
 ```
 
 - Derive Lambda functions from `LambdaJobEntryPointBase<TStartup>`; the host is built once per execution environment.
+- Override `ConfigureHostBuilder(IHostBuilder)` to customise the host before the toolkit first evaluates the environment; the entry point registers `IAppHostContext` with `HostKind.LambdaJob`.
 - Start each invocation with `BeginInvocation()`, which stores the invocation's X-Ray trace id and opens a service scope.
 
 ## When to use it
@@ -27,6 +28,10 @@ public sealed class EntryPointLambda : LambdaJobEntryPointBase<JobStartup>
     }
 }
 ```
+
+`InvokeAsync(services => ...)` runs the same scope around a handler. When the application registers the heartbeat (`AddHeartbeat` from `Anarchy.Toolkit.Runtime.Workers`), it increments `lambda_job_entry_point.invoke_async.heartbeat` per invocation, tagged `phase=start` and then `phase=end` with `success`; the end beat is recorded when the handler throws too, and the handler's exception is rethrown unchanged. There is no timer. Override `HeartbeatMetricSuffix` to enable it without that package.
+
+The entry point does not flush metrics after an invocation. With a buffering recorder (for example DogStatsD), flush `AppTelemetry.Metrics` at the end of the handler when it implements `IFlushableMetricRecorder` (see `Anarchy.Toolkit.Infrastructure.Telemetry.StatsD`).
 
 See the [package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/) and [toolkit overview](https://anarchy-io.github.io/anarchy-toolkit/overview/).
 

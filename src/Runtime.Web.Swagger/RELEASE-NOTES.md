@@ -1,5 +1,16 @@
 ## Releases
 
+### 2.0.0
+
+- Add Swagger configuration options and a three-state theme control that reuses the built-in toggle.
+- The theme's header bar stays dark in light mode too, and shows the same logo (`images/logo-dark.png`, white text) in both modes; `SwaggerThemeOptions.DarkLogo` now defaults to none.
+- The theme follows the system light/dark preference by default; a three-state header control (auto, light, dark) replaces Swagger UI's two-state toggle and remembers an explicit choice.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- feat(Bootstrap)!: Classify environments safely and configure AWS secrets
+- feat(Runtime)!: Add hosting health workers and UI extensibility
+- build(solution): Register cache packages and update tooling
+
 ### 1.0.0
 
 - Introduced the package with the Swagger/OpenAPI generation, Swagger UI and theme extracted from `Anarchy.Toolkit.Runtime.Web`.

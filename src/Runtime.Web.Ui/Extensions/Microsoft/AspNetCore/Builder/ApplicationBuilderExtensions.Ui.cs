@@ -1,4 +1,7 @@
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.AspNetCore.Builder;
+using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
+using Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.Extensions.FileProviders;
 using System.Runtime.CompilerServices;
@@ -11,6 +14,9 @@ namespace Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.AspNetCore.Builder
 public static class ApplicationBuilderExtensions
 {
     private const string UiStaticAssetsRoot = "Anarchy.Toolkit.Runtime.Web.Ui.wwwroot";
+
+    // Keeps a branch's endpoints out of the application's global route table.
+    private const string GlobalEndpointRouteBuilderKey = "__GlobalEndpointRouteBuilder";
 
     private static readonly ConditionalWeakTable<IWebHostEnvironment, object> StaticWebAssetsLoaded = [];
 
@@ -103,6 +109,80 @@ public static class ApplicationBuilderExtensions
                     .UseToolkitUiStaticFiles()
                     .UseToolkitCommonMiddlewares(environment))
                 ;
+        }
+
+        /// <summary>
+        /// Serves the interactive-server Blazor application <typeparamref name="TApp"/> under <paramref name="path"/>
+        /// of a host: redirects the bare path to its trailing slash, runs the toolkit UI static files, routing and
+        /// antiforgery in an isolated branch, maps the static assets and the Razor components.
+        /// </summary>
+        /// <remarks>
+        /// Register the UI with <c>AddToolkitUi</c> and set <see cref="UiRoutingOptions.PathBase"/> to the same
+        /// path. Each step can be turned off through <see cref="UiBranchOptions"/>.
+        /// </remarks>
+        /// <typeparam name="TApp">The root component.</typeparam>
+        /// <param name="path">The path the UI is served under, e.g. <c>/admin</c>.</param>
+        /// <param name="configure">Adjusts the <see cref="UiBranchOptions"/>.</param>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder MapToolkitUiBranch<TApp>(string path, Action<UiBranchOptions>? configure = null)
+            where TApp : IComponent
+        {
+            ArgumentNullException.ThrowIfNull(path);
+            var options = new UiBranchOptions();
+            configure?.Invoke(options);
+            path = "/" + path.Trim('/');
+
+            if (options.RedirectToTrailingSlash)
+            {
+                app.Use((http, next) => {
+                    if (!http.Request.Path.Equals(path, StringComparison.OrdinalIgnoreCase)) return next(http);
+
+                    http.Response.Redirect(path + "/");
+                    return Task.CompletedTask;
+                });
+            }
+
+            return app.Map(path, ui => {
+                // A branch created by Map starts with fresh properties, so the global endpoint route builder must be
+                // passed down explicitly for the branch's endpoints to join the application's route table.
+                if (options.IsolateRoutes) ui.Properties.Remove(GlobalEndpointRouteBuilderKey);
+                else if (app.Properties.TryGetValue(GlobalEndpointRouteBuilderKey, out var globalEndpoints))
+                    ui.Properties[GlobalEndpointRouteBuilderKey] = globalEndpoints;
+
+                ui.UseToolkitUiStaticWebAssets()
+                    .UseToolkitStaticFiles()
+                    .UseToolkitUiStaticFiles()
+                    .UseRouting();
+                AntiforgeryApplicationBuilderExtensions.UseAntiforgery(ui)
+                    .UseEndpoints(endpoints => {
+                        if (options.MapStaticAssets) endpoints.MapToolkitUiStaticAssets([.. options.FallbackStaticWebAssets]);
+                        options.ConfigureEndpoints?.Invoke(endpoints);
+                        endpoints.MapToolkitUiComponents<TApp>();
+                    });
+            });
+        }
+    }
+
+    /// <param name="builder">The web host builder.</param>
+    extension(IWebHostBuilder builder)
+    {
+        /// <summary>
+        /// Points the static web assets setting at the first runtime manifest found
+        /// (<c>&lt;name&gt;.staticwebassets.runtime.json</c> next to the application), trying
+        /// <paramref name="applicationName"/> and then <paramref name="fallbackApplicationNames"/>. Lets a host without a
+        /// manifest of its own (e.g. a test project) serve the assets of a UI package. Does nothing when none exists.
+        /// </summary>
+        /// <param name="applicationName">The host's application name, tried first.</param>
+        /// <param name="fallbackApplicationNames">Further manifest names to try, in order.</param>
+        /// <returns>The web host builder, for chaining.</returns>
+        public IWebHostBuilder UseToolkitUiStaticWebAssetsManifest(string applicationName, params string[] fallbackApplicationNames)
+        {
+            var manifest = new[] { applicationName }
+                .Concat(fallbackApplicationNames)
+                .Select(name => Path.Combine(AppContext.BaseDirectory, $"{name}.staticwebassets.runtime.json"))
+                .FirstOrDefault(File.Exists);
+            if (manifest is not null) builder.UseSetting(WebHostDefaults.StaticWebAssetsKey, manifest);
+            return builder;
         }
     }
 }

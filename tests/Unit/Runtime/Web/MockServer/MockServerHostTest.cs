@@ -2,6 +2,8 @@ using Anarchy.Toolkit.Runtime.Web.MockServer;
 using Anarchy.Toolkit.Runtime.Web.MockServer.Entity;
 using Anarchy.Toolkit.Runtime.Web.MockServer.Extensions.Microsoft.AspNetCore.Http;
 using Anarchy.Toolkit.Testing;
+using Anarchy.Toolkit.Testing.MockServer.Assertion;
+using Anarchy.Toolkit.Testing.MockServer.Client;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Http;
 using System.Net;
@@ -46,7 +48,12 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
                     context.GetMockServer().AnsweredBy = "fail middleware";
                     return;
                 }
+                if (context.Request.Headers.ContainsKey("X-Replace"))
+                    context.GetMockServer().Expectation = new MockExpectation { Id = "replacement", HttpRequest = new MockRequestMatcher { Path = "/replaced" }, HttpResponse = new MockResponse { StatusCode = 202 } };
+                if (context.Request.Headers.ContainsKey("X-Match-All"))
+                    context.GetMockServer().Expectation = new MockExpectation { Id = "fallback", HttpResponse = new MockResponse { StatusCode = 404 } };
                 await next(context);
+                if (context.Request.Headers.ContainsKey("X-Clear-Label")) context.GetMockServer().AnsweredBy = null;
             }, "fail middleware")
             .UseMiddleware<PassThroughMiddleware>()
             .AddExpectation("POST", "/code", 201, new { created = true }));
@@ -136,6 +143,104 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
 
         var after = await _client.GetFromJsonAsync<List<MockServerLogEntry>>($"/__mock/logs?after={logs![^1].Sequence}", Ct);
         after.Should().NotContain(e => e.Request != null && e.Request.Path == "/orders/1");
+    }
+
+    [Fact]
+    public async Task Unmatched_CountsMissesAndMatchAllAnswersByTheExpectationThatAnswered()
+    {
+        using var control = new MockServerClient(_client);
+        await _client.GetAsync("/no-match", Ct);
+        await control.AddExpectationJsonAsync("""
+            [{ "id": "fallback", "priority": -1000, "httpRequest": {}, "httpResponse": { "statusCode": 404 } },
+             { "id": "ordinary", "priority": 10, "httpRequest": { "path": "/ordinary" } }]
+            """, Ct);
+        await _client.GetAsync("/caught", Ct);
+        await _client.GetAsync("/ordinary", Ct);
+        using var middleware = new HttpRequestMessage(HttpMethod.Get, "/middleware") { Headers = { { "X-Fail", "1" } } };
+        await _client.SendAsync(middleware, Ct);
+        using var replacement = new HttpRequestMessage(HttpMethod.Get, "/replaced") { Headers = { { "X-Replace", "1" } } };
+        await _client.SendAsync(replacement, Ct);
+        using var toMatchAll = new HttpRequestMessage(HttpMethod.Get, "/ordinary") { Headers = { { "X-Match-All", "1" } } };
+        await _client.SendAsync(toMatchAll, Ct);
+        using var clearLabel = new HttpRequestMessage(HttpMethod.Get, "/ordinary") { Headers = { { "X-Clear-Label", "1" } } };
+        await _client.SendAsync(clearLabel, Ct);
+
+        var unmatched = await control.GetUnmatchedRequestsAsync(Ct);
+        unmatched.Select(r => r.Path).Should().Equal("/no-match", "/caught", "/ordinary");
+        var records = await control.GetRequestsAsync(cancellationToken: Ct);
+        records.Single(r => r.Path == "/caught").MatchedMatchAll.Should().BeTrue();
+        records.Single(r => r.Path == "/replaced").MatchedExpectationId.Should().Be("replacement");
+        records.Single(r => r.Path == "/replaced").MatchedMatchAll.Should().BeFalse();
+        records.Single(r => r.Path == "/middleware").MatchedExpectationId.Should().BeNull();
+        records.Last(r => r.Path == "/ordinary").WasUnmatched.Should().BeFalse();
+        var assert = async () => await control.AssertNoUnmatchedRequestsAsync(Ct);
+        (await assert.Should().ThrowAsync<Exception>()).WithMessage("*3*no-match*caught*");
+        await control.AssertReceivedAsync("ordinary", times: 2, cancellationToken: Ct);
+        var wrongCount = async () => await control.AssertReceivedAsync("ordinary", times: 1, cancellationToken: Ct);
+        (await wrongCount.Should().ThrowAsync<Exception>()).WithMessage("*ordinary*1 time(s)*2 time(s)*");
+        await control.ResetAsync(Ct);
+        await control.AssertNoUnmatchedRequestsAsync(Ct);
+    }
+
+    [Fact]
+    public async Task StrictLoading_RejectsStartupAndKeepsPreviousExpectationsOnReload()
+    {
+        var path = Path.Combine(_directory, "strict.json");
+        await File.WriteAllTextAsync(path, """{ "id": "valid", "httpRequest": { "path": "/strict" } }""", Ct);
+        var options = new MockServerOptions { Port = 0, StrictExpectations = true, Verbosity = MockServerVerbosity.Quiet };
+        options.ExpectationPaths.Add(path);
+        await using var host = await MockServerHost.StartAsync(options, cancellationToken: Ct);
+        using var http = new HttpClient { BaseAddress = host.BaseAddress };
+
+        await File.WriteAllTextAsync(path, """{ "httpRequest": { "pathParameters": {} } }""", Ct);
+        (await http.PostAsync("/__mock/reload", null, Ct)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await http.GetAsync("/strict", Ct)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var add = await http.PutAsync("/__mock/expectations", new StringContent("""{ "httpForward": {} }""", Encoding.UTF8, "application/json"), Ct);
+        add.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        Func<Task> start = async () => {
+            await using var unexpected = await MockServerHost.StartAsync(options, cancellationToken: Ct);
+        };
+        (await start.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*pathParameters*");
+    }
+
+    [Fact]
+    public async Task NormalLoading_WarnsAndContinuesToUseSupportedParts()
+    {
+        var path = Path.Combine(_directory, "warning.json");
+        await File.WriteAllTextAsync(path, """{ "httpRequest": { "path": "/warning", "cookies": {} }, "httpResponse": { "statusCode": 202 } }""", Ct);
+        var options = new MockServerOptions { Port = 0, Verbosity = MockServerVerbosity.Quiet };
+        options.ExpectationPaths.Add(path);
+        await using var host = await MockServerHost.StartAsync(options, cancellationToken: Ct);
+        using var http = new HttpClient { BaseAddress = host.BaseAddress };
+
+        (await http.GetAsync("/warning", Ct)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var logs = await http.GetFromJsonAsync<List<MockServerLogEntry>>("/__mock/logs", Ct);
+        logs.Should().Contain(entry => entry.Level == MockServerLogLevel.Warning && entry.Message.Contains("cookies"));
+        var add = await http.PutAsync("/__mock/expectations", new StringContent("""{ "httpRequest": { "not": true } }""", Encoding.UTF8, "application/json"), Ct);
+        add.StatusCode.Should().Be(HttpStatusCode.Created);
+        logs = await http.GetFromJsonAsync<List<MockServerLogEntry>>("/__mock/logs", Ct);
+        logs.Should().Contain(entry => entry.Level == MockServerLogLevel.Warning && entry.Message.Contains(".not"));
+    }
+
+    [Fact]
+    public async Task Unmatched_AndDumpRespectRecordLimitAndReset()
+    {
+        await using var host = await MockServerHost.StartAsync(new MockServerOptions {
+            Port = 0,
+            RecordLimit = 2,
+            Verbosity = MockServerVerbosity.Quiet,
+        }, cancellationToken: Ct);
+        using var http = new HttpClient { BaseAddress = host.BaseAddress };
+        using var control = new MockServerClient(http);
+        await http.GetAsync("/first", Ct);
+        await http.GetAsync("/second", Ct);
+        await http.GetAsync("/third", Ct);
+        (await control.GetUnmatchedRequestsAsync(cancellationToken: Ct)).Select(r => r.Path).Should().Equal("/second", "/third");
+        using var output = new StringWriter();
+        await control.DumpLogAsync(output, Ct);
+        output.ToString().Should().Contain("/second").And.Contain("/third").And.NotContain("/first");
+        await control.ResetAsync(Ct);
+        (await control.GetUnmatchedRequestsAsync(cancellationToken: Ct)).Should().BeEmpty();
     }
 
     private sealed class PassThroughMiddleware(RequestDelegate next)

@@ -1,22 +1,29 @@
-using Anarchy.Toolkit.Core.Extensions.System;
+using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.Hosting;
 using Anarchy.Toolkit.Core.Health.Checks;
+using Anarchy.Toolkit.Core.Health.Endpoints;
 using Anarchy.Toolkit.Core.Health.Reports;
 using Anarchy.Toolkit.Core.Health.Service.Health;
+using Anarchy.Toolkit.Core.Health.Status;
 using Anarchy.Toolkit.Runtime.Workers.Entity.Http;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using System.Net;
 using System.Reflection;
-using System.Text.Json.Serialization;
+using System.Text;
+using System.Text.Json;
 
 namespace Anarchy.Toolkit.Runtime.Workers.Service.Health;
 
 /// <summary>
-/// An API which runs the service health reports and gathers environment information, formatting both as JSON.
-/// The health report has the same shape as the web API's <c>/health/services</c> response.
+/// An API which runs the service health reports and gathers environment information, written by an
+/// <see cref="IHealthResponseWriter"/> (by default <see cref="DefaultHealthResponseWriter"/>, whose report has the
+/// same shape as the web hosts' <c>/health/services</c> response).
 /// </summary>
 /// <remarks>
 /// Backs the health middlewares (see
 /// <see cref="Anarchy.Toolkit.Runtime.Workers.Service.Health.Middleware.ApplicationHealthMiddlewareBase"/>). Registered
-/// as transient by <c>AddApplicationHealthEndpoints</c>, or created with <see cref="WithCustomMetadata"/> /
+/// as transient by <c>AddApplicationHealthEndpoints</c> and resolved from a new scope per request, so scoped checks
+/// get a fresh scope each time; or created with <see cref="WithCustomMetadata"/> /
 /// <see cref="WithMetadataFromAssembly"/>.
 /// </remarks>
 public class ApplicationHealthApi
@@ -24,22 +31,44 @@ public class ApplicationHealthApi
     internal IReadOnlyCollection<IHealthCheck> Reports { get; }
     internal ApplicationInformation ApplicationInformation { get; }
 
+    /// <summary>The writer producing the endpoint bodies and status codes.</summary>
+    public IHealthResponseWriter Writer { get; }
+
+    /// <summary>The endpoint paths and detail settings.</summary>
+    public HealthEndpointOptions Options { get; }
+
+    /// <summary>
+    /// The resolved <see cref="HealthEndpointOptions.ExposeDetails"/>: the configured value, else
+    /// <see langword="true"/> locally and <see langword="false"/> remotely, else (no environment known)
+    /// <see langword="true"/>.
+    /// </summary>
+    public bool ExposeDetails { get; }
+
     /// <summary>
     /// Create a new instance of <see cref="ApplicationHealthApi" /> with required services injected.
     /// </summary>
     /// <param name="reports">The service health reports to run.</param>
     /// <param name="applicationInformation">The application and build information.</param>
+    /// <param name="writer">The response writer; <see cref="DefaultHealthResponseWriter"/> when omitted.</param>
+    /// <param name="options">The endpoint options; defaults when omitted.</param>
+    /// <param name="environment">The host environment deciding the default of <see cref="ExposeDetails"/>.</param>
     /// <exception cref="ArgumentNullException">
     /// Thrown if <paramref name="reports"/> or <paramref name="applicationInformation"/> is <see langword="null"/>.
     /// </exception>
     public ApplicationHealthApi(
-        IReadOnlyCollection<IHealthCheck> reports,
-        ApplicationInformation applicationInformation
+        IEnumerable<IHealthCheck> reports,
+        ApplicationInformation applicationInformation,
+        IHealthResponseWriter? writer = null,
+        IOptions<HealthEndpointOptions>? options = null,
+        IHostEnvironment? environment = null
     )
     {
-        Reports = reports ?? throw new ArgumentNullException(nameof(reports));
+        Reports = (reports ?? throw new ArgumentNullException(nameof(reports))).ToArray();
         ApplicationInformation = applicationInformation
                                  ?? throw new ArgumentNullException(nameof(applicationInformation));
+        Writer = writer ?? new DefaultHealthResponseWriter();
+        Options = options?.Value ?? new HealthEndpointOptions();
+        ExposeDetails = Options.ExposeDetails ?? environment?.IsLocal() ?? true;
     }
 
     /// <summary>
@@ -50,7 +79,7 @@ public class ApplicationHealthApi
     /// <param name="applicationStartTime">The time the application started, used to compute up-time.</param>
     /// <returns>The new health API.</returns>
     public static ApplicationHealthApi WithCustomMetadata(
-        IReadOnlyCollection<IHealthCheck> reports,
+        IEnumerable<IHealthCheck> reports,
         IBuildMetadata buildMetadata,
         DateTimeOffset applicationStartTime
     )
@@ -68,12 +97,13 @@ public class ApplicationHealthApi
     /// <param name="applicationStartTime">The time the application started, used to compute up-time.</param>
     /// <returns>The new health API.</returns>
     public static ApplicationHealthApi WithMetadataFromAssembly(
-        IReadOnlyCollection<IHealthCheck> reports,
+        IEnumerable<IHealthCheck> reports,
         Assembly assembly,
         DateTimeOffset applicationStartTime
     )
     {
-        var applicationInformation = ApplicationInformation.WithMetadataFromAssembly(assembly, applicationStartTime);
+        var applicationInformation = ApplicationInformation.WithCustomMetadata(
+            new BuildMetadataFromEmbeddedResource(assembly), applicationStartTime);
 
         return new ApplicationHealthApi(reports, applicationInformation);
     }
@@ -87,103 +117,41 @@ public class ApplicationHealthApi
         HealthCheckReport.RunAsync(Reports, cancellationToken);
 
     /// <summary>
-    /// Run all service health reports and return the result formatted as JSON, along with an HTTP status code:
-    /// OK when every test passed, InternalServerError otherwise (as the web API's health controller does).
+    /// Produces the response of a health endpoint through <see cref="Writer"/>.
+    /// </summary>
+    /// <param name="endpoint">The endpoint to answer.</param>
+    /// <param name="cancellationToken">The request's cancellation token.</param>
+    /// <returns>The buffered response.</returns>
+    public Task<HealthEndpointResponse> RespondAsync(HealthEndpoint endpoint, CancellationToken cancellationToken) =>
+        HealthEndpointDispatcher.RespondAsync(endpoint, Writer, new HealthResponseContext(ExposeDetails, Options),
+            () => Reports, () => ApplicationInformation, cancellationToken);
+
+    /// <summary>
+    /// Run all service health reports and return the body and status code chosen by <see cref="Writer"/>; the
+    /// default writer answers OK when every test passed, InternalServerError otherwise.
     /// </summary>
     /// <param name="cancellationToken">Optional cancellation token.</param>
-    /// <returns>The JSON report and status code.</returns>
+    /// <returns>The report body and status code.</returns>
     public async Task<ApplicationHealthHttpResponse> GetHealthHttpResponse(
         CancellationToken? cancellationToken = null)
     {
-        var report = await GetHealthReportAsync(cancellationToken);
+        var response = await RespondAsync(HealthEndpoint.Services, cancellationToken ?? CancellationToken.None);
 
         return new ApplicationHealthHttpResponse(
-            content: report.ToJson(),
-            statusCode: report.Passed ? HttpStatusCode.OK : HttpStatusCode.InternalServerError
+            content: Encoding.UTF8.GetString(response.Body),
+            statusCode: (HttpStatusCode)response.StatusCode
         );
     }
 
-    private static string SerializeDto(object dto) => System.Text.Json.JsonSerializer.Serialize(dto);
-
     /// <summary>
-    /// Construct an overview of an application's environment and build process and return it formatted as JSON.
+    /// Construct an overview of an application's environment and build process and return it formatted as JSON
+    /// (<see cref="ApplicationStatusOutput"/>, the default writer's status contract).
     /// </summary>
     /// <remarks>
     /// Uses snake_case property names such as <c>artifact_id</c>, <c>version</c>, <c>git_sha1</c>, <c>up_since</c>,
     /// <c>up_duration</c> (seconds) and <c>machine_name</c>.
     /// </remarks>
     /// <returns>The application information as JSON.</returns>
-    public string GetApplicationInformationAsJson()
-    {
-        var dto = ConvertToDto(ApplicationInformation);
-
-        return SerializeDto(dto);
-    }
-
-    private static ApplicationInformationDto ConvertToDto(ApplicationInformation information) =>
-        new() {
-            ApplicationName = information.ApplicationName,
-            ApplicationStartTime = information.ApplicationStartTime,
-            ApplicationVersion = information.ApplicationVersion,
-            RuntimeVersion = information.RuntimeVersion,
-            TargetFramework = information.TargetFramework,
-            BuildCommitHash = information.BuildCommitHash,
-            BuildMachineName = information.BuildMachineName,
-            BuildTimestamp = information.BuildTimestamp,
-            BuildUsername = information.BuildUsername,
-            BuildNumber = information.BuildNumber,
-            MachineName = information.MachineName,
-            RunbookUri = information.RunbookUri,
-            SystemTime = information.SystemTime,
-            UptimeInSeconds = (int)information.Uptime.TotalSeconds,
-            OperatingSystem = information.OperatingSystem,
-        };
-
-    private class ApplicationInformationDto
-    {
-        [JsonPropertyName("artifact_id")]
-        public required string ApplicationName { get; set; }
-
-        [JsonPropertyName("build_number")]
-        public string? BuildNumber { get; set; }
-
-        [JsonPropertyName("build_machine")]
-        public string? BuildMachineName { get; set; }
-
-        [JsonPropertyName("built_by")]
-        public string? BuildUsername { get; set; }
-
-        [JsonPropertyName("built_when")]
-        public DateTimeOffset? BuildTimestamp { get; set; }
-
-        [JsonPropertyName("current_time")]
-        public DateTimeOffset SystemTime { get; set; }
-
-        [JsonPropertyName("git_sha1")]
-        public string? BuildCommitHash { get; set; }
-
-        [JsonPropertyName("machine_name")]
-        public required string MachineName { get; set; }
-
-        [JsonPropertyName("runbook_uri")]
-        public string? RunbookUri { get; set; }
-
-        [JsonPropertyName("up_duration")]
-        public int UptimeInSeconds { get; set; }
-
-        [JsonPropertyName("up_since")]
-        public DateTimeOffset ApplicationStartTime { get; set; }
-
-        [JsonPropertyName("version")]
-        public required string ApplicationVersion { get; set; }
-
-        [JsonPropertyName("operating_system")]
-        public required string OperatingSystem { get; set; }
-
-        [JsonPropertyName("runtime_version")]
-        public required string RuntimeVersion { get; set; }
-
-        [JsonPropertyName("target_framework")]
-        public string? TargetFramework { get; set; }
-    }
+    public string GetApplicationInformationAsJson() =>
+        JsonSerializer.Serialize(ApplicationStatusOutput.FromInformation(ApplicationInformation));
 }

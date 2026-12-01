@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
 using Anarchy.Toolkit.Runtime.Web.Ui.Model.Ui;
 using Anarchy.Toolkit.Runtime.Web.Ui.Service.Host.Ui.Session;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.Extensions.DependencyInjection;
 
@@ -37,16 +38,25 @@ public static partial class ServiceCollectionExtensions
         /// });
         /// </code>
         /// </example>
-        /// <param name="options">The UI authentication options; defaults to a new <see cref="UiAuthenticationOptions"/>.</param>
+        /// <param name="options">The UI authentication options, replacing any registered ones; when omitted, the registered options are kept, or a new <see cref="UiAuthenticationOptions"/> is added.</param>
         /// <returns>The service collection, for chaining.</returns>
         public IServiceCollection AddToolkitUiAuthentication(UiAuthenticationOptions? options = null)
         {
-            options ??= new UiAuthenticationOptions();
+            if (options is null)
+            {
+                options = services.LastOrDefault(d => d.ServiceType == typeof(UiAuthenticationOptions)
+                                                       && !d.IsKeyedService)?.ImplementationInstance
+                              as UiAuthenticationOptions
+                          ?? new UiAuthenticationOptions();
+                services.TryAddSingleton(options);
+            }
+            else
+            {
+                services.Replace(ServiceDescriptor.Singleton(options));
+            }
 
-            services
-                .AddSingleton(options)
-                .AddSingleton<IUiEnvironmentCatalog, UiEnvironmentCatalog>()
-                .AddScoped<IUiSessionContext, UiSessionContext>();
+            services.TryAddSingleton<IUiEnvironmentCatalog, UiEnvironmentCatalog>();
+            services.TryAddScoped<IUiSessionContext, UiSessionContext>();
 
             if (!options.EnableCookieAuth)
             {
@@ -55,9 +65,9 @@ public static partial class ServiceCollectionExtensions
 
             services.AddHttpClient(UiAuthHandler.HttpClientName, client => client.Timeout = options.AuthServiceTimeout);
 
+            services.TryAddScoped<UiAuthHandler>();
+            services.TryAddScoped<UiSessionHandler>();
             services
-                .AddScoped<UiAuthHandler>()
-                .AddScoped<UiSessionHandler>()
                 .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(cookieOptions => {
                     cookieOptions.LoginPath = options.LoginPath;

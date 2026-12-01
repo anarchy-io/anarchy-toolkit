@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Api.Input;
 using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
 using Anarchy.Toolkit.Runtime.Web.Ui.Service.Host.Ui.Session;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.AspNetCore.Routing;
@@ -25,6 +26,46 @@ public static class EndpointRouteBuilderExtensions
             }
 
             return endpoints;
+        }
+
+        /// <summary>
+        /// Maps the static assets (<c>MapStaticAssets</c>, which serves Blazor's <c>_framework/blazor.web.js</c> on
+        /// .NET 10) from the first static web assets endpoints manifest found, unless they are already mapped.
+        /// </summary>
+        /// <remarks>
+        /// Looks for <c>&lt;name&gt;.staticwebassets.endpoints.json</c> next to the application, trying the host's
+        /// application name first and then <paramref name="fallbackApplicationNames"/> (e.g. the assembly of a UI
+        /// package hosted by an application without a manifest of its own, such as a test project). Does nothing when
+        /// no manifest exists. <c>UiWebAppStartupBase</c> calls it for you.
+        /// </remarks>
+        /// <param name="fallbackApplicationNames">Further manifest names to try, in order.</param>
+        /// <returns>The endpoint route builder, for chaining.</returns>
+        public IEndpointRouteBuilder MapToolkitUiStaticAssets(params string[] fallbackApplicationNames)
+        {
+            if (endpoints.DataSources.Any(source => source.GetType().Name == "StaticAssetsEndpointDataSource")) return endpoints;
+
+            var applicationName = endpoints.ServiceProvider.GetService<IWebHostEnvironment>()?.ApplicationName;
+            var manifest = new[] { applicationName }
+                .Concat(fallbackApplicationNames)
+                .OfType<string>()
+                .Select(name => Path.Combine(AppContext.BaseDirectory, $"{name}.staticwebassets.endpoints.json"))
+                .FirstOrDefault(File.Exists);
+            if (manifest is not null) endpoints.MapStaticAssets(manifest);
+
+            return endpoints;
+        }
+
+        /// <summary>
+        /// Maps the root component <typeparamref name="TApp"/> as an interactive-server Blazor application
+        /// (<c>MapRazorComponents&lt;TApp&gt;().AddInteractiveServerRenderMode()</c>).
+        /// </summary>
+        /// <typeparam name="TApp">The root component, usually <c>App</c>.</typeparam>
+        /// <returns>The Razor components endpoint convention builder, for further conventions.</returns>
+        public RazorComponentsEndpointConventionBuilder MapToolkitUiComponents<TApp>() where TApp : IComponent
+        {
+            return endpoints
+                .MapRazorComponents<TApp>()
+                .AddInteractiveServerRenderMode();
         }
 
         /// <summary>

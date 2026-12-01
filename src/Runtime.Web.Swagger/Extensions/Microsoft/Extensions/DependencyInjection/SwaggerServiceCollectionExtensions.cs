@@ -1,7 +1,9 @@
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Api;
 using Anarchy.Toolkit.Runtime.Web.Swagger.Composition;
+using Anarchy.Toolkit.Runtime.Web.Swagger.Entity;
 using Anarchy.Toolkit.Runtime.Web.Swagger.Service.SwaggerGen;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.Swagger;
 using Swashbuckle.AspNetCore.SwaggerGen;
@@ -20,7 +22,7 @@ public static class SwaggerServiceCollectionExtensions
         /// and puts the Swagger UI (<c>UseToolkitSwagger</c>) in front of the application's pipeline.
         /// </summary>
         /// <param name="apiName">The API display name.</param>
-        /// <param name="appSettings">The application settings; an OAuth2 scheme is declared when they implement <see cref="IAuthServiceAppSettings"/>.</param>
+        /// <param name="appSettings">The application settings; by default an OAuth2 scheme is declared when they implement <see cref="IAuthServiceAppSettings"/>.</param>
         /// <param name="environment">The host environment.</param>
         /// <param name="oauthScopes">Consumer-supplied OAuth2 scopes offered by the Swagger UI client-credentials flow.</param>
         /// <param name="titlePrefix">Bracketed prefix for the document and UI titles (e.g. "[MyApi]"). Defaults to "[API]".</param>
@@ -49,16 +51,17 @@ public static class SwaggerServiceCollectionExtensions
         /// Registers Swagger generation for the REST API, without changing the pipeline.
         /// </summary>
         /// <remarks>
-        /// Creates a single <c>spec</c> document, includes every <c>*.xml</c> documentation file found in
-        /// <see cref="AppContext.BaseDirectory"/>, declares an <c>oauth2</c> client-credentials scheme whose token URL
-        /// is <c>{AuthService.Host}/connect/token</c>, applies <see cref="AuthorizeCheckOperationFilter"/> and
+        /// Creates a single <c>spec</c> document by default, includes every <c>*.xml</c> documentation file found in
+        /// <see cref="AppContext.BaseDirectory"/>, declares an <c>oauth2</c> client-credentials scheme when auth settings
+        /// are present, with token URL <c>{AuthService.Host}/connect/token</c>, applies <see cref="AuthorizeCheckOperationFilter"/> and
         /// <see cref="AcceptEncodingHeaderOperationFilter"/>, and adds a server entry from the <c>BASE_PATH</c>
-        /// environment variable when it is set. The document is served as OpenAPI 3.2 by default; override
+        /// environment variable when it is set. Configure <see cref="ToolkitSwaggerOptions"/> to change the document,
+        /// OAuth2 flow or UI environments. The document is served as OpenAPI 3.2 by default; override
         /// <see cref="SwaggerOptions.OpenApiVersion"/> via <c>services.Configure&lt;SwaggerOptions&gt;</c>. Serve it
         /// with <c>UseToolkitSwagger</c>, or use <see cref="AddToolkitSwagger"/> to do both.
         /// </remarks>
         /// <param name="apiName">The API display name.</param>
-        /// <param name="appSettings">The application settings; an OAuth2 scheme is declared when they implement <see cref="IAuthServiceAppSettings"/>.</param>
+        /// <param name="appSettings">The application settings; by default an OAuth2 scheme is declared when they implement <see cref="IAuthServiceAppSettings"/>.</param>
         /// <param name="environment">The host environment.</param>
         /// <param name="oauthScopes">Consumer-supplied OAuth2 scopes offered by the Swagger UI client-credentials flow.</param>
         /// <param name="titlePrefix">Bracketed prefix for the document title (e.g. "[MyApi]"). Defaults to "[API]".</param>
@@ -74,13 +77,15 @@ public static class SwaggerServiceCollectionExtensions
             // Serve OpenAPI 3.2 by default; consumers can override via services.Configure<SwaggerOptions>(...)
             services.Configure<SwaggerOptions>(o => o.OpenApiVersion = OpenApiSpecVersion.OpenApi3_2);
 
-            return services.AddSwaggerGen(c => {
+            services.AddSwaggerGen();
+            services.AddOptions<SwaggerGenOptions>().Configure<IOptions<ToolkitSwaggerOptions>>((c, configured) => {
+                var options = configured.Value;
                 // Root Document
-                c.SwaggerDoc("spec", new OpenApiInfo {
+                c.SwaggerDoc(options.DocumentName, new OpenApiInfo {
                     Title = $"{titlePrefix} {apiName}",
-                    Version = "1.0.1",
+                    Version = options.DocumentVersion,
                     License = new OpenApiLicense {
-                        Name = "UNLICENSED"
+                        Name = options.LicenseName
                     },
                     Description = SwaggerDescriptionBuilder.Build(appSettings, environment, descriptionOptions)
                 });
@@ -93,14 +98,18 @@ public static class SwaggerServiceCollectionExtensions
                 }
 
                 // Authentication
-                if (appSettings is IAuthServiceAppSettings authSettings)
+                var tokenUrl = options.OAuthTokenUrl ??
+                               (appSettings is IAuthServiceAppSettings authSettings
+                                   ? new Uri(authSettings.AuthService.Host, "connect/token")
+                                   : null);
+                if (options.OAuthFlows is not null || tokenUrl is not null)
                 {
                     c.AddSecurityDefinition("oauth2",
                         new OpenApiSecurityScheme {
                             Type = SecuritySchemeType.OAuth2,
-                            Flows = new OpenApiOAuthFlows {
+                            Flows = options.OAuthFlows ?? new OpenApiOAuthFlows {
                                 ClientCredentials = new OpenApiOAuthFlow {
-                                    TokenUrl = new Uri(authSettings.AuthService.Host, "connect/token"),
+                                    TokenUrl = tokenUrl,
                                     Scopes = (oauthScopes ?? [])
                                         .ToDictionary(scope => scope, _ => string.Empty)
                                 }
@@ -116,6 +125,7 @@ public static class SwaggerServiceCollectionExtensions
 
                 c.AddSwaggerBaseUrls();
             });
+            return services;
         }
     }
 
