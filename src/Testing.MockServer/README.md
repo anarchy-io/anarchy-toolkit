@@ -10,9 +10,9 @@ dotnet add package Anarchy.Toolkit.Testing.MockServer
 ```
 
 - `MockServerClient` talks to the server's `/__mock` control API: received requests, runtime expectations, resets.
-- `RecordedRequestAssertions` assert on what was received (`ShouldHaveReceived`, `ShouldNotHaveReceived`, `ShouldAllHaveBeenMatched`, `AssertReceivedAsync`), with failures listing the requests that were actually received.
+- `RecordedRequestAssertions` assert on what was received (`ShouldHaveReceived`, `ShouldNotHaveReceived`, `ShouldAllHaveBeenMatched`, `AssertReceivedAsync` by method and path or by expectation id, `AssertNoUnmatchedRequestsAsync`), with failures listing the requests that were actually received.
 - `RecordedRequestsFile.Read` reads the JSON-lines file written with `--record`, so you can assert after the server stopped.
-- `MockServerFixture` connects to the server at `MOCKSERVER_URL` (set by the Anarchy `IMockServerBuild` targets), or spawns one with `MockServerProcess`.
+- `MockServerFixture` connects to the server at `MOCKSERVER_URL` (set by the Anarchy `IMockServerBuild` targets), or spawns one with `MockServerProcess`. Relative `ExpectationPaths` and globs resolve against the test output (`AppContext.BaseDirectory`); `MockServerProcessOptions` also sets `Port`, `MaxLogEntries` (requests kept for verification, `--record-limit`) and `LogLevel`.
 
 ## When to use it
 
@@ -21,6 +21,14 @@ Most of the time the mock server is started outside the tests (by Anarchy automa
 it from the tests is there for when they run on their own, e.g. from an IDE.
 
 ## How to use it
+
+Copy the expectation folder to the test output so the spawned server finds it, whatever the working directory:
+
+```xml
+<ItemGroup>
+  <None Include="mocks/**" CopyToOutputDirectory="PreserveNewest" />
+</ItemGroup>
+```
 
 ```csharp
 public sealed class IdentityMockServer : MockServerFixture
@@ -41,6 +49,7 @@ public class UserRegistrationTests(IdentityMockServer mock) : IClassFixture<Iden
 
         var requests = await mock.Client.AssertReceivedAsync("POST", "/clients/{id}/users", times: 1);
         requests[0].BodyAs<CreateUserRequest>()!.Email.Should().Be("jane.doe@example.com");
+        await mock.Client.AssertNoUnmatchedRequestsAsync();
     }
 }
 ```

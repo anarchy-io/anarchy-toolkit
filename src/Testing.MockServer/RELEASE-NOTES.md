@@ -1,5 +1,14 @@
 ## Releases
 
+### 4.0.0
+
+- Add unmatched-request and expectation-ID assertions, configurable fixtures, log dumps and base-URL helpers.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- feat(Bootstrap)!: Classify environments safely and configure AWS secrets
+- feat(Runtime)!: Add hosting health workers and UI extensibility
+- feat(Testing): Extend mock server and AWS test helpers
+
 ### 3.0.0
 
 - **Breaking:** types follow the conventions' folders and namespaces, and the package now builds on `Anarchy.Toolkit.Runtime.Web.MockServer` (formerly `Web.MockServer`).

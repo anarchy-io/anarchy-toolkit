@@ -8,6 +8,8 @@ namespace Anarchy.Toolkit.Testing.MockServer.Fixture;
 /// </summary>
 /// <remarks>
 /// Its state is reset when it starts. Derive from it to configure the spawned server through <see cref="Configure"/>.
+/// Relative <see cref="MockServerProcessOptions.ExpectationPaths"/> and globs are resolved against
+/// <see cref="AppContext.BaseDirectory"/>, so copy the expectation folder to the test output.
 /// </remarks>
 /// <example>
 /// <code language="csharp">
@@ -36,6 +38,17 @@ public class MockServerFixture : IAsyncLifetime
     /// <summary>The server's base address.</summary>
     public Uri BaseAddress => Client.BaseAddress;
 
+    /// <summary>Returns an upstream service base URL under the mock server, with a trailing slash.</summary>
+    /// <param name="service">One service path segment.</param>
+    /// <returns>The absolute URL.</returns>
+    public string BaseUrlFor(string service)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(service);
+        if (service is "." or ".." || service.Contains('/') || service.Contains('\\'))
+            throw new ArgumentException("The service must be a single path segment.", nameof(service));
+        return $"{BaseAddress.ToString().TrimEnd('/')}/{Uri.EscapeDataString(service)}/";
+    }
+
     /// <summary>Whether this fixture spawned the server (rather than connecting to <c>MOCKSERVER_URL</c>).</summary>
     public bool IsSpawned => _process is not null;
 
@@ -57,10 +70,24 @@ public class MockServerFixture : IAsyncLifetime
         {
             var options = new MockServerProcessOptions();
             Configure(options);
+            ResolveExpectationPaths(options.ExpectationPaths, AppContext.BaseDirectory);
             _process = await MockServerProcess.StartAsync(options);
             Client = _process.Client;
         }
         await Client.ResetAsync();
+    }
+
+    /// <summary>
+    /// Makes relative expectation paths and globs absolute against <paramref name="baseDirectory"/> (the test output,
+    /// <see cref="AppContext.BaseDirectory"/>, for the fixture) rather than the working directory; absolute ones are kept.
+    /// </summary>
+    /// <param name="paths">The paths, updated in place.</param>
+    /// <param name="baseDirectory">The directory relative paths are resolved against.</param>
+    internal static void ResolveExpectationPaths(List<string> paths, string baseDirectory)
+    {
+        for (var i = 0; i < paths.Count; i++)
+            if (!Path.IsPathRooted(paths[i]))
+                paths[i] = Path.Combine(baseDirectory, paths[i]);
     }
 
     /// <inheritdoc/>

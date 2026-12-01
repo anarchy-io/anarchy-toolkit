@@ -1,5 +1,10 @@
 ## Releases
 
+### 2.1.0
+
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+
 ### 2.0.0
 
 - **Breaking:** `KafkaTestConsumer` moves to `Helpers/MessageBroker/` with a matching namespace.

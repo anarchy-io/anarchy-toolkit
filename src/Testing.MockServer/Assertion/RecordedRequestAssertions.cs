@@ -55,6 +55,69 @@ public static class RecordedRequestAssertions
         if (unmatched.Count > 0) Fail($"Expected every request to match an expectation, but {unmatched.Count} did not.{Describe(unmatched)}");
     }
 
+    /// <summary>
+    /// Asserts no request was unmatched: none went without a matching expectation, and none was answered only by a
+    /// match-all expectation (empty matcher), so a catch-all does not hide misses.
+    /// </summary>
+    /// <param name="requests">The received requests.</param>
+    public static void ShouldHaveNoUnmatchedRequests(this IEnumerable<RecordedRequest> requests)
+    {
+        var unmatched = requests.Where(r => r.IsUnmatched).ToList();
+        if (unmatched.Count > 0) Fail($"Expected no unmatched requests, but {unmatched.Count} had no matching expectation or only a match-all one.{Describe(unmatched)}");
+    }
+
+    /// <summary>Asserts as <see cref="ShouldHaveNoUnmatchedRequests"/> on the requests the server retained.</summary>
+    /// <param name="client">The mock server client.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public static async Task AssertNoUnmatchedRequestsAsync(this MockServerClient client, CancellationToken cancellationToken = default)
+    {
+        var unmatched = await client.GetUnmatchedRequestsAsync(cancellationToken);
+        if (unmatched.Count > 0) Fail($"Expected no unmatched requests, but {unmatched.Count} had no matching expectation or only a match-all one.{Describe(unmatched)}");
+    }
+
+    /// <summary>
+    /// Asserts the expectation with <paramref name="expectationId"/> answered <paramref name="times"/> times exactly,
+    /// or at least once.
+    /// </summary>
+    /// <param name="requests">The received requests.</param>
+    /// <param name="expectationId">The expectation's <c>id</c>.</param>
+    /// <param name="times">The exact number expected; at least one when <see langword="null"/>.</param>
+    /// <returns>The requests it answered.</returns>
+    public static IReadOnlyList<RecordedRequest> ShouldHaveBeenAnsweredBy(this IEnumerable<RecordedRequest> requests, string expectationId, int? times = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(expectationId);
+        var all = requests.ToList();
+        var matching = all.Where(r => string.Equals(r.MatchedExpectationId, expectationId, StringComparison.Ordinal)).ToList();
+        if (times is { } expected ? matching.Count != expected : matching.Count == 0)
+            Fail($"Expected expectation {expectationId} to have answered {(times is null ? "at least once" : $"{times} time(s)")}, but it answered {matching.Count} time(s).{Describe(all)}");
+        return matching;
+    }
+
+    /// <summary>
+    /// Fetches the received requests and asserts the expectation with <paramref name="expectationId"/> answered at
+    /// least once, as <see cref="ShouldHaveBeenAnsweredBy"/>.
+    /// </summary>
+    /// <param name="client">The mock server client.</param>
+    /// <param name="expectationId">The expectation's <c>id</c>.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The requests it answered.</returns>
+    public static async Task<IReadOnlyList<RecordedRequest>> AssertReceivedAsync(
+        this MockServerClient client, string expectationId, CancellationToken cancellationToken = default) =>
+        (await client.GetRequestsAsync(cancellationToken: cancellationToken)).ShouldHaveBeenAnsweredBy(expectationId);
+
+    /// <summary>
+    /// Fetches the received requests and asserts the expectation with <paramref name="expectationId"/> answered exactly
+    /// <paramref name="times"/> times, as <see cref="ShouldHaveBeenAnsweredBy"/>.
+    /// </summary>
+    /// <param name="client">The mock server client.</param>
+    /// <param name="expectationId">The expectation's <c>id</c>.</param>
+    /// <param name="times">The exact number expected.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The requests it answered.</returns>
+    public static async Task<IReadOnlyList<RecordedRequest>> AssertReceivedAsync(
+        this MockServerClient client, string expectationId, int times, CancellationToken cancellationToken = default) =>
+        (await client.GetRequestsAsync(cancellationToken: cancellationToken)).ShouldHaveBeenAnsweredBy(expectationId, times);
+
     /// <summary>Fetches the received requests and asserts as <see cref="ShouldHaveReceived"/>.</summary>
     /// <param name="client">The mock server client.</param>
     /// <param name="method">The HTTP method.</param>

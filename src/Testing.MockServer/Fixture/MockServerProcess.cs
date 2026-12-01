@@ -1,6 +1,8 @@
+using Anarchy.Toolkit.Runtime.Web.MockServer.Entity;
 using Anarchy.Toolkit.Runtime.Web.MockServer.Service;
 using Anarchy.Toolkit.Testing.MockServer.Client;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Anarchy.Toolkit.Testing.MockServer.Fixture;
@@ -28,8 +30,17 @@ public sealed class MockServerProcessOptions
     /// <summary>The record file, if any.</summary>
     public string? RecordFile { get; set; }
 
-    /// <summary>The verbosity name passed to <c>--verbosity</c>.</summary>
+    /// <summary>The verbosity name passed to <c>--verbosity</c>; ignored when <see cref="LogLevel"/> is set.</summary>
     public string Verbosity { get; set; } = "minimal";
+
+    /// <summary>The server's log level, passed to <c>--verbosity</c>; <see cref="Verbosity"/> when <see langword="null"/>.</summary>
+    public MockServerVerbosity? LogLevel { get; set; }
+
+    /// <summary>
+    /// Requests the server keeps in memory for verification (<c>--record-limit</c>; <c>0</c> keeps them all); the
+    /// server's default (1000) when <see langword="null"/>. Assertions and <c>DumpLogAsync</c> only see these.
+    /// </summary>
+    public int? MaxLogEntries { get; set; }
 
     /// <summary>Stops the server after this long even if the test never disposes it.</summary>
     public TimeSpan? KillTimeout { get; set; } = TimeSpan.FromMinutes(10);
@@ -107,7 +118,8 @@ public sealed partial class MockServerProcess : IAsyncDisposable
         foreach (var path in options.ExpectationPaths) Add(start, "--expectations", path);
         if (options.RecordFile is { } record) Add(start, "--record", record);
         if (options.KillTimeout is { } timeout) Add(start, "--kill-timeout", ((int)timeout.TotalSeconds).ToString());
-        Add(start, "--verbosity", options.Verbosity);
+        if (options.MaxLogEntries is { } maxLogEntries) Add(start, "--record-limit", maxLogEntries.ToString(CultureInfo.InvariantCulture));
+        Add(start, "--verbosity", options.LogLevel?.ToString().ToLowerInvariant() ?? options.Verbosity);
         foreach (var arg in options.Arguments) start.ArgumentList.Add(arg);
 
         var process = new Process { StartInfo = start, EnableRaisingEvents = true };
