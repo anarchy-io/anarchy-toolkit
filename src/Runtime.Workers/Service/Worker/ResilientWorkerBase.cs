@@ -57,6 +57,24 @@ public abstract class ResilientWorkerBase : MonitoredWorkerBase
         _maxRetryDelay = TimeSpan.FromSeconds(120);
     }
 
+    /// <summary>Creates a worker and resolves correlation property names from the service provider.</summary>
+    /// <param name="telemetry">Application telemetry.</param>
+    /// <param name="serviceProvider">Service provider used to resolve <see cref="CorrelationIdOptions"/>.</param>
+    /// <param name="recurringIntervalInSeconds">Delay after work and retry back-off base.</param>
+    /// <param name="delayedIntervalInSeconds">Delay after an idle iteration.</param>
+    /// <param name="performWorkTimeoutInSeconds">Timeout of a single attempt.</param>
+    /// <param name="correlationIdOptions">Explicit options; when omitted, resolve them from <paramref name="serviceProvider"/>.</param>
+    public ResilientWorkerBase(AppTelemetry telemetry, IServiceProvider serviceProvider,
+        double recurringIntervalInSeconds = 2, double delayedIntervalInSeconds = 20,
+        double performWorkTimeoutInSeconds = 120, CorrelationIdOptions? correlationIdOptions = null)
+        : base(telemetry, recurringIntervalInSeconds, delayedIntervalInSeconds,
+            correlationIdOptions ?? ResolveCorrelationIdOptions(serviceProvider))
+    {
+        _performWorkTimeout = TimeSpan.FromSeconds(performWorkTimeoutInSeconds);
+        _maxRetryAttempts = int.MaxValue;
+        _maxRetryDelay = TimeSpan.FromSeconds(120);
+    }
+
     /// <summary>Creates a worker with explicit retry and failure options.</summary>
     /// <param name="telemetry">Application telemetry.</param>
     /// <param name="options">Retry, timeout and failure policy options.</param>
@@ -81,6 +99,16 @@ public abstract class ResilientWorkerBase : MonitoredWorkerBase
         _performWorkTimeout = options.AttemptTimeout;
         _maxRetryAttempts = options.MaxRetryAttempts;
         _maxRetryDelay = options.MaxRetryDelay;
+    }
+
+    /// <summary>Creates a worker with explicit retry and failure options and resolves correlation property names from the service provider.</summary>
+    protected ResilientWorkerBase(AppTelemetry telemetry, ResilientWorkerOptions options,
+        IServiceProvider serviceProvider, IHostApplicationLifetime? hostLifetime = null,
+        double recurringIntervalInSeconds = 2, double delayedIntervalInSeconds = 20,
+        CorrelationIdOptions? correlationIdOptions = null)
+        : this(telemetry, options, hostLifetime, recurringIntervalInSeconds, delayedIntervalInSeconds,
+            correlationIdOptions ?? ResolveCorrelationIdOptions(serviceProvider))
+    {
     }
 
     /// <summary>

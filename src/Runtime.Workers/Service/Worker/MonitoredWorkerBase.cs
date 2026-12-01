@@ -38,6 +38,20 @@ public abstract class MonitoredWorkerBase : WorkerBase
     {
     }
 
+    /// <summary>Creates a worker and resolves correlation property names from the service provider.</summary>
+    /// <param name="telemetry">Application telemetry.</param>
+    /// <param name="serviceProvider">Service provider used to resolve <see cref="CorrelationIdOptions"/>.</param>
+    /// <param name="recurringIntervalInSeconds">Delay after an iteration that did work.</param>
+    /// <param name="delayedIntervalInSeconds">Delay after an idle iteration.</param>
+    /// <param name="correlationIdOptions">Explicit options; when omitted, resolve them from <paramref name="serviceProvider"/>.</param>
+    public MonitoredWorkerBase(AppTelemetry telemetry, IServiceProvider serviceProvider,
+        double recurringIntervalInSeconds = 2, double delayedIntervalInSeconds = 20,
+        CorrelationIdOptions? correlationIdOptions = null)
+        : this(telemetry, WorkerFailurePolicy.Swallow, null, recurringIntervalInSeconds, delayedIntervalInSeconds,
+            correlationIdOptions ?? ResolveCorrelationIdOptions(serviceProvider))
+    {
+    }
+
     /// <summary>Creates a worker with an explicit failure policy.</summary>
     /// <param name="telemetry">Application telemetry.</param>
     /// <param name="failurePolicy">What to do when an iteration ends the worker with a failure.</param>
@@ -59,6 +73,22 @@ public abstract class MonitoredWorkerBase : WorkerBase
         CorrelationIdOptions = correlationIdOptions ?? new CorrelationIdOptions();
         _failurePolicy = failurePolicy;
         _hostLifetime = hostLifetime;
+    }
+
+    /// <summary>Creates a worker with an explicit failure policy and resolves correlation property names from the service provider.</summary>
+    protected MonitoredWorkerBase(AppTelemetry telemetry, WorkerFailurePolicy failurePolicy,
+        IServiceProvider serviceProvider, IHostApplicationLifetime? hostLifetime = null,
+        double recurringIntervalInSeconds = 2, double delayedIntervalInSeconds = 20,
+        CorrelationIdOptions? correlationIdOptions = null)
+        : this(telemetry, failurePolicy, hostLifetime, recurringIntervalInSeconds, delayedIntervalInSeconds,
+            correlationIdOptions ?? ResolveCorrelationIdOptions(serviceProvider))
+    {
+    }
+
+    private protected static CorrelationIdOptions ResolveCorrelationIdOptions(IServiceProvider serviceProvider)
+    {
+        ArgumentNullException.ThrowIfNull(serviceProvider);
+        return serviceProvider.GetService(typeof(CorrelationIdOptions)) as CorrelationIdOptions ?? new CorrelationIdOptions();
     }
 
     /// <summary>The options naming the correlation log properties.</summary>

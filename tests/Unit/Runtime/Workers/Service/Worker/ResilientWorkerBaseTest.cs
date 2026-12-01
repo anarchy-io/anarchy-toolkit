@@ -5,6 +5,7 @@ using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
 using Anarchy.Toolkit.Testing.Telemetry;
 using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Worker;
 
@@ -18,6 +19,39 @@ public sealed class ResilientWorkerBaseTest : IDisposable
         new(result, _telemetry.Telemetry, IntervalInSeconds, IntervalInSeconds, options);
 
     public void Dispose() => _telemetry.Dispose();
+
+    [Fact]
+    public void Constructor_WithServiceProvider_ResolvesRegisteredCorrelationIdOptions()
+    {
+        var options = new CorrelationIdOptions { CorrelationIdPropertyName = "trace.correlation" };
+        using var provider = new ServiceCollection().AddSingleton(options).BuildServiceProvider();
+
+        var sut = new ProviderFixture(_telemetry.Telemetry, provider);
+
+        Assert.Same(options, sut.OptionsRegisteredInProvider);
+    }
+
+    [Fact]
+    public void Constructor_WithServiceProviderAndNoRegistration_FallsBackToDefaults()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+
+        var sut = new ProviderFixture(_telemetry.Telemetry, provider);
+
+        Assert.Equal(new CorrelationIdOptions().CorrelationIdPropertyName, sut.OptionsRegisteredInProvider.CorrelationIdPropertyName);
+    }
+
+    [Fact]
+    public void Constructor_WithExplicitCorrelationIdOptions_PrefersExplicitOptions()
+    {
+        var registered = new CorrelationIdOptions { CorrelationIdPropertyName = "registered" };
+        var explicitOptions = new CorrelationIdOptions { CorrelationIdPropertyName = "explicit" };
+        using var provider = new ServiceCollection().AddSingleton(registered).BuildServiceProvider();
+
+        var sut = new ProviderFixture(_telemetry.Telemetry, provider, explicitOptions);
+
+        Assert.Same(explicitOptions, sut.OptionsRegisteredInProvider);
+    }
 
     [Fact(Timeout = 5000)]
     public async Task ExecuteAsync_WhenPerformWorkReturnsTrue_LoopsMultipleTimes()
@@ -172,5 +206,15 @@ public sealed class ResilientWorkerBaseTest : IDisposable
                 _ => throw new ArgumentOutOfRangeException(nameof(PerformWorkResult), resultPerformWork, null)
             };
         }
+    }
+
+    private sealed class ProviderFixture(AppTelemetry telemetry, IServiceProvider serviceProvider,
+        CorrelationIdOptions? correlationIdOptions = null)
+        : ResilientWorkerBase(telemetry, serviceProvider,
+            correlationIdOptions: correlationIdOptions)
+    {
+        public CorrelationIdOptions OptionsRegisteredInProvider => base.CorrelationIdOptions;
+
+        protected override Task<bool> PerformWorkAsync(CancellationToken token) => Task.FromResult(false);
     }
 }
