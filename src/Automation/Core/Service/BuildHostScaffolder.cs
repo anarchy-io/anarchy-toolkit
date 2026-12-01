@@ -80,9 +80,9 @@ public static class BuildHostScaffolder
             namespace {{rootNamespace}};
 
             [BuildTelemetry]
-            class Build : {{baseType}}, INuGetBuild, ILayeringBuild, IDependencyMapBuild,
-                          IDependencyUpgradeBuild, IGitHooksBuild, IBoilerplateBuild, IDockerBuild,
-                          IAgentSkillsBuild, IBuildTelemetry{{interfaces}}
+            internal class Build : {{baseType}}, INuGetBuild, ILayeringBuild, IDependencyMapBuild,
+                                   IDependencyUpgradeBuild, IGitHooksBuild, IBoilerplateBuild, IDockerBuild,
+                                   IAgentSkillsBuild, IBuildTelemetry{{interfaces}}
             {
                 public IReadOnlyCollection<Artifact> Artifacts => [];
                 public static int Main() => Execute<Build>(x => x.As<IDefaultBuild>().Clean);
