@@ -10,7 +10,7 @@ dotnet add package Anarchy.Toolkit.Runtime.Web.Swagger
 
 - `AddToolkitSwagger(apiName, appSettings, environment, ...)` registers the OpenAPI 3.2 document at `swagger/spec/swagger.json` and serves Swagger UI at `/swagger`, with `GET /` redirecting to it.
 - The document declares an `oauth2` client-credentials scheme when the settings implement `IAuthServiceAppSettings`, documents `[Authorize]` policies (`AuthorizeCheckOperationFilter`) and the `Accept-Encoding` header (`AcceptEncodingHeaderOperationFilter`), describes the runtime (`SwaggerDescriptionBuilder`, `SwaggerDescriptionOptions`) and adds a server from `BASE_PATH`.
-- Hosts composing their own pipeline call `AddToolkitSwaggerGen(...)` and `app.UseToolkitSwagger(...)` instead.
+- Hosts composing their own pipeline call `AddToolkitSwaggerGen(...)` (or `AddToolkitSwagger(..., addToPipeline: false)`) and place `app.UseToolkitSwagger(...)` themselves; its blocks are `UseToolkitSwaggerStaticFiles`, `UseToolkitSwaggerRootRedirect`, `UseSwagger` and `UseToolkitSwaggerUI`. The startup filter of `AddToolkitSwagger` is registered once, and `UseToolkitSwagger` never adds Swagger twice to a pipeline.
 
 ## When to use it
 
