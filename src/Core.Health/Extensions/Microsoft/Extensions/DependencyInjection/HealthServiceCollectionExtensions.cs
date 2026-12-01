@@ -53,6 +53,12 @@ public static class HealthServiceCollectionExtensions
         public IServiceCollection AddMicrosoftHealthCheck<TCheck>(string name, TimeSpan? timeout = null)
             where TCheck : class, MicrosoftHealthChecks.IHealthCheck
         {
+            if (IsMicrosoftHealthCheckRegistered(services, name))
+            {
+                return services;
+            }
+
+            services.AddSingleton(new MicrosoftHealthCheckRegistration(name));
             services.TryAddScoped<TCheck>();
             services.AddScoped<IHealthCheck>(provider =>
                 new MicrosoftHealthCheckAdapter(name, provider.GetRequiredService<TCheck>(), timeout));
@@ -73,7 +79,12 @@ public static class HealthServiceCollectionExtensions
                                                           TimeSpan? timeout = null)
         {
             ArgumentNullException.ThrowIfNull(factory);
+            if (IsMicrosoftHealthCheckRegistered(services, name))
+            {
+                return services;
+            }
 
+            services.AddSingleton(new MicrosoftHealthCheckRegistration(name));
             services.AddScoped<IHealthCheck>(provider =>
                 new MicrosoftHealthCheckAdapter(name, factory(provider), timeout));
 
@@ -98,4 +109,11 @@ public static class HealthServiceCollectionExtensions
             return services;
         }
     }
+
+    private static bool IsMicrosoftHealthCheckRegistered(IServiceCollection services, string name) =>
+        services.Any(descriptor => descriptor.ServiceType == typeof(MicrosoftHealthCheckRegistration)
+                                   && descriptor.ImplementationInstance is MicrosoftHealthCheckRegistration registration
+                                   && string.Equals(registration.Name, name, StringComparison.Ordinal));
+
+    private sealed record MicrosoftHealthCheckRegistration(string Name);
 }
