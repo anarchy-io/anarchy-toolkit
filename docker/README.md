@@ -1,7 +1,7 @@
 # Local integration environment
 
 Use Docker Compose V2. From the repository root, `make test_integration` starts the configured stack and waits for
-PostgreSQL, MySQL, Oracle, and Moto to become healthy. If you run the Integration project directly (for example, in an
+PostgreSQL, MySQL, Oracle, Moto and Redis to become healthy. If you run the Integration project directly (for example, in an
 IDE or through `dotnet`), start the stack yourself and wait for its health checks first:
 
 ```bash
@@ -11,7 +11,7 @@ dotnet run --project tests/Integration/Integration.csproj -c Release
 
 The full Integration suite needs all three databases. If running only one provider's test class directly, append
 its service name to `ARGS` to start only that service and filter the test run to that class. Moto backs the SNS/SQS
-integration tests.
+integration tests and, with Redis, the snapshot refresher tests (DynamoDB through Moto, Redis through `anarchy-cache-redis`).
 
 | Compose service | Host endpoint | Database / service | User | Password |
 |---|---|---|---|---|
@@ -21,6 +21,7 @@ integration tests.
 | `anarchy-db-oracle` | `localhost:1521` | `FREEPDB1` | `anarchy_test` | `anarchy_test` |
 | `anarchy-db-oracle` (admin) | `localhost:1521` | `FREEPDB1` | `SYSTEM` | `anarchy_test` |
 | `anarchy-infra-aws` | `http://localhost:4566` | — | — | — |
+| `anarchy-cache-redis` | `localhost:6379` | — | — | — |
 
 These are disposable test credentials. Ports are published on the host and must be free. Do not run these tests against
 shared or production databases: the tests modify known fixture rows in the default databases. They connect as
