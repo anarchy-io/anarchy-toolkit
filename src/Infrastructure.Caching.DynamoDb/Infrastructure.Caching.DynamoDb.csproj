@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Anarchy.Toolkit.Infrastructure.Caching.DynamoDb</PackageId>
+    <AssemblyName>Anarchy.Toolkit.Infrastructure.Caching.DynamoDb</AssemblyName>
+    <RootNamespace>Anarchy.Toolkit.Infrastructure.Caching.DynamoDb</RootNamespace>
+    <Version>1.0.0</Version>
+    <Description>DynamoDB as the shared layer of Anarchy Toolkit snapshot caches, through AWS's distributed cache provider.</Description>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core\Core.csproj" />
+    <ProjectReference Include="..\Infrastructure.Caching\Infrastructure.Caching.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWS.AspNetCore.DistributedCacheProvider" />
+  </ItemGroup>
+
+</Project>
