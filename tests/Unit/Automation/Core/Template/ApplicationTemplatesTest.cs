@@ -32,24 +32,56 @@ public class ApplicationTemplatesTest
         var files = ApplicationTemplates.Render(context);
 
         files.Should().ContainKey($"Composition/{startup}.cs");
-        var entryPoint = kind == ApplicationKind.Ui ? "EntryPoint" : "EntryPointLocal";
+        const string entryPoint = "EntryPoint";
         files[$"{entryPoint}.cs"].Should().Contain(startup);
         files["Orders.csproj"].Should().Contain($"<StartupObject>App.Orders.{entryPoint}</StartupObject>");
     }
 
     [Theory]
-    [InlineData(false, "WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001)")]
-    [InlineData(true, "WebAppEntryPoint.RunContainerWebHost<Startup>(args)")]
-    public void RenderUi_GeneratesASingleChosenEntryPoint(bool container, string run)
+    [InlineData(ApplicationKind.Ui)]
+    [InlineData(ApplicationKind.Api)]
+    public void RenderWeb_WithoutContainer_GeneratesASingleLocalEntryPoint(ApplicationKind kind)
     {
-        var app = new ApplicationSpec(ApplicationKind.Ui, "Admin") { Container = container };
+        var app = new ApplicationSpec(kind, "Admin");
         var context = new ApplicationContext(app, "Admin", "App.Admin", null, null, null);
 
         var files = ApplicationTemplates.Render(context);
 
         files.Keys.Where(file => file.StartsWith("EntryPoint", StringComparison.Ordinal)).Should().Equal("EntryPoint.cs");
-        files["EntryPoint.cs"].Should().Contain("public static class EntryPoint").And.Contain(run).And.NotContain("RUNTIME_HOST");
+        files["EntryPoint.cs"].Should().Contain("public static class EntryPoint")
+            .And.Contain("public static void Main(string[] args) => WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001);")
+            .And.NotContain("RUNTIME_HOST");
         files["Admin.csproj"].Should().Contain("<StartupObject>App.Admin.EntryPoint</StartupObject>");
+    }
+
+    [Theory]
+    [InlineData(ApplicationKind.Ui)]
+    [InlineData(ApplicationKind.Api)]
+    public void RenderWeb_WithContainer_RunsTheContainerHostWhenRuntimeHostSaysSo(ApplicationKind kind)
+    {
+        var app = new ApplicationSpec(kind, "Admin") { Container = true };
+        var context = new ApplicationContext(app, "Admin", "App.Admin", null, null, null);
+
+        var files = ApplicationTemplates.Render(context);
+
+        files.Keys.Where(file => file.StartsWith("EntryPoint", StringComparison.Ordinal)).Should().Equal("EntryPoint.cs");
+        files["EntryPoint.cs"].Should().Contain("private const string ContainerHost = \"container\";")
+            .And.Contain("Environment.GetEnvironmentVariable(\"RUNTIME_HOST\"), ContainerHost")
+            .And.Contain("WebAppEntryPoint.RunContainerWebHost<Startup>(args);")
+            .And.Contain("WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001);");
+    }
+
+    [Fact]
+    public void RenderUi_SignsInLocallyAgainstAFakeAuthService()
+    {
+        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Ui, "Admin"), "Admin", "App.Admin", null, (5002, 5003), null);
+
+        var files = ApplicationTemplates.Render(context);
+
+        files["Runtime/FakeAuth/FakeAuthEndpointRouteBuilderExtension.cs"].Should()
+            .Contain("new(\"https://localhost:5003/fake/auth/\")").And.Contain("you are responsible for implementing your own");
+        files["Composition/Startup.cs"].Should().Contain("if (Environment.IsLocal()) endpoints.MapFakeAuthEndpoints();")
+            .And.Contain("Environment.IsLocal() ? FakeAuthEndpointRouteBuilderExtension.BaseUrl : settings.AuthServiceBaseUrl");
     }
 
     [Fact]
@@ -71,11 +103,11 @@ public class ApplicationTemplatesTest
 
         var files = ApplicationTemplates.Render(context);
 
-        files.Should().ContainKeys("EntryPointLocal.cs", "EntryPointContainer.cs", "EntryPointLambda.cs", "Composition/Startup.cs");
-        files["EntryPointLocal.cs"].Should().Contain("RUNTIME_HOST");
+        files.Should().ContainKeys("EntryPoint.cs", "EntryPointLambda.cs", "Composition/Startup.cs");
+        files["EntryPoint.cs"].Should().Contain("RUNTIME_HOST");
         files["EntryPointLambda.cs"].Should().Contain("AwsWebAppEntryPointBase<Startup>").And.Contain("using Anarchy.Toolkit.Runtime.Web.Aws;");
         ApplicationTemplates.Render(context with { App = app with { Container = false, ApiLambda = false } })
-            .Should().NotContainKey("EntryPointContainer.cs").And.NotContainKey("EntryPointLambda.cs");
+            .Should().NotContainKey("EntryPointLambda.cs");
     }
 
     [Fact]
@@ -105,8 +137,9 @@ public class ApplicationTemplatesTest
         var app = new ApplicationSpec(ApplicationKind.Job, "Orders") { JobMode = mode, EventLambda = true };
         var files = ApplicationTemplates.Render(new ApplicationContext(app, "Orders", "Jobs.Orders", null, null, null));
 
-        files.Should().ContainKeys("EntryPointLocal.cs", "EntryPointLambda.cs");
-        files["EntryPointLocal.cs"].Should().Contain(mode == JobExecutionMode.Worker ? "RunAsync()" : "job.RunAsync");
+        var entryPoint = mode == JobExecutionMode.Worker ? "EntryPoint.cs" : "EntryPointLocal.cs";
+        files.Should().ContainKeys(entryPoint, "EntryPointLambda.cs");
+        files[entryPoint].Should().Contain(mode == JobExecutionMode.Worker ? "RunAsync()" : "job.RunAsync");
         files["EntryPointLambda.cs"].Should().Contain("LambdaJobEntryPointBase<JobStartup>").And.Contain("InvokeAsync(services =>")
             .And.Contain("AddAwsSystemsManagerParameterStore(context.HostingEnvironment");
         files.ContainsKey("Core/Service/JobWorker.cs").Should().Be(mode == JobExecutionMode.Worker);

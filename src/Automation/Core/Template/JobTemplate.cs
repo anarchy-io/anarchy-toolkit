@@ -12,7 +12,7 @@ internal static class JobTemplate
         var worker = context.App.JobMode == JobExecutionMode.Worker;
         var files = new Dictionary<string, string> {
             [$"{context.ProjectName}.csproj"] = ApplicationTemplates.Project("Microsoft.NET.Sdk", context, exe: true),
-            ["EntryPointLocal.cs"] = worker ? WorkerEntryPoint(context) : $$"""
+            [WebEntryPointTemplates.EntryPointFile(context.App)] = worker ? WorkerEntryPoint(context) : $$"""
                 using {{ns}}.Composition;
                 using {{ns}}.Core.Service;
                 using Anarchy.Toolkit.Runtime.Host;
@@ -162,7 +162,7 @@ internal static class JobTemplate
             {{usings}}{{Usings(context, hostingImported: true)}}
             namespace {{ns}};
 
-            public static class EntryPointLocal
+            public static class EntryPoint
             {
                 public static async Task Main(string[] args)
                 {
