@@ -60,9 +60,25 @@ public class AppHostBuilder
         HostKind kind = HostKind.Job)
         where TJobStartup : class, IStartup
     {
-        return BaseBuilder<TJobStartup>(AppRunner.Types.Job, kind, configureHostBuilder, configureAppConfiguration)
-                .Build()
-            ;
+        return CreateJobBuilder<TJobStartup>(configureHostBuilder, configureAppConfiguration, kind).Build();
+    }
+
+    /// <summary>
+    /// Creates the host builder that <see cref="ForJob{TJobStartup}(Action{IHostBuilder}, Action{HostBuilderContext, IConfigurationBuilder}, HostKind)"/>
+    /// builds, so a program can add to it before building.
+    /// </summary>
+    /// <typeparam name="TJobStartup">The startup type used to configure services.</typeparam>
+    /// <param name="configureHostBuilder">Customises the host builder first (environment options, sources, logging).</param>
+    /// <param name="configureAppConfiguration">Adds the application's own configuration sources.</param>
+    /// <param name="kind">The kind of host registered as <see cref="IAppHostContext"/>.</param>
+    /// <returns>The host builder, not built yet.</returns>
+    public static IHostBuilder CreateJobBuilder<TJobStartup>(
+        Action<IHostBuilder>? configureHostBuilder = null,
+        Action<HostBuilderContext, IConfigurationBuilder>? configureAppConfiguration = null,
+        HostKind kind = HostKind.Job)
+        where TJobStartup : class, IStartup
+    {
+        return CreateBaseBuilder<TJobStartup>(AppRunner.Types.Job, kind, configureHostBuilder, configureAppConfiguration);
     }
 
     /// <summary>
@@ -107,9 +123,27 @@ public class AppHostBuilder
         AppHostOptions? options = null)
         where TJobStartup : class, IStartup
     {
+        return CreateWorkerBuilder<TJobStartup>(configureHostBuilder, configureAppConfiguration, options).Build();
+    }
+
+    /// <summary>
+    /// Creates the host builder that <see cref="ForWorker{TJobStartup}(Action{IHostBuilder}, Action{HostBuilderContext, IConfigurationBuilder}, AppHostOptions)"/>
+    /// builds, so a program can add to it before building.
+    /// </summary>
+    /// <typeparam name="TJobStartup">The startup type used to configure services.</typeparam>
+    /// <param name="configureHostBuilder">Customises the host builder first (environment options, sources, logging).</param>
+    /// <param name="configureAppConfiguration">Adds the application's own configuration sources.</param>
+    /// <param name="options">The host options; defaults keep the existing behaviour.</param>
+    /// <returns>The host builder, not built yet.</returns>
+    public static IHostBuilder CreateWorkerBuilder<TJobStartup>(
+        Action<IHostBuilder>? configureHostBuilder = null,
+        Action<HostBuilderContext, IConfigurationBuilder>? configureAppConfiguration = null,
+        AppHostOptions? options = null)
+        where TJobStartup : class, IStartup
+    {
         options ??= new AppHostOptions();
 
-        var builder = BaseBuilder<TJobStartup>(
+        var builder = CreateBaseBuilder<TJobStartup>(
             AppRunner.Types.Ec2Worker, HostKind.Worker, configureHostBuilder, configureAppConfiguration);
 
         if (options.UseSystemd)
@@ -117,17 +151,26 @@ public class AppHostBuilder
             builder.UseSystemd();
         }
 
-        return builder
-                .ConfigureHostConfiguration(builderConfig => builderConfig.AddEnvironmentVariables("ASPNETCORE_"))
-                .Build()
-            ;
+        return builder.ConfigureHostConfiguration(builderConfig => builderConfig.AddEnvironmentVariables("ASPNETCORE_"));
     }
 
-    private static IHostBuilder BaseBuilder<TJobStartup>(
+    /// <summary>
+    /// Creates the builder shared by jobs and workers: <see cref="Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()"/>
+    /// with the content root at <see cref="AppContext.BaseDirectory"/>, <paramref name="configureHostBuilder"/>,
+    /// <paramref name="configureAppConfiguration"/> followed by environment variables, <see cref="IAppHostContext"/>
+    /// (<paramref name="kind"/>, with <c>TryAdd</c>) and <c>UseStartup&lt;TJobStartup&gt;(appRunnerType)</c>.
+    /// </summary>
+    /// <typeparam name="TJobStartup">The startup type used to configure services.</typeparam>
+    /// <param name="appRunnerType">How the application is run.</param>
+    /// <param name="kind">The kind of host registered as <see cref="IAppHostContext"/>.</param>
+    /// <param name="configureHostBuilder">Customises the host builder first.</param>
+    /// <param name="configureAppConfiguration">Adds the application's own configuration sources.</param>
+    /// <returns>The host builder, not built yet.</returns>
+    public static IHostBuilder CreateBaseBuilder<TJobStartup>(
         AppRunner.Types appRunnerType,
         HostKind kind,
-        Action<IHostBuilder>? configureHostBuilder,
-        Action<HostBuilderContext, IConfigurationBuilder>? configureAppConfiguration)
+        Action<IHostBuilder>? configureHostBuilder = null,
+        Action<HostBuilderContext, IConfigurationBuilder>? configureAppConfiguration = null)
         where TJobStartup : class, IStartup
     {
         var builder = Microsoft.Extensions.Hosting.Host
