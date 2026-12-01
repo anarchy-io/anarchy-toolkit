@@ -34,8 +34,24 @@ public static class HostBuilderExtensions
             return builder.UseStartup(typeof(TStartup), appRunnerType);
         }
 
-        private IHostBuilder UseStartup(Type startupType, AppRunner.Types appRunnerType)
+        /// <summary>
+        /// Configures services through the startup type <paramref name="startupType"/>, as
+        /// <c>UseStartup&lt;TStartup&gt;(appRunnerType)</c> does, for a type known only at run time.
+        /// </summary>
+        /// <param name="startupType">
+        /// The startup type: an <see cref="IStartup"/> with a public <c>(IHostEnvironment, IConfiguration)</c> constructor.
+        /// </param>
+        /// <param name="appRunnerType">How the application is run.</param>
+        /// <returns>The host builder, for chaining.</returns>
+        /// <exception cref="MissingStartupInterfaceException">
+        /// Thrown if <paramref name="startupType"/> does not implement <see cref="IStartup"/>.
+        /// </exception>
+        /// <exception cref="MissingStartupConstructorException">
+        /// Thrown if <paramref name="startupType"/> has no public <c>(IHostEnvironment, IConfiguration)</c> constructor.
+        /// </exception>
+        public IHostBuilder UseStartup(Type startupType, AppRunner.Types appRunnerType)
         {
+            ArgumentNullException.ThrowIfNull(startupType);
             if (!typeof(IStartup).IsAssignableFrom(startupType))
             {
                 throw new MissingStartupInterfaceException(startupType);
