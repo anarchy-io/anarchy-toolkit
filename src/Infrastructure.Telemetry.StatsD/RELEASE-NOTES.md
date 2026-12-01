@@ -1,5 +1,10 @@
 ## Releases
 
+### 2.2.0
+
+- Document that the toolkit's Lambda entry points and hosts flush the recorder; `FlushMetricsAsync` is the never-throwing way to flush elsewhere.
+- Update dependencies for the current package release.
+
 ### 2.1.0
 
 - Add recorder flush support and configurable duration units and distributions; defaults remain seconds and histograms.

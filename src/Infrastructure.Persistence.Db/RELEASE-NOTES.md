@@ -1,5 +1,9 @@
 ## Releases
 
+### 5.1.0
+
+- Update dependencies for the current package release.
+
 ### 5.0.0
 
 - Add connection and retry options, keyed reader/writer services and database duration metrics.

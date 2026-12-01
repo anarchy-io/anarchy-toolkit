@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.2.0
+
+- Add `IServiceProvider.FlushMetricsAsync()`: flushes the active recorder when it is an `IFlushableMetricRecorder`, and logs a failure instead of throwing.
+
 ### 2.1.0
 
 - Split `AppTelemetry` into grouped partials and add the optional `IFlushableMetricRecorder` capability.

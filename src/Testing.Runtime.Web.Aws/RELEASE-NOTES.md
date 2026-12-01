@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.0.0
+
+- Add HTTP API 2.0 and ALB request builders, `InvokeAsync(request, LambdaTrigger)` and a trigger-aware `TestEndpointLambdaAsync`.
+- The REST and HTTP API 2.0 request builders set the request context's domain name, as API Gateway does, so the Lambda host no longer warns about it.
+- Update dependencies for the current package release.
+
 ### 2.0.0
 
 - feat(Core)!: Add health and telemetry extension points

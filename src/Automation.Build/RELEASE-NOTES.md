@@ -1,5 +1,11 @@
 ## Releases
 
+### 6.0.0
+
+- Ship the boilerplate with managed blocks in the Makefile, make targets, scripts and `nuget.config`.
+- Add `IPackageHierarchyBuild` (`CheckPackageHierarchy`), moved from the toolkit's own build: within a layer, a package references only its name ancestors or the `AllowedPackageReferences` pairs.
+- Update dependencies for the current package release.
+
 ### 5.0.0
 
 - Expose engine-neutral extension namespaces, retaining obsolete Fallout-namespace forwarding extensions.

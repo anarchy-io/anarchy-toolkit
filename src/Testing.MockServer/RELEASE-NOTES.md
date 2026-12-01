@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.1.0
+
+- `ShouldAllHaveBeenMatched` now fails on requests answered only by a match-all expectation, like `ShouldHaveNoUnmatchedRequests`.
+
 ### 4.0.0
 
 - Add unmatched-request and expectation-ID assertions, configurable fixtures, log dumps and base-URL helpers.

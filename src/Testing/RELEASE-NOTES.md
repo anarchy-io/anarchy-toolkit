@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.1.0
+
+- Update dependencies for the current package release.
+
 ### 4.0.0
 
 - Allow the toolkit test telemetry registration to respect an existing registration.

@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.1.0
+
+- Update dependencies for the current package release.
+
 ### 3.0.0
 
 - feat(Core)!: Add health and telemetry extension points

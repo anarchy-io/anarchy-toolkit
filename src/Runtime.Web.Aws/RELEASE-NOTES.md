@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.0.0
+
+- Add `AwsWebAppMultiTriggerEntryPointBase<T>`: REST, HTTP API 2.0 and ALB handlers over the same startup, one host per invoked trigger, and opt-in response streaming.
+- Both entry points flush buffered metrics after every invocation; the trace id startup filter is registered once.
+- Update dependencies for the current package release.
+
 ### 2.0.0
 
 - Expose host configuration hooks for the existing Lambda web entry point.

@@ -1,5 +1,12 @@
 ## Releases
 
+### 3.0.0
+
+- **Breaking:** outside local environments, `ExceptionMiddleware` redacts error bodies to the final exception type and a generic message. `ExceptionHandlingOptions.IncludeExceptionDetails` restores the details; `UseProblemDetails` switches to RFC 9457 bodies.
+- Add `IExceptionResponseMapper` (default `DefaultExceptionResponseMapper`, same status codes as before), `RequestLoggingOptions.Enabled`, the `OnAfterRouting` / `OnBeforeEndpoints` pipeline hooks and `ConfigureFrameworkServices`.
+- Add `ToolkitJwtOptions` (authority, issuers, audiences, scheme, events, explicit unsigned-token opt-in), and `AddToolkitJwtAuthentication` / `AddToolkitLocalAuthentication`; `AddToolkitAuthentication` keeps its defaults.
+- Make the REST pipeline and host steps public building blocks (`UseToolkitMiddlewaresRest`, `UseToolkitLogging`, `UseToolkitExceptionHandling`, `AddToolkitControllers`, `CreateWebHostBuilder`, `CreateContainerBuilder`, `UseToolkitForwardedHeaders`, ...).
+
 ### 2.0.0
 
 - **Breaking:** health endpoints use middleware and scoped `IEnumerable<IHealthCheck>`; the old health controller is no longer discovered as an MVC controller. Remote health responses redact exception details by default.

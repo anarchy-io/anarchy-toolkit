@@ -1,5 +1,16 @@
 ## Releases
 
+### 6.0.0
+
+- **Breaking:** scaffolded jobs register the heartbeat (`workers.heartbeat`, default `true`), and bootstrap no longer saves `scaffolding.appSettings` unless asked; scaffolds detect shared settings from `Directory.Build.props`.
+- Add root namespaces (`scaffolding.rootNamespace`, `scaffolding.namespacePrefix`), presets (`anarchy-preset.json`), `aws.parameterStorePaths`, `workers.*` and container jobs.
+- Sync the managed block of the Makefile, make targets, top-level scripts and `nuget.config`, not only of `.gitignore` and `.editorconfig`.
+- **Breaking (generated output):** APIs, UIs and worker jobs get a single `EntryPoint`: the local host, or with `Container` the container host when `RUNTIME_HOST` is `container`. UIs sign in locally against a fake auth service (`Runtime/FakeAuth`); real authentication is the developer's to implement. The bootstrapped `Build` class is `internal`.
+- **Breaking:** a single-app solution's application is the final layer's only project, named after its folder (`src/App/App.csproj`), instead of a project inside that folder.
+- Add the `packages` layout (`SolutionLayoutPreset.Packages`, the `layering.packages` preference): a package monorepo like the toolkit, with one versioned package per layer, `RELEASE-NOTES.md` files and the package hierarchy check.
+- Add `PackageHierarchyTasks` and `AllowedPackageReference`, moved from the toolkit's own build.
+- Split the make targets (`apps.mk`, `apps-monorepo.mk`, `packages.mk`) and install only the ones relevant to a solution: application, container and mock server targets arrive with what needs them, packaging targets only in a package monorepo (`MakeTargetFiles`).
+
 ### 5.0.0
 
 - **Breaking:** `make run_app` now runs the project supplied via `PROJECT`; use `make anarchy_run_app APP_NAME=...` for the build-host workflow.

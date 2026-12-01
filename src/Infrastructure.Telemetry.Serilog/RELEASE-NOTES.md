@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.2.0
+
+- Update dependencies for the current package release.
+
 ### 2.1.0
 
 - Respect pre-registered telemetry services.

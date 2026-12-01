@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.1.0
+
+- Add `AddLocalSecretManagementFallback(environment)` and `AddApplicationContext()`, the registrations `ModuleLibConfiguration` and `ModuleTelemetry` make on their own, as public building blocks.
+
 ### 2.0.0
 
 - **Breaking:** unknown environment names are remote by default; configure custom local names before environment evaluation, or attach a policy to a host.

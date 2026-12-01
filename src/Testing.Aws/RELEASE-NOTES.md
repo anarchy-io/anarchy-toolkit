@@ -1,5 +1,9 @@
 ## Releases
 
+### 5.1.0
+
+- Update dependencies for the current package release.
+
 ### 5.0.0
 
 - Update AWS testing helpers to use configurable service clients.

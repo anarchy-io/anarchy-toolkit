@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.2.0
+
+- `CorrelationMessageEnricher` and `AddCorrelationMessageEnricher()` moved to `Infrastructure.CorrelationId`; the types here are `[Obsolete]` forwarders, kept for one major.
+
 ### 4.1.0
 
 - Add outbound correlation enrichers, configurable messaging options and injectable AWS clients; calculate message size after enrichment.

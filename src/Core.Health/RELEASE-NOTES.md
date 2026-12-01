@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.1.0
+
+- `AddMicrosoftHealthCheck` registers a check name once: repeated calls with the same name no longer duplicate the check.
+
 ### 4.0.0
 
 - **Breaking:** health checks use scoped `IEnumerable<IHealthCheck>`; `ApplicationInformation` and `OperatingSystemInfo` moved from Runtime.Workers into Core.Health namespaces. Update imports and constructor calls.
