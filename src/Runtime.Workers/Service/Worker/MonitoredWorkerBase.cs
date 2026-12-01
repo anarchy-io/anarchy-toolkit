@@ -1,7 +1,9 @@
+using Anarchy.Toolkit.Core.Exceptions;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Anarchy.Toolkit.Runtime.Workers.Service.Worker;
@@ -11,28 +13,59 @@ namespace Anarchy.Toolkit.Runtime.Workers.Service.Worker;
 /// fatal failure and a health ping after every iteration.
 /// </summary>
 /// <remarks>
-/// <para>Exceptions ending the loop are logged as fatal and counted (<c>failed</c> metric) but not rethrown, so the host
-/// keeps running; <see cref="Finished"/> then becomes <see langword="true"/>. Each loop delay logs an information
+/// <para>By default exceptions ending the loop are logged as fatal and counted (<c>failed</c> metric) but not rethrown.
+/// An explicit <see cref="WorkerFailurePolicy"/> can instead request host shutdown or rethrow. <see cref="Finished"/>
+/// becomes <see langword="true"/> in each case. Each loop delay logs an information
 /// message and increments the <c>health.ping</c> counter.</para>
 /// <para>Use <see cref="BeginCorrelationScope"/> to give a unit of work its correlation and attempt ids: it sets
 /// <see cref="CorrelationContext"/>, tags the current activity and opens a logging scope, so the ids reach every
 /// logging provider. <see cref="ResilientWorkerBase"/> does it for every iteration.</para>
 /// </remarks>
-/// <param name="telemetry">Application telemetry used for logs and metrics.</param>
-/// <param name="recurringIntervalInSeconds">Delay after an iteration that did work. Defaults to 2 seconds.</param>
-/// <param name="delayedIntervalInSeconds">Delay after an idle iteration. Defaults to 20 seconds.</param>
-/// <param name="correlationIdOptions">Names the correlation log properties; the defaults when <see langword="null"/>.</param>
-public abstract class MonitoredWorkerBase(
-    AppTelemetry telemetry,
-    double recurringIntervalInSeconds = 2,
-    double delayedIntervalInSeconds = 20,
-    CorrelationIdOptions? correlationIdOptions = null) : WorkerBase(recurringIntervalInSeconds, delayedIntervalInSeconds)
+public abstract class MonitoredWorkerBase : WorkerBase
 {
+    private readonly WorkerFailurePolicy _failurePolicy;
+    private readonly IHostApplicationLifetime? _hostLifetime;
+
+    /// <summary>Creates a worker with the legacy swallow-on-failure behavior.</summary>
+    /// <param name="telemetry">Application telemetry.</param>
+    /// <param name="recurringIntervalInSeconds">Delay after an iteration that did work.</param>
+    /// <param name="delayedIntervalInSeconds">Delay after an idle iteration.</param>
+    /// <param name="correlationIdOptions">Names the correlation log properties.</param>
+    public MonitoredWorkerBase(AppTelemetry telemetry, double recurringIntervalInSeconds = 2,
+        double delayedIntervalInSeconds = 20, CorrelationIdOptions? correlationIdOptions = null)
+        : this(telemetry, WorkerFailurePolicy.Swallow, null, recurringIntervalInSeconds, delayedIntervalInSeconds,
+            correlationIdOptions)
+    {
+    }
+
+    /// <summary>Creates a worker with an explicit failure policy.</summary>
+    /// <param name="telemetry">Application telemetry.</param>
+    /// <param name="failurePolicy">What to do when an iteration ends the worker with a failure.</param>
+    /// <param name="hostLifetime">Host lifetime, required for <see cref="WorkerFailurePolicy.StopHost"/>.</param>
+    /// <param name="recurringIntervalInSeconds">Delay after an iteration that did work.</param>
+    /// <param name="delayedIntervalInSeconds">Delay after an idle iteration.</param>
+    /// <param name="correlationIdOptions">Names the correlation log properties.</param>
+    protected MonitoredWorkerBase(AppTelemetry telemetry, WorkerFailurePolicy failurePolicy,
+        IHostApplicationLifetime? hostLifetime = null, double recurringIntervalInSeconds = 2,
+        double delayedIntervalInSeconds = 20, CorrelationIdOptions? correlationIdOptions = null)
+        : base(recurringIntervalInSeconds, delayedIntervalInSeconds)
+    {
+        if (!Enum.IsDefined(failurePolicy))
+            throw new UndefinedEnumValueException(nameof(failurePolicy), failurePolicy);
+        if (failurePolicy == WorkerFailurePolicy.StopHost)
+            ArgumentNullException.ThrowIfNull(hostLifetime);
+
+        Telemetry = telemetry;
+        CorrelationIdOptions = correlationIdOptions ?? new CorrelationIdOptions();
+        _failurePolicy = failurePolicy;
+        _hostLifetime = hostLifetime;
+    }
+
     /// <summary>The options naming the correlation log properties.</summary>
-    protected CorrelationIdOptions CorrelationIdOptions { get; } = correlationIdOptions ?? new CorrelationIdOptions();
+    protected CorrelationIdOptions CorrelationIdOptions { get; }
 
     /// <summary>Application telemetry the worker records its lifecycle with, available to derived workers.</summary>
-    protected AppTelemetry Telemetry { get; } = telemetry;
+    protected AppTelemetry Telemetry { get; }
 
     /// <summary>
     /// Sets the correlation and attempt ids of a unit of work until the returned scope is disposed, through
@@ -75,10 +108,18 @@ public abstract class MonitoredWorkerBase(
             if (exception is OperationCanceledException)
                 RecordStopped(caller, startedAt);
             else
+            {
                 RecordFailure(caller, exception, startedAt);
+                if (_failurePolicy == WorkerFailurePolicy.StopHost)
+                    _hostLifetime!.StopApplication();
+                else if (_failurePolicy == WorkerFailurePolicy.Rethrow)
+                    throw;
+            }
         }
-
-        Finished = true;
+        finally
+        {
+            Finished = true;
+        }
     }
 
     /// <inheritdoc />

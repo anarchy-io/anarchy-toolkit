@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
 using Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Web.Ui.Presentation.Presenter;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Anarchy.Toolkit.Runtime.Web.Ui.Composition;
 
@@ -47,7 +48,7 @@ public sealed class ToolkitUiBuilder(IServiceCollection services)
         Services
             .AddToolkitUiAuthentication(options)
             .AddCascadingAuthenticationState()
-            .AddScoped<LoginPresenter>();
+            .TryAddScoped<LoginPresenter>();
 
         return this;
     }

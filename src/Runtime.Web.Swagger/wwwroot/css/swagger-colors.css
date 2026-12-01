@@ -6,8 +6,9 @@
  * or point SwaggerThemeOptions.ColorsStylesheet at another stylesheet. Copy every variable: a missing one leaves
  * its rules unstyled.
  *
- * Each colour is a light-dark(<light>, <dark>) pair. Swagger UI starts in dark mode when the system prefers it and
- * its header has a toggle; dark mode sets `color-scheme: dark`, which selects the second value.
+ * Most colours are a light-dark(<light>, <dark>) pair; the header bar is dark in both modes.
+ * `js/swagger-theme.js` follows the system preference and toggles the `dark-mode` class on <html>, which selects
+ * the second value through `color-scheme: dark` below.
  *
  * The header logo is set with SwaggerThemeOptions.Logo and DarkLogo, not here.
  *
@@ -24,8 +25,9 @@
   /* Surfaces and text */
   --swagger-theme-background: light-dark(#FFFFFF, #111114);
   --swagger-theme-surface: light-dark(#F5F5F7, #1C1C21);
-  --swagger-theme-header: light-dark(#FFFFFF, #111114);
-  --swagger-theme-header-text: light-dark(#111114, #FFFFFF);
+  /* The header bar stays dark in both modes, so one logo (white text) keeps its contrast */
+  --swagger-theme-header: #111114;
+  --swagger-theme-header-text: #FFFFFF;
   --swagger-theme-on-primary: #FFFFFF;
   --swagger-theme-text: light-dark(#111114, #FFFFFF);
   --swagger-theme-muted: light-dark(#5C5C66, #A1A1AA);
@@ -52,4 +54,9 @@
   --swagger-theme-font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --swagger-theme-radius: 8px;
   --swagger-theme-accent-width: 3px;
+}
+
+/* Dark mode: the script toggles this class; color-scheme makes every light-dark() pair above select its dark value. */
+html.dark-mode {
+  color-scheme: dark;
 }

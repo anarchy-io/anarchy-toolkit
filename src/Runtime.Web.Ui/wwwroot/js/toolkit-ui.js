@@ -24,35 +24,87 @@
     document.addEventListener('DOMContentLoaded', schedule);
 })();
 
-// Anarchy.Toolkit.Runtime.Web.Ui: light/dark mode. [data-theme-toggle] buttons (the ThemeToggle component) switch
-// <html data-theme>, which css/toolkit-ui.css reads; the choice is stored and re-applied before paint by UiHeadAssets.
+// Anarchy.Toolkit.Runtime.Web.Ui: auto/light/dark mode. [data-theme-toggle] buttons (the ThemeToggle component) cycle
+// the choice, which js stores and UiHeadAssets re-applies before paint. <html data-theme> is the resolved light|dark
+// mode read by css/toolkit-ui.css, and data-theme-mode the choice (auto|light|dark) read by the toggle's icons. Auto
+// follows the system preference and stays in sync with it.
 (function () {
     var key = 'toolkit-ui-theme';
     var root = document.documentElement;
-    var system = window.matchMedia('(prefers-color-scheme: dark)');
+    var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-    function effective() {
-        return root.dataset.theme || (system.matches ? 'dark' : 'light');
+    var labels = {
+        auto: 'auto (follows the system)',
+        light: 'light',
+        dark: 'dark'
+    };
+
+    function read() {
+        try {
+            var value = localStorage.getItem(key);
+            return value === 'light' || value === 'dark' ? value : 'auto';
+        } catch (e) {
+            return 'auto';
+        }
+    }
+
+    function write(value) {
+        try {
+            if (value === 'auto') localStorage.removeItem(key);
+            else localStorage.setItem(key, value);
+        } catch (e) { /* storage unavailable */ }
+    }
+
+    var mode = read();
+
+    function system() {
+        return media && media.matches ? 'dark' : 'light';
+    }
+
+    function resolved() {
+        return mode === 'auto' ? system() : mode;
+    }
+
+    function next() {
+        if (mode === 'auto') return resolved() === 'dark' ? 'light' : 'dark';
+        return mode === system() ? 'auto' : system();
     }
 
     function sync() {
-        var label = effective() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+        var label = 'Theme: ' + labels[mode] + '. Click for ' + labels[next()] + '.';
         document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
             button.setAttribute('aria-label', label);
             button.title = label;
+            button.dataset.mode = mode;
         });
+    }
+
+    function apply() {
+        root.dataset.theme = resolved();
+        root.dataset.themeMode = mode;
+    }
+
+    function render() {
+        apply();
+        sync();
     }
 
     document.addEventListener('click', function (event) {
         var button = event.target.closest && event.target.closest('[data-theme-toggle]');
         if (!button) return;
-        var next = effective() === 'dark' ? 'light' : 'dark';
-        root.dataset.theme = next;
-        try { localStorage.setItem(key, next); } catch (e) { /* storage unavailable */ }
-        sync();
+        mode = next();
+        write(mode);
+        render();
     });
 
-    system.addEventListener('change', sync);
+    if (media) {
+        var onSystemChange = function () {
+            if (mode === 'auto') render();
+        };
+        if (media.addEventListener) media.addEventListener('change', onSystemChange);
+        else if (media.addListener) media.addListener(onSystemChange);
+    }
+
     new MutationObserver(sync).observe(document.body, { childList: true, subtree: true });
-    sync();
+    render();
 })();

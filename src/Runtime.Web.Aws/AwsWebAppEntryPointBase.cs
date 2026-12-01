@@ -1,6 +1,8 @@
 using Amazon.Lambda.AspNetCoreServer;
 using Anarchy.Toolkit.Bootstrap.Aws.DependencyInjection.Module;
 using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Runtime.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Runtime.Host;
 using Anarchy.Toolkit.Runtime.Host.Exceptions;
 using Anarchy.Toolkit.Runtime.Web.Aws.Composition;
 using Anarchy.Toolkit.Runtime.Web.Composition;
@@ -50,17 +52,35 @@ public abstract class AwsWebAppEntryPointBase<T> :
     ///     needs to be configured in this method using the UseStartup&lt;&gt;() method.
     /// </summary>
     /// <param name="builder">The web host builder to configure.</param>
+    /// <remarks>
+    /// Calls <see cref="ConfigureWebHostBuilder"/> first, then adds the configuration sources, registers
+    /// <see cref="HostKind.Lambda"/> as <see cref="IAppHostContext"/> (with <c>TryAdd</c>) and the startup.
+    /// </remarks>
     protected override void Init(IWebHostBuilder builder)
     {
+        ConfigureWebHostBuilder(builder);
+
         builder
             .ConfigureAppConfiguration((context, configuration) => {
                 ConfigureAppConfiguration(context, configuration);
                 configuration.AddEnvironmentVariables();
             })
             .ConfigureServices((context, services) => services
+                .TryAddAppHostContext(HostKind.Lambda)
                 .AddTransient<IStartupFilter, AmazonTraceIdStartupFilter>()
                 .UseModule<ModuleAwsRequestContext>(context.Configuration, context.HostingEnvironment))
             .UseStartup<T>();
+    }
+
+    /// <summary>
+    /// Customises the web host builder before the toolkit adds its own configuration, so it runs before the toolkit
+    /// first evaluates the environment (including in <see cref="ConfigureAppConfiguration"/>): the place for
+    /// <c>AppEnvironments.Configure</c>/<c>Attach</c>, extra configuration sources or logging. The Lambda runtime
+    /// builds the host from the base constructor, so this must not rely on derived-class state.
+    /// </summary>
+    /// <param name="builder">The web host builder.</param>
+    protected virtual void ConfigureWebHostBuilder(IWebHostBuilder builder)
+    {
     }
 
     /// <summary>

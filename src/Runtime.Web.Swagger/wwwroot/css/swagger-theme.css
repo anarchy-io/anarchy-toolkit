@@ -3,8 +3,10 @@
  * layouts are Swagger UI's own. Every colour comes from css/swagger-colors.css: change that file, not this one,
  * to rebrand.
  *
- * The rules are nested under `html:is(.dark-mode, :not(.dark-mode))`, which matches in both modes with the same
- * specificity as Swagger UI's `html.dark-mode` rules, so this stylesheet (loaded after them) wins in either mode.
+ * The rules are nested under `html:is(.dark-mode, :not(.dark-mode))`, which matches in both modes, so this stylesheet
+ * (loaded after Swagger UI's) wins in either mode. `js/swagger-theme.js` toggles `.dark-mode`; the
+ * `html.dark-mode { color-scheme: dark; }` rule in css/swagger-colors.css then selects the dark side of every
+ * `light-dark()` colour.
  */
 html:is(.dark-mode, :not(.dark-mode)) {
   background-color: var(--swagger-theme-background);
@@ -65,8 +67,25 @@ html:is(.dark-mode, :not(.dark-mode)) {
     color: var(--swagger-theme-header-text);
   }
 
+  /* Three-state theme control (js/swagger-theme.js): auto, light, dark. The script reuses Swagger UI's own topbar
+     toggle button and replaces its bulb with the current mode's icon. */
+  .swagger-ui .topbar .dark-mode-toggle button {
+    color: var(--swagger-theme-header-text);
+    cursor: pointer;
+  }
+
+  .swagger-ui .topbar .dark-mode-toggle button:hover,
+  .swagger-ui .topbar .dark-mode-toggle button:focus-visible {
+    color: var(--swagger-theme-link);
+    outline: none;
+  }
+
   .swagger-ui .topbar .dark-mode-toggle button svg {
-    fill: var(--swagger-theme-header-text);
+    display: block;
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+    stroke: currentColor;
   }
 
   .swagger-ui .topbar .download-url-wrapper .download-url-button {

@@ -32,11 +32,29 @@ public sealed class Startup(IWebHostEnvironment environment, IConfiguration conf
 
 `oauthScopes` lists the scopes offered by the Swagger UI client-credentials flow, `titlePrefix` (default `[API]`) prefixes the document and page titles, and `descriptionOptions` adds repository, dashboard, documentation and team links to the description.
 
+### Document, OAuth and UI availability
+
+Configure `ToolkitSwaggerOptions` through DI before or after calling `AddToolkitSwagger` (or `AddToolkitSwaggerGen`):
+
+```csharp
+services.Configure<ToolkitSwaggerOptions>(options => {
+    options.DocumentName = "public"; // a single URL path segment
+    options.DocumentVersion = "2.0";
+    options.LicenseName = "Example license";
+    options.OAuthTokenUrl = new Uri("https://identity.example.test/token");
+    options.UiEnvironments = ["Development", "Testing"];
+});
+```
+
+The defaults remain document name `spec`, version `1.0.1`, license `UNLICENSED`, and UI in every environment. The document name also selects the UI endpoint. UI environment names are case-insensitive; an empty list disables the UI everywhere. The OpenAPI document remains available even when the UI is disabled, so restrict document access separately if needed.
+
+By default, auth settings enable a client-credentials flow with the token URL derived from `AuthService.Host` and scopes from `oauthScopes`. `OAuthTokenUrl` overrides that URL and enables the flow even without auth settings. To use a different flow or scope descriptions, supply `OAuthFlows` as an `OpenApiOAuthFlows` containing the desired URLs and scopes; it replaces the default flow, including `OAuthTokenUrl` and `oauthScopes`. Never put client secrets in the document or UI configuration.
+
 ### Swagger UI theme
 
-Swagger UI is themed by default, with the Anarchy palette, header logo (dark text in light mode, white text in dark mode) and favicon, in light and dark mode. Swagger UI starts in dark mode when the system prefers it; the choice made with its header toggle is remembered in the browser. The theme is a mechanism rather than a brand: the stylesheet reads every colour, font and radius from a separate colours stylesheet, so you can rebrand by changing only the colours.
+Swagger UI is themed by default, with the Anarchy palette, header logo (white text, since the header bar stays dark in both modes) and favicon, in light and dark mode. The page follows the system light/dark preference by default, and a three-state control in the header (auto, light, dark) sets an explicit choice that is remembered in the browser. The theme is a mechanism rather than a brand: the stylesheet reads every colour, font and radius from a separate colours stylesheet, so you can rebrand by changing only the colours.
 
-- **Change the colours.** Copy [`wwwroot/css/swagger-colors.css`](https://github.com/anarchy-io/anarchy-toolkit/blob/main/src/Runtime.Web.Swagger/wwwroot/css/swagger-colors.css) to your API project's `wwwroot/css/swagger-colors.css` and edit the values. Each colour is a `light-dark(<light>, <dark>)` pair. The packaged assets follow the usual `wwwroot` layout (`css/swagger-colors.css`, `css/swagger-theme.css` and `js/swagger-theme.js` in this package; `images/logo.png`, `images/logo-dark.png`, and `favicon.svg` and `favicon.png` at the root in `Anarchy.Toolkit.Runtime.Web`), and files in your API project's `wwwroot` are served first, so a `wwwroot/favicon.svg` or `wwwroot/images/logo.png` replaces the packaged one the same way.
+- **Change the colours.** Copy [`wwwroot/css/swagger-colors.css`](https://github.com/anarchy-io/anarchy-toolkit/blob/main/src/Runtime.Web.Swagger/wwwroot/css/swagger-colors.css) to your API project's `wwwroot/css/swagger-colors.css` and edit the values. Each colour is a `light-dark(<light>, <dark>)` pair, except the header bar, which stays dark in both modes so the logo (white text, `images/logo-dark.png`) keeps its contrast; set `DarkLogo` only if your colours make the header change with the mode. The packaged assets follow the usual `wwwroot` layout (`css/swagger-colors.css`, `css/swagger-theme.css` and `js/swagger-theme.js` in this package; `images/logo.png`, `images/logo-dark.png`, and `favicon.svg` and `favicon.png` at the root in `Anarchy.Toolkit.Runtime.Web`), and files in your API project's `wwwroot` are served first, so a `wwwroot/favicon.svg` or `wwwroot/images/logo.png` replaces the packaged one the same way.
 - **Point elsewhere.** `services.Configure<SwaggerThemeOptions>(...)` sets `ColorsStylesheet`, `Stylesheet`, `Script`, `Logo`, `DarkLogo`, `Favicon` and `FallbackFavicon` (relative to the application base path, or absolute). Set `Stylesheet` to your own file to replace the theme entirely.
 - **Turn it off.** `services.Configure<SwaggerThemeOptions>(theme => theme.Enabled = false)` keeps Swagger UI's own look and favicon.
 

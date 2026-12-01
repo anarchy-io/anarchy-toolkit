@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Runtime.DependencyInjection;
+using Anarchy.Toolkit.Runtime.Extensions.Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -51,16 +52,22 @@ public abstract class JobStartupBase<TAppSettingsDiModule, TAppSettings> : IStar
     }
 
     /// <summary>
-    /// Registers the generic services via <see cref="DiFactory{TAppSettingsDiModule,TAppSettings}"/> then invokes
-    /// <see cref="ConfigureJobCustomServices"/> for consumer-specific registrations.
+    /// Registers settings, invokes <see cref="ConfigureJobCustomServices"/>, and fills in missing runtime defaults.
     /// </summary>
     /// <param name="services">The service collection to populate.</param>
     public void ConfigureServices(IServiceCollection services)
     {
-        ConfigureJobCustomServices(
-                DiFactory<TAppSettingsDiModule, TAppSettings>.Build(services, Configuration, Environment))
-            ;
+        HostContext = services.FindAppHostContext();
+        DiFactory<TAppSettingsDiModule, TAppSettings>.AddSettings(services, Configuration, Environment);
+        var configured = ConfigureJobCustomServices(services);
+        DiFactory<TAppSettingsDiModule, TAppSettings>.AddDefaults(configured);
     }
+
+    /// <summary>
+    /// The host this startup runs in, registered by the toolkit entry point; <see langword="null"/> before
+    /// <see cref="ConfigureServices"/> runs or when the startup is used outside a toolkit entry point.
+    /// </summary>
+    protected IAppHostContext? HostContext { get; private set; }
 
     /// <summary>
     /// Override to register consumer-specific services and domain modules.

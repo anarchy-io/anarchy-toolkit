@@ -1,5 +1,10 @@
 ## Releases
 
+### 2.0.0
+
+- Add host-builder hooks and injectable host context; preserve caller-registered defaults.
+- Update dependencies for the current package release.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Hosting`, whose last release was 2.0.1; the releases below were published under that name.

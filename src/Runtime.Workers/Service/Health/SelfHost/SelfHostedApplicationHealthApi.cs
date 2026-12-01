@@ -47,7 +47,7 @@ public class SelfHostedApplicationHealthApi : IDisposable
     /// <param name="applicationStartTime">The time the application started, used to compute up-time.</param>
     /// <returns>A new, not yet started, health API.</returns>
     public static SelfHostedApplicationHealthApi WithMetadataFromAssembly(int portNumber,
-                                                                          IReadOnlyCollection<IHealthCheck> reports,
+                                                                          IEnumerable<IHealthCheck> reports,
                                                                           Assembly assembly,
                                                                           DateTimeOffset applicationStartTime)
     {
@@ -67,7 +67,7 @@ public class SelfHostedApplicationHealthApi : IDisposable
     /// <param name="applicationStartTime">The time the application started, used to compute up-time.</param>
     /// <returns>A new, not yet started, health API.</returns>
     public static SelfHostedApplicationHealthApi WithCustomMetadata(int portNumber,
-                                                                    IReadOnlyCollection<IHealthCheck> reports,
+                                                                    IEnumerable<IHealthCheck> reports,
                                                                     IBuildMetadata buildMetadata,
                                                                     DateTimeOffset applicationStartTime)
     {

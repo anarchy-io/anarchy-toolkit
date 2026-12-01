@@ -1,5 +1,11 @@
 ## Releases
 
+### 2.0.0
+
+- **Breaking:** `ApplicationInformation` and `OperatingSystemInfo` moved to Core.Health, and health check constructor contracts now accept `IEnumerable<IHealthCheck>`. Update imports and rebuild consumers.
+- Add opt-in in-process health, heartbeat configuration and worker failure and retry options.
+- Update dependencies for the current package release.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Hosting.Workers`, whose last release was 2.0.1; the releases below were published under that name.

@@ -252,7 +252,7 @@ h4 {
     transform: scaleX(1);
 }
 
-/* Light/dark toggle (ThemeToggle component); shows the mode it switches to */
+/* Auto/light/dark toggle (ThemeToggle component); the icon shows the current choice */
 .ui-theme-toggle {
     display: inline-flex;
     align-items: center;
@@ -277,26 +277,15 @@ h4 {
     border-color: var(--header-hover);
 }
 
-.ui-theme-toggle-to-light {
+/* One icon per choice: auto (follows the system), light and dark. The default is auto. */
+.ui-theme-toggle > svg {
     display: none;
 }
 
-:root[data-theme="dark"] .ui-theme-toggle-to-light {
+:root:not([data-theme-mode="light"]):not([data-theme-mode="dark"]) .ui-theme-toggle-auto,
+:root[data-theme-mode="light"] .ui-theme-toggle-to-light,
+:root[data-theme-mode="dark"] .ui-theme-toggle-to-dark {
     display: block;
-}
-
-:root[data-theme="dark"] .ui-theme-toggle-to-dark {
-    display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .ui-theme-toggle-to-light {
-        display: block;
-    }
-
-    :root:not([data-theme="light"]) .ui-theme-toggle-to-dark {
-        display: none;
-    }
 }
 
 /* Login Layout */

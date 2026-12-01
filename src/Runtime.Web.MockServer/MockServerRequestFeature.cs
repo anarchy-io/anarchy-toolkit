@@ -25,4 +25,12 @@ public sealed class MockServerRequestFeature
 
     /// <summary>Who answered: an expectation's display name, or any label a middleware sets.</summary>
     public string? AnsweredBy { get; set; }
+
+    internal string? RespondingExpectationId { get; set; }
+
+    internal bool RespondedByExpectation { get; set; }
+
+    internal bool RespondedByMatchAll { get; set; }
+
+    internal bool RespondedWithoutMatch { get; set; }
 }

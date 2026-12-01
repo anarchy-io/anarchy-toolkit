@@ -33,7 +33,7 @@ public static class ApplicationBuilderExtensions
         /// <param name="buildMetadata">The build metadata provider.</param>
         /// <param name="applicationStartTime">The time the application started, used to compute up-time.</param>
         /// <returns>The application builder, for chaining.</returns>
-        public IApplicationBuilder UseApplicationHealthEndpointsWithCustomMetadata(IReadOnlyCollection<IHealthCheck> reports,
+        public IApplicationBuilder UseApplicationHealthEndpointsWithCustomMetadata(IEnumerable<IHealthCheck> reports,
                 IBuildMetadata buildMetadata,
                 DateTimeOffset applicationStartTime
         ) =>
@@ -67,7 +67,7 @@ public static class ApplicationBuilderExtensions
         /// <param name="assembly">The assembly containing the embedded build metadata.</param>
         /// <param name="applicationStartTime">The time the application started, used to compute up-time.</param>
         /// <returns>The application builder, for chaining.</returns>
-        public IApplicationBuilder UseApplicationHealthEndpoints(IReadOnlyCollection<IHealthCheck> reports,
+        public IApplicationBuilder UseApplicationHealthEndpoints(IEnumerable<IHealthCheck> reports,
                                                                  Assembly assembly,
                                                                  DateTimeOffset applicationStartTime
         ) =>

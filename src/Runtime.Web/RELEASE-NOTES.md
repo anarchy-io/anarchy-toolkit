@@ -1,5 +1,11 @@
 ## Releases
 
+### 2.0.0
+
+- **Breaking:** health endpoints use middleware and scoped `IEnumerable<IHealthCheck>`; the old health controller is no longer discovered as an MVC controller. Remote health responses redact exception details by default.
+- Add web and container host options and host-builder hooks.
+- Update dependencies for the current package release.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Web`, whose last release was 2.1.0; the releases below were published under that name.

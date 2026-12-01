@@ -9,7 +9,7 @@ namespace Anarchy.Toolkit.Runtime.Host;
 /// Disposing the entry point disposes the host and, with it, every disposable singleton it created.
 /// </summary>
 /// <remarks>
-/// The host is built (but not started) in the constructor via <see cref="AppHostBuilder.ForJob{TJobStartup}"/>.
+/// The host is built (but not started) in the constructor via <see cref="AppHostBuilder.ForJob{TJobStartup}(Action{IHostBuilder}, Action{HostBuilderContext, IConfigurationBuilder}, HostKind)"/>.
 /// A job (or a serverless function class) typically derives from this type, keeps one instance per execution
 /// environment and resolves its services from <see cref="App"/> in the handler. AWS Lambda functions derive from
 /// <c>LambdaJobEntryPointBase</c> in <c>Anarchy.Toolkit.Runtime.Aws</c> instead.
@@ -34,12 +34,33 @@ public abstract class JobEntryPointBase<TJobStartup> : IDisposable, IAsyncDispos
     protected readonly IHost App;
 
     /// <summary>
-    /// Builds the job host for <typeparamref name="TJobStartup"/>, calling <see cref="ConfigureAppConfiguration"/>.
+    /// Builds the job host for <typeparamref name="TJobStartup"/>, calling <see cref="ConfigureHostBuilder"/> and
+    /// <see cref="ConfigureAppConfiguration"/>, and registering <see cref="HostKind.Job"/> as <see cref="IAppHostContext"/>.
     /// </summary>
-    protected JobEntryPointBase()
+    protected JobEntryPointBase() : this(HostKind.Job)
     {
-        // ReSharper disable once VirtualMemberCallInConstructor: the hook only adds configuration sources
-        App = AppHostBuilder.ForJob<TJobStartup>(ConfigureAppConfiguration);
+    }
+
+    /// <summary>
+    /// Builds the job host for <typeparamref name="TJobStartup"/>, registering <paramref name="kind"/> as
+    /// <see cref="IAppHostContext"/> (e.g. <see cref="HostKind.LambdaJob"/>).
+    /// </summary>
+    /// <param name="kind">The kind of host.</param>
+    protected JobEntryPointBase(HostKind kind)
+    {
+        // ReSharper disable VirtualMemberCallInConstructor: the hooks only configure the builder
+        App = AppHostBuilder.ForJob<TJobStartup>(ConfigureHostBuilder, ConfigureAppConfiguration, kind);
+        // ReSharper restore VirtualMemberCallInConstructor
+    }
+
+    /// <summary>
+    /// Customises the host builder before the toolkit adds its own configuration, so it runs before the toolkit
+    /// first evaluates the environment: the place for <c>AppEnvironments.Configure</c>/<c>Attach</c>, extra
+    /// configuration sources or logging. Called from the constructor, so it must not rely on derived-class state.
+    /// </summary>
+    /// <param name="builder">The host builder.</param>
+    protected virtual void ConfigureHostBuilder(IHostBuilder builder)
+    {
     }
 
     /// <summary>

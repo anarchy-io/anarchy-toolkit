@@ -8,7 +8,7 @@ namespace Anarchy.Toolkit.Runtime.Host;
 /// Disposing the entry point disposes the host and, with it, every disposable singleton it created.
 /// </summary>
 /// <remarks>
-/// The host is built (but not started) in the constructor via <see cref="AppHostBuilder.ForWorker{TJobStartup}"/>;
+/// The host is built (but not started) in the constructor via <see cref="AppHostBuilder.ForWorker{TJobStartup}(Action{IHostBuilder}, Action{HostBuilderContext, IConfigurationBuilder}, AppHostOptions)"/>;
 /// run it with <see cref="App"/> (e.g. <c>RunAsync()</c>).
 /// </remarks>
 /// <typeparam name="TJobStartup">The startup type used to configure services.</typeparam>
@@ -31,12 +31,32 @@ public abstract class WorkerEntryPointBase<TJobStartup> : IDisposable, IAsyncDis
     public readonly IHost App;
 
     /// <summary>
-    /// Builds the worker host for <typeparamref name="TJobStartup"/>, calling <see cref="ConfigureAppConfiguration"/>.
+    /// Builds the worker host for <typeparamref name="TJobStartup"/>, calling <see cref="ConfigureHostBuilder"/> and
+    /// <see cref="ConfigureAppConfiguration"/>, and registering <see cref="HostKind.Worker"/> as <see cref="IAppHostContext"/>.
     /// </summary>
-    protected WorkerEntryPointBase()
+    protected WorkerEntryPointBase() : this(new AppHostOptions())
     {
-        // ReSharper disable once VirtualMemberCallInConstructor: the hook only adds configuration sources
-        App = AppHostBuilder.ForWorker<TJobStartup>(ConfigureAppConfiguration);
+    }
+
+    /// <summary>
+    /// Builds the worker host for <typeparamref name="TJobStartup"/> with the given options (e.g. without systemd).
+    /// </summary>
+    /// <param name="options">The host options.</param>
+    protected WorkerEntryPointBase(AppHostOptions options)
+    {
+        // ReSharper disable VirtualMemberCallInConstructor: the hooks only configure the builder
+        App = AppHostBuilder.ForWorker<TJobStartup>(ConfigureHostBuilder, ConfigureAppConfiguration, options);
+        // ReSharper restore VirtualMemberCallInConstructor
+    }
+
+    /// <summary>
+    /// Customises the host builder before the toolkit adds its own configuration, so it runs before the toolkit
+    /// first evaluates the environment: the place for <c>AppEnvironments.Configure</c>/<c>Attach</c>, extra
+    /// configuration sources or logging. Called from the constructor, so it must not rely on derived-class state.
+    /// </summary>
+    /// <param name="builder">The host builder.</param>
+    protected virtual void ConfigureHostBuilder(IHostBuilder builder)
+    {
     }
 
     /// <summary>

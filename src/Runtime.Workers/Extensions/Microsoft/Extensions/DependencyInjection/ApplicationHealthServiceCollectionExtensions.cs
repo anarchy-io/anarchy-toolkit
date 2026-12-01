@@ -1,9 +1,13 @@
-using Anarchy.Toolkit.Core.Health.Checks;
+using Anarchy.Toolkit.Core.Health.Endpoints;
+using Anarchy.Toolkit.Core.Health.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Core.Health.Service.Health;
+using Anarchy.Toolkit.Core.Health.Status;
 using Anarchy.Toolkit.Runtime.Workers.Service.Health;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using System.Reflection;
 
 namespace Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection;
@@ -12,9 +16,11 @@ namespace Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.Depend
 /// Registers the services behind the application health endpoints and the worker health-check host.
 /// </summary>
 /// <remarks>
-/// Besides <see cref="IBuildMetadata"/>, the required services are added only if not yet registered: an empty
-/// <c>IReadOnlyCollection&lt;IHealthCheck&gt;</c>, a singleton <see cref="ApplicationInformation"/> and a
-/// transient <see cref="ApplicationHealthApi"/>.
+/// Besides <see cref="IBuildMetadata"/>, the required services are added only if not yet registered: a singleton
+/// <see cref="ApplicationInformation"/>, a transient <see cref="ApplicationHealthApi"/> and the health endpoint
+/// defaults (<see cref="IHealthResponseWriter"/>, <see cref="HealthEndpointOptions"/>). The
+/// <see cref="ApplicationHealthApi"/> runs every scoped <c>IHealthCheck</c> of the scope it is resolved from (plus a
+/// legacy <c>IReadOnlyCollection&lt;IHealthCheck&gt;</c> registration, see <c>GetHealthChecks</c>).
 /// </remarks>
 /// <example>
 /// <code language="csharp">
@@ -33,7 +39,7 @@ public static class ApplicationHealthServiceCollectionExtensions
         public void AddApplicationHealthEndpoints<TImplementation>()
             where TImplementation : class, IBuildMetadata
         {
-            services.AddSingleton<IBuildMetadata, TImplementation>();
+            services.TryAddSingleton<IBuildMetadata, TImplementation>();
             AddRequiredServices(services);
         }
 
@@ -44,7 +50,7 @@ public static class ApplicationHealthServiceCollectionExtensions
         /// <param name="assembly">The assembly containing the embedded build metadata (normally the application's own).</param>
         public void AddApplicationHealthEndpoints(Assembly assembly)
         {
-            services.AddSingleton<IBuildMetadata>(_ => new BuildMetadataFromEmbeddedResource(assembly));
+            services.TryAddSingleton<IBuildMetadata>(_ => new BuildMetadataFromEmbeddedResource(assembly));
             AddRequiredServices(services);
         }
 
@@ -65,14 +71,32 @@ public static class ApplicationHealthServiceCollectionExtensions
 
             return services;
         }
+
+        /// <summary>
+        /// Registers the health endpoints for in-process hosting: no second host and no
+        /// <see cref="ServiceHealthCheckWorker"/>. Serve them from the application's own host with
+        /// <c>UseInProcessApplicationHealth</c> on the host builder, or <c>app.UseApplicationHealthEndpoints()</c> in an
+        /// existing web pipeline; they share the application's DI container, logging and telemetry.
+        /// </summary>
+        /// <param name="assembly">The assembly containing the embedded build metadata.</param>
+        /// <returns>The service collection, for chaining.</returns>
+        public IServiceCollection AddInProcessApplicationHealth(Assembly assembly)
+        {
+            services.AddApplicationHealthEndpoints(assembly);
+
+            return services;
+        }
     }
 
     private static void AddRequiredServices(IServiceCollection services)
     {
-        // Health reports are registered as one IReadOnlyCollection (see AddDbHealthReports); an empty one keeps
-        // the endpoints working when the application has none.
-        services.TryAddSingleton<IReadOnlyCollection<IHealthCheck>>(Array.Empty<IHealthCheck>());
+        services.AddToolkitHealthEndpoints();
         services.TryAddSingleton<ApplicationInformation>();
-        services.TryAddTransient<ApplicationHealthApi>();
+        services.TryAddTransient<ApplicationHealthApi>(provider => new ApplicationHealthApi(
+            provider.GetHealthChecks(),
+            provider.GetRequiredService<ApplicationInformation>(),
+            provider.GetService<IHealthResponseWriter>(),
+            provider.GetService<IOptions<HealthEndpointOptions>>(),
+            provider.GetService<IHostEnvironment>()));
     }
 }

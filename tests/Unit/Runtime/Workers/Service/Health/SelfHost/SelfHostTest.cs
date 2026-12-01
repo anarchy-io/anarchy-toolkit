@@ -7,6 +7,7 @@ using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestHelpers;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
+using System.Net.Mime;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Health.SelfHost;
 
@@ -59,9 +60,8 @@ public class SelfHostTest : IDisposable
             url: "/health/instance",
             verb: HttpMethod.Get,
             expectedStatusCode: HttpStatusCode.OK,
-            expectedContentType: null,
-            contentAssertion: content => content.Should()
-                .BeEmpty()
+            expectedContentType: MediaTypeNames.Application.Json,
+            contentAssertion: content => content.Should().Be("{\"status\":\"healthy\"}")
         );
     }
 

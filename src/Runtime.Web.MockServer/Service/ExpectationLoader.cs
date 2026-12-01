@@ -16,7 +16,11 @@ public static class ExpectationLoader
     public sealed record Result(
         IReadOnlyList<MockExpectation> Expectations,
         IReadOnlyList<(string File, int Count)> Files,
-        IReadOnlyList<(string Source, string Error)> Errors);
+        IReadOnlyList<(string Source, string Error)> Errors)
+    {
+        /// <summary>Unsupported or unknown members found while loading.</summary>
+        public IReadOnlyList<(string Source, string Warning)> Warnings { get; init; } = [];
+    }
 
     /// <summary>
     /// Expands <paramref name="sources"/> into files: a file is used as-is, a directory contributes every <c>*.json</c>
@@ -55,18 +59,26 @@ public static class ExpectationLoader
     /// </summary>
     /// <param name="sources">Files, directories or glob patterns.</param>
     /// <returns>The expectations, the files read and the errors.</returns>
-    public static Result Load(IEnumerable<string> sources)
+    public static Result Load(IEnumerable<string> sources) => Load(sources, strict: false);
+
+    /// <summary>Loads sources and optionally rejects files with unsupported members.</summary>
+    /// <param name="sources">Files, directories or glob patterns.</param>
+    /// <param name="strict">Reject files with validation warnings.</param>
+    /// <returns>The expectations and diagnostics.</returns>
+    public static Result Load(IEnumerable<string> sources, bool strict)
     {
         var (files, missing) = Resolve(sources);
         var expectations = new List<MockExpectation>();
         var loaded = new List<(string, int)>();
         var errors = missing.Select(source => (source, "matched no file")).ToList();
+        var warnings = new List<(string Source, string Warning)>();
 
         foreach (var file in files)
         {
+            IReadOnlyList<string> fileWarnings = [];
             try
             {
-                var fromFile = Parse(File.ReadAllText(file), MockServerJson.DisplayPath(file));
+                var fromFile = Parse(File.ReadAllText(file), MockServerJson.DisplayPath(file), strict, out fileWarnings);
                 expectations.AddRange(fromFile);
                 loaded.Add((file, fromFile.Count));
             }
@@ -74,9 +86,10 @@ public static class ExpectationLoader
             {
                 errors.Add((file, exception.Message));
             }
+            warnings.AddRange(fileWarnings.Select(warning => (file, warning)));
         }
 
-        return new Result(expectations, loaded, errors);
+        return new Result(expectations, loaded, errors) { Warnings = warnings };
     }
 
     /// <summary>
@@ -87,7 +100,16 @@ public static class ExpectationLoader
     /// <returns>The expectations.</returns>
     /// <exception cref="JsonException">The JSON is invalid.</exception>
     /// <exception cref="InvalidDataException">The JSON is neither an object nor an array of objects.</exception>
-    public static IReadOnlyList<MockExpectation> Parse(string json, string source = "runtime")
+    public static IReadOnlyList<MockExpectation> Parse(string json, string source = "runtime") =>
+        Parse(json, source, strict: false, out _);
+
+    /// <summary>Parses expectations, reporting unsupported members and optionally rejecting them.</summary>
+    /// <param name="json">The JSON text.</param>
+    /// <param name="source">The source name.</param>
+    /// <param name="strict">Reject validation warnings.</param>
+    /// <param name="warnings">Validation warnings, including expectation index and member path.</param>
+    /// <returns>The expectations.</returns>
+    public static IReadOnlyList<MockExpectation> Parse(string json, string source, bool strict, out IReadOnlyList<string> warnings)
     {
         using var document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
         var root = document.RootElement;
@@ -96,6 +118,9 @@ public static class ExpectationLoader
             JsonValueKind.Object => [root],
             _ => throw new InvalidDataException("Expected an expectation object or an array of them."),
         };
+
+        warnings = ExpectationValidation.Validate(elements);
+        if (strict && warnings.Count > 0) throw new InvalidDataException(string.Join("; ", warnings));
 
         return elements.Select((element, index) => {
             var expectation = element.Deserialize<MockExpectation>(MockServerJson.Options)

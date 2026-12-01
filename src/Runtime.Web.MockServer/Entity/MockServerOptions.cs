@@ -21,6 +21,9 @@ public sealed class MockServerOptions
     /// <summary>Reloads expectations when a JSON file under <see cref="ExpectationPaths"/> changes.</summary>
     public bool WatchExpectations { get; set; }
 
+    /// <summary>Rejects expectation files and runtime additions containing unsupported members.</summary>
+    public bool StrictExpectations { get; set; }
+
     /// <summary>A file every received request is appended to, as one JSON object per line.</summary>
     public string? RecordFile { get; set; }
 

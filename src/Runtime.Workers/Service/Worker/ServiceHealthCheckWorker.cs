@@ -61,9 +61,16 @@ public class ServiceHealthCheckWorker : IHostedService, IDisposable
         var caller = this.CalledFrom();
 
         // Fail at startup, not on the first health request, when the health API was never registered.
+        // Checks the registration only: resolving the health API would build every scoped health check at startup.
         using (var scope = _scopeFactory.CreateScope())
         {
-            scope.ServiceProvider.GetRequiredService<ApplicationHealthApi>();
+            if (scope.ServiceProvider.GetService<IServiceProviderIsService>() is { } isService
+                    ? !isService.IsService(typeof(ApplicationHealthApi))
+                    : scope.ServiceProvider.GetService<ApplicationHealthApi>() is null)
+            {
+                throw new InvalidOperationException(
+                    $"No service for type '{typeof(ApplicationHealthApi)}' has been registered.");
+            }
         }
 
         _healthApi.Start();

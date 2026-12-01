@@ -2,6 +2,7 @@ using Anarchy.Toolkit.Runtime.Web.Ui.Composition;
 using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
 using Anarchy.Toolkit.Runtime.Web.Ui.Presentation.Presenter;
 using Anarchy.Toolkit.Runtime.Web.Ui.Presentation.Service;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.Extensions.DependencyInjection;
 
@@ -49,17 +50,24 @@ public static partial class ServiceCollectionExtensions
         /// scoped services. <see cref="LoginPresenter"/> is registered by the cookie session add-on
         /// (<see cref="ToolkitUiBuilder.AddCookieSession"/>). Called by <c>AddToolkitUi</c>.
         /// </remarks>
-        /// <param name="routingOptions">How rendered links are built; defaults to a new <see cref="UiRoutingOptions"/>.</param>
+        /// <param name="routingOptions">How rendered links are built, replacing any registered options; when omitted, the registered options are kept, or a new <see cref="UiRoutingOptions"/> is added.</param>
         /// <returns>The service collection, for chaining.</returns>
         public IServiceCollection AddToolkitUiPresentation(UiRoutingOptions? routingOptions = null)
         {
-            return services
-                    .AddSingleton(routingOptions ?? new UiRoutingOptions())
-                    .AddScoped<JsonModalState>()
-                    .AddScoped<NotificationService>()
-                    .AddScoped<BasePresenter>()
-                    .AddScoped<JsonRenderPresenter>()
-                ;
+            if (routingOptions is null)
+            {
+                services.TryAddSingleton(new UiRoutingOptions());
+            }
+            else
+            {
+                services.Replace(ServiceDescriptor.Singleton(routingOptions));
+            }
+
+            services.TryAddScoped<JsonModalState>();
+            services.TryAddScoped<NotificationService>();
+            services.TryAddScoped<BasePresenter>();
+            services.TryAddScoped<JsonRenderPresenter>();
+            return services;
         }
     }
 }

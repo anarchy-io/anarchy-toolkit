@@ -44,6 +44,9 @@ return await MockServerEntryPoint.RunAsync(args, server => server
   take `--mock-server-ui false`, and the Make targets `UI=false`, e.g. `make mock_server_start UI=false`.
 - It has no login: it is meant for local and test environments, like the control API.
 - `UseUi(path)` serves it elsewhere under the same rules.
+- The UI is mounted with `MapToolkitUiBranch` from `Anarchy.Toolkit.Runtime.Web.Ui`, which owns the static assets
+  (`_framework/blazor.web.js`), antiforgery and route isolation. A host without a static web assets manifest of its
+  own, such as a test project, falls back to this package's.
 
 ## Releases
 
