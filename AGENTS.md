@@ -35,7 +35,7 @@ Make targets name their skill with `#@`; `make skills_validate` (run in CI) chec
 - @docs/portal/guides/architecture.md: the layers (`Core < Infrastructure < Bootstrap < Runtime < Automation`), project
   structure and DI modules. Projects only reference lower layers; `make check_layering` enforces it. Within a layer,
   this monorepo's packages also follow their name hierarchy (a package may reference its name ancestors, any lower
-  layer, or a pair listed with its reason in `build/PackageHierarchy.cs`); `make check_package_hierarchy` enforces it
+  layer, or a pair listed with its reason in `build/PackageHierarchy.cs`); `make check_package_hierarchy` (`IPackageHierarchyBuild`, from Automation.Build) enforces it
   for this repository only, never for solutions that use folder-mode layering.
 - @docs/portal/guides/automation-builds.md: the `Automation.Build` components, targets and release process.
 - @docs/portal/guides/automation-preferences.md: the optional root `.anarchy-toolkit.json`, settings inventory, precedence
