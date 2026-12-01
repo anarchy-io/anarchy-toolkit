@@ -22,7 +22,7 @@ public static class TestTelemetryServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(telemetry);
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace));
-        services.AddSingleton<ILoggerProvider>(telemetry.LoggerProvider);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ILoggerProvider>(telemetry.LoggerProvider));
         services.Replace(ServiceDescriptor.Singleton<IMetricRecorder>(telemetry.Metrics));
         return services.AddCoreTelemetry();
     }

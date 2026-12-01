@@ -1,5 +1,13 @@
 ## Releases
 
+### 4.0.0
+
+- Allow the toolkit test telemetry registration to respect an existing registration.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- feat(Bootstrap)!: Classify environments safely and configure AWS secrets
+- feat(Testing): Extend mock server and AWS test helpers
+
 ### 3.0.0
 
 - **Breaking:** the API Gateway response assertions move to `Anarchy.Toolkit.Testing.Runtime.Web.Aws`, so this package references no AWS package.

@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.0.0
+
+- Update dependencies for the current package release.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Testing.Web`, whose last release was 2.1.0; the releases below were published under that name.

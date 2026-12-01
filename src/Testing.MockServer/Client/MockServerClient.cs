@@ -79,6 +79,24 @@ public sealed class MockServerClient : IDisposable
         return await _http.GetFromJsonAsync<List<RecordedRequest>>(url, MockServerJson.Options, cancellationToken) ?? [];
     }
 
+    /// <summary>
+    /// Returns the retained requests no expectation matched, and those only a match-all expectation (empty matcher)
+    /// answered.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The retained requests, oldest first.</returns>
+    public async Task<IReadOnlyList<RecordedRequest>> GetUnmatchedRequestsAsync(CancellationToken cancellationToken = default) =>
+        await _http.GetFromJsonAsync<List<RecordedRequest>>("/__mock/unmatched", MockServerJson.Options, cancellationToken) ?? [];
+
+    /// <summary>Writes the retained request log as JSON to a test output writer, e.g. after a failure.</summary>
+    /// <param name="writer">The destination.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public async Task DumpLogAsync(TextWriter writer, CancellationToken cancellationToken = default)
+    {
+        var requests = await GetRequestsAsync(cancellationToken: cancellationToken);
+        await writer.WriteLineAsync(JsonSerializer.Serialize(requests, MockServerJson.Options).AsMemory(), cancellationToken);
+    }
+
     /// <summary>Forgets the recorded requests.</summary>
     /// <param name="cancellationToken">Cancels the call.</param>
     public async Task ClearRequestsAsync(CancellationToken cancellationToken = default) =>

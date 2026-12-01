@@ -9,7 +9,7 @@ namespace Anarchy.Toolkit.Testing.Aws.Helpers.MessageBroker;
 
 /// <summary>
 /// Lightweight SQS helper for building <see cref="SQSEvent"/> instances and for
-/// receiving/purging/creating queues (typically against LocalStack).
+/// receiving/purging/creating queues (typically against Moto).
 /// </summary>
 /// <typeparam name="TAppSettings">
 /// The consumer's concrete application settings type, whose test settings provide the SQS endpoint.
@@ -31,7 +31,7 @@ public class SqsHelper<TAppSettings>
     where TAppSettings : class, IAwsAppSettings
 {
     /// <summary>
-    /// The shared SQS client, pointed at the configured test SQS endpoint (e.g. LocalStack).
+    /// The shared SQS client, pointed at the configured test SQS endpoint (e.g. Moto).
     /// </summary>
     public static readonly AmazonSQSClient SqsClient = new(
         new BasicAWSCredentials("test", "test"),

@@ -15,7 +15,7 @@ namespace Anarchy.Toolkit.Testing.Aws.Helpers.MessageBroker;
 
 /// <summary>
 /// Integration-testing helper for creating and wiring up AWS SNS topics and SQS queues
-/// using the real AWS SDK (typically against LocalStack). Dispose it to release the SNS and SQS clients.
+/// using the real AWS SDK (typically against Moto). Dispose it to release the SNS and SQS clients.
 /// </summary>
 /// <remarks>
 /// Every operation sanitizes resource names (invalid characters become <c>-</c>, the <c>.fifo</c> suffix is preserved),
@@ -40,7 +40,7 @@ public class AwsMessageBrokerHelper : IDisposable
     public readonly AmazonSimpleNotificationServiceClient ClientSns;
     /// <summary>
     /// The SQS client, configured from <see cref="IAwsAppSettings.Aws"/>. Note that it uses the SNS endpoint setting as service URL
-    /// (fine for LocalStack, where both share one endpoint).
+    /// (fine for Moto, where both share one endpoint).
     /// </summary>
     public readonly AmazonSQSClient ClientSqs;
 

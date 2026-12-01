@@ -1,5 +1,13 @@
 ## Releases
 
+### 5.0.0
+
+- Update AWS testing helpers to use configurable service clients.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- feat(Bootstrap)!: Classify environments safely and configure AWS secrets
+- feat(Testing): Extend mock server and AWS test helpers
+
 ### 4.0.0
 
 - **Breaking:** the Lambda context fixture moves to `Fixture/Amazon/Lambda/` and the SQS helpers to `Helpers/MessageBroker/`, with matching namespaces.

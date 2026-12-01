@@ -1,5 +1,12 @@
 ## Releases
 
+### 5.0.0
+
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- feat(Bootstrap)!: Classify environments safely and configure AWS secrets
+- build(solution): Register cache packages and update tooling
+
 ### 4.0.0
 
 - **Breaking:** the helpers move to `Helpers/Database/` with a matching namespace.
