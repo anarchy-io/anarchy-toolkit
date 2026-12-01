@@ -59,7 +59,7 @@ The exceptions to "first registration wins":
 | `AddStatsDTelemetry` / `ModuleStatsDTelemetry` | plain `Add` of `IMetricRecorder` | The one deliberate replacement: call it once, in your telemetry module, and register a decorator right after it (see [Observability](../guides/observability.md#decorating-the-recorder)). |
 | Keyed publishers (`topic`, `queue`, `kafka`, see `MessageBrokerPublisherKeys`) and the database `writer`/`reader` pools, policies and per-provider units of work | `TryAddKeyed*` | Override one key without touching the others. |
 
-AWS clients are services like any other: `IAmazonSQS` and `IAmazonSimpleNotificationService` (scoped), `IAmazonKeyManagementService` and `IAmazonSecretsManager` (singletons) are added with `TryAdd`, so pre-register one to set its region, credentials or service URL. Options still come from module arguments (`Func<IConfiguration, TOptions>`), not from `IOptions<T>`, except where a package README says otherwise (for example `HealthEndpointOptions` and `ToolkitSwaggerOptions`, which are configured with `services.Configure<T>(...)`).
+AWS clients are services like any other: `IAmazonSQS` and `IAmazonSimpleNotificationService` (scoped), `IAmazonKeyManagementService` and `IAmazonSecretsManager` (singletons) are added with `TryAdd`, so pre-register one to set its region, credentials or service URL. Options still come from module arguments (`Func<IConfiguration, TOptions>`), not from `IOptions<T>`, except where a package README says otherwise (for example `HealthEndpointOptions`, `ToolkitSwaggerOptions`, `ExceptionHandlingOptions` and `RequestLoggingOptions`, which are configured with `services.Configure<T>(...)`).
 
 ## Opting out or adapting
 

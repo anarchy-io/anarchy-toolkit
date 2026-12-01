@@ -1,10 +1,9 @@
-using Anarchy.Toolkit.Core.Health.Reports;
-using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage.Exceptions;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Runtime.Web.Presentation.Attribute;
+using Anarchy.Toolkit.Runtime.Web.Service.Host.ExceptionHandling;
 using Microsoft.AspNetCore.Mvc.Controllers;
-using Newtonsoft.Json;
+using Microsoft.Extensions.Options;
 
 namespace Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware;
 
@@ -15,11 +14,10 @@ namespace Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="InvalidOperationException"/> and Newtonsoft <see cref="JsonException"/> map to <c>400 Bad Request</c>;
-/// every other exception maps to <c>500 Internal Server Error</c>. For
-/// <see cref="Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage.Exceptions.UnitOfWorkSessionException"/>
-/// the base exception is used to decide the status code. The error is logged and an <c>ExceptionReport</c> is
-/// written as JSON.
+/// The error is logged, then the <see cref="IExceptionResponseMapper"/> resolved from the request services decides
+/// the status code and body (<see cref="DefaultExceptionResponseMapper"/> when none is registered: <c>400</c> for
+/// <see cref="InvalidOperationException"/> and Newtonsoft <c>JsonException</c>, <c>500</c> otherwise, with the
+/// details redacted outside local environments, see <see cref="ExceptionHandlingOptions"/>).
 /// </para>
 /// <para>
 /// Actions decorated with <see cref="Anarchy.Toolkit.Runtime.Web.Presentation.Attribute.IgnoreExceptionHandlingAttribute"/>
@@ -56,17 +54,24 @@ public class ExceptionMiddleware(
     private async Task HandleExceptionAsync(Exception exception, HttpContext httpContext)
     {
         var caller = this.CalledFrom();
-        var baseException = exception is UnitOfWorkSessionException ? exception.GetBaseException() : exception;
-
-        var statusCode = baseException switch {
-            InvalidOperationException or JsonException => StatusCodes.Status400BadRequest,
-            _ => StatusCodes.Status500InternalServerError
-        };
-
-        httpContext.Response.StatusCode = statusCode;
         telemetry.Log(LogLevel.Error, caller, exception, "Request failed with an unhandled exception in middleware");
 
-        await httpContext.Response.WriteAsJsonAsync(new ExceptionReport(exception));
+        var response = ResolveMapper(httpContext).Map(httpContext, exception);
+        httpContext.Response.StatusCode = response.StatusCode;
+
+        await httpContext.Response.WriteAsJsonAsync(response.Body, response.Body.GetType(), options: null,
+            contentType: response.ContentType, httpContext.RequestAborted);
+    }
+
+    private static IExceptionResponseMapper ResolveMapper(HttpContext httpContext)
+    {
+        var services = httpContext.RequestServices;
+        if (services?.GetService<IExceptionResponseMapper>() is { } mapper)
+            return mapper;
+
+        return new DefaultExceptionResponseMapper(
+            services?.GetService<IOptions<ExceptionHandlingOptions>>()?.Value ?? new ExceptionHandlingOptions(),
+            services?.GetService<IHostEnvironment>());
     }
 
     private static bool IsIgnoreExceptionHandlingAttributeApplied(HttpContext context)

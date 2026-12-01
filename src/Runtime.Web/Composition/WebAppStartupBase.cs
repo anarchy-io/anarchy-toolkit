@@ -1,11 +1,9 @@
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
-using Anarchy.Toolkit.Infrastructure.Http.Common;
 using Anarchy.Toolkit.Runtime.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Host;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Runtime.Web.Presentation.Converter.Json;
 using Anarchy.Toolkit.Runtime.Web.Service.Worker;
 
 namespace Anarchy.Toolkit.Runtime.Web.Composition;
@@ -75,31 +73,39 @@ public abstract class WebAppStartupBase<TAppSettingsDiModule, TAppSettings>(
         return services;
     }
 
+    /// <summary>
+    /// Hook for framework services that need the MVC builder (formatters, filters, API versioning) or that must be
+    /// added after the toolkit's controllers and JSON options. The base implementation does nothing.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="mvcBuilder">The MVC builder returned by <c>AddToolkitControllers</c>.</param>
+    protected virtual void ConfigureFrameworkServices(IServiceCollection services, IMvcBuilder mvcBuilder)
+    {
+    }
+
     // This method gets called by the runtime. Use this method to add services to the container
     /// <summary>
     /// Registers the application services, controllers, JSON serialization and response compression.
     /// </summary>
+    /// <remarks>
+    /// Order: <c>DiFactory.AddSettings</c>, <see cref="ConfigureWebCustomServices"/>, <c>DiFactory.AddDefaults</c>,
+    /// <c>AddToolkitExceptionHandling</c>, <c>AddCompressionProviders</c>, <c>AddToolkitControllers</c>,
+    /// <c>AddToolkitNewtonsoft</c>, <c>AddToolkitJsonOptions</c>, then <see cref="ConfigureFrameworkServices"/>.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     public void ConfigureServices(IServiceCollection services)
     {
         HostContext = services.FindAppHostContext();
         DiFactory<TAppSettingsDiModule, TAppSettings>.AddSettings(services, Configuration, Environment);
         var configured = ConfigureWebCustomServices(services);
-        DiFactory<TAppSettingsDiModule, TAppSettings>.AddDefaults(configured)
+        var mvcBuilder = DiFactory<TAppSettingsDiModule, TAppSettings>.AddDefaults(configured)
+            .AddToolkitExceptionHandling()
             .AddCompressionProviders()
-            .AddControllers()
-            .AddNewtonsoftJson(opt =>
-                opt.SerializerSettings.ContractResolver = new MultiCasePropertyNamesContractResolver())
-            .AddJsonOptions(opt => {
-                opt.JsonSerializerOptions.PropertyNamingPolicy = null;
-                opt.JsonSerializerOptions.Converters.Add(new DescribableEnumJsonConverter());
-                opt.JsonSerializerOptions.Converters.Add(new NullableDateTimeOffsetJsonConverter());
-                opt.JsonSerializerOptions.Converters.Add(new NullableFloatJsonConverter());
-                opt.JsonSerializerOptions.Converters.Add(new NullableIntJsonConverter());
-                opt.JsonSerializerOptions.Converters.Add(new NullableLongJsonConverter());
-                opt.JsonSerializerOptions.Converters.Add(new NullableStringJsonConverter());
-            })
-            ;
+            .AddToolkitControllers()
+            .AddToolkitNewtonsoft()
+            .AddToolkitJsonOptions();
+
+        ConfigureFrameworkServices(configured, mvcBuilder);
     }
 
     // This method gets called by the runtime. Use this method to configure the HTTP request pipeline

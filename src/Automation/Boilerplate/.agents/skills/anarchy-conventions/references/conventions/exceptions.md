@@ -129,11 +129,11 @@ public class SecretRetrievalException(string secretName, Exception innerExceptio
 
 ## Base types change HTTP status codes
 
-`ExceptionMiddleware` (`Runtime.Web`) chooses the response status from the **native** base type: `InvalidOperationException` and Newtonsoft's `JsonException` become `400`, everything else `500`. `UnitOfWorkSessionException` is unwrapped to its base exception first.
+`ExceptionMiddleware` (`Runtime.Web`) asks the registered `IExceptionResponseMapper` for the response. The default, `DefaultExceptionResponseMapper`, chooses the status from the **native** base type: `InvalidOperationException` and Newtonsoft's `JsonException` become `400`, everything else `500`. `UnitOfWorkSessionException` is unwrapped to its base exception first.
 
 So picking a base is also picking a status code. `InvalidStateException` derives from `InvalidOperationException` and therefore returns `400`. When you re-base an existing exception, check that it keeps the status code its callers expect.
 
-The response body is an `ExceptionReport` (`FinalException`, `OriginalException` and a `Stack` with the type and message of every inner exception) in every environment, deployed ones included, so do not put secrets or personal data in exception messages. An action marked `[IgnoreExceptionHandling]` bypasses the middleware: its exceptions reach the server untouched, for endpoints that shape their own error responses.
+In local environments the response body is an `ExceptionReport` (`FinalException`, `OriginalException` and a `Stack` with the type and message of every inner exception). Elsewhere the details are redacted: the body keeps only the final exception type and a generic message (`ExceptionHandlingOptions.IncludeExceptionDetails` changes this, and `UseProblemDetails` switches to RFC 9457 bodies with the same rule). Messages still reach the logs, so do not put secrets or personal data in them. An action marked `[IgnoreExceptionHandling]` bypasses the middleware: its exceptions reach the server untouched, for endpoints that shape their own error responses.
 
 ## Allowed exceptions to rule 1
 
@@ -161,7 +161,7 @@ These stay native on purpose:
 | You want to... | Do this |
 |---|---|
 | Throw native exceptions (`ArgumentException`, ...) | Possible; the toolkit catches by native base type, so its behaviour does not change. |
-| Map exceptions to HTTP responses your own way | Don't use `ExceptionMiddleware`: register your own exception handler (or `UseExceptionHandler`) with a mapping per type. Common reasons: problem-details bodies, or `ArgumentException` as `400` instead of `500`. |
+| Map exceptions to HTTP responses your own way | Register your own `IExceptionResponseMapper` (or derive from `DefaultExceptionResponseMapper` and override `GetStatusCode`), for example to answer `ArgumentException` with `400`. For problem-details bodies set `ExceptionHandlingOptions.UseProblemDetails`. To leave the middleware entirely, compose the pipeline without `UseToolkitExceptionHandling()` and use `UseExceptionHandler`. |
 | Keep exception classes next to the code that throws them | Fine for an application; the [where they live](#where-exception-classes-live) table matters most for shared libraries. |
 
 **What you lose by opting out:** precise status codes from `ExceptionMiddleware` and type-based alerting.

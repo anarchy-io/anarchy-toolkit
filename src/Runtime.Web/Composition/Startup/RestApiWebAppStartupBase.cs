@@ -69,10 +69,31 @@ public abstract class RestApiWebAppStartupBase<TAppSettingsDiModule, TAppSetting
             : result;
     }
 
-    /// <summary>Configures the REST API pipeline through <c>UseToolkitHostRestApi</c>.</summary>
+    /// <summary>
+    /// Configures the REST API pipeline through <c>UseToolkitHostRestApi</c>, with <see cref="OnAfterRouting"/> and
+    /// <see cref="OnBeforeEndpoints"/> as its hooks.
+    /// </summary>
     /// <param name="app">The application builder.</param>
     public override void Configure(IApplicationBuilder app)
     {
-        app.UseToolkitHostRestApi(Environment);
+        app.UseToolkitHostRestApi(Environment, OnAfterRouting, OnBeforeEndpoints);
+    }
+
+    /// <summary>
+    /// Adds middleware right after <c>UseRouting</c>, before authentication (CORS, rate limiting). The base
+    /// implementation adds nothing.
+    /// </summary>
+    /// <param name="app">The application builder.</param>
+    protected virtual void OnAfterRouting(IApplicationBuilder app)
+    {
+    }
+
+    /// <summary>
+    /// Adds middleware just before the endpoints, after authorization, request logging and exception handling: it
+    /// sees the authenticated user, is logged, and its exceptions are mapped. The base implementation adds nothing.
+    /// </summary>
+    /// <param name="app">The application builder.</param>
+    protected virtual void OnBeforeEndpoints(IApplicationBuilder app)
+    {
     }
 }
