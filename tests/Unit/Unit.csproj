@@ -46,6 +46,7 @@
     <ProjectReference Include="..\..\src\Testing.Kafka\Testing.Kafka.csproj" />
     <ProjectReference Include="..\..\src\Testing.Db.Mysql\Testing.Db.Mysql.csproj" />
     <ProjectReference Include="..\..\src\Testing.MockServer\Testing.MockServer.csproj" />
+    <ProjectReference Include="..\..\src\Testing.Runtime.Web.Aws\Testing.Runtime.Web.Aws.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Web\Runtime.Web.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Web.Ui\Runtime.Web.Ui.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Web.MockServer\Runtime.Web.MockServer.csproj" />
