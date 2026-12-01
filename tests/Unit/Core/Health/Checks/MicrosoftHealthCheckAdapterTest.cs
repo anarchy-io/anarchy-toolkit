@@ -12,6 +12,44 @@ namespace Anarchy.Toolkit.Tests.Unit.Core.Health.Checks;
 public class MicrosoftHealthCheckAdapterTest
 {
     [Fact]
+    public async Task AddMicrosoftHealthCheck_GenericOverloadRegistersSameNameOnlyOnce()
+    {
+        await using var provider = new ServiceCollection()
+            .AddMicrosoftHealthCheck<ThrowingCheck>("dynamo")
+            .AddMicrosoftHealthCheck<ThrowingCheck>("dynamo")
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        await using var scope = provider.CreateAsyncScope();
+
+        var checks = scope.ServiceProvider.GetServices<IHealthCheck>().ToArray();
+        var outcome = await checks.Single().RunAsync(TestContext.Current.CancellationToken);
+
+        outcome.Name.Should().Be("dynamo");
+    }
+
+    [Fact]
+    public async Task AddMicrosoftHealthCheck_FactoryOverloadRegistersSameNameOnlyOnce()
+    {
+        var factoryCalls = 0;
+        await using var provider = new ServiceCollection()
+            .AddMicrosoftHealthCheck("custom", _ => {
+                factoryCalls++;
+                return new FixedCheck(MicrosoftHealthCheckResult.Healthy());
+            })
+            .AddMicrosoftHealthCheck("custom", _ => {
+                factoryCalls++;
+                return new FixedCheck(MicrosoftHealthCheckResult.Unhealthy("should not be used"));
+            })
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        await using var scope = provider.CreateAsyncScope();
+
+        var checks = scope.ServiceProvider.GetServices<IHealthCheck>().ToArray();
+
+        checks.Should().ContainSingle();
+        factoryCalls.Should().Be(1);
+        (await checks[0].RunAsync(TestContext.Current.CancellationToken)).Result.Should().Be(HealthCheckResult.Passed.ToDescription());
+    }
+
+    [Fact]
     public async Task RunAsync_PassesHealthyAndDegradedChecks()
     {
         var healthy = await new MicrosoftHealthCheckAdapter("redis",
