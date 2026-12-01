@@ -22,17 +22,57 @@ public static partial class ServiceCollectionExtensions
         /// configured auth authority; locally an unsigned JWT handler is used for development.
         /// </summary>
         /// <remarks>
-        /// Both modes register the <see cref="JwtBearerDefaults.AuthenticationScheme"/> scheme with
-        /// <see cref="Anarchy.Toolkit.Runtime.Web.Service.Host.Authentication.JwtBearerEventsBuilder.Build"/> events. Remotely the
-        /// authority is <c>AuthService.Host</c>, HTTPS metadata is required only for <c>https</c> authorities and the
-        /// audience is not validated. In the local environment tokens are read <b>without signature validation</b>.
+        /// Builds <see cref="ToolkitJwtOptions"/> with <c>Authority = AuthService.Host</c>, applies
+        /// <paramref name="configure"/>, then calls <see cref="AddToolkitLocalAuthentication"/> when
+        /// <see cref="ToolkitJwtOptions.AllowUnsignedTokens"/> is <see langword="true"/> (or <see langword="null"/> in a
+        /// local environment) and <see cref="AddToolkitJwtAuthentication"/> otherwise. With the default options the
+        /// remote audience is not validated and local tokens are read <b>without signature validation</b>.
         /// </remarks>
         /// <param name="appSettings">Auth service settings providing the OAuth authority (<c>AuthService.Host</c>).</param>
-        /// <param name="environment">The host environment; selects the local or remote handler.</param>
+        /// <param name="environment">The host environment; selects the local or remote handler by default.</param>
+        /// <param name="configure">Optionally changes the options (audiences, issuers, scheme, events, unsigned tokens).</param>
         /// <returns>The service collection, for chaining.</returns>
-        public IServiceCollection AddToolkitAuthentication(IAuthServiceAppSettings appSettings, IHostEnvironment environment)
+        public IServiceCollection AddToolkitAuthentication(IAuthServiceAppSettings appSettings,
+                                                           IHostEnvironment environment,
+                                                           Action<ToolkitJwtOptions>? configure = null)
         {
-            return environment.IsLocal() ? services.AddAuthLocal(appSettings) : services.AddAuthRemote(appSettings);
+            ArgumentNullException.ThrowIfNull(appSettings);
+            ArgumentNullException.ThrowIfNull(environment);
+
+            var options = BuildJwtOptions(jwt => {
+                jwt.Authority = appSettings.AuthService.Host.ToString();
+                configure?.Invoke(jwt);
+            });
+
+            return options.AllowUnsignedTokens ?? environment.IsLocal()
+                ? services.AddLocalAuthentication(options)
+                : services.AddJwtAuthentication(options);
+        }
+
+        /// <summary>
+        /// Registers JWT bearer authentication validating signed tokens against <see cref="ToolkitJwtOptions.Authority"/>.
+        /// </summary>
+        /// <remarks>
+        /// HTTPS metadata is required only for <c>https</c> authorities; the audience is validated only when
+        /// <see cref="ToolkitJwtOptions.ValidAudiences"/> is set; <see cref="ToolkitJwtOptions.ValidIssuers"/> adds
+        /// accepted issuers; the events are <c>JwtBearerEventsBuilder.Build(ConfigureEvents)</c>.
+        /// </remarks>
+        /// <param name="configure">Sets the options.</param>
+        /// <returns>The service collection, for chaining.</returns>
+        public IServiceCollection AddToolkitJwtAuthentication(Action<ToolkitJwtOptions>? configure = null)
+        {
+            return services.AddJwtAuthentication(BuildJwtOptions(configure));
+        }
+
+        /// <summary>
+        /// Registers <see cref="UnsignedJwtAuthenticationHandler"/>, which reads bearer tokens <b>without signature
+        /// validation</b>. Calling it is the explicit opt-in: use it for local development and tests only.
+        /// </summary>
+        /// <param name="configure">Sets the options; <see cref="ToolkitJwtOptions.ValidAudiences"/> is still enforced.</param>
+        /// <returns>The service collection, for chaining.</returns>
+        public IServiceCollection AddToolkitLocalAuthentication(Action<ToolkitJwtOptions>? configure = null)
+        {
+            return services.AddLocalAuthentication(BuildJwtOptions(configure));
         }
 
         /// <summary>
@@ -64,35 +104,52 @@ public static partial class ServiceCollectionExtensions
                 ;
         }
 
-        private IServiceCollection AddAuthRemote(IAuthServiceAppSettings appSettings)
+        private IServiceCollection AddJwtAuthentication(ToolkitJwtOptions jwt)
         {
             services
-                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options => {
-                    options.Authority = appSettings.AuthService.Host.ToString();
-                    options.RequireHttpsMetadata = appSettings.AuthService.Host.Scheme == Uri.UriSchemeHttps;
-                    options.Events = JwtBearerEventsBuilder.Build();
-                    options.TokenValidationParameters = new TokenValidationParameters {
-                        ValidateAudience = false
-                    };
+                .AddAuthentication(jwt.SchemeName)
+                .AddJwtBearer(jwt.SchemeName, options => {
+                    options.Authority = jwt.Authority;
+                    options.RequireHttpsMetadata =
+                        Uri.TryCreate(jwt.Authority, UriKind.Absolute, out var authority) &&
+                        authority.Scheme == Uri.UriSchemeHttps;
+                    options.Events = JwtBearerEventsBuilder.Build(jwt.ConfigureEvents);
+                    options.TokenValidationParameters = BuildValidationParameters(jwt);
                 });
 
             return services;
         }
 
-        private IServiceCollection AddAuthLocal(IAuthServiceAppSettings appSettings)
+        private IServiceCollection AddLocalAuthentication(ToolkitJwtOptions jwt)
         {
             services
-                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddAuthentication(jwt.SchemeName)
                 .AddScheme<JwtBearerOptions, UnsignedJwtAuthenticationHandler>(
-                    JwtBearerDefaults.AuthenticationScheme,
+                    jwt.SchemeName,
                     options => {
-                        options.Authority = appSettings.AuthService.Host.ToString();
+                        options.Authority = jwt.Authority;
                         options.RequireHttpsMetadata = false; // Not required for local dev
-                        options.Events = JwtBearerEventsBuilder.Build();
+                        options.Events = JwtBearerEventsBuilder.Build(jwt.ConfigureEvents);
+                        options.TokenValidationParameters = BuildValidationParameters(jwt);
                     });
 
             return services;
         }
+    }
+
+    private static ToolkitJwtOptions BuildJwtOptions(Action<ToolkitJwtOptions>? configure)
+    {
+        var options = new ToolkitJwtOptions();
+        configure?.Invoke(options);
+        return options;
+    }
+
+    private static TokenValidationParameters BuildValidationParameters(ToolkitJwtOptions jwt)
+    {
+        return new TokenValidationParameters {
+            ValidateAudience = jwt.ValidAudiences.Count > 0,
+            ValidAudiences = jwt.ValidAudiences.Count > 0 ? jwt.ValidAudiences.ToArray() : null,
+            ValidIssuers = jwt.ValidIssuers.Count > 0 ? jwt.ValidIssuers.ToArray() : null
+        };
     }
 }

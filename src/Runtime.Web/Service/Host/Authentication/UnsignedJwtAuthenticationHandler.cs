@@ -18,7 +18,16 @@ namespace Anarchy.Toolkit.Runtime.Web.Service.Host.Authentication;
 ///
 /// This is specifically designed for development environments and should NEVER be used in production.
 /// </summary>
-internal class UnsignedJwtAuthenticationHandler(
+/// <remarks>
+/// Registered by <c>AddToolkitLocalAuthentication</c>, which <c>AddToolkitAuthentication</c> uses only in local
+/// environments unless <c>ToolkitJwtOptions.AllowUnsignedTokens</c> says otherwise. When
+/// <c>TokenValidationParameters.ValidAudiences</c> is set, the token's audience must be one of them.
+/// </remarks>
+/// <param name="options">The bearer options of the scheme.</param>
+/// <param name="logger">The logger factory.</param>
+/// <param name="encoder">The URL encoder.</param>
+/// <param name="telemetry">Application telemetry.</param>
+public class UnsignedJwtAuthenticationHandler(
     IOptionsMonitor<JwtBearerOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
@@ -27,6 +36,7 @@ internal class UnsignedJwtAuthenticationHandler(
 {
     private readonly JwtSecurityTokenHandler _tokenHandler = new();
 
+    /// <inheritdoc />
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var authHeader = Request.Headers.Authorization.FirstOrDefault();
@@ -77,6 +87,12 @@ internal class UnsignedJwtAuthenticationHandler(
             }
 
             var jwtToken = _tokenHandler.ReadJwtToken(token);
+            var audiences = Options.TokenValidationParameters?.ValidAudiences?.ToArray() ?? [];
+            if (audiences.Length > 0 && !jwtToken.Audiences.Any(audiences.Contains))
+            {
+                return null;
+            }
+
             var identity = new ClaimsIdentity(jwtToken.Claims, Scheme.Name);
             return new ClaimsPrincipal(identity);
         }
