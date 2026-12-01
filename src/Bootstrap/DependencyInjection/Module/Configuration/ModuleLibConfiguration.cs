@@ -87,7 +87,7 @@ public sealed class ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings> :
                                                IHostEnvironment environment)
     {
         services
-            .UseModule<TAppSettingsDiModule>(configuration, environment)
+            .UseAppSettingsModuleOnce<TAppSettingsDiModule, TAppSettings>(configuration, environment)
             .UseModule(_telemetry, configuration, environment)
             ;
 

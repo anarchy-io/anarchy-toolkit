@@ -1,5 +1,11 @@
 ## Releases
 
+### 2.0.0
+
+- **Breaking:** unknown environment names are remote by default; configure custom local names before environment evaluation, or attach a policy to a host.
+- **Breaking:** `IsLocal()`/`IsRemote()` use a process-wide policy configured once through `AppEnvironments.Configure`, overridable per host environment with `AppEnvironments.Attach`; only `Development` and `Local` are local by default (`Development` always is), and custom or unknown names are now remote. Adds `AppEnvironments.Local`, `AppEnvironmentOptions` and `AppEnvironmentsAlreadyEvaluatedException`. For custom names that are not opted in: `Runtime.Web` uses remote authentication instead of unsigned local JWTs and no developer exception page, `Runtime.Web.Swagger` changes its base URI and UI environment selector, and `Bootstrap.Aws` loads SSM parameters.
+- Update dependencies for the current package release.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Configuration`, whose last release was 2.0.1; the releases below were published under that name.

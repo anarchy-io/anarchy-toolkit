@@ -8,9 +8,28 @@ namespace Anarchy.Toolkit.Bootstrap.Aws.Service.AppSecret;
 /// <see cref="ISecretManagementService"/> that decrypts Base64-encoded ciphertext with AWS KMS. Used in remote
 /// environments.
 /// </summary>
-/// <param name="kmsClient">The AWS KMS client.</param>
-public sealed class KmsAppSecretService(AmazonKeyManagementServiceClient kmsClient) : ISecretManagementService
+public sealed class KmsAppSecretService : ISecretManagementService
 {
+    private readonly IAmazonKeyManagementService _kmsClient;
+
+    /// <summary>
+    /// Creates the service over an AWS KMS client.
+    /// </summary>
+    /// <param name="kmsClient">The AWS KMS client.</param>
+    public KmsAppSecretService(IAmazonKeyManagementService kmsClient)
+    {
+        _kmsClient = kmsClient;
+    }
+
+    /// <summary>
+    /// Creates the service over a concrete AWS KMS client.
+    /// </summary>
+    /// <param name="kmsClient">The AWS KMS client.</param>
+    public KmsAppSecretService(AmazonKeyManagementServiceClient kmsClient)
+        : this((IAmazonKeyManagementService)kmsClient)
+    {
+    }
+
     /// <summary>
     /// Decrypts a Base64-encoded KMS ciphertext and returns the plaintext read as text.
     /// </summary>
@@ -24,7 +43,7 @@ public sealed class KmsAppSecretService(AmazonKeyManagementServiceClient kmsClie
 
         var decryptRequest = new DecryptRequest { CiphertextBlob = stream };
 
-        var response = await kmsClient.DecryptAsync(decryptRequest, cancellationToken ?? CancellationToken.None);
+        var response = await _kmsClient.DecryptAsync(decryptRequest, cancellationToken ?? CancellationToken.None);
 
         using var reader = new StreamReader(response.Plaintext);
         return await reader.ReadToEndAsync();

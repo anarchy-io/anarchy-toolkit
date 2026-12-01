@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -43,12 +44,10 @@ public class ModuleAppSettingsBase<TAppSettings> : IAppSettingsDiModule<TAppSett
 
         // Consumers depend on the capability interfaces (IAwsAppSettings, IPostgresAppSettings, ...) rather
         // than on the concrete AppSettings, so each section is resolvable on its own.
-        var result = services
-            .AddSingleton<TAppSettings>(sp => sp.GetRequiredService<IOptions<TAppSettings>>().Value)
-            .AddSingleton<IAppSettings>(sp => sp.GetRequiredService<TAppSettings>())
-            ;
+        services.TryAddSingleton<TAppSettings>(sp => sp.GetRequiredService<IOptions<TAppSettings>>().Value);
+        services.TryAddSingleton<IAppSettings>(sp => sp.GetRequiredService<TAppSettings>());
 
-        return RegisterAdditionalTypesForSettings(result);
+        return RegisterAdditionalTypesForSettings(services);
     }
 
     /// <summary>

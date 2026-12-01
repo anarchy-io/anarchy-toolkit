@@ -1,6 +1,5 @@
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Microsoft.Extensions.Hosting;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.Hosting;
 
@@ -22,25 +21,25 @@ public static class HostEnvironmentEnvExtensions
     extension(IHostEnvironment hostEnvironment)
     {
         /// <summary>
-        /// Determines whether the application runs locally: in <see cref="AppEnvironments.Development"/> or in any
-        /// environment that is not remote (see <see cref="IsRemote"/>).
+        /// Determines whether the environment is local under the options attached to this environment
+        /// (<see cref="AppEnvironments.Attach"/>), or else the process-wide policy. By default only
+        /// <see cref="AppEnvironments.Development"/> and <see cref="AppEnvironments.Local"/> are local;
+        /// <see cref="AppEnvironments.Development"/> is always local.
         /// </summary>
         /// <returns><see langword="true"/> when running locally.</returns>
         public bool IsLocal()
         {
-            return hostEnvironment.IsDevelopment() || !hostEnvironment.IsRemote();
+            return AppEnvironments.IsLocal(hostEnvironment);
         }
 
         /// <summary>
-        /// Determines whether the application runs in a deployed environment: <see cref="AppEnvironments.Testing"/>,
-        /// <see cref="AppEnvironments.Acceptance"/>, <see cref="AppEnvironments.Staging"/> or
-        /// <see cref="AppEnvironments.Production"/>.
+        /// Determines whether the environment is not local under the attached options or, without them, the
+        /// process-wide policy. Unknown names are remote by default.
         /// </summary>
         /// <returns><see langword="true"/> when running in a remote environment.</returns>
-        [SuppressMessage("ReSharper", "InconsistentNaming")]
         public bool IsRemote()
         {
-            return hostEnvironment.IsTesting() || hostEnvironment.IsAcceptance() || hostEnvironment.IsStaging() || hostEnvironment.IsProduction();
+            return !AppEnvironments.IsLocal(hostEnvironment);
         }
 
         /// <summary>

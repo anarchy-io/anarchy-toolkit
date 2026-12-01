@@ -3,6 +3,7 @@ using Anarchy.Toolkit.Core.Exceptions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using System.Reflection;
+using System.Text.RegularExpressions;
 
 namespace Anarchy.Toolkit.Bootstrap.Aws.Extensions.Microsoft.Extensions.Configuration;
 
@@ -66,6 +67,71 @@ public static class AwsConfigurationBuilderExtensions
         }
 
         builder.AddSystemsManager(parameterStoreConfigurationPath);
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Adds the specified SSM Parameter Store paths as configuration sources in a remote environment.
+    /// </summary>
+    /// <remarks>
+    /// <para>Paths are added in order, so later sources take precedence over earlier sources. No sources are added
+    /// locally. This overload does not derive a path or implicitly use <c>PARAMETER_STORE_CONFIGURATION_PATH</c>.</para>
+    /// <para>Each <c>${env:NAME}</c> placeholder is replaced with the named environment variable. If a variable is
+    /// missing, empty or whitespace, the entire path is skipped when optional; otherwise an exception is thrown.</para>
+    /// </remarks>
+    /// <param name="builder">The configuration builder to augment.</param>
+    /// <param name="environment">The host environment used to determine whether SSM should be enabled.</param>
+    /// <param name="paths">The ordered SSM paths, optionally containing environment-variable placeholders.</param>
+    /// <param name="optional">Whether the SSM sources and their environment-variable placeholders are optional.</param>
+    /// <param name="reloadAfter">The interval between reloads, or <see langword="null"/> to disable reloading.</param>
+    /// <returns>The <see cref="IConfigurationBuilder"/> instance for fluent chaining.</returns>
+    /// <exception cref="MissingEnvironmentVariableException">A required placeholder variable is missing or empty.</exception>
+    /// <exception cref="EmptyArgumentException">A path is empty or whitespace.</exception>
+    public static IConfigurationBuilder AddAwsSystemsManagerParameterStore(
+        this IConfigurationBuilder builder,
+        IHostEnvironment environment,
+        IEnumerable<string> paths,
+        bool optional = false,
+        TimeSpan? reloadAfter = null)
+    {
+        if (environment.IsLocal())
+            return builder;
+
+        ArgumentNullException.ThrowIfNull(paths);
+
+        var resolvedPaths = new List<string>();
+        foreach (var path in paths)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                throw new EmptyArgumentException(nameof(paths), "Parameter Store paths cannot be empty.");
+
+            var missingVariable = false;
+            var resolvedPath = Regex.Replace(path, @"\$\{env:([^}]+)\}", match => {
+                var name = match.Groups[1].Value;
+                var value = Environment.GetEnvironmentVariable(name);
+                if (!string.IsNullOrWhiteSpace(value))
+                    return value;
+
+                if (!optional)
+                    throw new MissingEnvironmentVariableException(name);
+
+                missingVariable = true;
+                return string.Empty;
+            });
+
+            if (!missingVariable)
+                resolvedPaths.Add(resolvedPath);
+        }
+
+        foreach (var path in resolvedPaths)
+        {
+            builder.AddSystemsManager(source => {
+                source.Path = path;
+                source.Optional = optional;
+                source.ReloadAfter = reloadAfter;
+            });
+        }
 
         return builder;
     }

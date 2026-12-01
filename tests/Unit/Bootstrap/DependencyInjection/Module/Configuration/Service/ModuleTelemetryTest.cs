@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.DependencyInjection.Module;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
+using Anarchy.Toolkit.Infrastructure.CorrelationId.DependencyInjection.Module;
 using Anarchy.Toolkit.Testing.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Testing.Telemetry;
 using AwesomeAssertions;
@@ -75,6 +76,19 @@ public class ModuleTelemetryTest
 
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<CorrelationIdOptions>().CorrelationIdHeaderName.Should().Be("X-Acme");
+    }
+
+    [Fact]
+    public void RegisterServices_WithoutCorrelationFactory_KeepsPreviouslyConfiguredOptions()
+    {
+        var services = new ServiceCollection();
+        var expected = new CorrelationIdOptions { CorrelationIdHeaderName = "X-Custom-Correlation" };
+        services.UseModule(new ModuleCorrelationId(_ => expected), Configuration, Environment);
+
+        services.UseModule(new ModuleTelemetry(), Configuration, Environment);
+
+        using var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<CorrelationIdOptions>().Should().BeSameAs(expected);
     }
 
     private sealed class CaptureTelemetryModule(TestTelemetry capture) : ModuleTelemetryBase
