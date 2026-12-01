@@ -8,8 +8,8 @@ AWS Lambda hosting for toolkit REST APIs behind API Gateway.
 dotnet add package Anarchy.Toolkit.Runtime.Web.Aws
 ```
 
-- Derive the Lambda handler from `AwsWebAppEntryPointBase<TStartup>`; it adds the `X-Amzn-Trace-Id` middleware and registers `IAmazonRequestContext`.
-- Override `ConfigureWebHostBuilder(IWebHostBuilder)` to customise the host before the toolkit first evaluates the environment (it is called first in `Init`, before `ConfigureAppConfiguration`): call `AppEnvironments.Configure`/`Attach` or add configuration sources there. The Lambda runtime builds the host from the base constructor, so the hook must not use derived-class state. The entry point registers `IAppHostContext` with `HostKind.Lambda`.
+- Derive the Lambda handler from `AwsWebAppMultiTriggerEntryPointBase<TStartup>` (every trigger, response streaming) or `AwsWebAppEntryPointBase<TStartup>` (REST APIs only); both add the `X-Amzn-Trace-Id` middleware, register `IAmazonRequestContext` and flush buffered metrics after every invocation.
+- Override `ConfigureWebHostBuilder(IWebHostBuilder)` to customise the host before the toolkit first evaluates the environment (it is called first, before `ConfigureAppConfiguration`): call `AppEnvironments.Configure`/`Attach` or add configuration sources there. It must not use derived-class state. The entry points register `IAppHostContext` with `HostKind.Lambda`.
 - Other hosts behind AWS opt into the trace id middleware with `app.UseAmazonTraceId()`.
 - `AspNetCoreServerHelper.StripLeadingPathPrefix` removes an API Gateway stage prefix from request paths.
 
@@ -20,13 +20,72 @@ Use this package for APIs deployed as AWS Lambda functions. Native and container
 ## How to use it
 
 ```csharp
-public sealed class EntryPointLambda : AwsWebAppEntryPointBase<Startup>;
+public sealed class EntryPointLambda : AwsWebAppMultiTriggerEntryPointBase<Startup>;
 ```
 
-- **Triggers.** The entry point is an `APIGatewayProxyFunction`: it serves API Gateway REST APIs, and HTTP APIs only with payload format 1.0. HTTP API payload 2.0 and Application Load Balancer events are not supported by this base class.
-- **Health.** The startup pipeline serves `/health/instance`, `/health/services` and `/health/status` on Lambda too (see `UseToolkitHealthEndpoints()` in `Anarchy.Toolkit.Runtime.Web`); route them to the function like any other path.
-- **Telemetry flush.** The entry point does not flush metrics at the end of an invocation. With a buffering recorder (for example DogStatsD), flush `AppTelemetry.Metrics` yourself when it implements `IFlushableMetricRecorder`, as described in `Anarchy.Toolkit.Infrastructure.Telemetry.StatsD`.
+Point each function's handler at the method of its trigger:
+
+| Trigger | Handler |
+|---|---|
+| API Gateway HTTP API, payload 2.0 (**recommended for new APIs**) | `MyApi::MyApi.EntryPointLambda::HttpApiV2HandlerAsync` |
+| API Gateway REST API, or HTTP API payload 1.0 | `MyApi::MyApi.EntryPointLambda::RestApiHandlerAsync` |
+| Application Load Balancer | `MyApi::MyApi.EntryPointLambda::AlbHandlerAsync` |
+
+Each trigger gets its own `Amazon.Lambda.AspNetCoreServer` function, created on its first invocation, so a function
+deployed for one trigger builds a single host. `ConfigureHostBuilder(IHostBuilder)` and `OnHostCreated(IHost)` are the
+other hooks.
+
+`AwsWebAppEntryPointBase<TStartup>` keeps working as before for existing functions: it is an `APIGatewayProxyFunction`
+(handler `...::FunctionHandlerAsync`) and serves REST APIs and HTTP APIs with payload 1.0 only.
+
+- **Health.** The startup pipeline serves `/health/instance`, `/health/services` and `/health/status` on Lambda too, through every trigger (see `UseToolkitHealthEndpoints()` in `Anarchy.Toolkit.Runtime.Web`); route them to the function like any other path.
+- **Telemetry flush.** After every invocation the entry points flush the active recorder when it implements `IFlushableMetricRecorder` (for example DogStatsD), so buffered metrics leave before the execution environment is frozen. A failed flush is logged as a warning, never thrown.
 - **Single-page apps.** The toolkit does not serve a single-page app from Lambda. Put a CDN with object storage in front and route the API and health paths to the function; a local fallback is your own `MapFallbackToFile` after the endpoints.
+
+## Response streaming
+
+Override `ResponseStreaming` to return `true` and the response is written to the Lambda response stream as the
+application flushes it (for example NDJSON, one item per `FlushAsync`), instead of being buffered; the handler returns
+`null`. The setting applies to the whole function, not to a route: deploy a streaming route as its own function from the
+same assembly, with a second entry point class.
+
+```csharp
+public sealed class EntryPointLambdaStreaming : AwsWebAppMultiTriggerEntryPointBase<Startup>
+{
+    protected override bool ResponseStreaming => true;
+}
+```
+
+The function must be invoked in streaming mode, for example through a function URL (AWS CDK):
+
+```typescript
+const streaming = new lambda.Function(this, 'OrdersExport', {
+  runtime: lambda.Runtime.DOTNET_10,
+  handler: 'MyApi::MyApi.EntryPointLambdaStreaming::HttpApiV2HandlerAsync',
+  code: lambda.Code.fromAsset('publish'),
+});
+streaming.addFunctionUrl({
+  authType: lambda.FunctionUrlAuthType.AWS_IAM,
+  invokeMode: lambda.InvokeMode.RESPONSE_STREAM,
+});
+```
+
+## Design decision: one function per trigger, composed
+
+`APIGatewayProxyFunction` and its siblings bind the request and response types to the class, so a subclass of one
+(the approach of `AwsWebAppEntryPointBase`) cannot also serve HTTP API 2.0 or ALB events: those need another function
+instance and therefore another host. `AwsWebAppMultiTriggerEntryPointBase` derives from none of them. It holds one
+lazily created function per trigger, each started with `StartupMode.FirstRequest` over the same `IWebAppStartup` and
+the same host steps, so:
+
+- a process builds exactly one host, for the trigger its handler string selects (checked by the unit tests, which
+  invoke each trigger and count the hosts built);
+- the host is built during the first invocation rather than in the constructor; a deployed function only ever invokes
+  one handler, so the cost is the same cold start as the constructor-built host;
+- response streaming is available, because each function exposes `EnableResponseStreaming`; the tests verify that an
+  item flushed by the application reaches the response stream before the next one is produced.
+
+The existing base class stays as it is, so current functions keep their handler string.
 
 See the [package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/) and [toolkit overview](https://anarchy-io.github.io/anarchy-toolkit/overview/).
 

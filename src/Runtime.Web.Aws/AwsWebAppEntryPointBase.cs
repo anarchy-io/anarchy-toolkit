@@ -1,7 +1,8 @@
+using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.AspNetCoreServer;
+using Amazon.Lambda.Core;
 using Anarchy.Toolkit.Bootstrap.Aws.DependencyInjection.Module;
-using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Runtime.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Runtime.Host;
 using Anarchy.Toolkit.Runtime.Host.Exceptions;
 using Anarchy.Toolkit.Runtime.Web.Aws.Composition;
@@ -58,19 +59,39 @@ public abstract class AwsWebAppEntryPointBase<T> :
     /// </remarks>
     protected override void Init(IWebHostBuilder builder)
     {
-        ConfigureWebHostBuilder(builder);
-
-        builder
-            .ConfigureAppConfiguration((context, configuration) => {
-                ConfigureAppConfiguration(context, configuration);
-                configuration.AddEnvironmentVariables();
-            })
-            .ConfigureServices((context, services) => services
-                .TryAddAppHostContext(HostKind.Lambda)
-                .AddTransient<IStartupFilter, AmazonTraceIdStartupFilter>()
-                .UseModule<ModuleAwsRequestContext>(context.Configuration, context.HostingEnvironment))
-            .UseStartup<T>();
+        AwsWebHostInitializer.Init<T>(builder, ConfigureWebHostBuilder, ConfigureAppConfiguration);
     }
+
+    /// <summary>
+    /// Serves one invocation, then flushes the buffered metrics (<c>FlushMetricsAsync</c>; a failed flush is logged,
+    /// never thrown).
+    /// </summary>
+    /// <param name="request">The API Gateway request.</param>
+    /// <param name="lambdaContext">The invocation's context.</param>
+    /// <returns>The response.</returns>
+    public override async Task<APIGatewayProxyResponse> FunctionHandlerAsync(APIGatewayProxyRequest request,
+                                                                             ILambdaContext lambdaContext)
+    {
+        try
+        {
+            return await base.FunctionHandlerAsync(request, lambdaContext);
+        }
+        finally
+        {
+            if (_hostServicesForFlush is { } services)
+                await services.FlushMetricsAsync();
+        }
+    }
+
+    /// <summary>Keeps the host's services for the per-invocation metrics flush.</summary>
+    /// <param name="webHost">The created host.</param>
+    protected override void PostCreateHost(IHost webHost)
+    {
+        base.PostCreateHost(webHost);
+        _hostServicesForFlush = webHost.Services;
+    }
+
+    private IServiceProvider? _hostServicesForFlush;
 
     /// <summary>
     /// Customises the web host builder before the toolkit adds its own configuration, so it runs before the toolkit
