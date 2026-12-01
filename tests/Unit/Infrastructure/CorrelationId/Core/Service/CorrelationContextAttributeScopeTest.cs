@@ -23,12 +23,12 @@ public class CorrelationContextAttributeScopeTest
     {
         var options = new CorrelationIdOptions {
             CorrelationIdAttributeName = "corr",
-            CorrelationIdAttributeAliases = ["Coolblue-CorrelationId"],
+            CorrelationIdAttributeAliases = ["Acme-CorrelationId"],
             AttemptIdAttributeName = "attempt"
         };
         var attributes = new Dictionary<string, string> {
             ["corr"] = "primary",
-            ["Coolblue-CorrelationId"] = "alias",
+            ["Acme-CorrelationId"] = "alias",
             ["attempt"] = "attempt-1"
         };
 
