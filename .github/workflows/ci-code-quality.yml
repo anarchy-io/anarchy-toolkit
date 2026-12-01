@@ -61,7 +61,4 @@ jobs:
 
       - name: Run code quality checks
         run: |
-          dotnet run --project build/_build.csproj -- Compile
-          dotnet run --project build/_build.csproj -- Lint
-          dotnet run --project build/_build.csproj -- CheckLayering
-          dotnet run --project build/_build.csproj -- TestUnit
+          dotnet run --project build/_build.csproj -- CheckLayering Lint TestUnit
