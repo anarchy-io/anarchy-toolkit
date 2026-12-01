@@ -63,15 +63,15 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
 
 | Command | What it does |
 |---|---|
-| `anarchy-toolkit bootstrap <Name> --output <dir> [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo\|single-app] [--application-folder <name>] [layout options] [--save-preferences]` | Creates a layered solution in an empty or new directory, with unit, integration and end-to-end test projects unless `--no-tests`, and a mock server host with `--with-mock-server`. `monorepo` keeps shared `src/Library` and shares one `AppSettings` between applications unless `--isolated-app-settings`; `single-app` puts libraries under `src` and maps one application folder. Preference saving is opt-in. |
+| `anarchy-toolkit bootstrap <Name> --output <dir> [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo\|single-app] [--application-folder <name>] [--root-namespace <Ns>] [--namespace-prefix <Prefix>] [--preset <path\|id[@version]>] [layout options] [--save-preferences]` | Creates a layered solution in an empty or new directory, with unit, integration and end-to-end test projects unless `--no-tests`, and a mock server host with `--with-mock-server`. `monorepo` keeps shared `src/Library` and shares one `AppSettings` between applications unless `--isolated-app-settings`; `single-app` puts libraries under `src` and maps one application folder. Preference saving is opt-in. |
 | `anarchy-toolkit scaffold api\|job\|ui <Name> [--layout monorepo\|single-app] [--application-folder <name>] [layout options] [--save-preferences]` | Adds a REST API (`Runtime.Web`, plus `Runtime.Web.Swagger` unless `--no-swagger`), job (`Runtime`) or Blazor UI (`Runtime.Web.Ui`) using explicit, saved or default layout values. |
 | `anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]` | Adds a library to the effective folder or prefix layout, referencing the next lower layer when present. |
 | `anarchy-toolkit scaffold tests [unit\|integration\|endtoend] [--dry-run] [--save-preferences]` | Creates the shared test project for a kind, honoring `TestKindAliases`; no kind starts an interactive choice. |
 | `anarchy-toolkit scaffold api <Name> [--swagger\|--no-swagger] [--swagger-theme\|--no-swagger-theme]` | Explicitly includes or leaves out Swagger, and enables or disables Swagger UI's theme, for the generated API; the defaults come from `scaffolding.swagger` and `scaffolding.swaggerTheme`. |
 | `anarchy-toolkit scaffold api\|ui <Name> [--container]` | APIs: `EntryPointLocal` plus, with `--container`, a container web entry point; they also support `--lambda-api`. UIs: a single `EntryPoint`, the local web host by default or the container host with `--container`. |
-| `anarchy-toolkit scaffold job <Name> [--job-mode worker\|once] [--lambda-event]` | Selects a local worker (default) or one-shot job, optionally with a scheduled Lambda. |
+| `anarchy-toolkit scaffold job <Name> [--job-mode worker\|once] [--lambda-event] [--container]` | Selects a local worker (default) or one-shot job, optionally with a scheduled Lambda. `--container` makes the worker serve its health endpoints in process on `PORT` (default 3000), without systemd. Jobs register the heartbeat unless `workers.heartbeat` is `false`. |
 | `anarchy-toolkit config show\|set\|unset\|configure` | Inspect effective preferences and their saved/default source, edit a typed JSON override, remove an override or use the interactive editor. |
-| `anarchy-toolkit skills install [--output <dir>]` | Installs these skills into the solution's `.agents/skills`. |
+| `anarchy-toolkit skills install [--output <dir>] [--preset <reference>]` | Installs these skills, and a preset's skills, into the solution's `.agents/skills`. |
 | `anarchy-toolkit boilerplate list\|show <path>\|diff [<path>...]` | Lists or prints the packaged Makefile, scripts and settings files, or diffs the solution's copies against them, without installing anything. |
 
 - Without arguments, `bootstrap` and `scaffold` start an interactive wizard; only use it in an interactive terminal,
@@ -86,6 +86,9 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
   automatically. `config show` labels saved values versus in-code defaults; `ShowAnarchyPreferences` also labels active
   layering Fallout parameters when passed to the build. See https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html
   for what belongs in each settings file and their precedence.
+- `--root-namespace` and `--namespace-prefix` set the root of generated namespaces (default: the solution name);
+  `--preset` applies a company preset (preferences, package sources, packages, modules, host-builder lines, build host
+  contribution, files, skills) and saves it in `.anarchy-toolkit.json`. See the presets section of the preferences guide.
 - `scaffold library` and `scaffold tests` accept `--dry-run` to report without writing. `--save-preferences` only saves
   explicit layout choices; test-kind aliases come from Fallout's `TestKindAliases` or saved `tests.kindAliases`.
 - After `bootstrap`: `cd <dir> && make install`. After `scaffold`: `dotnet run --project build/_build.csproj -- CheckLayering` (it compiles first), then review the new

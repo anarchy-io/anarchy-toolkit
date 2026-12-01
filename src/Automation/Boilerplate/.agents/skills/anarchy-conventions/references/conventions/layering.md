@@ -47,6 +47,10 @@ suppresses folder-mode fallbacks and uses project names. All properties may be o
 
 ## Inside a project
 
+Generated projects take their namespace from the root namespace (the solution name unless `scaffolding.rootNamespace`
+or `--root-namespace` says otherwise, with an optional `scaffolding.namespacePrefix`) followed by their folders under
+`src`; see [Generated namespaces](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html#generated-namespaces).
+
 A project's own code sits **directly at its root** and is organized by responsibility folders. Use plural folder and namespace names such as `Repositories/`, `UseCases/`, `Services/Aggregates/`, and `Extensions/`; see [Code Organization](code-organization.md#inside-a-project) and [Naming](naming.md#namespaces) for the conventions.
 
 ```text

@@ -48,7 +48,7 @@ A project's code sits at its root, organized by responsibility folders with plur
 
 ### Worked example: namespaces in a folder-mode solution
 
-In folder mode, a generated project's namespace is the solution name followed by its folder path under `src` (the `Library` segment included), and the namespaces inside it follow its folders. For a solution `Acme.Shop` with two APIs and a job:
+In folder mode, a generated project's namespace is the root namespace (by default the solution name) followed by its folder path under `src` (the `Library` segment included), and the namespaces inside it follow its folders. For a solution `Acme.Shop` with two APIs and a job:
 
 ```text
 src/
@@ -64,7 +64,9 @@ src/
     └── Jobs/OrderExport/...                                             // Acme.Shop.Apps.Jobs.OrderExport
 ```
 
-There is no option yet to change the root (the solution name) or add a prefix to it.
+The root is the solution name unless `scaffolding.rootNamespace` (or `--root-namespace`) says otherwise, and
+`scaffolding.namespacePrefix` (or `--namespace-prefix`) puts a prefix before it; see
+[Generated namespaces](automation-preferences.md#generated-namespaces).
 
 ## Dependency-injection modules
 

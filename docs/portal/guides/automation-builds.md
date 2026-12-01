@@ -318,6 +318,19 @@ public Target Pack => d => d
 
 A component can also replace a target of a component it extends with an explicit implementation, which is how `IStandardBuild` narrows `IDefaultBuild.Test` to unit tests (`Target IDefaultBuild.Test => ...`).
 
+## Extending the build from a package
+
+The generated build host is `build/_build.csproj`, referencing `Anarchy.Toolkit.Automation.Build`, and `build/Build.cs`,
+whose `Build` class derives from `AnarchyBuild` and lists the components `INuGetBuild`, `ILayeringBuild`,
+`IDependencyMapBuild`, `IDependencyUpgradeBuild`, `IGitHooksBuild`, `IBoilerplateBuild`, `IDockerBuild`,
+`IAgentSkillsBuild` and `IBuildTelemetry`. Its namespace is `<root namespace>.Build`.
+
+A company can ship its own components and targets in a package: a `class AcmeBuild : AnarchyBuild` base with company
+defaults, or interfaces such as `IAcmeDeployBuild : IContainerBuild` with extra targets. Reference the package from
+`build/_build.csproj` and add the base type or interfaces to `Build`. A preset's `build` part does it at bootstrap:
+`packages` become references, `baseType` replaces `AnarchyBuild` and `interfaces` (for example `IContainerBuild`) are
+appended to the component list. See [Presets](automation-preferences.md#presets).
+
 ## Generating CLI tool wrappers
 
 The wrappers under `Infrastructure/Service/Tool/<Tool>/*.Generated.cs` (`aws`, `sam`, `dotnet lambda`, `pipenv`) are generated from `specification/*.json`, one type per file under a folder per tool, and treated as generated code (see the project's `.editorconfig`). After changing a specification, run:

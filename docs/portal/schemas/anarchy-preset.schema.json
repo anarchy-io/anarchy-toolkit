@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://anarchy-io.github.io/anarchy-toolkit/schemas/anarchy-preset.schema.json",
+  "title": "Anarchy Toolkit preset manifest (anarchy-preset.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id"],
+  "$defs": {
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": { "id": { "type": "string", "minLength": 1 }, "version": { "type": "string", "minLength": 1 } }
+    },
+    "packages": { "type": "array", "items": { "$ref": "#/$defs/package" } },
+    "code": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usings": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "lines": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "minLength": 1, "description": "The preset's id." },
+    "version": { "type": "string", "description": "The preset's version, for information." },
+    "preferences": {
+      "type": "object",
+      "description": "Merged into .anarchy-toolkit.json at bootstrap, section by section; see anarchy-toolkit.schema.json."
+    },
+    "sources": {
+      "type": "array",
+      "description": "NuGet sources written into nuget.config's managed block, without credentials.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "url"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "minLength": 1 },
+          "patterns": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "packages": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Package references per application kind; versions go to Directory.Packages.props.",
+      "properties": {
+        "all": { "$ref": "#/$defs/packages" },
+        "api": { "$ref": "#/$defs/packages" },
+        "job": { "$ref": "#/$defs/packages" },
+        "ui": { "$ref": "#/$defs/packages" }
+      }
+    },
+    "modules": { "$ref": "#/$defs/code", "description": "Module expressions applied with UseModule before the toolkit's modules." },
+    "hostBuilderHooks": { "$ref": "#/$defs/code", "description": "Statements written into every generated entry point's host-builder hook ('builder' in scope)." },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "packages": { "$ref": "#/$defs/packages" },
+        "baseType": { "type": "string", "minLength": 1, "description": "The base type of Build; AnarchyBuild by default." },
+        "interfaces": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "usings": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "boilerplate": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "target"],
+        "properties": { "source": { "type": "string", "minLength": 1 }, "target": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "skills": { "type": "string", "minLength": 1, "description": "A folder of agent skills, relative to the preset." }
+  }
+}

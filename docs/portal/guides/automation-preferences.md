@@ -75,7 +75,10 @@ by operations that need them.
 | `agentSkills` | `prefix` and ordered, solution-relative `directories`; the first directory is the creation destination. Absolute paths and traversal are rejected for installation and synchronization. |
 | `gitHooks` | `skipLintFix`, `skipTestStatic`, and `skipTestRuntime`; hook choice, force and dry-run remain operation-specific. |
 | `boilerplate` | Default `items` and `exclude` selection; an explicit install selection wins. |
-| `scaffolding` | `swagger` (whether generated APIs include Swagger through `Anarchy.Toolkit.Runtime.Web.Swagger`; default `true`), `swaggerTheme` (the default Swagger UI theme choice; default `true`) and `appSettings` (`isolated`, the default: each application has its own settings; `shared`: applications use one `AppSettings` in the Infrastructure library and one `ModuleAppSettings` with `appsettings*.json` in the Bootstrap library). |
+| `scaffolding` | `swagger` (whether generated APIs include Swagger through `Anarchy.Toolkit.Runtime.Web.Swagger`; default `true`), `swaggerTheme` (the default Swagger UI theme choice; default `true`), `appSettings` (`shared`: applications use one `AppSettings` in the Infrastructure library and one `ModuleAppSettings` with `appsettings*.json` in the Bootstrap library; `isolated`: each application has its own. Bootstrap shares by default when the layout has both libraries, `--isolated-app-settings` opts out; later scaffolds follow the solution, detected from its `Directory.Build.props` unless this key is saved), `rootNamespace` (the root of generated namespaces; default the solution name) and `namespacePrefix` (put before the root, e.g. `Acme`; default none). |
+| `aws` | `parameterStorePaths`: the Systems Manager Parameter Store paths loaded by generated entry points of applications that reference `Bootstrap.Aws` (the Lambda ones), in order, through one `AddAwsSystemsManagerParameterStore` call per entry point placed after the presets' host-builder lines and before the environment variables. Entries may contain `${env:NAME}`. Default: the path derived from the application name, as an optional source. |
+| `workers` | `heartbeat` (whether `scaffold job` registers `AddHeartbeat()`; default `true`) and `health` (`selfHost`, the default, or `inProcess`, which `scaffold job --container` uses). |
+| `presets` | A top-level list, not a section: the presets bootstrap applied (folders relative to the solution, or package ids with an optional `@version`). Later scaffolds read their modules, host-builder lines and packages from it. |
 
 Collections replace rather than append. Explicit `false`, empty collections and supported empty strings can intentionally
 override saved values. Do not copy the schema's defaults into the file just to make them effective.
@@ -114,9 +117,60 @@ before writing; and writes atomically. An invalid existing file is reported and 
 the proposed changes and asks before saving. Neither editing route runs builds, installs dependencies, publishes,
 stages files or grants destructive-operation permissions.
 
+## Generated namespaces
+
+A generated project's namespace is the root namespace followed by its folders under `src` (the `Library` segment
+stays): with root `Acme.Orders`, `src/Library/Core` is `Acme.Orders.Library.Core` and `src/Apps/Apis/Orders` is
+`Acme.Orders.Apps.Apis.Orders`. Tests use `<root>.Tests.<Kind>` and the build host `<root>.Build`; the build folder stays
+`./build` and file names keep the solution name. The root is `scaffolding.namespacePrefix` + `scaffolding.rootNamespace`
+(default: the solution name), overridden per command by `--root-namespace` and `--namespace-prefix` on `bootstrap`
+and `scaffold`, which save them only with `--save-preferences`.
+
+To produce a specific layout, combine the namespace with the layers, for example:
+
+```bash
+anarchy-toolkit bootstrap Shop --root-namespace Acme.Orders \
+  --layering-layers '["Core","Infrastructure","Bootstrap","Apps"]' --save-preferences
+```
+
+## Presets
+
+A preset is how a company layer reaches new solutions without changing the toolkit: a folder (or a NuGet package)
+with an `anarchy-preset.json` manifest (schema: `docs/portal/schemas/anarchy-preset.schema.json`). Select it with
+`anarchy-toolkit bootstrap <Name> --preset <path|id[@version]>` (repeatable; later presets win key by key). A package id
+is read from the NuGet global packages folder (`NUGET_PACKAGES`, else `~/.nuget/packages`), at its root or in a
+`preset` folder; restore it first, the tool never downloads anything. A preset never carries credentials.
+
+| Manifest part | Effect |
+|---|---|
+| `id`, `version` | Identify the preset. |
+| `preferences` | Merged into `.anarchy-toolkit.json` at bootstrap, section by section: for example `layering.layers`, `scaffolding.rootNamespace`, `scaffolding.namespacePrefix`, `aws.parameterStorePaths`, `workers.health`, `workers.heartbeat`. |
+| `sources` | `{ key, url, patterns }`: written into the managed block of `nuget.config` (`packageSources` and `packageSourceMapping`). |
+| `packages` | `{ id, version }` lists per application kind (`all`, `api`, `job`, `ui`): referenced by the applications, versions in `Directory.Packages.props`. With shared settings the Bootstrap library references the `all` ones. |
+| `modules` | `{ usings, lines }`: module expressions applied with `UseModule` **before** the toolkit's modules. With shared settings they go into a generated `ModuleLibraryComposition` in the Bootstrap library, which every startup applies once; otherwise into each startup. |
+| `hostBuilderHooks` | `{ usings, lines }`: statements written into every generated entry point's host-builder hook (`builder` in scope): override bodies for jobs, workers and Lambda, delegates of `RunWebHost` / `RunContainerWebHost`. Set the environment options there. |
+| `build` | `{ packages, baseType, interfaces, usings }`: references of `build/_build.csproj`, the base type of `Build` (default `AnarchyBuild`), extra components such as `IContainerBuild`. |
+| `boilerplate` | `{ source, target }` files copied into the solution (kept when they exist). |
+| `skills` | A folder of agent skills installed with `--with-skills`, or later with `anarchy-toolkit skills install --preset <reference>`. |
+
+```json
+{
+  "id": "Acme.Toolkit.Preset",
+  "preferences": { "scaffolding": { "namespacePrefix": "Acme" }, "aws": { "parameterStorePaths": ["/acme/${env:STAGE}/${env:APP}"] } },
+  "sources": [{ "key": "acme", "url": "https://nuget.acme.example/v3/index.json", "patterns": ["Acme.*"] }],
+  "packages": { "all": [{ "id": "Acme.Toolkit.Telemetry", "version": "1.4.0" }] },
+  "modules": { "usings": ["Acme.Toolkit.Telemetry"], "lines": ["new ModuleAcmeTelemetry()"] },
+  "hostBuilderHooks": { "usings": ["Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration"], "lines": ["AppEnvironments.Configure(options => options.LocalEnvironments.Add(\"Sandbox\"))"] },
+  "build": { "packages": [{ "id": "Acme.Toolkit.Build", "version": "1.0.0" }], "baseType": "AcmeBuild", "interfaces": ["IContainerBuild"] }
+}
+```
+
+Bootstrap saves the preset references as the top-level `presets` preference with the preset's own preferences: they are
+the solution's deliberate choice, and later `scaffold` commands need them.
+
 ## Saving during bootstrap or scaffolding
 
-Bootstrap and scaffold do not save preferences automatically. Use `--save-preferences` to request persistence.
+Bootstrap and scaffold do not save preferences automatically, except what a selected preset sets. Use `--save-preferences` to request persistence.
 Interactive wizards offer to save the selected, persistable preferences and default the answer to **No**. Noninteractive
 commands save only when the explicit flag is passed. Only preferences deliberately selected for that operation are
 saved; transient identifiers and the rest of the effective configuration are not copied. Existing unrelated settings

@@ -132,6 +132,21 @@ public sealed class AutomationPreferences
         return Parse(edited.ToJsonString());
     }
 
+    /// <summary>
+    /// Previews the top-level <c>presets</c> list set to <paramref name="references"/> (removed when empty), without
+    /// changing any files.
+    /// </summary>
+    /// <param name="references">The preset references, in order.</param>
+    /// <returns>The edited preferences.</returns>
+    public AutomationPreferences WithPresets(IReadOnlyList<string> references)
+    {
+        ArgumentNullException.ThrowIfNull(references);
+        var edited = Saved;
+        if (references.Count == 0) edited.Remove("presets");
+        else edited["presets"] = new JsonArray(references.Select(reference => (JsonNode?)JsonValue.Create(reference)).ToArray());
+        return Parse(edited.ToJsonString());
+    }
+
     /// <summary>Merges deliberately selected layout overrides, clearing incompatible old-mode fields on a mode switch.</summary>
     public AutomationPreferences WithLayering(JsonObject overrides)
     {
@@ -190,7 +205,7 @@ public sealed class AutomationPreferences
 
     /// <summary>Every editable section/property path, shared by both interactive front ends.</summary>
     public static IReadOnlyList<string> Keys => Schema.Value["properties"]!.AsObject()
-        .Where(pair => pair.Key != "$schema")
+        .Where(pair => pair.Key != "$schema" && pair.Value?["properties"] is JsonObject)
         .SelectMany(section => section.Value!["properties"]!.AsObject().Select(property => section.Key + "." + property.Key)).ToArray();
 
     private static JsonNode? Find(JsonObject document, string key) => key.Split('.').Aggregate((JsonNode?)document, (node, part) => node?[part]);
@@ -200,8 +215,8 @@ public sealed class AutomationPreferences
         var result = new JsonObject();
         foreach (var (section, sectionSchema) in Schema.Value["properties"]!.AsObject())
         {
-            if (section == "$schema") continue;
-            foreach (var (property, propertySchema) in sectionSchema!["properties"]!.AsObject())
+            if (section == "$schema" || sectionSchema?["properties"] is not JsonObject sectionProperties) continue;
+            foreach (var (property, propertySchema) in sectionProperties)
             {
                 var key = $"{section}.{property}";
                 var saved = Find(_document, key);

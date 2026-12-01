@@ -63,6 +63,24 @@ public sealed record SolutionPlan(string Name, string RootDirectory, SolutionLay
     /// </summary>
     public bool AgentSkills { get; init; }
 
+    /// <summary>The root namespace of the generated projects; <see langword="null"/> for <see cref="Name"/>.</summary>
+    public string? RootNamespace { get; init; }
+
+    /// <summary>A prefix put before <see cref="RootNamespace"/>; <see langword="null"/> for none.</summary>
+    public string? NamespacePrefix { get; init; }
+
+    /// <summary>
+    /// The presets applied, in order (see <see cref="Preset.PresetManifest"/>); their preferences should already be
+    /// reflected in <see cref="Layout"/>, <see cref="RootNamespace"/> and <see cref="NamespacePrefix"/>.
+    /// </summary>
+    public IReadOnlyList<Preset.PresetManifest> Presets { get; init; } = [];
+
+    /// <summary>The references the presets were selected with, saved as the <c>presets</c> preference.</summary>
+    public IReadOnlyList<string> PresetReferences { get; init; } = [];
+
+    /// <summary>The namespace root of every generated project (see <see cref="SolutionNamespace"/>).</summary>
+    public string Namespace => SolutionNamespace.Resolve(Name, RootNamespace, NamespacePrefix);
+
     /// <summary>Whether to save this plan's deliberately selected layering preferences after successful generation.</summary>
     public bool SavePreferences { get; init; }
 

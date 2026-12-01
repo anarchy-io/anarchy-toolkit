@@ -51,6 +51,17 @@ public static partial class NameRules
             : null;
     }
 
+    /// <summary>
+    /// Whether a value is a dotted namespace: segments of letters, digits and underscores, each starting with a letter
+    /// or an underscore.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> when valid.</returns>
+    public static bool IsValidNamespace(string? value) => value is not null && NamespaceRegex().IsMatch(value);
+
+    [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$")]
+    private static partial Regex NamespaceRegex();
+
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]*$")]
     private static partial Regex SolutionNameRegex();
 
