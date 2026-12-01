@@ -47,7 +47,31 @@ public static class AwsConfigurationBuilderExtensions
         this IConfigurationBuilder builder,
         IHostEnvironment environment,
         string parameterStorePathPrefix,
-        string? appNamePrefix = null)
+        string? appNamePrefix = null) =>
+        builder.AddAwsSystemsManagerParameterStore(environment, parameterStorePathPrefix, appNamePrefix, optional: false);
+
+    /// <summary>
+    /// Adds the AWS Systems Manager Parameter Store at the path derived from <paramref name="parameterStorePathPrefix"/>,
+    /// as the overload without <paramref name="optional"/> does, choosing whether the source is optional and how often
+    /// it reloads.
+    /// </summary>
+    /// <param name="builder">The configuration builder to augment.</param>
+    /// <param name="environment">The host environment used to determine whether SSM should be enabled.</param>
+    /// <param name="parameterStorePathPrefix">The root SSM path prefix; the workload segment is derived and appended.</param>
+    /// <param name="appNamePrefix">An optional application-name prefix stripped from the derived workload name.</param>
+    /// <param name="optional">Whether a missing path is tolerated.</param>
+    /// <param name="reloadAfter">The interval between reloads, or <see langword="null"/> to disable reloading.</param>
+    /// <returns>The <see cref="IConfigurationBuilder"/> instance for fluent chaining.</returns>
+    /// <exception cref="EmptyArgumentException">
+    /// Thrown if <paramref name="parameterStorePathPrefix"/> is <see langword="null"/>, empty or whitespace.
+    /// </exception>
+    public static IConfigurationBuilder AddAwsSystemsManagerParameterStore(
+        this IConfigurationBuilder builder,
+        IHostEnvironment environment,
+        string parameterStorePathPrefix,
+        string? appNamePrefix,
+        bool optional,
+        TimeSpan? reloadAfter = null)
     {
         if (string.IsNullOrWhiteSpace(parameterStorePathPrefix))
             throw new EmptyArgumentException(nameof(parameterStorePathPrefix), "Parameter Store path prefix cannot be empty.");
@@ -66,7 +90,11 @@ public static class AwsConfigurationBuilderExtensions
             Environment.SetEnvironmentVariable("PARAMETER_STORE_CONFIGURATION_PATH", parameterStoreConfigurationPath);
         }
 
-        builder.AddSystemsManager(parameterStoreConfigurationPath);
+        builder.AddSystemsManager(source => {
+            source.Path = parameterStoreConfigurationPath;
+            source.Optional = optional;
+            source.ReloadAfter = reloadAfter;
+        });
 
         return builder;
     }
