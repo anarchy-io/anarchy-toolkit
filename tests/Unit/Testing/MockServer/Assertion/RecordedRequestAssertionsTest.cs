@@ -7,6 +7,26 @@ namespace Anarchy.Toolkit.Tests.Unit.Testing.MockServer.Assertion;
 public class RecordedRequestAssertionsTest
 {
     [Fact]
+    public void ShouldAllHaveBeenMatched_FailsOnMissesAndMatchAllAnswers()
+    {
+        var matched = new[] {
+            new RecordedRequest { Path = "/valid", MatchedExpectation = "valid", WasUnmatched = false },
+            new RecordedRequest { Path = "/legacy", MatchedExpectation = "legacy middleware" },
+        };
+        matched.ShouldAllHaveBeenMatched();
+
+        Action unmatched = () => new[] {
+            new RecordedRequest { Path = "/miss", WasUnmatched = true },
+        }.ShouldAllHaveBeenMatched();
+        unmatched.Should().Throw<Exception>().WithMessage("*miss*");
+
+        Action matchAll = () => new[] {
+            new RecordedRequest { Path = "/caught", MatchedExpectation = "fallback (* *)", MatchedMatchAll = true, WasUnmatched = false },
+        }.ShouldAllHaveBeenMatched();
+        matchAll.Should().Throw<Exception>().WithMessage("*caught*");
+    }
+
+    [Fact]
     public void ShouldHaveNoUnmatchedRequests_FailsOnMissesAndMatchAllAnswersAndSupportsOlderRecords()
     {
         var matched = new[] {

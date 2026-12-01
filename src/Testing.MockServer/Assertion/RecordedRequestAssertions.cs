@@ -51,7 +51,7 @@ public static class RecordedRequestAssertions
     /// <param name="requests">The received requests.</param>
     public static void ShouldAllHaveBeenMatched(this IEnumerable<RecordedRequest> requests)
     {
-        var unmatched = requests.Where(r => r.MatchedExpectation is null).ToList();
+        var unmatched = requests.Where(r => r.IsUnmatched).ToList();
         if (unmatched.Count > 0) Fail($"Expected every request to match an expectation, but {unmatched.Count} did not.{Describe(unmatched)}");
     }
 
