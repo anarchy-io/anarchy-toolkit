@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 
 namespace Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.AspNetCore.Builder;
 
@@ -15,7 +16,9 @@ public static partial class ApplicationBuilderExtensions
         /// Serves the application's own <c>wwwroot</c> files, then the assets embedded in this package, so an
         /// application file overrides the packaged one at the same path (e.g. <c>favicon.svg</c>).
         /// </summary>
-        private IApplicationBuilder UseToolkitRestApiStaticFiles(IHostEnvironment environment)
+        /// <param name="environment">The hosting environment; its <c>WebRootPath</c> is served when it exists.</param>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitRestApiStaticFiles(IHostEnvironment environment)
         {
             var embedded = new EmbeddedFileProvider(typeof(ApplicationBuilderExtensions).Assembly, SharedWebStaticAssetsRoot);
             var webRoot = (environment as IWebHostEnvironment)?.WebRootPath is { } root && Directory.Exists(root)
@@ -27,16 +30,56 @@ public static partial class ApplicationBuilderExtensions
             });
         }
 
-        private IApplicationBuilder UseToolkitMiddlewaresRest(IHostEnvironment environment)
+        /// <summary>
+        /// Adds <see cref="LoggingMiddleware"/> unless <see cref="RequestLoggingOptions.Enabled"/> is
+        /// <see langword="false"/>.
+        /// </summary>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitLogging()
         {
-            return app
-                    .UseToolkitCommonMiddlewares(environment)
-                    .UseMiddleware<LoggingMiddleware>()
-                    .UseMiddleware<ExceptionMiddleware>() // Exception Middleware -> must be between UseRouting and UseEndpoints
-                ;
+            var options = app.ApplicationServices.GetService<IOptions<RequestLoggingOptions>>()?.Value;
+
+            return options is { Enabled: false } ? app : app.UseMiddleware<LoggingMiddleware>();
         }
 
-        private IApplicationBuilder UseToolkitEndpointsRest()
+        /// <summary>
+        /// Adds <see cref="ExceptionMiddleware"/>. It must run after routing (so the endpoint and its
+        /// <c>[IgnoreExceptionHandling]</c> attribute are known) and before the endpoints.
+        /// </summary>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitExceptionHandling()
+        {
+            return app.UseMiddleware<ExceptionMiddleware>();
+        }
+
+        /// <summary>
+        /// The REST middlewares: <c>UseToolkitCommonMiddlewares</c> (with <paramref name="onAfterRouting"/> right after
+        /// routing), <see cref="UseToolkitLogging"/>, <see cref="UseToolkitExceptionHandling"/>, then
+        /// <paramref name="onBeforeEndpoints"/>.
+        /// </summary>
+        /// <param name="environment">The hosting environment.</param>
+        /// <param name="onAfterRouting">Runs right after <c>UseRouting</c> (CORS, rate limiting).</param>
+        /// <param name="onBeforeEndpoints">
+        /// Runs after authorization, logging and exception handling: its middleware is logged, its exceptions are
+        /// mapped and the user is authenticated.
+        /// </param>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitMiddlewaresRest(IHostEnvironment environment,
+                                                             Action<IApplicationBuilder>? onAfterRouting = null,
+                                                             Action<IApplicationBuilder>? onBeforeEndpoints = null)
+        {
+            app.UseToolkitCommonMiddlewares(environment, onAfterRouting)
+                .UseToolkitLogging()
+                .UseToolkitExceptionHandling(); // must be between UseRouting and UseEndpoints
+
+            onBeforeEndpoints?.Invoke(app);
+
+            return app;
+        }
+
+        /// <summary>Maps the controllers.</summary>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitEndpointsRest()
         {
             return app.UseEndpoints(routeBuilder => routeBuilder.MapControllers());
         }
@@ -46,23 +89,27 @@ public static partial class ApplicationBuilderExtensions
         /// Includes static files, middleware, and endpoints.
         /// </summary>
         /// <remarks>
-        /// Order: static files (the application's <c>wwwroot</c>, then the assets embedded in this package),
-        /// <c>UseToolkitHealthEndpoints</c> (anonymous, before HTTPS redirection and authentication),
-        /// <c>UseToolkitCommonMiddlewares</c>, then
-        /// <see cref="Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware.LoggingMiddleware"/> and
-        /// <see cref="Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware.ExceptionMiddleware"/>, and finally all
-        /// controllers are mapped. Swagger is not part of it: <c>AddToolkitSwagger</c> from
+        /// Order: <see cref="UseToolkitRestApiStaticFiles"/> (the application's <c>wwwroot</c>, then the assets
+        /// embedded in this package), <c>UseToolkitHealthEndpoints</c> (anonymous, before HTTPS redirection and
+        /// authentication), <see cref="UseToolkitMiddlewaresRest"/> (<c>UseToolkitCommonMiddlewares</c>,
+        /// <see cref="UseToolkitLogging"/>, <see cref="UseToolkitExceptionHandling"/>) and finally
+        /// <see cref="UseToolkitEndpointsRest"/>. Swagger is not part of it: <c>AddToolkitSwagger</c> from
         /// <c>Anarchy.Toolkit.Runtime.Web.Swagger</c> puts the Swagger UI and the <c>GET /</c> redirect in front of it.
         /// Called by <see cref="Anarchy.Toolkit.Runtime.Web.Composition.Startup.RestApiWebAppStartupBase{TAppSettingsDiModule, TAppSettings}.Configure"/>.
+        /// Each step is public, so a startup can compose its own pipeline from them.
         /// </remarks>
         /// <param name="environment">The hosting environment.</param>
+        /// <param name="onAfterRouting">Runs right after <c>UseRouting</c> (CORS, rate limiting).</param>
+        /// <param name="onBeforeEndpoints">Runs just before the endpoints, after authorization, logging and exception handling.</param>
         /// <returns>The application builder, for chaining.</returns>
-        public IApplicationBuilder UseToolkitHostRestApi(IHostEnvironment environment)
+        public IApplicationBuilder UseToolkitHostRestApi(IHostEnvironment environment,
+                                                         Action<IApplicationBuilder>? onAfterRouting = null,
+                                                         Action<IApplicationBuilder>? onBeforeEndpoints = null)
         {
             return app
                     .UseToolkitRestApiStaticFiles(environment)
                     .UseToolkitHealthEndpoints()
-                    .UseToolkitMiddlewaresRest(environment)
+                    .UseToolkitMiddlewaresRest(environment, onAfterRouting, onBeforeEndpoints)
                     .UseToolkitEndpointsRest()
                 ;
         }

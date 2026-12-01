@@ -169,7 +169,7 @@ public interface IUserController : IToolkitController
 4. Map the domain/service output to `Runtime/Presentation/Entities/Output` via the Output DTO's own `FromEntity()`/`FromDto()` method.
 5. Return explicit status codes and typed responses.
 
-Unhandled exceptions are translated centrally by the toolkit's `ExceptionMiddleware`: `InvalidOperationException` and `JsonException` become `400 Bad Request`, everything else becomes `500` with an exception report body. Expected outcomes such as "not found" are part of the contract, so return them explicitly from the controller (`NotFound()`) instead of relying on the middleware. Endpoints that must handle exceptions themselves can opt out with `[IgnoreExceptionHandling]`.
+Unhandled exceptions are translated centrally by the toolkit's `ExceptionMiddleware` through the registered `IExceptionResponseMapper`: by default `InvalidOperationException` and `JsonException` become `400 Bad Request`, everything else becomes `500`, with an exception report body locally and a redacted one (final type and a generic message) elsewhere; `ExceptionHandlingOptions` switches to RFC 9457 problem details. Expected outcomes such as "not found" are part of the contract, so return them explicitly from the controller (`NotFound()`) instead of relying on the middleware. Endpoints that must handle exceptions themselves can opt out with `[IgnoreExceptionHandling]`.
 
 ## Controller example
 

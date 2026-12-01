@@ -10,7 +10,10 @@ public static partial class ApplicationBuilderExtensions
 
     extension(IApplicationBuilder app)
     {
-        private IApplicationBuilder UseToolkitLocalDevExceptionPage(IHostEnvironment environment)
+        /// <summary>Enables the developer exception page in local environments (<c>IsLocal()</c>) only.</summary>
+        /// <param name="environment">The hosting environment.</param>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitLocalDevExceptionPage(IHostEnvironment environment)
         {
             return environment.IsLocal() ? app.UseDeveloperExceptionPage() : app;
         }
@@ -45,16 +48,21 @@ public static partial class ApplicationBuilderExtensions
         /// <see cref="Extensions.DependencyInjection.ServiceCollectionExtensions.AddCompressionProviders"/>.
         /// </remarks>
         /// <param name="environment">The hosting environment.</param>
+        /// <param name="onAfterRouting">Runs right after <c>UseRouting</c>, before authentication (CORS, rate limiting).</param>
         /// <returns>The application builder, for chaining.</returns>
-        public IApplicationBuilder UseToolkitCommonMiddlewares(IHostEnvironment environment)
+        public IApplicationBuilder UseToolkitCommonMiddlewares(IHostEnvironment environment,
+                                                               Action<IApplicationBuilder>? onAfterRouting = null)
         {
-            return HttpsPolicyBuilderExtensions.UseHttpsRedirection(app.UseCorrelationId())
+            HttpsPolicyBuilderExtensions.UseHttpsRedirection(app.UseCorrelationId())
                 .UseResponseCompression()
                 .UseToolkitLocalDevExceptionPage(environment)
-                .UseRouting()
+                .UseRouting();
+
+            onAfterRouting?.Invoke(app);
+
+            return app
                 .UseAuthentication() // Must run before UseAuthorization to populate HttpContext.User from auth cookies
-                .UseAuthorization()
-                ;
+                .UseAuthorization();
         }
     }
 }

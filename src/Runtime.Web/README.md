@@ -33,24 +33,75 @@ See the [endpoint guide](https://anarchy-io.github.io/anarchy-toolkit/convention
 
 `UseToolkitHostRestApi` installs, in this order: the toolkit's static files (the web root plus the embedded assets),
 the [health endpoints](#health-endpoints), `UseCorrelationId()`, HTTPS redirection, response compression, the developer
-exception page (local environments only), routing, authentication, authorization, `LoggingMiddleware`,
-`ExceptionMiddleware`, and the controllers. The order is fixed; there is no hook between the steps yet.
+exception page (local environments only), routing, **the after-routing hook**, authentication, authorization,
+`LoggingMiddleware`, `ExceptionMiddleware`, **the before-endpoints hook**, and the controllers.
 
+- **Hooks.** Override `OnAfterRouting(app)` in your `RestApiWebAppStartupBase` for middleware that needs the route but
+  must run before authentication (CORS, rate limiting), and `OnBeforeEndpoints(app)` for middleware that needs the
+  authenticated user: it is logged and its exceptions are mapped like a controller's. Without the startup base, pass
+  them to `UseToolkitHostRestApi(environment, onAfterRouting, onBeforeEndpoints)`. Override
+  `ConfigureFrameworkServices(services, mvcBuilder)` to add formatters, filters or other MVC services after the
+  toolkit's controllers and JSON options.
 - **`LoggingMiddleware`** logs `Finished {Method} request for route {Path} with code {StatusCode}` at Information
   for every request that reaches it, and records `logging_middleware.invoke_async.execution_time` (seconds) tagged
-  `success` (2xx), `status_code`, `controller`, `controller_action` and `request_method`. It is always on.
-- **`ExceptionMiddleware`** catches unhandled exceptions, logs them and answers `400` for `InvalidOperationException`
-  and `JsonException`, otherwise `500` (a `UnitOfWorkSessionException` is unwrapped to its root cause first). The body
-  is an `ExceptionReport` (`FinalException`, `OriginalException`, `Stack` with every inner exception's type and
-  message) in every environment, deployed ones included. Mark an action with `[IgnoreExceptionHandling]` to let its
-  exceptions through untouched. See the [exceptions convention](https://anarchy-io.github.io/anarchy-toolkit/conventions/exceptions.html).
+  `success` (2xx), `status_code`, `controller`, `controller_action` and `request_method`. Turn it off with
+  `services.Configure<RequestLoggingOptions>(o => o.Enabled = false)`.
+- **`ExceptionMiddleware`** catches unhandled exceptions, logs them and writes the response the registered
+  `IExceptionResponseMapper` returns. The default, `DefaultExceptionResponseMapper`, answers `400` for
+  `InvalidOperationException` and `JsonException`, otherwise `500` (a `UnitOfWorkSessionException` is unwrapped to its
+  root cause first). Mark an action with `[IgnoreExceptionHandling]` to let its exceptions through untouched. See the
+  [exceptions convention](https://anarchy-io.github.io/anarchy-toolkit/conventions/exceptions.html).
+
+### Error bodies
+
+Configure them with `services.Configure<ExceptionHandlingOptions>(...)` (or `AddToolkitExceptionHandling(...)`):
+
+| Option | Default | Effect |
+|---|---|---|
+| `IncludeExceptionDetails` | `null`: only in local environments (`IsLocal()`) | With details the body is an `ExceptionReport` (`FinalException`, `OriginalException`, `Stack` with every inner exception's type and message). Without them it is `{ "finalException": GenericMessage, "exceptionType": "<final type>" }`: no inner messages, no sources. |
+| `UseProblemDetails` | `false` | Answer with an RFC 9457 `application/problem+json` body (`status`, `title`, `detail`, `instance`, `exceptionType`, plus `originalException` and `stack` with details), following the same redaction rule. |
+| `GenericMessage` | `An error occurred while processing the request.` | The message written when details are hidden. |
+
+To change status codes or bodies, register your own `IExceptionResponseMapper` (the default is added with `TryAdd`)
+or derive from `DefaultExceptionResponseMapper` and override `GetStatusCode`.
+
+### Building blocks
+
+`UseToolkitHostRestApi` is a convenience: each step is public, so a startup can compose its own pipeline.
+
+| Block | Does |
+|---|---|
+| `UseToolkitRestApiStaticFiles(environment)` | The web root, then the embedded assets |
+| `UseToolkitHealthEndpoints()` | The health endpoints |
+| `UseToolkitMiddlewaresRest(environment, onAfterRouting, onBeforeEndpoints)` | `UseToolkitCommonMiddlewares`, `UseToolkitLogging`, `UseToolkitExceptionHandling`, then the before-endpoints hook |
+| `UseToolkitCommonMiddlewares(environment, onAfterRouting)` | Correlation id, HTTPS redirection, compression, `UseToolkitLocalDevExceptionPage`, routing, the hook, authentication, authorization |
+| `UseToolkitLogging()` / `UseToolkitExceptionHandling()` | `LoggingMiddleware` (unless disabled) / `ExceptionMiddleware` |
+| `UseToolkitEndpointsRest()` | Maps the controllers |
+
+`WebAppStartupBase.ConfigureServices` runs `DiFactory.AddSettings`, `ConfigureWebCustomServices`, `DiFactory.AddDefaults`,
+`AddToolkitExceptionHandling`, `AddCompressionProviders`, `AddToolkitControllers`, `AddToolkitNewtonsoft`,
+`AddToolkitJsonOptions` and `ConfigureFrameworkServices`, each of them public.
 
 ## Authentication
 
-`AddToolkitAuthentication(appSettings, environment)` uses JWT bearer tokens with `IAuthServiceAppSettings.AuthService.Host`
-as the authority. In remote environments tokens are validated against it, without audience validation. In local
-environments (see `IsLocal()` in `Anarchy.Toolkit.Bootstrap`) tokens are read without validating their signature, so
-an unknown environment name, which counts as remote, never accepts unsigned tokens.
+`AddToolkitAuthentication(appSettings, environment, configure)` uses JWT bearer tokens with
+`IAuthServiceAppSettings.AuthService.Host` as the authority. With the default `ToolkitJwtOptions`, tokens are validated
+against it in remote environments, without audience validation, and read without validating their signature in local
+environments (see `IsLocal()` in `Anarchy.Toolkit.Bootstrap`), so an unknown environment name, which counts as remote,
+never accepts unsigned tokens.
+
+| `ToolkitJwtOptions` | Default | Effect |
+|---|---|---|
+| `Authority` | `AuthService.Host` | Metadata, signing keys and issuer; HTTPS metadata is required for `https` authorities only |
+| `ValidAudiences` | empty: not validated | Accepted audiences, enforced by both handlers |
+| `ValidIssuers` | empty | Issuers accepted on top of the authority's |
+| `SchemeName` | `Bearer` | The authentication scheme |
+| `AllowUnsignedTokens` | `null`: local environments only | `true` anywhere else must be explicit; `false` rejects unsigned tokens locally too |
+| `ConfigureEvents` | none | Adds bearer event handlers that run after the toolkit's logging handlers |
+
+The two handlers are public blocks too: `AddToolkitJwtAuthentication(configure)` (signed tokens) and
+`AddToolkitLocalAuthentication(configure)` (`UnsignedJwtAuthenticationHandler`, the explicit opt-in to unsigned tokens).
+`JwtBearerEventsBuilder.Build(configure)` composes custom handlers with the toolkit's.
 
 ## Health endpoints
 
