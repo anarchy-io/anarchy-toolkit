@@ -181,6 +181,16 @@ public void ModuleCarrierClient_RegistersTheClient()
 `ValidateOnBuild` catches missing registrations; for settings, also resolve `IOptions<AppSettings>.Value` with
 invalid values and expect an `OptionsValidationException`.
 
+## Composing the startup yourself
+
+The startup bases and grouped extensions (`WebAppStartupBase`, `UseToolkitHostRestApi`, `DiFactory.AddSettings`/
+`AddDefaults`, `AddToolkitAuthentication`, `WebAppEntryPoint`, `AppHostBuilder`, `AddToolkitSwagger`, the Lambda entry
+points, `AddServiceHealthCheckWorker`) are conveniences: each calls public blocks in a fixed order. Prefer the bundle and
+its hooks (`ConfigureWebCustomServices`, `ConfigureFrameworkServices`, `OnAfterRouting`, `OnBeforeEndpoints`,
+`ConfigureHostBuilder`/`ConfigureWebHostBuilder`); when the order itself must change, call the blocks listed in the
+composing-startup guide (https://anarchy-io.github.io/anarchy-toolkit/guides/composing-startup/) in that order. Read
+`services.FindAppHostContext()?.Kind` for registrations only one host needs.
+
 ## Rules
 
 - Put a module in the lowest layer that can hold its registrations; `make check_layering` must pass.

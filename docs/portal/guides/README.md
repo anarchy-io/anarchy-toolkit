@@ -22,6 +22,7 @@ Not sure where to start? The [adoption advisor](../getting-started/advisor.md) a
 | Guide | What it covers |
 |---|---|
 | [Layered Architecture](architecture.md) | The layers, the toolkit's DI modules, the layering check and the dependency map. |
+| [Composing Your Own Startup](composing-startup.md) | The building blocks behind every startup base and grouped extension, the host-builder hook of each host kind and host-specific registrations. |
 | [Automation Preferences](automation-preferences.md) | Optional root-level automation overrides, settings inventory, defaults, precedence and explicit editing commands. |
 | [Observability](observability.md) | `ICoreTelemetry` and `AppTelemetry`, standard logging and metrics, OTLP, optional Serilog, correlation IDs, the AWS request context, Datadog and New Relic configuration, testing telemetry. |
 | [Database Providers](database-providers.md) | The provider-agnostic persistence layer, [PostgreSQL](https://www.postgresql.org/)/Oracle/MySQL specifics, adding a provider. |
