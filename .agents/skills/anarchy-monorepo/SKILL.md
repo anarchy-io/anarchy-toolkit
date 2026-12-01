@@ -32,7 +32,6 @@ Run them from the repository root; `make help COMMAND=<target>` describes one.
 | Command | What it does | Parameters |
 |---|---|---|
 | `make run_dotnet_tool` | Runs the anarchy-toolkit tool from source, to test it locally | `TOOL_ARGS` (str): Arguments for the tool (e.g. 'bootstrap MyApp --output /tmp/MyApp'); none shows its help<br>`TOOL_DIR` (str): Directory to run it in, where scaffold looks for a solution (defaults to the current one) |
-| `make check_package_hierarchy` | Verifies the toolkit's package hierarchy: same-layer references only to name ancestors or allowed pairs |  |
 | `make docs_sync` | Copies the package and sample READMEs into the documentation site |  |
 | `make skills_docs_sync` | Copies the conventions, decisions and onboarding guides into the distributed skills' references | `CHECK` (bool): Only check that the skill is up to date, failing otherwise (as CI does) |
 | `make docs_install` | Installs the documentation site's Ruby gems (needs Ruby and Bundler) |  |

@@ -39,8 +39,16 @@ public sealed class ScaffoldWizard(IWizardPrompter prompter)
             return null;
         }
 
+        if (workspace.Layout.IsSingleApplication &&
+            workspace.ProjectNames.Contains(workspace.Layout.SingleApplicationName(kinds[0]), StringComparer.OrdinalIgnoreCase))
+        {
+            prompter.Error($"The single-app solution already has its application, {workspace.Layout.SingleApplicationName(kinds[0])}.");
+            return null;
+        }
+
         var kind = prompter.SelectOne("What should be added?", kinds, Labels.DescribeKind);
-        var name = prompter.Ask($"Name of the {Labels.Of(kind)}", null,
+        // A single-app solution's application is named after its folder.
+        var name = workspace.Layout.SingleApplicationName(kind) ?? prompter.Ask($"Name of the {Labels.Of(kind)}", null,
             answer => ApplicationScaffolder.Validate(workspace.Layout, new ApplicationSpec(kind, answer), workspace.ProjectNames));
         var swagger = kind != ApplicationKind.Api || prompter.Confirm("Include Swagger?", defaultSwagger);
         var swaggerTheme = kind == ApplicationKind.Api && swagger

@@ -2,6 +2,7 @@
   "layering.mode": "folder",
   "layering.layers": ["Core", "Infrastructure", "Bootstrap", "Runtime", "Apps"],
   "layering.root": "src",
+  "layering.packages": false,
   "build.configuration": "Release",
   "build.sourceRoot": "src",
   "build.treatWarningsAsErrors": true,

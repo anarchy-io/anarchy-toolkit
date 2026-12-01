@@ -69,7 +69,8 @@ public static class BoilerplateCatalog
     /// <param name="root">The solution root.</param>
     /// <param name="paths">
     /// Packaged paths or folders to compare (<c>scripts</c> covers every script); <see langword="null"/> or empty for
-    /// every packaged file except the opt-in agent skills.
+    /// every packaged file except the opt-in agent skills and the optional make target files the solution does not have
+    /// (see <see cref="MakeTargetFiles"/>).
     /// </param>
     /// <returns>One comparison per selected packaged file, in path order.</returns>
     /// <exception cref="ArgumentException">Thrown when a path matches no packaged file.</exception>
@@ -86,10 +87,14 @@ public static class BoilerplateCatalog
             if (!File.Exists(local)) return new FileComparison(path, FileStatus.Missing, "");
             var existing = File.ReadAllText(local);
             var expected = ManagedFiles.TryMerge(path, existing, packaged) ?? packaged;
+            if (path == "Makefile")
+                expected = MakeTargetFiles.PruneIncludes(expected, file => File.Exists(Path.Combine(root, MakeTargetFiles.Folder, file)));
             return Normalized(existing) == Normalized(expected)
                 ? new FileComparison(path, FileStatus.Identical, "")
                 : new FileComparison(path, FileStatus.Different, UnifiedDiff.Create(path, existing, expected));
-        }).ToArray();
+        }).Where(file => paths is { Count: > 0 } || file.Status != FileStatus.Missing ||
+                         !MakeTargetFiles.Optional.Any(optional => file.Path == $"{MakeTargetFiles.Folder}/{optional}"))
+            .ToArray();
 
         static string Normalized(string text) => text.ReplaceLineEndings("\n");
     }

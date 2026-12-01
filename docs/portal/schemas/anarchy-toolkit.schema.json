@@ -74,6 +74,11 @@
             "minLength": 1
           },
           "description": "Folder mode: defaults to standard app folders for configured layers."
+        },
+        "packages": {
+          "type": "boolean",
+          "default": false,
+          "description": "Prefix mode: a package monorepo, like the toolkit itself. Each layer's package is <root>/<Layer>/<Layer>.csproj instead of <root>/Library.<Layer>, new libraries are named <Layer>.<Name>, and there is no Apps layer."
         }
       }
     },

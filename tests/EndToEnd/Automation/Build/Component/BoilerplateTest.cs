@@ -68,11 +68,7 @@ public class BoilerplateTest
                 .Should()
                 .BeEmpty();
 
-            foreach (var name in new[] {
-                         "anarchy",
-                         "fallout",
-                         "nuke"
-                     })
+            foreach (var name in new[] { "anarchy", "nuke" })
             {
                 RunMake(name, "TARGET=Pack --Configuration Release")
                     .Should()
@@ -87,14 +83,9 @@ public class BoilerplateTest
                     .Be("<Pack>\n<--IsCiBuild>\n<false>\n");
             }
 
-            foreach (var name in new[] {
-                         "anarchy_help",
-                         "fallout_help",
-                         "nuke_help"
-                     })
-                RunMake(name)
-                    .Should()
-                    .Be("<--help>\n");
+            RunMake("anarchy_help")
+                .Should()
+                .Be("<--help>\n");
 
             var help = LocalProcessTasks.Run(root, "make", ["help", "COMMAND=install"], environment);
             help.ExitCode.Should()
@@ -216,7 +207,7 @@ public class BoilerplateTest
             var all = RunHelp();
             all.Targets.Should()
                 .Contain([
-                    "anarchy", "fallout", "nuke", "anarchy_help", "fallout_help", "nuke_help", "alpha_beta",
+                    "anarchy", "nuke", "anarchy_help", "alpha_beta",
                     "gamma_delta", "omega_zeta"
                 ]);
 
@@ -246,18 +237,15 @@ public class BoilerplateTest
 
             foreach (var name in new[] {
                          "anarchy",
-                         "fallout",
                          "nuke",
-                         "anarchy_help",
-                         "fallout_help",
-                         "nuke_help"
+                         "anarchy_help"
                      })
             {
                 var help = RunHelp("COMMAND=" + name);
                 help.Targets.Should()
                     .Equal(name);
 
-                if (name is "anarchy" or "fallout" or "nuke")
+                if (name is "anarchy" or "nuke")
                     help.Output.Should()
                         .Contain("TARGET");
             }

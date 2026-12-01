@@ -55,12 +55,22 @@ For non-interactive setup, choose a preset directly:
 
 ```bash
 anarchy-toolkit bootstrap Shop --layout single-app --application-folder Shop --save-preferences
-anarchy-toolkit scaffold api Orders --layout single-app --application-folder Shop
+anarchy-toolkit scaffold api Shop --layout single-app --application-folder Shop
 ```
 
-`single-app` puts the layer libraries under `src/` and maps one application folder to the `Apps` layer. The folder defaults to `App`; choose names such as `Api`, `Job`, `Cli` or the solution name with
-`--application-folder`. `monorepo` keeps the standard shared `src/Library` and `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` layout.
-Both presets accept the regular layering options for custom roots, layers and mappings. See the [preferences guide](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html)
+`single-app` puts the layer libraries under `src/` and adds the application as the final layer's only project, named after its folder: `src/App/App.csproj` by default, or `src/Shop/Shop.csproj` with
+`--application-folder Shop`. `monorepo` keeps the standard shared `src/Library` and `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` layout.
+`packages` creates a package monorepo like the toolkit itself: prefix layering saved as `layering.packages`, one package per layer (`src/Core/Core.csproj`, versioned
+with its `RELEASE-NOTES.md`), no applications, and the `IPackageHierarchyBuild` check. `--namespace-prefix Acme` puts the organization's name before every namespace and package ID
+(`Acme.Shop.Core`), and `anarchy-toolkit scaffold library Health --layer Core` adds `src/Core.Health`:
+
+```bash
+anarchy-toolkit bootstrap Shop --layout packages --namespace-prefix Acme --save-preferences
+```
+
+Each solution gets only the make targets relevant to it: the application targets (`apps.mk`, `apps-monorepo.mk`) arrive with the first application, `container.mk` with the first
+container application and `mock-server.mk` with the mock server, while only a package monorepo gets `packaging.mk` and `packages.mk`.
+The presets accept the regular layering options for custom roots, layers and mappings. See the [preferences guide](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html)
 for what belongs in each settings file and how one-run arguments differ from saved defaults.
 
 No library can reference an application. Several domains can share one project per layer, side by side in folders (`Core/Orders/`, `Core/Billing/`, `Core/Common/`). See the [Layering convention](https://anarchy-io.github.io/anarchy-toolkit/conventions/layering.html) for the rules and how to bend them.

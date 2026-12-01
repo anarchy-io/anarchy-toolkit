@@ -34,14 +34,4 @@ install_dependencies restore: #? Installs the dependency packages
 rebuild: #? Cleans and reinstalls the local development environment
 	@$(MAKE) clean
 	@$(MAKE) install
-
-.PHONY: appsettings
-appsettings: #? Generates the untracked appsettings.Development.json files from their appsettings.json.template
-#+ RESET|bool|Ask again for every template key, offering the current value as default (DEFAULT=false)
-	@$(SCRIPTS_DIR)/console/title.sh 'cyan' 'Generating Development AppSettings'
-ifeq ($(RESET),true)
-	${MAKE} anarchy SKIP_TITLE=true TARGET="GenerateAppSettings --reset-app-settings"
-else
-	${MAKE} anarchy SKIP_TITLE=true TARGET=GenerateAppSettings
-endif
 # <<< anarchy-toolkit <<<

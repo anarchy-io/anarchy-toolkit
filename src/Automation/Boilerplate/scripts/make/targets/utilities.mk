@@ -7,8 +7,8 @@
 # With ENV=ci, every target runs as a CI build: its dotnet commands use diagnostic verbosity (see IDefaultBuild).
 ANARCHY_CI_FLAGS = $(if $(and $(filter ci,$(ENV)),$(if $(findstring --IsCiBuild,$(TARGET)),,ci)), --IsCiBuild true,)
 
-.PHONY: anarchy fallout nuke
-anarchy fallout nuke: #? Runs any target via the build project (nuke and fallout are compatibility aliases)
+.PHONY: anarchy nuke
+anarchy nuke: #? Runs any target via the build project (nuke is a compatibility alias)
 #+ TARGET|str|Name of the target defined in the build project
 #+ ENV|str|Set to "ci" to run it as a CI build (--IsCiBuild true)
 #+ ANARCHY_RELOAD_ENV|bool|Reload the shell environment before running the build (default=true)
@@ -23,8 +23,8 @@ else
 	ANARCHY_RELOAD_ENV="$(ANARCHY_RELOAD_ENV)" $(SCRIPTS_DIR)/build.anarchy.sh $(TARGET)$(ANARCHY_CI_FLAGS)
 endif
 
-.PHONY: anarchy_help fallout_help nuke_help
-anarchy_help fallout_help nuke_help: #? Prints the build project's help information (fallout_help and nuke_help are compatibility aliases)
+.PHONY: anarchy_help
+anarchy_help: #? Prints the build project's help information
 #+ ANARCHY_RELOAD_ENV|bool|Reload the shell environment before running the build (default=true)
 #+ ANARCHY_LOG_LEVEL|str|Build log level (default=Information)
 	@$(SCRIPTS_DIR)/console/title.sh 'blue' "Build Help"
@@ -111,8 +111,4 @@ boilerplate: #? Installs selected boilerplate items (Makefile, scripts, settings
 boilerplate_diff: #? Shows how the solution's boilerplate files differ from the packaged ones, without writing
 #+ ITEMS|str|Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills)
 	${MAKE} anarchy SKIP_TITLE=true TARGET="DiffBoilerplate$(if $(ITEMS), --BoilerplateItems $(ITEMS),)"
-
-.PHONY: api_reference
-api_reference: #? Generates the DocFX API reference website from the compiled packages (needs IApiReferenceBuild)
-	${MAKE} anarchy SKIP_TITLE=true TARGET=GenerateApiReference
 # <<< anarchy-toolkit <<<

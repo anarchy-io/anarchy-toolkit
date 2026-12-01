@@ -8,7 +8,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Command;
 public static class ToolCommandLine
 {
     /// <summary>Usage for bootstrap, including optional layout overrides and preference saving.</summary>
-    public const string BootstrapUsage = "anarchy-toolkit bootstrap [<solution-name> [--output <empty-directory>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app] [--application-folder <name>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--preset <path|id[@version]>]... [layout options] [--save-preferences]]";
+    public const string BootstrapUsage = "anarchy-toolkit bootstrap [<solution-name> [--output <empty-directory>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app|packages] [--application-folder <name>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--preset <path|id[@version]>]... [layout options] [--save-preferences]]";
     /// <summary>Flag to install the toolkit's agent skills while bootstrapping.</summary>
     public const string WithSkills = "--with-skills";
     /// <summary>Flag to bootstrap without the Unit, Integration and EndToEnd test projects.</summary>
@@ -103,7 +103,7 @@ public static class ToolCommandLine
                     save = true;
                     break;
                 case "--layout" when preset is null && HasValue(args, index):
-                    if (!TryParsePreset(args[++index], out var parsedPreset)) return Invalid("--layout must be 'monorepo' or 'single-app'.");
+                    if (!TryParsePreset(args[++index], out var parsedPreset)) return Invalid("--layout must be 'monorepo', 'single-app' or 'packages'.");
                     preset = parsedPreset;
                     break;
                 case "--application-folder" when applicationFolder is null && HasValue(args, index):
@@ -235,7 +235,7 @@ public static class ToolCommandLine
                     save = true;
                     break;
                 case "--layout" when preset is null && HasValue(args, index):
-                    if (!TryParsePreset(args[++index], out var parsedPreset)) return Invalid("--layout must be 'monorepo' or 'single-app'.");
+                    if (!TryParsePreset(args[++index], out var parsedPreset)) return Invalid("--layout must be 'monorepo', 'single-app' or 'packages'.");
                     preset = parsedPreset;
                     break;
                 case "--application-folder" when applicationFolder is null && HasValue(args, index):
@@ -426,6 +426,7 @@ public static class ToolCommandLine
         preset = value.ToLowerInvariant() switch {
             "monorepo" => SolutionLayoutPreset.Monorepo,
             "single-app" => SolutionLayoutPreset.SingleApp,
+            "packages" => SolutionLayoutPreset.Packages,
             _ => (SolutionLayoutPreset)(-1)
         };
         return Enum.IsDefined(preset);
