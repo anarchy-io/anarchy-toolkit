@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Anarchy.Toolkit.Runtime.Workers.Caching</AssemblyName>
+    <PackageId>Anarchy.Toolkit.Runtime.Workers.Caching</PackageId>
+    <RootNamespace>Anarchy.Toolkit.Runtime.Workers.Caching</RootNamespace>
+    <Version>1.0.0</Version>
+    <Description>Snapshot refresher worker: loads registered snapshots on an interval, in parallel and each with its own timeout, keeping the last good snapshot and reporting freshness through health checks.</Description>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Anarchy.Toolkit.Tests.Unit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core.Telemetry\Core.Telemetry.csproj" />
+    <ProjectReference Include="..\Infrastructure.Caching\Infrastructure.Caching.csproj" />
+    <ProjectReference Include="..\Runtime.Workers\Runtime.Workers.csproj" />
+  </ItemGroup>
+
+</Project>

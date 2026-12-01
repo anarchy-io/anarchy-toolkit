@@ -17,6 +17,9 @@
     <ProjectReference Include="..\..\src\Infrastructure.Persistence.Db.Mysql\Infrastructure.Persistence.Db.Mysql.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure.Persistence.Db.Oracle\Infrastructure.Persistence.Db.Oracle.csproj" />
     <ProjectReference Include="..\..\src\Testing.Aws\Testing.Aws.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure.Caching.Redis\Infrastructure.Caching.Redis.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure.Caching.DynamoDb\Infrastructure.Caching.DynamoDb.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Workers.Caching\Runtime.Workers.Caching.csproj" />
     <ProjectReference Include="..\..\samples\Samples.Api\Samples.Api.csproj" />
   </ItemGroup>
 

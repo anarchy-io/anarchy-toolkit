@@ -1,7 +1,7 @@
 # Integration tests
 
-The regular Integration suite includes PostgreSQL, MySQL, Oracle, database health endpoint, and Moto-backed SNS/SQS
-tests. `make test_integration` starts the local stack and waits for service health. Before running the project directly,
+The regular Integration suite includes PostgreSQL, MySQL, Oracle, database health endpoint, Moto-backed SNS/SQS and
+snapshot refresher tests against Redis and Moto's DynamoDB. `make test_integration` starts the local stack and waits for service health. Before running the project directly,
 start the [local database and Moto stack](../../docker/README.md) and wait for readiness. To run one provider's tests,
 select its class (`*PostgresDbUnitOfWorkIntegrationTest`, `*MysqlDbUnitOfWorkIntegrationTest`, or
 `*OracleDbUnitOfWorkIntegrationTest`) with the runner's `-class` filter.
