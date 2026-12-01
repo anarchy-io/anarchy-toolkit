@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 ###
 # Generic
 SHELL := /bin/bash
@@ -66,3 +67,4 @@ info: art_logo #? Prints out host-relevant information
 	@echo -e "${CL_GREEN}Pip:${CL_RESET} $$(pip --version)"
 	@$(SCRIPTS_DIR)/console/title.sh 'blue' 'JAVA'
 	@echo -e "\n${CL_GREEN}Available Versions:${CL_RESET}\n$$(java --version)"
+# <<< anarchy-toolkit <<<

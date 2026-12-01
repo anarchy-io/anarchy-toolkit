@@ -110,4 +110,59 @@ public class ManagedBlockTest
 
     private static string RepositoryRoot([CallerFilePath] string path = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", "..", "..", "..", ".."));
+
+    [Fact]
+    public void ManagedFiles_KnowsEveryManagedKindAndItsSyntax()
+    {
+        ManagedFiles.Find("Makefile")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
+        ManagedFiles.Find("scripts/make/targets/agents.mk")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
+        ManagedFiles.Find(@"scripts\build.anarchy.sh")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
+        ManagedFiles.Find("nuget.config")!.Syntax.Should().Be(ManagedBlockSyntax.Xml);
+        ManagedFiles.Find("scripts/console/title.sh").Should().BeNull("only the top-level scripts are managed");
+        ManagedFiles.Find("global.json").Should().BeNull();
+    }
+
+    [Fact]
+    public void TryMerge_Makefile_ReplacesTheBlockInPlaceAndKeepsTheSolutionsTargets()
+    {
+        const string packaged = "# >>> anarchy-toolkit: managed >>>\nbuild:\n\tdotnet build\n# <<< anarchy-toolkit <<<\n";
+        const string existing = "include extra.mk\n# >>> anarchy-toolkit: managed >>>\nbuild:\n\told\n# <<< anarchy-toolkit <<<\n\nmine:\n\techo mine\n";
+
+        var merged = ManagedFiles.TryMerge("Makefile", existing, packaged);
+
+        merged.Should().Be("include extra.mk\n# >>> anarchy-toolkit: managed >>>\nbuild:\n\tdotnet build\n# <<< anarchy-toolkit <<<\n\nmine:\n\techo mine\n");
+        ManagedFiles.TryMerge("Makefile", merged!, packaged).Should().BeSameAs(merged);
+    }
+
+    [Fact]
+    public void TryMerge_ScriptKeepsItsShebangFirst()
+    {
+        const string packaged = "#!/usr/bin/env bash\n# >>> anarchy-toolkit: managed >>>\necho new\n# <<< anarchy-toolkit <<<\n";
+        const string existing = "#!/usr/bin/env bash\n# >>> anarchy-toolkit: managed >>>\necho old\n# <<< anarchy-toolkit <<<\necho mine\n";
+
+        ManagedFiles.TryMerge("scripts/build.anarchy.sh", existing, packaged)
+            .Should().Be("#!/usr/bin/env bash\n# >>> anarchy-toolkit: managed >>>\necho new\n# <<< anarchy-toolkit <<<\necho mine\n");
+    }
+
+    [Fact]
+    public void TryMerge_NuGetConfig_UsesXmlMarkersAndKeepsSourcesOutsideTheBlock()
+    {
+        const string packaged = "<configuration>\n  <!-- >>> anarchy-toolkit: managed >>> -->\n  <packageSources><add key=\"nuget.org\" value=\"v3\" /></packageSources>\n  <!-- <<< anarchy-toolkit <<< -->\n</configuration>\n";
+        const string existing = "<configuration>\n  <!-- >>> anarchy-toolkit: managed >>> -->\n  <packageSources />\n  <!-- <<< anarchy-toolkit <<< -->\n  <config><add key=\"mine\" value=\"1\" /></config>\n</configuration>\n";
+
+        var merged = ManagedFiles.TryMerge("nuget.config", existing, packaged)!;
+
+        merged.Should().Contain("<add key=\"nuget.org\"").And.Contain("<add key=\"mine\"").And.NotContain("<packageSources />");
+        merged.Should().EndWith("</configuration>\n");
+        System.Xml.Linq.XDocument.Parse(merged).Root!.Name.LocalName.Should().Be("configuration");
+    }
+
+    [Theory]
+    [InlineData("Makefile", "build:\n\tmine\n")]
+    [InlineData("nuget.config", "<configuration />\n")]
+    [InlineData("scripts/build.anarchy.sh", "#!/bin/sh\necho mine\n")]
+    public void TryMerge_ChangedFileWithoutABlock_CannotBeMerged(string path, string existing)
+    {
+        ManagedFiles.TryMerge(path, existing, "# >>> anarchy-toolkit: managed >>>\nnew\n# <<< anarchy-toolkit <<<\n").Should().BeNull();
+    }
 }

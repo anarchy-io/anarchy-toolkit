@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 #############################
 ## CONTAINER IMAGES
 #############################
@@ -20,3 +21,4 @@ container_image_push: #? Pushes an application's container image to the configur
 #+ APP_NAME|str|Runnable project of the image (required)
 	@test -n "$(APP_NAME)" || { echo 'APP_NAME is required'; exit 1; }
 	${MAKE} anarchy SKIP_TITLE=true TARGET="ContainerImagePush --AppName $(APP_NAME)"
+# <<< anarchy-toolkit <<<

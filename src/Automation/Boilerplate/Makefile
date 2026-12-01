@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 ifndef MAKEFILE_PATH
 MAKEFILE_PATH := $(abspath $(lastword $(MAKEFILE_LIST)))
 endif
@@ -37,3 +38,4 @@ help_dynamic:
 %:
 	@echo -e "\n${BG_RED} UNKNOWN TARGET '$@' ${CL_RESET}\n"
 	@echo -e "Try running '${CL_YELLOW}make ${CL_CYAN}help${CL_RESET}' to see available commands\n"
+# <<< anarchy-toolkit <<<

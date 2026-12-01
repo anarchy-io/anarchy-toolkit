@@ -61,9 +61,10 @@ public static class BoilerplateCatalog
     }
 
     /// <summary>
-    /// Compares the packaged files with the solution's copies. <c>.gitignore</c> and <c>.editorconfig</c> are compared
-    /// with what syncing their managed block would write (see <see cref="FileHelper.MergeManagedBlock"/>),
-    /// so the repository's own entries outside the block never count as differences.
+    /// Compares the packaged files with the solution's copies. Managed files (<see cref="ManagedFiles"/>: the settings
+    /// files, the Makefile, the make targets, the top-level scripts and <c>nuget.config</c>) are compared with what
+    /// syncing their managed block would write, so the solution's own content outside the block never counts as a
+    /// difference. A managed file without a block is compared whole.
     /// </summary>
     /// <param name="root">The solution root.</param>
     /// <param name="paths">
@@ -84,10 +85,7 @@ public static class BoilerplateCatalog
             var local = FileHelper.ExistingEntryPath(Path.GetDirectoryName(Path.Combine(root, path))!, Path.GetFileName(path));
             if (!File.Exists(local)) return new FileComparison(path, FileStatus.Missing, "");
             var existing = File.ReadAllText(local);
-            var expected = path is ".gitignore" or ".editorconfig"
-                ? FileHelper.MergeManagedBlock(existing, packaged,
-                    skipExistingLines: path == ".gitignore", placeBlockFirst: path is ".gitignore" or ".editorconfig")
-                : packaged;
+            var expected = ManagedFiles.TryMerge(path, existing, packaged) ?? packaged;
             return Normalized(existing) == Normalized(expected)
                 ? new FileComparison(path, FileStatus.Identical, "")
                 : new FileComparison(path, FileStatus.Different, UnifiedDiff.Create(path, existing, expected));

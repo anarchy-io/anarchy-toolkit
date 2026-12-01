@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 #############################
 ## AGENT SKILLS
 #############################
@@ -18,3 +19,4 @@ skills_sync: #? Creates missing agent skills and refreshes their generated comma
 #+ PREFIX|str|Prefix of skills named by a bare #@ (DEFAULT=the solution's name)
 	@$(SCRIPTS_DIR)/console/title.sh 'cyan' 'Syncing Agent Skills'
 	${MAKE} anarchy SKIP_TITLE=true TARGET="SyncAgentSkills$(if $(PREFIX), --AgentSkillsPrefix $(PREFIX),)"
+# <<< anarchy-toolkit <<<

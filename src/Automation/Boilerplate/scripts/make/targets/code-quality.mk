@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 #############################
 ## CODE QUALITY
 #############################
@@ -60,3 +61,4 @@ check_layering: #? Verifies the layered architecture: references, imports, layer
 dependency_map: #? Generates docs/dependency-map.html: project references, layers and where the code lives
 	@$(SCRIPTS_DIR)/console/title.sh 'cyan' 'Generating Dependency Map'
 	${MAKE} anarchy SKIP_TITLE=true TARGET=GenerateDependencyMap
+# <<< anarchy-toolkit <<<

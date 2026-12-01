@@ -47,6 +47,10 @@ never overwrites: on a conflict it writes nothing and lists the files. Look befo
   section, such as `[*.cs]`, and set the override there: later entries win). `APPEND=true` replaces
   only that block, and warns about tracked files the new `.gitignore` ignores: ask the user whether to untrack them
   or add a `!` exception.
+- The `Makefile`, `scripts/make/**/*.mk`, `scripts/*.sh` and `nuget.config` (XML comments) have a managed block too:
+  `APPEND=true` replaces only the block of a copy that has one, and `boilerplate diff` shows only the block's
+  changes. Put the solution's own targets, script lines and package sources outside the block. A changed copy
+  without the markers is still a conflict.
 
 To pick up a newer Makefile or scripts, diff them and propose the changes to the user.
 
@@ -86,7 +90,7 @@ the generated skill's TODO text with the workflow and cautions, and run `make sk
 | `make config_configure` | Interactively edits optional Anarchy preference overrides |  |
 | `make git_hooks_disable` | Removes a configured Git Hook | `HOOK_TYPE` (str): Name of the hook (default: pre-commit) |
 | `make git_hooks_show` | Shows content of a configured Git Hook | `HOOK_TYPE` (str): Name of the hook (default: all) |
-| `make boilerplate` | Installs selected boilerplate items (Makefile, scripts, settings files...) without overwriting files | `ITEMS` (str): Comma-separated items, e.g. Makefile,scripts (DEFAULT=all but the agent skills)<br>`EXCLUDE` (str): Comma-separated items to leave out<br>`APPEND` (bool): Sync the packaged .gitignore and .editorconfig into a managed block of existing ones (DEFAULT=false)<br>`DRY_RUN` (bool): Only report what would be created, kept, updated or conflict (DEFAULT=false) |
+| `make boilerplate` | Installs selected boilerplate items (Makefile, scripts, settings files...) without overwriting files | `ITEMS` (str): Comma-separated items, e.g. Makefile,scripts (DEFAULT=all but the agent skills)<br>`EXCLUDE` (str): Comma-separated items to leave out<br>`APPEND` (bool): Sync the managed block of existing settings files, Makefile, make targets, scripts and nuget.config (DEFAULT=false)<br>`DRY_RUN` (bool): Only report what would be created, kept, updated or conflict (DEFAULT=false) |
 | `make boilerplate_diff` | Shows how the solution's boilerplate files differ from the packaged ones, without writing | `ITEMS` (str): Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills) |
 | `make api_reference` | Generates the DocFX API reference website from the compiled packages (needs IApiReferenceBuild) |  |
 <!-- anarchy:commands:end -->

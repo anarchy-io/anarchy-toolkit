@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 ##############################
 ## MOCK SERVER
 ##############################
@@ -59,3 +60,4 @@ mock_server_sync_openapi: #? Adds expectations for new OpenAPI endpoints; never 
 #+ DRY_RUN|bool|Only report what would be added (DEFAULT=false)
 	@$(SCRIPTS_DIR)/console/title.sh 'cyan' 'Synchronizing mock server expectations with OpenAPI'
 	${MAKE} anarchy SKIP_TITLE=true TARGET="MockServerSyncOpenApi$(if $(filter undefined,$(origin SPEC)),, --MockServerOpenApi '$(SPEC)')$(if $(filter undefined,$(origin OUT)),, --MockServerOpenApiOutput '$(OUT)')$(if $(filter undefined,$(origin EXPECTATIONS)),, --MockServerExpectations $(EXPECTATIONS))$(if $(filter true,$(DRY_RUN)), --MockServerOpenApiDryRun true,)"
+# <<< anarchy-toolkit <<<

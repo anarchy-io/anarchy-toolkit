@@ -62,6 +62,38 @@ public class BoilerplateCatalogTest
     }
 
     [Fact]
+    public void Compare_And_Sync_ManagedMakefile_TouchOnlyTheBlock()
+    {
+        var root = TempRoot();
+        try
+        {
+            Directory.CreateDirectory(root);
+            SolutionScaffolder.Create(root, null, new ScaffoldOptions { Items = "Makefile" });
+            var makefile = Path.Combine(root, "Makefile");
+            var packaged = File.ReadAllText(makefile);
+            var outdated = packaged.Replace("ifndef MAKEFILE_PATH", "ifndef OLD_MAKEFILE_PATH", StringComparison.Ordinal) + "\nmine:\n\techo mine\n";
+            File.WriteAllText(makefile, outdated);
+
+            var diff = BoilerplateCatalog.Compare(root, ["Makefile"]).Single();
+            diff.Status.Should().Be(BoilerplateCatalog.FileStatus.Different);
+            diff.Diff.Should().Contain("-ifndef OLD_MAKEFILE_PATH").And.Contain("+ifndef MAKEFILE_PATH").And.NotContain("-mine:");
+
+            SolutionScaffolder.Create(root, null, new ScaffoldOptions { Items = "Makefile", AppendExisting = true });
+
+            File.ReadAllText(makefile).Should().Be(packaged + "\nmine:\n\techo mine\n");
+            BoilerplateCatalog.Compare(root, ["Makefile"]).Single().Status.Should().Be(BoilerplateCatalog.FileStatus.Identical);
+
+            File.WriteAllText(makefile, "mine:\n\techo unmanaged\n");
+            var conflict = () => SolutionScaffolder.Create(root, null, new ScaffoldOptions { Items = "Makefile", AppendExisting = true });
+            conflict.Should().Throw<InvalidOperationException>().WithMessage("*overwrite*");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
     public void Create_GivenDryRun_ReportsWithoutWriting()
     {
         var root = TempRoot();
