@@ -5,9 +5,9 @@ using AwesomeAssertions;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 
-namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Component;
+namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Service;
 
-public class PackageHierarchyTest
+public class PackageHierarchyTasksTest
 {
     private static readonly IReadOnlyList<string> Layers = LayeringTasks.DefaultLayers;
 
@@ -16,7 +16,7 @@ public class PackageHierarchyTest
 
     private static IReadOnlyList<string> Check(IReadOnlyCollection<AllowedPackageReference> allowed,
                                                params LayeringProject[] projects) =>
-        PackageHierarchy.Check(projects, Layers, allowed);
+        PackageHierarchyTasks.Check(projects, Layers, allowed);
 
     [Theory]
     [InlineData("Runtime", "Runtime.Web.MockServer.Ui", true)]
@@ -27,7 +27,7 @@ public class PackageHierarchyTest
     [InlineData("Core", "CoreX.Events", false)]
     public void IsAncestor_GivenPackages_ReturnsExpected(string ancestor, string package, bool expected)
     {
-        PackageHierarchy.IsAncestor(ancestor, package)
+        PackageHierarchyTasks.IsAncestor(ancestor, package)
             .Should()
             .Be(expected);
     }
@@ -132,7 +132,7 @@ public class PackageHierarchyTest
     {
         LayeringProject[] projects = [Project("Core.Events", "Runtime.Web.Ui"), Project("Runtime.Web.Ui")];
 
-        PackageHierarchy.Check(projects, Layers, [])
+        PackageHierarchyTasks.Check(projects, Layers, [])
             .Should()
             .BeEmpty();
 
@@ -221,7 +221,7 @@ public class PackageHierarchyTest
             .Should()
             .BeEmpty();
 
-        PackageHierarchy.Check(projects, layout.Layers, PackageHierarchy.AllowedReferences)
+        PackageHierarchyTasks.Check(projects, layout.Layers, PackageHierarchy.AllowedReferences)
             .Should()
             .BeEmpty();
     }

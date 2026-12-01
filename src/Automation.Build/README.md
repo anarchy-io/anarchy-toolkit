@@ -8,7 +8,7 @@ Reusable Anarchy build components for .NET repositories, powered by [Fallout Bui
 dotnet add build/_build.csproj package Anarchy.Toolkit.Automation.Build
 ```
 
-Implement the components appropriate to your repository on an `AnarchyBuild` class. For example, a package-only build can implement `INuGetBuild`, `ILayeringBuild`, `IDependencyMapBuild`, `IDependencyUpgradeBuild` and `IGitHooksBuild`, with an empty `Artifacts` collection. Use `IBoilerplateBuild` for scaffolding, add `IApiReferenceBuild` for a DocFX API reference site, or add the container (`IContainerBuild`, `IDockerBuild`) components as needed. External deployment and publication targets require their respective tools and credentials.
+Implement the components appropriate to your repository on an `AnarchyBuild` class. For example, a package-only build can implement `INuGetBuild`, `ILayeringBuild`, `IDependencyMapBuild`, `IDependencyUpgradeBuild` and `IGitHooksBuild`, with an empty `Artifacts` collection. Use `IBoilerplateBuild` for scaffolding, add `IApiReferenceBuild` for a DocFX API reference site, `IPackageHierarchyBuild` to hold a package monorepo to its package-name hierarchy (within a layer, a package references only its name ancestors or pairs listed in `AllowedPackageReferences` with a reason), or add the container (`IContainerBuild`, `IDockerBuild`) components as needed. External deployment and publication targets require their respective tools and credentials.
 
 ### Fallout types in the public API
 
