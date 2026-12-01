@@ -78,6 +78,10 @@ or derive from `DefaultExceptionResponseMapper` and override `GetStatusCode`.
 | `UseToolkitLogging()` / `UseToolkitExceptionHandling()` | `LoggingMiddleware` (unless disabled) / `ExceptionMiddleware` |
 | `UseToolkitEndpointsRest()` | Maps the controllers |
 
+`WebAppEntryPoint` exposes its hosts' blocks too: `CreateWebHostBuilder<TStartup>` and `ConfigureToolkitKestrel` (local),
+`CreateContainerBuilder`, `ConfigureToolkitForwardedHeaders`, `app.UseToolkitForwardedHeaders()` and
+`ResolveContainerPort()` (container). See [Composing Your Own Startup](https://anarchy-io.github.io/anarchy-toolkit/guides/composing-startup.html).
+
 `WebAppStartupBase.ConfigureServices` runs `DiFactory.AddSettings`, `ConfigureWebCustomServices`, `DiFactory.AddDefaults`,
 `AddToolkitExceptionHandling`, `AddCompressionProviders`, `AddToolkitControllers`, `AddToolkitNewtonsoft`,
 `AddToolkitJsonOptions` and `ConfigureFrameworkServices`, each of them public.
