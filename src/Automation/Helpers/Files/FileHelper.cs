@@ -41,7 +41,7 @@ public static class FileHelper
         !File.Exists(path) && (!Directory.Exists(path) || !Directory.EnumerateFileSystemEntries(path).Any());
 
     /// <summary>
-    /// The first line of a block of packaged settings that the boilerplate keeps in sync; see <see cref="MergeManagedBlock"/>.
+    /// The first line of a block of packaged settings that the boilerplate keeps in sync; see <see cref="MergeManagedBlock(string, string, bool, bool, ManagedBlockSyntax)"/>.
     /// </summary>
     public const string ManagedBlockBegin = "# >>> anarchy-toolkit";
 
@@ -64,14 +64,32 @@ public static class FileHelper
     /// <param name="skipExistingLines">Whether to leave out lines the file already has, as for <c>.gitignore</c>.</param>
     /// <param name="placeBlockFirst">Whether to put the packaged block before existing settings, as for the repository settings files.</param>
     /// <returns>The merged content, equal to <paramref name="existing"/> when the file is up to date.</returns>
-    public static string MergeManagedBlock(string existing, string packaged, bool skipExistingLines, bool placeBlockFirst = false)
+    public static string MergeManagedBlock(string existing, string packaged, bool skipExistingLines, bool placeBlockFirst = false) =>
+        MergeManagedBlock(existing, packaged, skipExistingLines, placeBlockFirst, ManagedBlockSyntax.Hash);
+
+    /// <summary>
+    /// Merges packaged settings into an existing file as <see cref="MergeManagedBlock(string, string, bool, bool)"/>
+    /// does, with the block markers written in <paramref name="syntax"/> (for example XML comments for
+    /// <c>nuget.config</c>).
+    /// </summary>
+    /// <param name="existing">The current content of the file.</param>
+    /// <param name="packaged">The packaged content, with or without its own block markers.</param>
+    /// <param name="skipExistingLines">Whether to leave out lines the file already has.</param>
+    /// <param name="placeBlockFirst">Whether to put the packaged block before existing settings.</param>
+    /// <param name="syntax">The comment syntax of the block markers.</param>
+    /// <returns>The merged content, equal to <paramref name="existing"/> when the file is up to date.</returns>
+    public static string MergeManagedBlock(string existing, string packaged, bool skipExistingLines, bool placeBlockFirst,
+                                           ManagedBlockSyntax syntax)
     {
+        ArgumentNullException.ThrowIfNull(syntax);
+        bool IsBlockBegin(string line) => syntax.IsBegin(line);
+        bool IsBlockEnd(string line) => syntax.IsEnd(line);
         var newline = existing.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         var block = SplitLines(packaged);
         var begin = block.FindIndex(IsBlockBegin);
         var end = block.FindIndex(IsBlockEnd);
-        var header = begin >= 0 ? block[begin] : ManagedBlockBegin + ": managed by 'make boilerplate'; edit outside the block >>>";
-        var footer = end >= 0 ? block[end] : ManagedBlockEnd + " <<<";
+        var header = begin >= 0 ? block[begin] : syntax.Begin;
+        var footer = end >= 0 ? block[end] : syntax.End;
         var body = begin >= 0 && end > begin ? block[(begin + 1)..end] : block;
 
         var lines = SplitLines(existing);
@@ -162,9 +180,17 @@ public static class FileHelper
         return separator >= 0 && string.Equals(trimmed[..separator].Trim(), "root", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool IsBlockBegin(string line) => line.StartsWith(ManagedBlockBegin, StringComparison.Ordinal);
-
-    private static bool IsBlockEnd(string line) => line.StartsWith(ManagedBlockEnd, StringComparison.Ordinal);
+    /// <summary>Whether <paramref name="text"/> holds a complete managed block written in <paramref name="syntax"/>.</summary>
+    /// <param name="text">The file's text.</param>
+    /// <param name="syntax">The comment syntax of the block markers.</param>
+    /// <returns><see langword="true"/> when a begin marker is followed by an end marker.</returns>
+    public static bool HasManagedBlock(string text, ManagedBlockSyntax syntax)
+    {
+        ArgumentNullException.ThrowIfNull(syntax);
+        var lines = SplitLines(text);
+        var begin = lines.FindIndex(syntax.IsBegin);
+        return begin >= 0 && lines.FindIndex(begin, syntax.IsEnd) > begin;
+    }
 
     private static List<string> SplitLines(string text)
     {

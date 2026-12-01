@@ -68,8 +68,9 @@ public static class SolutionScaffolder
             .Select(path => DestinationPath(path, skillDirectories))
             .Concat(createCore ? ["src/Core/Core.csproj"] : [])
             .Concat(directories.Select(directory => directory + "/.gitkeep"));
-        var conflicts = generated.Select(path => Path.Combine(root, path))
-            .Where(path => File.Exists(path) || Directory.Exists(path)).ToList();
+        var conflicts = generated.Select(path => (Relative: path, Full: Path.Combine(root, path)))
+            .Where(path => Directory.Exists(path.Full) || (File.Exists(path.Full) && !CanSync(path.Relative, path.Full, options)))
+            .Select(path => path.Full).ToList();
         conflicts.AddRange(selectedResources.Select(resource => resource.Path)
             .Where(IsPreserved)
             .Concat(createProps ? ["Directory.Build.props"] : [])
@@ -99,13 +100,19 @@ public static class SolutionScaffolder
             using var input = assembly.GetManifestResourceStream(resource.Name)!;
             if (File.Exists(destination))
             {
-                if (options.AppendExisting && resource.Path is ".gitignore" or ".editorconfig")
+                string? merged = null;
+                var existing = File.ReadAllText(destination);
+                if (options.AppendExisting && ManagedFiles.Find(resource.Path) is not null)
                 {
                     using var reader = new StreamReader(input);
-                    var existing = File.ReadAllText(destination);
-                    var merged = FileHelper.MergeManagedBlock(existing, reader.ReadToEnd(),
-                        skipExistingLines: resource.Path == ".gitignore",
-                        placeBlockFirst: resource.Path is ".gitignore" or ".editorconfig");
+                    var packaged = reader.ReadToEnd();
+                    merged = Normalized(existing) == Normalized(packaged)
+                        ? existing
+                        : ManagedFiles.TryMerge(resource.Path, existing, packaged);
+                }
+
+                if (merged is not null)
+                {
                     if (merged == existing)
                     {
                         log($"{destination} already has the packaged settings");
@@ -213,15 +220,16 @@ public static class SolutionScaffolder
                 if (!Directory.Exists(existing)) log($"Create: {destinationPath}");
                 continue;
             }
-            if (!IsPreserved(path)) continue;
             var packaged = BoilerplateCatalog.Read(path)!;
-            if (options.AppendExisting && path is ".gitignore" or ".editorconfig")
+            var current = File.ReadAllText(existing);
+            var merged = options.AppendExisting && ManagedFiles.Find(path) is not null
+                ? Normalized(current) == Normalized(packaged) ? current : ManagedFiles.TryMerge(path, current, packaged)
+                : null;
+            if (merged is not null)
             {
-                var current = File.ReadAllText(existing);
-                var merged = FileHelper.MergeManagedBlock(current, packaged,
-                    skipExistingLines: path == ".gitignore", placeBlockFirst: path is ".gitignore" or ".editorconfig");
                 log(merged == current ? $"Up to date: {path}" : $"Update the managed block of {path}:\n{UnifiedDiff.Create(path, current, merged)}");
             }
+            else if (!IsPreserved(path)) continue;
             else if (options.AppendExisting && path == "global.json")
                 log($"Add the packaged test runner to {path} unless it has one");
             else
@@ -235,6 +243,19 @@ public static class SolutionScaffolder
     }
 
     private static bool IsPreserved(string path) => Preserved.Contains(path, StringComparer.OrdinalIgnoreCase);
+
+    // An existing managed file is synced instead of being a conflict when it matches the packaged one or holds a
+    // managed block; a changed file without a block stays a conflict.
+    private static bool CanSync(string path, string fullPath, ScaffoldOptions options)
+    {
+        if (!options.AppendExisting || ManagedFiles.Find(path) is null) return false;
+        var packaged = BoilerplateCatalog.Read(path);
+        if (packaged is null) return false;
+        var existing = File.ReadAllText(fullPath);
+        return Normalized(existing) == Normalized(packaged) || ManagedFiles.TryMerge(path, existing, packaged) is not null;
+    }
+
+    private static string Normalized(string text) => text.ReplaceLineEndings("\n");
 
     private static bool IsPackagedSkill(string path) => path.StartsWith(".agents/skills/", StringComparison.Ordinal);
 

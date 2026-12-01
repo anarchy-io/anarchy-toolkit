@@ -26,7 +26,7 @@ Without a command (or with `--help`), the tool shows its usage. Interactive help
 | `anarchy-toolkit skills install [--output <dir>]` | Installs the toolkit's agent skills into `.agents/skills` of the solution found from the current directory (or `<dir>`). |
 | `anarchy-toolkit boilerplate list` | Lists the packaged boilerplate files (Makefile, scripts, settings files, agent skills). |
 | `anarchy-toolkit boilerplate show <path>` | Prints a packaged file without installing it. |
-| `anarchy-toolkit boilerplate diff [<path>...]` | Prints a unified diff from the solution's copies to the packaged files (`missing:` or `identical:` otherwise); exits with `1` when any file is missing or differs. Folders such as `scripts` select every file below them. `.gitignore` and `.editorconfig` only compare their managed block. |
+| `anarchy-toolkit boilerplate diff [<path>...]` | Prints a unified diff from the solution's copies to the packaged files (`missing:` or `identical:` otherwise); exits with `1` when any file is missing or differs. Folders such as `scripts` select every file below them. Managed files (`.gitignore`, `.editorconfig`, `Makefile`, `scripts/make/**/*.mk`, `scripts/*.sh`, `nuget.config`) that hold a managed block only compare the block. |
 
 ## Bootstrap
 

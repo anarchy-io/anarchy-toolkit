@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 #############################
 ## UTILITIES
 #############################
@@ -102,7 +103,7 @@ git_hooks_show: #? Shows content of a configured Git Hook
 boilerplate: #? Installs selected boilerplate items (Makefile, scripts, settings files...) without overwriting files
 #+ ITEMS|str|Comma-separated items, e.g. Makefile,scripts (DEFAULT=all but the agent skills)
 #+ EXCLUDE|str|Comma-separated items to leave out
-#+ APPEND|bool|Sync the packaged .gitignore and .editorconfig into a managed block of existing ones (DEFAULT=false)
+#+ APPEND|bool|Sync the managed block of existing settings files, Makefile, make targets, scripts and nuget.config (DEFAULT=false)
 #+ DRY_RUN|bool|Only report what would be created, kept, updated or conflict (DEFAULT=false)
 	${MAKE} anarchy SKIP_TITLE=true TARGET="SetupBoilerplate$(if $(ITEMS), --BoilerplateItems $(ITEMS),)$(if $(EXCLUDE), --BoilerplateExclude $(EXCLUDE),)$(if $(filter true,$(APPEND)), --AppendExisting true,)$(if $(filter true,$(DRY_RUN)), --BoilerplateDryRun true,)"
 
@@ -114,3 +115,4 @@ boilerplate_diff: #? Shows how the solution's boilerplate files differ from the 
 .PHONY: api_reference
 api_reference: #? Generates the DocFX API reference website from the compiled packages (needs IApiReferenceBuild)
 	${MAKE} anarchy SKIP_TITLE=true TARGET=GenerateApiReference
+# <<< anarchy-toolkit <<<

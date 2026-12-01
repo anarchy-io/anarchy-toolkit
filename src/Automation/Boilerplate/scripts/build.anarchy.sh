@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 set -euo pipefail
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -58,3 +59,4 @@ ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development} \
     FALLOUT_NO_LOGO=true \
     NUKE_NO_LOGO=true \
     dotnet run --project "$BUILD_PROJECT_FILE" -- "$@"
+# <<< anarchy-toolkit <<<

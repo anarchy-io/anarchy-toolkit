@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 #############################
 ## ENVIRONMENT BUILDING
 #############################
@@ -43,3 +44,4 @@ ifeq ($(RESET),true)
 else
 	${MAKE} anarchy SKIP_TITLE=true TARGET=GenerateAppSettings
 endif
+# <<< anarchy-toolkit <<<

@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 #############################
 ## PACKAGING & PUBLISHING
 #############################
@@ -46,3 +47,4 @@ validate_release: #? Checks that changed packages and their dependents have the 
 #+ RELEASE_BASE|str|Base Git commit or ref (default: saved release.base)
 #+ RELEASE_HEAD|str|Head Git commit (defaults to HEAD)
 	${MAKE} anarchy SKIP_TITLE=true TARGET="ValidateLocalRelease$(if $(filter undefined,$(origin RELEASE_BASE)),, --ReleaseBase '$(RELEASE_BASE)')$(if $(RELEASE_HEAD), --ReleaseHead $(RELEASE_HEAD),)"
+# <<< anarchy-toolkit <<<

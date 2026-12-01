@@ -1,3 +1,4 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 ##############################
 ## LOCAL CONTAINER MANAGEMENT
 ##############################
@@ -97,3 +98,4 @@ flyway_info: #? Shows migration status in a one-shot Flyway container without st
 #+ FLYWAY_NETWORK|str|Docker network to join (default: Docker's default network)
 	@$(SCRIPTS_DIR)/console/title.sh 'cyan' 'Showing Flyway migration status...'
 	${MAKE} anarchy SKIP_TITLE=true TARGET="FlywayInfo$(FLYWAY_TARGET_OPTIONS)"
+# <<< anarchy-toolkit <<<
