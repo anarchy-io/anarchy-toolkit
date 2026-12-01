@@ -53,8 +53,8 @@ public class PresetRenderingTest
     {
         var api = Render(new ApplicationSpec(ApplicationKind.Api, "Orders") { Container = true }, ScaffoldExtras.None);
 
-        api["EntryPointLocal.cs"].Should().Contain("WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001);");
-        api["EntryPointContainer.cs"].Should().Contain("WebAppEntryPoint.RunContainerWebHost<Startup>(args);");
+        api["EntryPoint.cs"].Should().Contain("WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001);")
+            .And.Contain("WebAppEntryPoint.RunContainerWebHost<Startup>(args);");
     }
 
     [Fact]
@@ -62,9 +62,9 @@ public class PresetRenderingTest
     {
         var files = Render(new ApplicationSpec(ApplicationKind.Api, "Orders") { Container = true, ApiLambda = true }, Extras);
 
-        files["EntryPointLocal.cs"].Should().Contain("new WebHostOptions { PortInsecure = 5000, PortSecure = 5001 }, builder =>")
+        files["EntryPoint.cs"].Should().Contain("new WebHostOptions { PortInsecure = 5000, PortSecure = 5001 }, builder =>")
             .And.Contain("AcmeEnvironments.Configure();").And.Contain("using Acme.Hosting;");
-        files["EntryPointContainer.cs"].Should().Contain("RunContainerWebHost<Startup>(args, builder =>")
+        files["EntryPoint.cs"].Should().Contain("RunContainerWebHost<Startup>(args, builder =>")
             .And.Contain("(configuration, environment) => configuration.AddAwsSystemsManagerParameterStore(environment, [\"/acme/${env:STAGE}/orders\"]");
         var lambda = files["EntryPointLambda.cs"];
         lambda.Should().Contain("protected override void ConfigureWebHostBuilder(IWebHostBuilder builder)")
@@ -77,7 +77,7 @@ public class PresetRenderingTest
     {
         var files = Render(new ApplicationSpec(ApplicationKind.Job, "Orders") { Container = true }, Extras);
 
-        var entryPoint = files["EntryPointLocal.cs"];
+        var entryPoint = files["EntryPoint.cs"];
         entryPoint.Should().Contain("base(new AppHostOptions { UseSystemd = false })")
             .And.Contain("builder.UseInProcessApplicationHealth(typeof(EntryPointWorker).Assembly, ContainerPort());")
             .And.Contain("Environment.GetEnvironmentVariable(\"PORT\")")

@@ -1,8 +1,8 @@
 namespace Anarchy.Toolkit.Automation.Core.Template;
 
 /// <summary>
-/// An interactive-server Blazor UI on <c>UiWebAppStartupBase</c>: cookie-session login against the configured auth
-/// service, and an authorized home page.
+/// An interactive-server Blazor UI on <c>UiWebAppStartupBase</c>: cookie-session login against a fake auth service
+/// in local environments (the configured one elsewhere), and an authorized home page.
 /// </summary>
 internal static class UiTemplate
 {
@@ -14,13 +14,16 @@ internal static class UiTemplate
         var app = context.App;
         var ns = context.Namespace;
         var title = $"{app.Name} UI";
+        var https = ApplicationTemplates.PortsOf(context).Https;
         var files = new Dictionary<string, string> {
             [$"{context.ProjectName}.csproj"] = ApplicationTemplates.Project("Microsoft.NET.Sdk.Web", context, exe: true),
             [$"Composition/{context.StartupName}.cs"] = $$"""
                 using {{context.ModuleNamespace}};
                 using {{context.SettingsNamespace}};
+                using {{ns}}.Runtime.FakeAuth;
                 using {{ns}}.Ui.Template;
                 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
+                using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.Hosting;
                 using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
                 using Anarchy.Toolkit.Runtime.Web.Ui.Core.Entity.Ui;
                 using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
@@ -38,14 +41,19 @@ internal static class UiTemplate
                     /// Opts into the cookie session (off by default). Sessions target the host's own environment. List further environments, with the downstream API URLs
                     /// of each, to let local users pick one at login.
                     /// </summary>
+                    /// <remarks>
+                    /// Locally, users sign in against <see cref="FakeAuthEndpointRouteBuilderExtension"/>, which accepts any credentials. Authentication is
+                    /// yours to implement: point <c>AuthServiceBaseUrl</c> at your OAuth service and delete the fake.
+                    /// </remarks>
                     protected override UiAuthenticationOptions GetUiAuthenticationOptions()
                     {
                         var settings = Configuration.Get<AppSettings>() ?? new AppSettings();
+                        var authService = Environment.IsLocal() ? FakeAuthEndpointRouteBuilderExtension.BaseUrl : settings.AuthServiceBaseUrl;
 
                         return new UiAuthenticationOptions {
                             Scope = settings.Scope,
                             Environments = [
-                                new UiEnvironment(Environment.EnvironmentName, settings.AuthServiceBaseUrl, new Dictionary<string, Uri>())
+                                new UiEnvironment(Environment.EnvironmentName, authService, new Dictionary<string, Uri>())
                             ]
                         };
                     }
@@ -54,8 +62,12 @@ internal static class UiTemplate
                         base.ConfigureWebCustomServices(services)
                             .UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(), Configuration, Environment);
 
-                    protected override void ConfigureUiEndpoints(IEndpointRouteBuilder endpoints) =>
+                    protected override void ConfigureUiEndpoints(IEndpointRouteBuilder endpoints)
+                    {
+                        if (Environment.IsLocal()) endpoints.MapFakeAuthEndpoints();
+
                         endpoints.MapToolkitUiComponents<global::{{ns}}.Ui.Template.App>();
+                    }
                 }
 
                 """,
@@ -77,7 +89,8 @@ internal static class UiTemplate
                 public sealed class AppSettings : IAppSettings
                 {
                     /// <summary>
-                    /// The OAuth service users sign in against with their client credentials.
+                    /// The OAuth service users sign in against with their client credentials outside local environments; locally,
+                    /// the fake in <c>Runtime/FakeAuth</c> stands in for it.
                     /// </summary>
                     [Required] public Uri AuthServiceBaseUrl { get; init; } = new("https://auth.example.local/");
 
@@ -85,6 +98,50 @@ internal static class UiTemplate
                     /// The scope requested at login; empty grants every scope allowed for the client.
                     /// </summary>
                     public string? Scope { get; init; }
+                }
+
+                """,
+            ["Runtime/FakeAuth/FakeAuthEndpointRouteBuilderExtension.cs"] = $$"""
+                using Microsoft.AspNetCore.Mvc;
+
+                namespace {{ns}}.Runtime.FakeAuth;
+
+                /// <summary>
+                /// A fake OAuth token endpoint, mapped in local environments only, so the UI's login works without an auth service. It accepts any client
+                /// credentials and issues opaque tokens nothing validates.
+                /// </summary>
+                /// <remarks>
+                /// Not authentication: you are responsible for implementing your own. Point <c>AuthServiceBaseUrl</c> at your OAuth service (it must issue
+                /// client-credentials tokens at <c>connect/token</c>) and delete this file.
+                /// </remarks>
+                public static class FakeAuthEndpointRouteBuilderExtension
+                {
+                    /// <summary>The fake auth service's base URL: this host's local HTTPS port.</summary>
+                    public static readonly Uri BaseUrl = new("https://localhost:{{https}}/fake/auth/");
+
+                    extension(IEndpointRouteBuilder endpoints)
+                    {
+                        public IEndpointRouteBuilder MapFakeAuthEndpoints()
+                        {
+                            endpoints.MapPost("fake/auth/connect/token", IssueToken)
+                                .AllowAnonymous()
+                                .DisableAntiforgery()
+                                .ExcludeFromDescription();
+
+                            return endpoints;
+                        }
+                    }
+
+                    private static IResult IssueToken(
+                        [FromForm(Name = "client_id")] string? clientId,
+                        [FromForm(Name = "client_secret")] string? clientSecret) =>
+                        string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret)
+                            ? Results.Json(new { error = "invalid_client" }, statusCode: StatusCodes.Status401Unauthorized)
+                            : Results.Json(new Dictionary<string, object> {
+                                ["access_token"] = "fake-" + Guid.NewGuid().ToString("N"),
+                                ["token_type"] = "Bearer",
+                                ["expires_in"] = 3600
+                            });
                 }
 
                 """,
@@ -199,6 +256,7 @@ internal static class UiTemplate
 
                 <h1>{{title}}</h1>
                 <p>Signed in. Add your pages under <code>Ui/Template/Component/Pages</code>.</p>
+                <p>Locally, any client ID and secret sign you in through the fake auth service in <code>Runtime/FakeAuth</code>: implementing real authentication is up to you.</p>
 
                 """
         };

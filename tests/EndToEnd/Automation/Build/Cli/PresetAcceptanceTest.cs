@@ -72,7 +72,7 @@ public sealed class PresetAcceptanceTest
 
             // The local API host.
             var apiPort = FreePort();
-            var entryPoint = Path.Combine(api, "EntryPointLocal.cs");
+            var entryPoint = Path.Combine(api, "EntryPoint.cs");
             var local = await File.ReadAllTextAsync(entryPoint, Ct);
             var ports = Regex.Match(local, "(\\d{4,5}), (?:PortSecure = )?(\\d{4,5})");
             await File.WriteAllTextAsync(entryPoint, local.Replace(ports.Groups[1].Value, apiPort.ToString(), StringComparison.Ordinal)

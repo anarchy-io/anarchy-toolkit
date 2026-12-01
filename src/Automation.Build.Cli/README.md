@@ -63,11 +63,11 @@ The default layers are `Core < Infrastructure < Bootstrap < Runtime < Apps`. API
 |---|---|
 | API | `Anarchy.Toolkit.Runtime.Web` (`Anarchy.Toolkit.Runtime.Web.Aws` with `--lambda-api`): REST API with JWT authorization and a `/ping` endpoint |
 | Job | `Anarchy.Toolkit.Runtime` (`Anarchy.Toolkit.Runtime.Aws` with `--lambda-event`): job entry point and service |
-| UI | `Anarchy.Toolkit.Runtime.Web.Ui`: Blazor UI with cookie-session login and a home page |
+| UI | `Anarchy.Toolkit.Runtime.Web.Ui`: Blazor UI with cookie-session login and a home page; locally it signs in against a fake auth service (`Runtime/FakeAuth`) that accepts any credentials, and implementing real authentication is up to you |
 
 Applications are not packable, so `Pack` ignores them. Web applications get local ports from 5000 upwards, two per application, skipping ports already used in legacy `Program.cs` and explicit `EntryPointLocal.cs` and `EntryPoint.cs` files. In folder layering mode startup classes use `<ProjectName>Startup`; prefix mode retains `Startup` or `JobStartup`. Review each application's settings (auth service URLs, client IDs and scopes) before running it.
 
-APIs and jobs have a root-level `EntryPointLocal`; UIs have a single `EntryPoint`, running the local web host or, with `--container` ("Extended (container support)" in the wizard), the container host. The guided wizards offer applicable optional hosts; named commands do not prompt:
+APIs, UIs and worker jobs have a single root-level `EntryPoint`. It runs the local web (or worker) host; with `--container` ("Extended (container support)" in the wizard), a web `EntryPoint` runs the container host instead when `RUNTIME_HOST` is `container`. One-shot jobs keep an `EntryPointLocal`, and Lambda handlers live in `EntryPointLambda`. The guided wizards offer applicable optional hosts; named commands do not prompt:
 
 ```bash
 anarchy-toolkit scaffold api Orders --container --lambda-api

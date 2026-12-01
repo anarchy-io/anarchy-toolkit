@@ -10,62 +10,24 @@ internal static class WebEntryPointTemplates
         var ns = context.Namespace;
         var startup = context.StartupName;
         var ports = ApplicationTemplates.PortsOf(context);
-        if (context.App.Kind == ApplicationKind.Ui)
-        {
-            var run = context.App.Container ? RunContainer(context) : RunLocal(context, ports);
-            return new Dictionary<string, string> {
-                [EntryPointFile(context.App)] = $$"""
-                    using {{ns}}.Composition;
-                    using Anarchy.Toolkit.Runtime.Web;
-                    {{Usings(context)}}
-                    namespace {{ns}};
-
-                    public static class EntryPoint
-                    {
-                        public static void Main(string[] args) => {{run}};
-                    }
-
-                    """
-            };
-        }
-        var dispatch = context.App.Container ? """
-                    if (string.Equals(Environment.GetEnvironmentVariable("RUNTIME_HOST"), "container", StringComparison.OrdinalIgnoreCase))
-                    {
-                        EntryPointContainer.Main(args);
-                        return;
-                    }
-
-            """ : "";
         var files = new Dictionary<string, string> {
-            ["EntryPointLocal.cs"] = $$"""
-                using {{ns}}.Composition;
-                using Anarchy.Toolkit.Runtime.Web;
-                {{Usings(context)}}
-                namespace {{ns}};
+            [EntryPointFile(context.App)] = Render(context, context.App.Container
+                ? $$"""
+                    private const string ContainerHost = "container";
 
-                public static class EntryPointLocal
-                {
                     public static void Main(string[] args)
                     {
-                {{dispatch}}        {{RunLocal(context, ports)}};
+                        if (string.Equals(Environment.GetEnvironmentVariable("RUNTIME_HOST"), ContainerHost, StringComparison.OrdinalIgnoreCase))
+                        {
+                            {{Indent(RunContainer(context), "        ")}};
+                            return;
+                        }
+
+                        {{Indent(RunLocal(context, ports), "    ")}};
                     }
-                }
-
                 """
+                : $"    public static void Main(string[] args) => {RunLocal(context, ports)};")
         };
-        if (context.App.Container)
-            files["EntryPointContainer.cs"] = $$"""
-                using {{ns}}.Composition;
-                using Anarchy.Toolkit.Runtime.Web;
-                {{Usings(context)}}
-                namespace {{ns}};
-
-                public static class EntryPointContainer
-                {
-                    public static void Main(string[] args) => {{RunContainer(context)}};
-                }
-
-                """;
         if (context.App.ApiLambda)
             files["EntryPointLambda.cs"] = $$"""
                 using {{ns}}.Composition;
@@ -80,8 +42,28 @@ internal static class WebEntryPointTemplates
         return files;
     }
 
-    /// <summary>The process entry point file: <c>EntryPoint.cs</c> for UIs, <c>EntryPointLocal.cs</c> otherwise.</summary>
-    public static string EntryPointFile(ApplicationSpec app) => app.Kind == ApplicationKind.Ui ? "EntryPoint.cs" : "EntryPointLocal.cs";
+    /// <summary>
+    /// The process entry point file: <c>EntryPoint.cs</c> for web applications and worker jobs, <c>EntryPointLocal.cs</c>
+    /// for one-shot jobs.
+    /// </summary>
+    public static string EntryPointFile(ApplicationSpec app) =>
+        app.Kind == ApplicationKind.Job && app.JobMode != JobExecutionMode.Worker ? "EntryPointLocal.cs" : "EntryPoint.cs";
+
+    // The EntryPoint class: the local web host, or with Container the container web host when RUNTIME_HOST is "container".
+    private static string Render(ApplicationContext context, string body) => $$"""
+        using {{context.Namespace}}.Composition;
+        using Anarchy.Toolkit.Runtime.Web;
+        {{Usings(context)}}
+        namespace {{context.Namespace}};
+
+        public static class EntryPoint
+        {
+        {{body}}
+        }
+
+        """;
+
+    private static string Indent(string text, string indent) => text.Replace("\n", "\n" + indent);
 
     // RunWebHost, with a hook delegate when presets add host-builder lines or the app loads the Parameter Store.
     private static string RunLocal(ApplicationContext context, (int Http, int Https) ports)
