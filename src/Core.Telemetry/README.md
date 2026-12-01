@@ -31,6 +31,8 @@ See [decorating the recorder](https://anarchy-io.github.io/anarchy-toolkit/guide
 `IFlushableMetricRecorder` is an optional capability, not a requirement on every recorder. Inspect the active
 `AppTelemetry.Metrics` instance for it; a decorator can implement the capability and forward to its wrapped recorder.
 Flush and cancellation guarantees depend on the implementation, and flushing does not guarantee backend delivery.
+`services.FlushMetricsAsync()` does that check for you and never throws (a failed flush is logged as a warning); the
+toolkit's Lambda entry points call it after every invocation and the runtime hosts when they stop.
 
 ## How to use it
 

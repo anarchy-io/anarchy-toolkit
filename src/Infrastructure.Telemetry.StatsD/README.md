@@ -46,19 +46,19 @@ are protocol extensions: verify that your StatsD-compatible receiver supports th
 
 The provider creates and configures its own client when first resolved, and disposes it (flushing buffered metrics)
 with the service provider. Configuration failures throw on resolution. For short-lived or serverless invocations,
-set the client's `SynchronousMode` and flush the active recorder at the invocation boundary; flushing only at provider
-shutdown may be too late:
+set the client's `SynchronousMode`. The toolkit flushes the active recorder for you: its Lambda entry points
+(`AwsWebAppEntryPointBase`, `AwsWebAppMultiTriggerEntryPointBase`, `LambdaJobEntryPointBase.InvokeAsync`) after every
+invocation, and hosts built on `DiFactory.AddDefaults` (web, job and worker startups) when they stop. Elsewhere, flush
+at your own boundary:
 
 ```csharp
-if (telemetry.Metrics is IFlushableMetricRecorder flushable)
-    await flushable.FlushAsync(cancellationToken);
+await services.FlushMetricsAsync(cancellationToken); // Anarchy.Toolkit.Core.Telemetry.Extensions.System
 ```
 
-Import `Anarchy.Toolkit.Core.Telemetry` for the interface. Check `AppTelemetry.Metrics`, not a separately resolved
+The toolkit's flush never throws: a failure is logged as a warning. Check `AppTelemetry.Metrics`, not a separately resolved
 StatsD client or recorder: custom telemetry and later recorder registrations may select something else. Decorators
-must implement the capability themselves and forward it if appropriate. No automatic invocation or shutdown hook is
-installed. DogStatsD's flush is synchronous and may block; the cancellation token is checked before calling it but
-cannot interrupt it. Exceptions propagate. Client-reported errors are logged as warnings; UDP delivery is best effort and
+must implement the capability themselves and forward it if appropriate. DogStatsD's flush is synchronous and may block; the cancellation token is checked before calling it but
+cannot interrupt it. Called directly, `FlushAsync` exceptions propagate. Client-reported errors are logged as warnings; UDP delivery is best effort and
 cannot confirm receipt. Follow the client's documentation for buffering, transport and environment variables.
 `StatsDMetricRecorder` can also wrap a caller-owned,
 already configured `IDogStatsd` directly and never disposes it.
