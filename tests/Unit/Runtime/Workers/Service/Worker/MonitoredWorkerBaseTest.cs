@@ -2,6 +2,7 @@ using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
 using Anarchy.Toolkit.Testing.Telemetry;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Moq;
 
@@ -16,6 +17,40 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
     [Fact]
     public void Constructor_LegacyPublicSignatureIsAvailable() =>
         Assert.NotNull(typeof(MonitoredWorkerBase).GetConstructor([typeof(AppTelemetry), typeof(double), typeof(double), typeof(CorrelationIdOptions)]));
+
+    [Fact]
+    public void Constructor_WithServiceProvider_ResolvesRegisteredCorrelationIdOptions()
+    {
+        var options = new CorrelationIdOptions { CorrelationIdPropertyName = "trace.correlation" };
+        using var provider = new ServiceCollection().AddSingleton(options).BuildServiceProvider();
+
+        var sut = new ProviderFixture(_telemetry.Telemetry, provider);
+
+        Assert.Same(options, sut.OptionsRegisteredInProvider);
+    }
+
+    [Fact]
+    public void Constructor_WithServiceProviderAndNoRegistration_FallsBackToDefaults()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+
+        var sut = new ProviderFixture(_telemetry.Telemetry, provider);
+
+        Assert.NotNull(sut.OptionsRegisteredInProvider);
+        Assert.Equal(new CorrelationIdOptions().CorrelationIdPropertyName, sut.OptionsRegisteredInProvider.CorrelationIdPropertyName);
+    }
+
+    [Fact]
+    public void Constructor_WithExplicitCorrelationIdOptions_PrefersExplicitOptions()
+    {
+        var registered = new CorrelationIdOptions { CorrelationIdPropertyName = "registered" };
+        var explicitOptions = new CorrelationIdOptions { CorrelationIdPropertyName = "explicit" };
+        using var provider = new ServiceCollection().AddSingleton(registered).BuildServiceProvider();
+
+        var sut = new ProviderFixture(_telemetry.Telemetry, provider, explicitOptions);
+
+        Assert.Same(explicitOptions, sut.OptionsRegisteredInProvider);
+    }
 
     [Theory]
     [InlineData(WorkerFailurePolicy.Swallow)]
@@ -65,5 +100,16 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
         public Task RunAsync(CancellationToken token) => ExecuteAsync(token);
 
         protected override Task<bool> RunIterationAsync(CancellationToken stoppingToken) => work(stoppingToken);
+    }
+
+    private sealed class ProviderFixture(AppTelemetry telemetry, IServiceProvider serviceProvider,
+        CorrelationIdOptions? correlationIdOptions = null)
+        : MonitoredWorkerBase(telemetry, serviceProvider,
+            correlationIdOptions: correlationIdOptions)
+    {
+        public CorrelationIdOptions OptionsRegisteredInProvider => base.CorrelationIdOptions;
+
+        protected override Task<bool> RunIterationAsync(CancellationToken stoppingToken) =>
+            Task.FromResult(false);
     }
 }
