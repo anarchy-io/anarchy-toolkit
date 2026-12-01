@@ -3,6 +3,7 @@ using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Api;
 using Anarchy.Toolkit.Runtime.Web.Swagger.Composition;
 using Anarchy.Toolkit.Runtime.Web.Swagger.Entity;
 using Anarchy.Toolkit.Runtime.Web.Swagger.Service.SwaggerGen;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.Swagger;
@@ -21,12 +22,18 @@ public static class SwaggerServiceCollectionExtensions
         /// Enables Swagger on a toolkit REST API: registers the OpenAPI document (<see cref="AddToolkitSwaggerGen"/>)
         /// and puts the Swagger UI (<c>UseToolkitSwagger</c>) in front of the application's pipeline.
         /// </summary>
+        /// <remarks>
+        /// The UI is put in front of the pipeline by a startup filter, registered once. Pass
+        /// <paramref name="addToPipeline"/> <see langword="false"/> to place <c>app.UseToolkitSwagger(...)</c> yourself;
+        /// the filter is then not registered, and <c>UseToolkitSwagger</c> never adds Swagger twice anyway.
+        /// </remarks>
         /// <param name="apiName">The API display name.</param>
         /// <param name="appSettings">The application settings; by default an OAuth2 scheme is declared when they implement <see cref="IAuthServiceAppSettings"/>.</param>
         /// <param name="environment">The host environment.</param>
         /// <param name="oauthScopes">Consumer-supplied OAuth2 scopes offered by the Swagger UI client-credentials flow.</param>
         /// <param name="titlePrefix">Bracketed prefix for the document and UI titles (e.g. "[MyApi]"). Defaults to "[API]".</param>
         /// <param name="descriptionOptions">Optional links rendered in the Swagger description.</param>
+        /// <param name="addToPipeline">Whether a startup filter puts the UI in front of the pipeline; <see langword="true"/> by default.</param>
         /// <returns>The service collection, for chaining.</returns>
         /// <example>
         /// <code language="csharp">
@@ -40,11 +47,17 @@ public static class SwaggerServiceCollectionExtensions
                                                     IHostEnvironment environment,
                                                     IReadOnlyCollection<string>? oauthScopes = null,
                                                     string titlePrefix = "[API]",
-                                                    SwaggerDescriptionOptions? descriptionOptions = null)
+                                                    SwaggerDescriptionOptions? descriptionOptions = null,
+                                                    bool addToPipeline = true)
         {
-            return services
-                .AddToolkitSwaggerGen(apiName, appSettings, environment, oauthScopes, titlePrefix, descriptionOptions)
-                .AddTransient<IStartupFilter>(_ => new SwaggerStartupFilter(apiName, titlePrefix));
+            services.AddToolkitSwaggerGen(apiName, appSettings, environment, oauthScopes, titlePrefix, descriptionOptions);
+            if (addToPipeline)
+            {
+                services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, SwaggerStartupFilter>(
+                    _ => new SwaggerStartupFilter(apiName, titlePrefix)));
+            }
+
+            return services;
         }
 
         /// <summary>

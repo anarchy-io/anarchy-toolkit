@@ -12,6 +12,7 @@ namespace Anarchy.Toolkit.Runtime.Web.Swagger.Extensions.Microsoft.AspNetCore.Bu
 public static class SwaggerApplicationBuilderExtensions
 {
     private const string SwaggerStaticAssetsRoot = "Anarchy.Toolkit.Runtime.Web.Swagger.wwwroot";
+    private const string AppliedMarker = "Anarchy.Toolkit.Runtime.Web.Swagger.Applied";
 
     extension(IApplicationBuilder app)
     {
@@ -27,6 +28,9 @@ public static class SwaggerApplicationBuilderExtensions
         /// <see cref="SwaggerThemeOptions"/> (enabled by default); outside the local environment the theme assets are
         /// prefixed with <c>/{EnvironmentName}</c>. <see cref="ToolkitSwaggerOptions.UiEnvironments"/> can restrict
         /// the UI and root redirect; the OpenAPI document remains available in every environment.
+        /// <para>Steps: <see cref="UseToolkitSwaggerStaticFiles"/>, <see cref="UseToolkitSwaggerRootRedirect"/>,
+        /// <c>UseSwagger()</c> and <see cref="UseToolkitSwaggerUI"/>. Calling it again on the same pipeline does
+        /// nothing, so Swagger is never added twice.</para>
         /// </remarks>
         /// <param name="environment">The hosting environment.</param>
         /// <param name="apiName">The API name.</param>
@@ -34,8 +38,12 @@ public static class SwaggerApplicationBuilderExtensions
         /// <returns>The application builder, for chaining.</returns>
         public IApplicationBuilder UseToolkitSwagger(IHostEnvironment environment, string apiName, string titlePrefix = "[API]")
         {
-            var baseUri = environment.IsLocal() ? string.Empty : "/" + environment.EnvironmentName;
-            var theme = app.ApplicationServices.GetRequiredService<IOptions<SwaggerThemeOptions>>().Value;
+            if (app.Properties.ContainsKey(AppliedMarker))
+            {
+                return app;
+            }
+
+            app.Properties[AppliedMarker] = true;
             var options = app.ApplicationServices.GetRequiredService<IOptions<ToolkitSwaggerOptions>>().Value;
 
             if (options.UiEnvironments is { } environments &&
@@ -48,15 +56,38 @@ public static class SwaggerApplicationBuilderExtensions
                 .UseToolkitSwaggerStaticFiles(environment)
                 .UseToolkitSwaggerRootRedirect()
                 .UseSwagger()
-                .UseSwaggerUI(c => {
-                    c.SwaggerEndpoint($"{Uri.EscapeDataString(options.DocumentName)}/swagger.json", "Default");
-                    c.DocumentTitle = $"{titlePrefix} {apiName}";
-                    c.RoutePrefix = "swagger";
-                    if (theme.Enabled) c.ApplySwaggerTheme(theme, baseUri);
-                });
+                .UseToolkitSwaggerUI(environment, apiName, titlePrefix);
         }
 
-        private IApplicationBuilder UseToolkitSwaggerStaticFiles(IHostEnvironment environment)
+        /// <summary>
+        /// Serves the Swagger UI at <c>/swagger</c> for the toolkit document, titled <c>{titlePrefix} {apiName}</c> and
+        /// themed according to <see cref="SwaggerThemeOptions"/>.
+        /// </summary>
+        /// <param name="environment">The hosting environment; outside local environments theme assets are prefixed with <c>/{EnvironmentName}</c>.</param>
+        /// <param name="apiName">The API name.</param>
+        /// <param name="titlePrefix">Bracketed prefix for the title.</param>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitSwaggerUI(IHostEnvironment environment, string apiName, string titlePrefix = "[API]")
+        {
+            var baseUri = environment.IsLocal() ? string.Empty : "/" + environment.EnvironmentName;
+            var theme = app.ApplicationServices.GetRequiredService<IOptions<SwaggerThemeOptions>>().Value;
+            var options = app.ApplicationServices.GetRequiredService<IOptions<ToolkitSwaggerOptions>>().Value;
+
+            return app.UseSwaggerUI(c => {
+                c.SwaggerEndpoint($"{Uri.EscapeDataString(options.DocumentName)}/swagger.json", "Default");
+                c.DocumentTitle = $"{titlePrefix} {apiName}";
+                c.RoutePrefix = "swagger";
+                if (theme.Enabled) c.ApplySwaggerTheme(theme, baseUri);
+            });
+        }
+
+        /// <summary>
+        /// Serves the application's <c>wwwroot</c>, then the Swagger theme assets embedded in this package, so an
+        /// application file at the same path replaces the packaged one.
+        /// </summary>
+        /// <param name="environment">The hosting environment.</param>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitSwaggerStaticFiles(IHostEnvironment environment)
         {
             var embedded = new EmbeddedFileProvider(typeof(SwaggerApplicationBuilderExtensions).Assembly, SwaggerStaticAssetsRoot);
             var webRoot = (environment as IWebHostEnvironment)?.WebRootPath is { } root && Directory.Exists(root)
@@ -68,7 +99,9 @@ public static class SwaggerApplicationBuilderExtensions
             });
         }
 
-        private IApplicationBuilder UseToolkitSwaggerRootRedirect()
+        /// <summary>Redirects <c>GET /</c> to the Swagger UI.</summary>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitSwaggerRootRedirect()
         {
             return app.Use((context, next) => {
                 if (!HttpMethods.IsGet(context.Request.Method) || context.Request.Path != "/") return next(context);

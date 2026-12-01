@@ -44,6 +44,48 @@ public class SwaggerServiceCollectionExtensionsTest
     }
 
     [Fact]
+    public void AddToolkitSwagger_RegistersTheStartupFilterOnce_AndNotWhenTheAppPlacesSwaggerItself()
+    {
+        var bundled = new ServiceCollection()
+            .AddToolkitSwagger("Orders API", new PlainSettings(), new HostingEnvironmentStub())
+            .AddToolkitSwagger("Orders API", new PlainSettings(), new HostingEnvironmentStub());
+        var placed = new ServiceCollection()
+            .AddToolkitSwagger("Orders API", new PlainSettings(), new HostingEnvironmentStub(), addToPipeline: false);
+
+        bundled.Count(d => d.ServiceType == typeof(global::Microsoft.AspNetCore.Hosting.IStartupFilter)).Should().Be(1);
+        placed.Count(d => d.ServiceType == typeof(global::Microsoft.AspNetCore.Hosting.IStartupFilter)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task UseToolkitSwagger_PlacedByTheApp_ServesSwaggerOnce()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddControllers();
+        builder.Services.AddToolkitSwagger("Orders API", new PlainSettings(), builder.Environment, addToPipeline: false);
+        var app = builder.Build();
+        app.UseToolkitSwagger(app.Environment, "Orders API").UseToolkitSwagger(app.Environment, "Orders API");
+        app.MapControllers();
+        await using var _ = app;
+        await app.StartAsync(TestContext.Current.CancellationToken);
+
+        var root = await app.GetTestClient().GetAsync("/", TestContext.Current.CancellationToken);
+        var json = await app.GetTestClient().GetAsync("swagger/spec/swagger.json", TestContext.Current.CancellationToken);
+
+        root.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        json.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private sealed class HostingEnvironmentStub : global::Microsoft.Extensions.Hosting.IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Development";
+        public string ApplicationName { get; set; } = "Test";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public global::Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } =
+            new global::Microsoft.Extensions.FileProviders.NullFileProvider();
+    }
+
+    [Fact]
     public async Task AddToolkitSwagger_ServesTheDocumentWithTheOAuth2SchemeAndRedirectsTheRoot()
     {
         await using var app = await StartAsync(new AuthSettings());
