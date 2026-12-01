@@ -524,7 +524,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
 
         var root = overrides["root"]?.GetValue<string>() ?? SolutionLayout.DefaultRoot;
         var presetOverrides = AutomationPreferences.LayoutOverrides(
-            SolutionLayoutPresets.Create(preset, kind, command.ApplicationFolder ?? "App", root));
+            SolutionLayoutPresets.Create(preset, kind, command.ApplicationFolder ?? command.Application?.Name ?? "App", root));
         if (overrides["mode"]?.GetValue<string>() == "prefix")
         {
             presetOverrides.Remove("libraryRoot");
@@ -541,6 +541,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             ["layers"] = JsonSerializer.SerializeToNode(layout.Layers)
         };
         if (layout.Root != SolutionLayout.DefaultRoot) overrides["root"] = layout.Root;
+        if (layout.IsPackages) overrides["packages"] = true;
         if (layout.Mode == LayeringMode.Folder)
         {
             var baseline = new SolutionLayout(LayeringMode.Folder, layout.Layers) { Root = layout.Root };
@@ -552,7 +553,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
     }
 
     private static bool LayoutsEqual(SolutionLayout left, SolutionLayout right) =>
-        left.Mode == right.Mode && left.Layers.SequenceEqual(right.Layers, StringComparer.Ordinal) &&
+        left.Mode == right.Mode && left.IsPackages == right.IsPackages && left.Layers.SequenceEqual(right.Layers, StringComparer.Ordinal) &&
         string.Equals(left.Root, right.Root, StringComparison.Ordinal) &&
         string.Equals(left.LibraryRoot, right.LibraryRoot, StringComparison.Ordinal) &&
         left.ApplicationFolders.Count == right.ApplicationFolders.Count &&

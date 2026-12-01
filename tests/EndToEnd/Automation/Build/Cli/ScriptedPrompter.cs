@@ -10,6 +10,7 @@ internal sealed class ScriptedPrompter(params object[] answers) : IWizardPrompte
     private readonly Queue<object> _answers = new(answers);
 
     public List<string> ValidationErrors { get; } = [];
+    public List<string> Prompts { get; } = [];
     public List<string> Messages { get; } = [];
     public List<string> Errors { get; } = [];
     public List<string> Progress { get; } = [];
@@ -31,6 +32,7 @@ internal sealed class ScriptedPrompter(params object[] answers) : IWizardPrompte
 
     public string Ask(string prompt, string? defaultValue, Func<string, string?> validate)
     {
+        Prompts.Add(prompt);
         while (true)
         {
             var answer = (string)_answers.Dequeue();

@@ -25,6 +25,10 @@ public static class LayeringConfiguration
         var errors = new List<string>();
         if (NameRules.ValidateLayers(layout.Layers) is { } layers) errors.Add($"layers: {layers}");
         var root = CheckPath("root", layout.Root, errors);
+        if (layout.IsPackages && layout.Mode != LayeringMode.Prefix)
+            errors.Add("a package monorepo (packages) uses prefix mode");
+        if (layout.IsPackages && layout.Layers.Contains(SolutionLayout.AppsLayer, StringComparer.Ordinal))
+            errors.Add($"a package monorepo (packages) has no {SolutionLayout.AppsLayer} layer: it has no applications");
         if (layout.Mode == LayeringMode.Prefix)
         {
             if (layout.LibraryRoot is not null || layout.ApplicationFolders.Count > 0)

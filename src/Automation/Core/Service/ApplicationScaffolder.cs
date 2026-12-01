@@ -41,6 +41,8 @@ public static class ApplicationScaffolder
         if (!layout.Layers.Contains(SolutionLayout.LayerOf(app.Kind)))
             return $"A {app.Kind} belongs to the {SolutionLayout.LayerOf(app.Kind)} layer, which the solution does not have.";
         if (!layout.Supports(app.Kind)) return layout.MissingApplicationFolder(app.Kind);
+        if (layout.SingleApplicationName(app.Kind) is { } single && !string.Equals(app.Name, single, StringComparison.Ordinal))
+            return $"A single-app solution's application is named after its folder: name it '{single}'.";
         var project = layout.ProjectName(app);
         return taken.Contains(project, StringComparer.OrdinalIgnoreCase) ? $"A project named {project} already exists." : null;
     }
@@ -110,6 +112,15 @@ public static class ApplicationScaffolder
         };
         foreach (var (file, content) in ApplicationTemplates.Render(context))
             FileHelper.WriteNewText(Path.Combine(directory, file), content);
+        MakeTargetFiles.Ensure(root, MakeTargetsFor(layout, app));
+    }
+
+    // The make targets an application needs: running it, running several in a monorepo, and publishing its container.
+    private static IEnumerable<string> MakeTargetsFor(SolutionLayout layout, ApplicationSpec app)
+    {
+        yield return MakeTargetFiles.Apps;
+        if (!layout.IsSingleApplication) yield return MakeTargetFiles.AppsMonorepo;
+        if (app.Container) yield return MakeTargetFiles.Container;
     }
 
     /// <summary>

@@ -156,11 +156,26 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <param name="layer">The layer name, e.g. <c>Core</c>.</param>
     /// <returns>
     /// <c>&lt;LibraryRoot&gt;/&lt;layer&gt;/&lt;layer&gt;.csproj</c> by folder,
-    /// <c>&lt;Root&gt;/Library.&lt;layer&gt;/Library.&lt;layer&gt;.csproj</c> by prefix.
+    /// <c>&lt;Root&gt;/Library.&lt;layer&gt;/Library.&lt;layer&gt;.csproj</c> by prefix and
+    /// <c>&lt;Root&gt;/&lt;layer&gt;/&lt;layer&gt;.csproj</c> in a <see cref="IsPackages">package monorepo</see>.
     /// </returns>
     public string LibraryProjectPath(string layer) => Mode == LayeringMode.Folder
         ? $"{Normalize(LibraryRoot ?? $"{Root}/{LibraryFolder}")}/{layer}/{layer}.csproj"
-        : $"{Normalize(Root)}/{LibraryFolder}.{layer}/{LibraryFolder}.{layer}.csproj";
+        : $"{Normalize(Root)}/{LibraryPrefix}{layer}/{LibraryPrefix}{layer}.csproj";
+
+    /// <summary>
+    /// Whether this is a package monorepo, like the toolkit itself (the <c>layering.packages</c> preference): in
+    /// <see cref="LayeringMode.Prefix"/> and without the <see cref="AppsLayer"/>, its projects are packages named after
+    /// their layer (<c>src/Core/Core.csproj</c>, <c>src/Core.Health/Core.Health.csproj</c>) rather than
+    /// <c>Library.&lt;Layer&gt;</c>, and it has no applications. Off by default.
+    /// </summary>
+    public bool IsPackages { get; init; }
+
+    /// <summary>
+    /// The prefix of a prefix-mode library project's name: <c>Library.</c>, or nothing in a
+    /// <see cref="IsPackages">package monorepo</see>.
+    /// </summary>
+    public string LibraryPrefix => IsPackages ? "" : $"{LibraryFolder}.";
 
     /// <summary>
     /// The application's project name: its plain name in <see cref="LayeringMode.Folder"/>, otherwise prefixed with
@@ -215,8 +230,27 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// applications (not a single-app layout, whose libraries sit directly under <see cref="Root"/>).
     /// </summary>
     public bool SupportsSharedAppSettings =>
-        Layers.Contains(InfrastructureLayer) && Layers.Contains(BootstrapLayer) &&
+        Layers.Contains(InfrastructureLayer) && Layers.Contains(BootstrapLayer) && !IsPackages &&
         (Mode == LayeringMode.Prefix || !string.Equals(Normalize(LibraryRoot ?? Root), Normalize(Root), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Whether this is a single-app layout: in <see cref="LayeringMode.Folder"/>, the layer libraries sit directly under
+    /// <see cref="Root"/> (<c>src/Core</c>, <c>src/Infrastructure</c>, ...) and the application is the final layer's
+    /// only project, named after its one application folder, itself directly under the root (<c>src/App/App.csproj</c>).
+    /// </summary>
+    public bool IsSingleApplication =>
+        Mode == LayeringMode.Folder && string.Equals(Normalize(LibraryRoot ?? Root), Normalize(Root), StringComparison.OrdinalIgnoreCase) &&
+        ApplicationFolders.Count == 1 &&
+        string.Equals(Path.GetDirectoryName(Normalize(ApplicationFolders.Keys.First()))?.Replace('\\', '/'), Normalize(Root), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// In a <see cref="IsSingleApplication">single-app layout</see>, the name the application of a kind must have: its
+    /// application folder's name, e.g. <c>App</c> for <c>src/App</c>; otherwise <see langword="null"/>, any name.
+    /// </summary>
+    /// <param name="kind">The application kind.</param>
+    /// <returns>The required project name, or <see langword="null"/>.</returns>
+    public string? SingleApplicationName(ApplicationKind kind) =>
+        IsSingleApplication && ApplicationFolderOf(kind) is { } folder ? folder.Split('/')[^1] : null;
 
     /// <summary>
     /// A namespace made of the solution name and a solution-relative path, each segment starting in upper case,
@@ -238,16 +272,20 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     }
 
     /// <summary>
-    /// The project directory, relative to the solution directory.
+    /// The project directory, relative to the solution directory: in a <see cref="IsSingleApplication">single-app
+    /// layout</see>, the application folder itself.
     /// </summary>
     /// <param name="app">The application.</param>
     /// <returns>The directory, with forward slashes.</returns>
     /// <exception cref="System.InvalidOperationException">
     /// Thrown in folder mode when no application folder is configured for the kind (see <see cref="Supports"/>).
     /// </exception>
-    public string ProjectDirectory(ApplicationSpec app) => Mode == LayeringMode.Folder
-        ? $"{ApplicationFolderOf(app.Kind) ?? throw new InvalidOperationException(MissingApplicationFolder(app.Kind))}/{app.Name}"
-        : $"{Normalize(Root)}/{ProjectName(app)}";
+    public string ProjectDirectory(ApplicationSpec app)
+    {
+        if (Mode != LayeringMode.Folder) return $"{Normalize(Root)}/{ProjectName(app)}";
+        var folder = ApplicationFolderOf(app.Kind) ?? throw new InvalidOperationException(MissingApplicationFolder(app.Kind));
+        return IsSingleApplication ? folder : $"{folder}/{app.Name}";
+    }
 
     /// <summary>
     /// The project file, relative to the solution directory.

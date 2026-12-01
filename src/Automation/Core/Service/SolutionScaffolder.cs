@@ -193,6 +193,8 @@ public static class SolutionScaffolder
         else if (createProps)
             log($"Preserving existing {propsPath}");
 
+        if (selectedResources.Any(resource => resource.Path == "Makefile")) MakeTargetFiles.PruneIncludes(root);
+
         if (createSolution)
         {
             DotNetCli.Run(root, "new", "sln", "--format", "sln", "--name", solutionName!);

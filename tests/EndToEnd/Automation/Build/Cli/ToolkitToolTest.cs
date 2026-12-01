@@ -187,16 +187,16 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         api.LibraryLayers.Should().Equal("Core", "Infrastructure", "Bootstrap", "Runtime");
         api.ApplicationFolders.Should().Equal(new Dictionary<string, string> { ["src/Shop"] = "Apps" });
         api.LibraryOf(ApplicationKind.Api).Should().Be("src/Runtime/Runtime.csproj");
-        api.RootNamespace(new ApplicationSpec(ApplicationKind.Api, "Store")).Should().Be("Shop.Store");
-        api.RootNamespace(new ApplicationSpec(ApplicationKind.Api, "Store"), "MyApp").Should().Be("MyApp.Shop.Store");
+        api.RootNamespace(new ApplicationSpec(ApplicationKind.Api, "Shop")).Should().Be("Shop");
+        api.RootNamespace(new ApplicationSpec(ApplicationKind.Api, "Shop"), "MyApp").Should().Be("MyApp.Shop");
         api.LibraryNamespace("Core", "MyApp").Should().Be("MyApp.Core");
         api.SupportsSharedAppSettings.Should().BeFalse();
-        api.ProjectPath(new ApplicationSpec(ApplicationKind.Api, "Store")).Should().Be("src/Shop/Store/Store.csproj");
+        api.ProjectPath(new ApplicationSpec(ApplicationKind.Api, "Shop")).Should().Be("src/Shop/Shop.csproj");
         LayeringConfiguration.Validate(api).Should().BeEmpty();
 
         var job = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Job);
         job.Layers.Should().Equal("Core", "Infrastructure", "Bootstrap", "Runtime", "Apps");
-        job.ProjectPath(new ApplicationSpec(ApplicationKind.Job, "Worker")).Should().Be("src/App/Worker/Worker.csproj");
+        job.ProjectPath(new ApplicationSpec(ApplicationKind.Job, "App")).Should().Be("src/App/App.csproj");
         LayeringConfiguration.Validate(job).Should().BeEmpty();
 
         SolutionLayoutPresets.Create(SolutionLayoutPreset.Monorepo).Should().BeEquivalentTo(SolutionLayout.Default);
@@ -208,7 +208,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         var root = TempRoot();
         var prompter = new ScriptedPrompter(
             "bad name", "MyApp", root,
-            false,
+            SolutionLayoutPreset.Monorepo,
             LayeringMode.Folder, "Core, Testing", "",
             new object[] { ApplicationKind.Ui, ApplicationKind.Api },
             "Orders", true, false, false, false, true, "orders", "Billing", false, false, false, false,
@@ -246,7 +246,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         File.WriteAllText(Path.Combine(existing, "keep"), "");
         try
         {
-            var prompter = new ScriptedPrompter("MyApp", existing, "", false, LayeringMode.Prefix, "Core Runtime", Array.Empty<object>(), false, false, false, false, true);
+            var prompter = new ScriptedPrompter("MyApp", existing, "", SolutionLayoutPreset.Monorepo, LayeringMode.Prefix, "Core Runtime", Array.Empty<object>(), false, false, false, false, true);
             var plan = new BootstrapWizard(prompter).Run();
             plan!.RootDirectory.Should().Be(Path.GetFullPath("MyApp"));
             plan.Layout.Should().BeEquivalentTo(new SolutionLayout(LayeringMode.Prefix, ["Core", "Runtime"]));
@@ -265,13 +265,14 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
     {
         var root = TempRoot();
         var prompter = new ScriptedPrompter(
-            "Shop", root, true, ApplicationKind.Api, "Shop", LayeringMode.Folder, "", "Orders", true, true, false, false, true, false, false, false, true);
+            "Shop", root, SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop", LayeringMode.Folder, "", true, true, false, false, true, false, false, false, true);
 
         var plan = new BootstrapWizard(prompter).Run();
 
         plan.Should().NotBeNull();
         plan!.Layout.Should().BeEquivalentTo(SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop"));
-        plan.Applications.Select(plan.Layout.ProjectPath).Should().Equal("src/Shop/Orders/Orders.csproj");
+        plan.Applications.Select(plan.Layout.ProjectPath).Should().Equal("src/Shop/Shop.csproj");
+        prompter.Prompts.Should().NotContain(prompt => prompt.StartsWith("Name of", StringComparison.Ordinal));
         plan.Layout.Layers.Should().Equal("Core", "Infrastructure", "Bootstrap", "Runtime", "Apps");
     }
 
@@ -284,18 +285,19 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         try
         {
             var bootstrap = new ScriptedPrompter(
-                "Shop", root, true, ApplicationKind.Api, "Shop", LayeringMode.Folder, "", "Orders", true, true, false, false, false, false, false, savePreferences, true);
+                "Shop", root, SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop", LayeringMode.Folder, "", true, true, false, false, false, false, false, savePreferences, true);
             Application(bootstrap).Run(["bootstrap"], interactive: true).Should().Be(0, string.Join("\n", bootstrap.Errors));
-            File.Exists(Path.Combine(root, "src", "Shop", "Orders", "Orders.csproj")).Should().BeTrue();
+            File.Exists(Path.Combine(root, "src", "Shop", "Shop.csproj")).Should().BeTrue();
             File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().Be(savePreferences);
             if (savePreferences)
                 AutomationPreferences.Read(root).ResolveLayout().Should().BeEquivalentTo(
                     SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop"));
 
-            var scaffold = new ScriptedPrompter(ApplicationKind.Ui, "Admin", false, true);
+            // The single application exists already: a second one is refused.
+            var scaffold = new ScriptedPrompter();
             Application(scaffold, root).Run(["scaffold", "--layout", "single-app", "--application-folder", "Shop"], interactive: true)
-                .Should().Be(0, string.Join("\n", scaffold.Errors));
-            File.Exists(Path.Combine(root, "src", "Shop", "Admin", "Admin.csproj")).Should().BeTrue();
+                .Should().NotBe(0);
+            scaffold.Errors.Should().ContainMatch("*already has its application, Shop*");
             File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().Be(savePreferences);
         }
         finally
@@ -308,7 +310,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
     public void Run_WhenWizardIsDeclined_WritesNothing()
     {
         var root = TempRoot();
-        var prompter = new ScriptedPrompter("MyApp", root, false, LayeringMode.Folder, "", Array.Empty<object>(), false, true, false, false, false, false);
+        var prompter = new ScriptedPrompter("MyApp", root, SolutionLayoutPreset.Monorepo, LayeringMode.Folder, "", Array.Empty<object>(), false, true, false, false, false, false);
 
         Application(prompter).Run(["bootstrap"], interactive: true).Should().Be(1);
 
@@ -360,7 +362,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         try
         {
             var prompter = new ScriptedPrompter(
-                "MyApp", root, false, LayeringMode.Folder, "",
+                "MyApp", root, SolutionLayoutPreset.Monorepo, LayeringMode.Folder, "",
                 new object[] { ApplicationKind.Api, ApplicationKind.Job },
                 "Orders", true, true, false, false, false, "Billing", JobExecutionMode.Worker, false, false, false,
                 false, true, false, false, false, true);
@@ -473,7 +475,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         var root = TempRoot();
         try
         {
-            var prompter = new ScriptedPrompter("MyApp", root, false, LayeringMode.Prefix, "Core, Runtime, Apps",
+            var prompter = new ScriptedPrompter("MyApp", root, SolutionLayoutPreset.Monorepo, LayeringMode.Prefix, "Core, Runtime, Apps",
                 new object[] { ApplicationKind.Api }, "Orders", false, false, false, false, false, false, true, true, true);
 
             Application(prompter).Run(["bootstrap"], interactive: true).Should().Be(0, string.Join("\n", prompter.Errors));
@@ -820,12 +822,13 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             File.Exists(Path.Combine(root, preset == "single-app" ? "src/Core/Core.csproj" : "src/Library/Core/Core.csproj"))
                 .Should().BeTrue();
 
-            var scaffoldArguments = new List<string> { "scaffold", "api", "Orders", "--layout", preset };
+            // A single-app solution's application is named after its folder.
+            var scaffoldArguments = new List<string> { "scaffold", "api", preset == "single-app" ? "Shop" : "Orders", "--layout", preset };
             if (preset == "single-app") scaffoldArguments.AddRange(["--application-folder", "Shop"]);
             if (savePreferences) scaffoldArguments.Add("--save-preferences");
             Application(prompter, root).Run(scaffoldArguments, interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
 
-            File.Exists(Path.Combine(root, preset == "single-app" ? "src/Shop/Orders/Orders.csproj" : "src/Apps/Apis/Orders/Orders.csproj"))
+            File.Exists(Path.Combine(root, preset == "single-app" ? "src/Shop/Shop.csproj" : "src/Apps/Apis/Orders/Orders.csproj"))
                 .Should().BeTrue();
             // A monorepo shares its settings by default; the preference is saved only on request, and scaffolds detect
             // the shared settings from Directory.Build.props.
@@ -840,6 +843,94 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         {
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
+    }
+
+    [Fact]
+    public void Run_BootstrapsAPackageMonorepoWithOnlyItsMakeTargetsThenScaffoldsAPackage()
+    {
+        var root = TempRoot();
+        try
+        {
+            var prompter = new ScriptedPrompter();
+            Application(prompter).Run([
+                "bootstrap", "Toolkit", "--output", root, "--layout", "packages", "--namespace-prefix", "Acme", "--save-preferences"
+            ], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
+
+            var layout = SolutionWorkspace.Load(root).Layout;
+            layout.Should().BeEquivalentTo(SolutionLayoutPresets.Create(SolutionLayoutPreset.Packages));
+            var core = File.ReadAllText(Path.Combine(root, "src", "Core", "Core.csproj"));
+            core.Should().Contain("<PackageId>Acme.Toolkit.Core</PackageId>").And.Contain("<Version>1.0.0</Version>");
+            File.Exists(Path.Combine(root, "src", "Core", "RELEASE-NOTES.md")).Should().BeTrue();
+            File.ReadAllText(Path.Combine(root, "Directory.Build.props")).Should().Contain("<PackageReleaseNotes");
+            File.Exists(Path.Combine(root, "src", "Library", "Core", "Core.csproj")).Should().BeFalse();
+            File.ReadAllText(Path.Combine(root, "build", "Build.cs")).Should().Contain("internal class Build").And.Contain("IPackageHierarchyBuild");
+
+            var targets = Path.Combine(root, "scripts", "make", "targets");
+            Directory.EnumerateFiles(targets).Select(Path.GetFileName).Should().Contain(["packaging.mk", "packages.mk"])
+                .And.NotContain(["apps.mk", "apps-monorepo.mk", "container.mk", "mock-server.mk"]);
+            var makefile = File.ReadAllText(Path.Combine(root, "Makefile"));
+            makefile.Should().Contain("make/targets/packages.mk").And.NotContain("make/targets/apps.mk");
+
+            Application(prompter, root).Run(["scaffold", "library", "Health", "--layer", "Core"], interactive: false)
+                .Should().Be(0, string.Join("\n", prompter.Errors));
+            var health = File.ReadAllText(Path.Combine(root, "src", "Core.Health", "Core.Health.csproj"));
+            health.Should().Contain("<PackageId>Acme.Toolkit.Core.Health</PackageId>").And.Contain(@"<ProjectReference Include=""..\Core\Core.csproj"" />");
+            File.Exists(Path.Combine(root, "src", "Core.Health", "RELEASE-NOTES.md")).Should().BeTrue();
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("monorepo", true)]
+    [InlineData("single-app", false)]
+    public void Run_AddsTheApplicationMakeTargetsWithTheFirstApplication(string preset, bool monorepo)
+    {
+        var root = TempRoot();
+        try
+        {
+            var prompter = new ScriptedPrompter();
+            Application(prompter).Run(["bootstrap", "Shop", "--output", root, "--layout", preset, "--save-preferences"], interactive: false)
+                .Should().Be(0, string.Join("\n", prompter.Errors));
+            var targets = Path.Combine(root, "scripts", "make", "targets");
+            Directory.EnumerateFiles(targets).Select(Path.GetFileName).Should()
+                .NotContain(["apps.mk", "apps-monorepo.mk", "container.mk", "packaging.mk", "packages.mk"]);
+
+            Application(prompter, root).Run(["scaffold", "api", monorepo ? "Orders" : "App", "--container"], interactive: false)
+                .Should().Be(0, string.Join("\n", prompter.Errors));
+
+            File.Exists(Path.Combine(targets, "apps.mk")).Should().BeTrue();
+            File.Exists(Path.Combine(targets, "container.mk")).Should().BeTrue();
+            File.Exists(Path.Combine(targets, "apps-monorepo.mk")).Should().Be(monorepo);
+            File.Exists(Path.Combine(targets, "packaging.mk")).Should().BeFalse();
+            var makefile = File.ReadAllText(Path.Combine(root, "Makefile"));
+            makefile.Should().Contain("make/targets/apps.mk").And.Contain("make/targets/container.mk").And.NotContain("packaging.mk");
+            makefile.Contains("apps-monorepo.mk", StringComparison.Ordinal).Should().Be(monorepo);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void BootstrapWizard_PlansAPackageMonorepoWithAnOrganizationPrefix()
+    {
+        var root = TempRoot();
+        var prompter = new ScriptedPrompter("Toolkit", root, SolutionLayoutPreset.Packages, "Acme", "", true, false, true, true);
+
+        var plan = new BootstrapWizard(prompter).Run();
+
+        plan.Should().NotBeNull();
+        plan!.Layout.IsPackages.Should().BeTrue();
+        plan.Layout.LibraryLayers.Select(plan.Layout.LibraryProjectPath).Should().Equal(
+            "src/Core/Core.csproj", "src/Infrastructure/Infrastructure.csproj", "src/Bootstrap/Bootstrap.csproj", "src/Runtime/Runtime.csproj");
+        plan.Namespace.Should().Be("Acme.Toolkit");
+        plan.Applications.Should().BeEmpty();
+        plan.SharedAppSettings.Should().BeFalse();
+        plan.SavePreferences.Should().BeTrue();
     }
 
     [Fact]
@@ -864,10 +955,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             File.ReadAllText(build).Should().Contain("ILayeringBuild");
 
             Application(prompter, root).Run([
-                "scaffold", "api", "Terminal", "--layout", "single-app", "--application-folder", "Cli",
+                "scaffold", "api", "Cli", "--layout", "single-app", "--application-folder", "Cli",
                 "--layering-root", "code"
             ], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
-            File.Exists(Path.Combine(root, "code", "Cli", "Terminal", "Terminal.csproj")).Should().BeTrue();
+            File.Exists(Path.Combine(root, "code", "Cli", "Cli.csproj")).Should().BeTrue();
             LayeringConfiguration.Validate(SolutionWorkspace.Load(root).Layout).Should().BeEmpty();
         }
         finally
@@ -1361,7 +1452,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
     {
         var root = TempRoot();
         var prompter = new ScriptedPrompter(
-            "MyApp", root, false, LayeringMode.Folder, "", new object[] { ApplicationKind.Api }, "Orders", true, true, false, false, false,
+            "MyApp", root, SolutionLayoutPreset.Monorepo, LayeringMode.Folder, "", new object[] { ApplicationKind.Api }, "Orders", true, true, false, false, false,
             true, true, true, false, false, true);
 
         var plan = new BootstrapWizard(prompter).Run();
@@ -1377,7 +1468,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         prompter.Confirmations.Single(entry => entry.Prompt.Contains("mock server")).DefaultValue.Should().BeFalse();
 
         var isolated = new ScriptedPrompter(
-            "MyApp", root, false, LayeringMode.Folder, "", Array.Empty<object>(), false, false, false, false, false, true);
+            "MyApp", root, SolutionLayoutPreset.Monorepo, LayeringMode.Folder, "", Array.Empty<object>(), false, false, false, false, false, true);
         new BootstrapWizard(isolated).Run()!.SharedAppSettings.Should().BeFalse();
     }
 
@@ -1385,7 +1476,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
     public void BootstrapWizard_SeparatesEachApplicationAndTheReview()
     {
         var prompter = new ScriptedPrompter(
-            "Anarchy.Echoes", TempRoot(), false, LayeringMode.Folder, "",
+            "Anarchy.Echoes", TempRoot(), SolutionLayoutPreset.Monorepo, LayeringMode.Folder, "",
             new object[] { ApplicationKind.Api, ApplicationKind.Job, ApplicationKind.Ui },
             "EventStore", true, true, true, true, true,
             "Maintenance", true, true, false, false, false,

@@ -81,9 +81,10 @@ need Make and Bash; see [Without Make](https://anarchy-io.github.io/anarchy-tool
 | `make build` | Cleans and builds the full solution |  |
 | `make compile` | Compiles the solution |  |
 | `make list_projects` | Lists all projects within the solution |  |
+| `make run_apps` | Runs multiple runnable (OutputType=Exe) projects under src/ in parallel | `APP_NAMES` (str): Comma-separated names of the applications to run |
 | `make anarchy_run_app` | Runs one of the solution applications via the Build project | `APP_NAME` (str): Name of the application to run |
 | `make run_app` | Runs one of the solution applications in the CLI | `PROJECT` (str): Path to the application's project |
-| `make run_apps` | Runs multiple runnable (OutputType=Exe) projects under src/ in parallel | `APP_NAMES` (str): Comma-separated names of the applications to run |
+| `make appsettings` | Generates the untracked appsettings.Development.json files from their appsettings.json.template | `RESET` (bool): Ask again for every template key, offering the current value as default (DEFAULT=false) |
 | `make lint` | Runs linter analysis on the whole solution |  |
 | `make lint_fix` | Runs the linter auto-fixer on the whole solution | `AUTO_STAGE` (bool): Restages files during pre-commit |
 | `make pull_request` | Runs all tests and validations for the Pull Request CI-pipeline |  |
@@ -99,5 +100,5 @@ need Make and Bash; see [Without Make](https://anarchy-io.github.io/anarchy-tool
 | `make install_sdk` | Installs or validates the .NET SDK required by global.json |  |
 | `make install_dependencies` or `make restore` | Installs the dependency packages |  |
 | `make rebuild` | Cleans and reinstalls the local development environment |  |
-| `make appsettings` | Generates the untracked appsettings.Development.json files from their appsettings.json.template | `RESET` (bool): Ask again for every template key, offering the current value as default (DEFAULT=false) |
+| `make check_package_hierarchy` | Verifies the package hierarchy: same-layer references only to name ancestors or allowed pairs (needs IPackageHierarchyBuild) |  |
 <!-- anarchy:commands:end -->

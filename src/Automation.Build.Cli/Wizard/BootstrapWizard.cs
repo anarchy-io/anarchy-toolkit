@@ -29,22 +29,29 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
         var name = prompter.Ask("Solution name", null,
             answer => NameRules.IsValidSolutionName(answer) ? null : NameRules.SolutionNameHelp);
         var directory = prompter.Ask("Output directory", name, SolutionBootstrapper.ValidateRootDirectory);
-        var singleApplication = prompter.SelectOne("Will the solution contain one application or several?", [true, false],
-            one => one ? "One application (single-app layout)" : "Several applications (monorepo layout)");
+        var kindOfSolution = prompter.SelectOne("What will the solution contain?",
+            [SolutionLayoutPreset.SingleApp, SolutionLayoutPreset.Monorepo, SolutionLayoutPreset.Packages], preset => preset switch {
+                SolutionLayoutPreset.SingleApp => "One application (single-app layout)",
+                SolutionLayoutPreset.Monorepo => "Several applications (monorepo layout)",
+                _ => "Packages (package monorepo, like the toolkit itself)"
+            });
         prompter.ShowSection("2 / 5 · Layout", "Choose how projects are organized and layers are checked.");
+        if (kindOfSolution == SolutionLayoutPreset.Packages) return RunPackages(name, directory);
+        var singleApplication = kindOfSolution == SolutionLayoutPreset.SingleApp;
         ApplicationKind? singleKind = singleApplication
             ? prompter.SelectOne("What kind of application?", SolutionLayout.Kinds, Labels.DescribeKind)
             : null;
         var applicationFolder = singleApplication
-            ? prompter.Ask("Application folder under src", "App", answer =>
-                NameRules.IsValidSolutionName(answer) ? null : "Use one folder name made of letters, digits, dots, underscores or hyphens.")
+            ? prompter.Ask("Application project name (also its folder: src/<name>/<name>.csproj)", "App", answer =>
+                !NameRules.IsValidApplicationName(answer) ? $"'{answer}': {NameRules.ApplicationNameHelp}"
+                : SolutionLayout.DefaultLayers.Contains(answer, StringComparer.OrdinalIgnoreCase) ? $"'{answer}' already names a layer." : null)
             : null;
         var layout = AskLayout(singleApplication, singleKind, applicationFolder);
 
         prompter.ShowSection("3 / 5 · Applications", "Configure each application separately.");
         var applications = new List<ApplicationSpec>();
         if (singleKind is { } kind)
-            AskApplications(layout, kind, applications, allowMore: false);
+            AskApplications(layout, kind, applications, allowMore: false, fixedName: applicationFolder);
         else
         {
             var kinds = SolutionLayout.Kinds.Where(layout.Supports).ToArray();
@@ -71,6 +78,40 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
         prompter.ShowSection("5 / 5 · Review", "Review the plan before creating any files.");
         prompter.ShowPlan(plan);
         var savePreferences = prompter.Confirm("Save the selected layering preferences in .anarchy-toolkit.json?", false);
+        plan = plan with { SavePreferences = savePreferences };
+
+        return prompter.Confirm("Create the solution?", true) ? plan : null;
+    }
+
+    // A package monorepo: prefix layering (one package per project, named after its package ID), an optional
+    // organization prefix for the namespaces and package IDs, and no applications or shared settings.
+    private SolutionPlan? RunPackages(string name, string directory)
+    {
+        var prefix = prompter.Ask("Organization namespace prefix (optional, e.g. Acme for Acme." + name + ".Core)", "", answer =>
+            string.IsNullOrWhiteSpace(answer) || SolutionNamespace.IsValid(answer) ? null : "Use a dotted C# namespace, such as Acme.");
+        var preset = SolutionLayoutPresets.Create(SolutionLayoutPreset.Packages);
+        var layers = prompter.Ask("Layers, innermost first", string.Join(", ", preset.Layers), answer => {
+            var parsed = ParseLayers(answer);
+            if (NameRules.ValidateLayers(parsed) is { } invalid) return invalid;
+            return parsed.Contains(SolutionLayout.AppsLayer, StringComparer.Ordinal)
+                ? $"A package monorepo has no {SolutionLayout.AppsLayer} layer."
+                : null;
+        });
+        var layout = preset with { Layers = ParseLayers(layers) };
+
+        prompter.ShowSection("3 / 5 · Applications", "A package monorepo has no applications: each layer starts with one package.");
+        prompter.ShowSection("4 / 5 · Settings and tooling", "Choose tests and optional tools for the solution.");
+        var tests = prompter.Confirm($"Create the {string.Join(", ", SolutionPlan.AllTestKinds)} test projects?", true);
+        var skills = prompter.Confirm("Install the toolkit's agent skills (.agents/skills) for AI coding agents?", false);
+
+        var plan = new SolutionPlan(name, Path.GetFullPath(directory), layout, []) {
+            AgentSkills = skills,
+            TestKinds = tests ? SolutionPlan.AllTestKinds : [],
+            NamespacePrefix = string.IsNullOrWhiteSpace(prefix) ? null : prefix.Trim()
+        };
+        prompter.ShowSection("5 / 5 · Review", "Review the plan before creating any files.");
+        prompter.ShowPlan(plan);
+        var savePreferences = prompter.Confirm("Save the selected layering preferences in .anarchy-toolkit.json? (recommended: later commands then find the packages)", true);
         plan = plan with { SavePreferences = savePreferences };
 
         return prompter.Confirm("Create the solution?", true) ? plan : null;
@@ -107,13 +148,14 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
     private static string[] ParseLayers(string answer) =>
         answer.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    private void AskApplications(SolutionLayout layout, ApplicationKind kind, List<ApplicationSpec> applications, bool allowMore = true)
+    private void AskApplications(SolutionLayout layout, ApplicationKind kind, List<ApplicationSpec> applications, bool allowMore = true,
+        string? fixedName = null)
     {
         var number = 1;
         do
         {
             var taken = layout.Layers.Concat(applications.Select(layout.ProjectName)).ToArray();
-            var appName = prompter.Ask($"Name of {Labels.Of(kind)} #{number}", null,
+            var appName = fixedName ?? prompter.Ask($"Name of {Labels.Of(kind)} #{number}", null,
                 answer => ApplicationScaffolder.Validate(layout, new ApplicationSpec(kind, answer), taken));
             prompter.ShowSection($"{Labels.Of(kind)} #{number}: {appName}", "Choose the options for this application.");
             var swagger = kind != ApplicationKind.Api || prompter.Confirm("Include Swagger?", true);

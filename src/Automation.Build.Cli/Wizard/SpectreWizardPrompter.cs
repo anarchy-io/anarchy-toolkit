@@ -60,7 +60,7 @@ public sealed class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompte
             ("anarchy-toolkit boilerplate diff [<path>...]", "Compare solution files with the packaged copies; exit 1 if different."),
             ("anarchy-toolkit [--help]", "Show this help.")
         };
-        const string layout = "--layout monorepo|single-app, --application-folder <name>, --layering folder|prefix, --layering-layers <JSON array>, --layering-root <path>, --layering-library-root <path>, --layering-application-folders <JSON object>";
+        const string layout = "--layout monorepo|single-app|packages, --application-folder <name>, --layering folder|prefix, --layering-layers <JSON array>, --layering-root <path>, --layering-library-root <path>, --layering-application-folders <JSON object>";
         const string note = "Existing files are never overwritten. Preferences are saved only when requested. The .NET 10 SDK is required.";
 
         if (!console.Profile.Capabilities.Interactive)
@@ -101,7 +101,8 @@ public sealed class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompte
             .Validate(answer => validate(answer.Trim()) is { } error
                 ? ValidationResult.Error("[red]" + Markup.Escape(error) + "[/]")
                 : ValidationResult.Success());
-        if (defaultValue is not null) textPrompt.DefaultValue(defaultValue);
+        if (defaultValue == "") textPrompt.AllowEmpty();
+        else if (defaultValue is not null) textPrompt.DefaultValue(defaultValue);
 
         return console.Prompt(textPrompt).Trim();
     }
@@ -145,7 +146,7 @@ public sealed class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompte
         var table = NewProjectTable();
         table.AddRow("build", "build/_build.csproj", "", "", "");
         foreach (var layer in plan.Layout.LibraryLayers)
-            table.AddRow("library", Markup.Escape(plan.Layout.LibraryProjectPath(layer)), Markup.Escape(layer), "", "");
+            table.AddRow(plan.Layout.IsPackages ? "package" : "library", Markup.Escape(plan.Layout.LibraryProjectPath(layer)), Markup.Escape(layer), "", "");
         var ports = plan.Ports;
         foreach (var app in plan.Applications)
             AddApplicationRow(table, plan.Layout, app, ports.TryGetValue(app, out var port) ? port : null);

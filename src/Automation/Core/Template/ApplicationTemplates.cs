@@ -39,16 +39,36 @@ public static class ApplicationTemplates
     /// <param name="lowerLayerReference">The lower layer's project path, or <see langword="null"/> for the innermost layer.</param>
     /// <param name="rootNamespace">The root namespace and assembly name, or <see langword="null"/> for the project name.</param>
     /// <param name="packages">The package references, each versioned unless its version is null (central package management).</param>
+    /// <param name="packageVersion">
+    /// In a package monorepo, the version the library is published with, under a package ID equal to its root namespace;
+    /// <see langword="null"/> for a plain library.
+    /// </param>
     /// <returns>The <c>.csproj</c> content.</returns>
     public static string Library(string? lowerLayerReference, string? rootNamespace = null,
-        IEnumerable<(string Id, string? Version)>? packages = null) => $$"""
+        IEnumerable<(string Id, string? Version)>? packages = null, string? packageVersion = null) => $$"""
         <Project Sdk="Microsoft.NET.Sdk">
           <PropertyGroup>
             <TargetFramework>net10.0</TargetFramework>
             <ImplicitUsings>enable</ImplicitUsings>
             <Nullable>enable</Nullable>
-        {{(rootNamespace is null ? "" : $"    <RootNamespace>{rootNamespace}</RootNamespace>\n    <AssemblyName>{rootNamespace}</AssemblyName>\n")}}  </PropertyGroup>
+        {{(rootNamespace is null ? "" : $"    <RootNamespace>{rootNamespace}</RootNamespace>\n    <AssemblyName>{rootNamespace}</AssemblyName>\n")}}{{(packageVersion is null ? "" : $"    <PackageId>{rootNamespace}</PackageId>\n    <Version>{packageVersion}</Version>\n")}}  </PropertyGroup>
         {{Packages(packages)}}{{References(lowerLayerReference)}}</Project>
+
+        """;
+
+    /// <summary>The first version of a new package.</summary>
+    public const string InitialPackageVersion = "1.0.0";
+
+    /// <summary>
+    /// The <c>RELEASE-NOTES.md</c> of a new package, read by <c>make release_notes</c> and packed as its release notes.
+    /// </summary>
+    /// <returns>The file's content.</returns>
+    public static string ReleaseNotes() => $"""
+        ## Releases
+
+        ### {InitialPackageVersion}
+
+        - Initial release.
 
         """;
 

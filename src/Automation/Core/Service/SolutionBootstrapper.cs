@@ -117,6 +117,8 @@ public static class SolutionBootstrapper
         var extras = PresetCatalog.Extras(preferences, plan.Presets);
         var heartbeat = extras.Heartbeat;
         var presetBuild = PresetCatalog.Build(plan.Presets);
+        if (layout.IsPackages)
+            presetBuild = presetBuild with { Interfaces = [PackageHierarchyBuild, .. presetBuild.Interfaces.Where(type => type != PackageHierarchyBuild)] };
         var packageVersions = plan.Applications.Select(app => app with { Heartbeat = app.Kind == ApplicationKind.Job && heartbeat })
             .SelectMany(app => app.PackageIds).Append(ToolkitPackageVersions.AutomationBuild)
             .Concat(plan.SharedAppSettings ? [SharedAppSettingsTemplates.PackageId] : [])
@@ -135,7 +137,10 @@ public static class SolutionBootstrapper
         BuildHostScaffolder.Create(root, null, plan.Namespace, presetBuild);
 
         report("Installing the scaffold and creating the solution");
-        SolutionScaffolder.Create(root, plan.Name, new ScaffoldOptions { Items = plan.AgentSkills ? "all,skills" : null, Exclude = "core,samples" });
+        SolutionScaffolder.Create(root, plan.Name, new ScaffoldOptions {
+            Items = plan.AgentSkills ? "all,skills" : null,
+            Exclude = string.Join(',', MakeTargetFiles.Excluded(layout.IsPackages).Prepend("core,samples"))
+        });
         if (plan.Presets.Count > 0)
         {
             report($"Applying the presets {string.Join(", ", plan.Presets.Select(preset => preset.Id))}");
@@ -185,19 +190,24 @@ public static class SolutionBootstrapper
                 : new List<(string, string?)> { (SharedAppSettingsTemplates.PackageId, null) }
                     .Concat(layer == SolutionLayout.BootstrapLayer && composeInLibrary ? LibraryPackages(extras).Select(package => (package.Id, (string?)null)) : [])
                     .ToArray();
-            FileHelper.WriteNewText(path, ApplicationTemplates.Library(reference, layout.LibraryNamespace(layer, plan.Namespace), libraryPackages));
+            FileHelper.WriteNewText(path, ApplicationTemplates.Library(reference, layout.LibraryNamespace(layer, plan.Namespace), libraryPackages,
+                layout.IsPackages ? ApplicationTemplates.InitialPackageVersion : null));
+            if (layout.IsPackages) FileHelper.WriteNewText(Path.Combine(directory, "RELEASE-NOTES.md"), ApplicationTemplates.ReleaseNotes());
             foreach (var (file, content) in files ?? new Dictionary<string, string>())
                 FileHelper.WriteNewText(Path.Combine(directory, file), content);
             lower = path;
         }
 
+        if (layout.IsPackages)
+        {
+            report("Packing each package's RELEASE-NOTES.md through Directory.Build.props");
+            InsertIntoDirectoryBuildProps(root, PackageProps);
+        }
+
         if (shared is not null)
         {
             report("Sharing the settings through Directory.Build.props and .anarchy-toolkit.json");
-            var props = Path.Combine(root, "Directory.Build.props");
-            var content = File.ReadAllText(props);
-            var close = content.LastIndexOf("</Project>", StringComparison.Ordinal);
-            File.WriteAllText(props, content[..close] + SharedAppSettingsTemplates.DirectoryBuildProps(layout) + content[close..]);
+            InsertIntoDirectoryBuildProps(root, SharedAppSettingsTemplates.DirectoryBuildProps(layout));
             if (plan.SavePreferences)
                 AutomationPreferences.Read(root)
                     .With(ApplicationScaffolder.SharedSettingsPreference, $"\"{ApplicationScaffolder.SharedSettingsValue}\"")
@@ -234,6 +244,7 @@ public static class SolutionBootstrapper
         {
             var mockServer = SolutionPlan.TestProjectPath(TestTemplates.MockServerProject);
             report($"Creating {mockServer}");
+            MakeTargetFiles.Ensure(root, [MakeTargetFiles.MockServer]);
             foreach (var (file, content) in TestTemplates.MockServer(SolutionLayout.Namespace(plan.Namespace, $"tests/{TestTemplates.MockServerProject}"), null))
                 FileHelper.WriteNewText(Path.Combine(root, "tests", TestTemplates.MockServerProject, file), content);
             tests.Add(mockServer);
@@ -249,6 +260,36 @@ public static class SolutionBootstrapper
 
         report($"Listing the solution items in the '{SolutionItems.FolderName}' folder");
         SolutionItems.Add(root, plan.Name + ".sln", SolutionItemPaths);
+
+        if (plan.AgentSkills)
+        {
+            report("Listing the solution's make targets in the agent skills");
+            MakeTargetFiles.SyncSkills(root);
+        }
+    }
+
+    private const string PackageHierarchyBuild = "IPackageHierarchyBuild";
+
+    // Packs each package's release notes and symbols, as the toolkit does.
+    private const string PackageProps = """
+          <!-- NuGet packages: each package's RELEASE-NOTES.md is packed as its release notes -->
+          <PropertyGroup>
+            <PackageReleaseNotes Condition="Exists('$(MSBuildProjectDirectory)/RELEASE-NOTES.md')">
+              $([System.IO.File]::ReadAllText("$(MSBuildProjectDirectory)/RELEASE-NOTES.md"))
+            </PackageReleaseNotes>
+            <IncludeSymbols>true</IncludeSymbols>
+            <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+          </PropertyGroup>
+
+
+        """;
+
+    private static void InsertIntoDirectoryBuildProps(string root, string block)
+    {
+        var props = Path.Combine(root, "Directory.Build.props");
+        var content = File.ReadAllText(props);
+        var close = content.LastIndexOf("</Project>", StringComparison.Ordinal);
+        File.WriteAllText(props, content[..close] + block + content[close..]);
     }
 
     // The packages every application's modules need, referenced by the Bootstrap library that composes them.
