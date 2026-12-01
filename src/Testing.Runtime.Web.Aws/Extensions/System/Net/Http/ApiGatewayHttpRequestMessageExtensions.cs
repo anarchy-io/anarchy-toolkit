@@ -61,7 +61,14 @@ public static class ApiGatewayHttpRequestMessageExtensions
                 QueryStringParameters = queryDict,
                 Headers = headers,
                 Body = body,
-                IsBase64Encoded = false
+                IsBase64Encoded = false,
+                // A domain name, as API Gateway always sends one, so the Lambda host builds the request URL from it.
+                RequestContext = new APIGatewayProxyRequest.ProxyRequestContext {
+                    DomainName = request.RequestUri?.IsAbsoluteUri == true ? request.RequestUri.Host : "localhost",
+                    Stage = "test",
+                    HttpMethod = request.Method.Method,
+                    Path = request.RequestUri?.AbsolutePath
+                }
             };
         }
     }

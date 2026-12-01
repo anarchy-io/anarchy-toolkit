@@ -6,6 +6,7 @@ using Anarchy.Toolkit.Runtime.Web.Composition;
 using Anarchy.Toolkit.Testing.Extensions.System.Net.Http;
 using Anarchy.Toolkit.Testing.Helpers.Http;
 using Anarchy.Toolkit.Testing.Runtime.Web.Aws.Extensions.Amazon.Lambda.APIGatewayEvents;
+using Anarchy.Toolkit.Testing.Runtime.Web.Aws.Extensions.Anarchy.Toolkit.Runtime.Web.Aws;
 using Anarchy.Toolkit.Testing.Runtime.Web.Aws.Extensions.System.Net.Http;
 using Anarchy.Toolkit.Testing.Runtime.Web.Extensions.System.Net.Http;
 using AwesomeAssertions;
@@ -32,7 +33,7 @@ namespace Anarchy.Toolkit.Testing.Runtime.Web.Aws;
 /// </list>
 ///
 /// Typical usage is to call <see cref="RestApiTestCaseBase{TStartup, TAppSettings}.TestEndpointNativeAsync{TParsedOutput}"/> and
-/// <see cref="TestEndpointLambdaAsync{TParsedOutput}"/> separately,
+/// <see cref="TestEndpointLambdaAsync{TParsedOutput}(HttpRequestMessage, HttpStatusCode, Action{TParsedOutput}, bool, CancellationToken)"/> separately,
 /// or to use <see cref="TestEndpointAsync{TParsedOutput}"/> for deterministic endpoints where
 /// responses should be identical across hosting models.
 /// </summary>
@@ -85,7 +86,7 @@ public abstract class AwsRestApiTestCaseBase<TStartup, TAppSettings>(
     ///
     /// For endpoints that include variable fields (timestamps, durations, identifiers),
     /// prefer calling <see cref="RestApiTestCaseBase{TStartup, TAppSettings}.TestEndpointNativeAsync{TParsedOutput}"/> and
-    /// <see cref="TestEndpointLambdaAsync{TParsedOutput}"/> separately, reusing a shared
+    /// <see cref="TestEndpointLambdaAsync{TParsedOutput}(HttpRequestMessage, HttpStatusCode, Action{TParsedOutput}, bool, CancellationToken)"/> separately, reusing a shared
     /// body assertion method.
     /// </summary>
     /// <typeparam name="TParsedOutput">The expected response model type.</typeparam>
@@ -165,6 +166,42 @@ public abstract class AwsRestApiTestCaseBase<TStartup, TAppSettings>(
         response.Should().HaveStatusCodeOrDump((int)expectedStatusCode, allowRichOutput: false);
 
         var parsedBody = ResponseHelper.ParseJsonBody<TParsedOutput>(response.Body, "lambda");
+
+        bodyAssertions?.Invoke(parsedBody);
+
+        return parsedBody;
+    }
+
+    /// <summary>
+    /// Executes the request through <paramref name="entryPoint"/>'s handler for <paramref name="trigger"/> (REST,
+    /// HTTP API payload 2.0 or Application Load Balancer), asserts the status code, then deserializes the body and
+    /// applies the provided assertions.
+    /// </summary>
+    /// <typeparam name="TParsedOutput">The expected response model type.</typeparam>
+    /// <param name="entryPoint">The multi-trigger entry point.</param>
+    /// <param name="trigger">The trigger to simulate.</param>
+    /// <param name="requestFixture">Pre-constructed HTTP request to send.</param>
+    /// <param name="expectedStatusCode">Expected HTTP status code of the response.</param>
+    /// <param name="bodyAssertions">Optional domain-specific assertions on the deserialized body.</param>
+    /// <param name="includeAuthorizationToken">Adds an OAuth2 Token to the request's header (default: true); ignored when the settings have no auth service</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    /// <returns>The parsed response body (or <c>null</c> if empty).</returns>
+    protected async Task<TParsedOutput?> TestEndpointLambdaAsync<TParsedOutput>(
+        AwsWebAppMultiTriggerEntryPointBase<TStartup> entryPoint,
+        LambdaTrigger trigger,
+        HttpRequestMessage requestFixture,
+        HttpStatusCode expectedStatusCode,
+        Action<TParsedOutput?>? bodyAssertions = null,
+        bool includeAuthorizationToken = true,
+        CancellationToken cancellationToken = default) where TParsedOutput : class
+    {
+        if (includeAuthorizationToken) AddMockAuthorizationToken(requestFixture);
+
+        var response = await entryPoint.InvokeAsync(requestFixture, trigger, cancellationToken);
+
+        response.StatusCode.Should().Be((int)expectedStatusCode, "the {0} response was: {1}", trigger, response.Body);
+
+        var parsedBody = ResponseHelper.ParseJsonBody<TParsedOutput>(response.Body ?? "", "lambda");
 
         bodyAssertions?.Invoke(parsedBody);
 

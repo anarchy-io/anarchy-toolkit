@@ -10,11 +10,12 @@ dotnet add package Anarchy.Toolkit.Testing.Runtime.Web.Aws
 
 - Derive from `AwsRestApiTestCaseBase<TStartup, TAppSettings>`: `TestEndpointAsync` runs the native and Lambda pipelines and compares them; `TestEndpointLambdaAsync` runs the Lambda pipeline only.
 - `TestableLambdaEntrypoint` hosts the Lambda pipeline in the Development environment.
-- `ToApiGatewayProxyRequestAsync` converts an `HttpRequestMessage`; `response.Should().HaveStatusCodeOrDump(...)` asserts API Gateway responses.
+- `ToApiGatewayProxyRequestAsync`, `ToApiGatewayHttpApiV2ProxyRequestAsync` and `ToApplicationLoadBalancerRequestAsync` convert an `HttpRequestMessage`; `response.Should().HaveStatusCodeOrDump(...)` asserts API Gateway responses.
+- For an `AwsWebAppMultiTriggerEntryPointBase`, `entryPoint.InvokeAsync(request, LambdaTrigger.HttpApiV2)` calls the handler of a trigger and returns a `LambdaHttpResponse`, and `TestEndpointLambdaAsync(entryPoint, trigger, request, status, assertions)` asserts it like the REST path.
 
 ## When to use it
 
-Use this package for APIs that ship an `AwsWebAppEntryPointBase` handler. APIs without a Lambda entry point use `Anarchy.Toolkit.Testing.Runtime.Web`.
+Use this package for APIs that ship an `AwsWebAppEntryPointBase` or `AwsWebAppMultiTriggerEntryPointBase` handler. APIs without a Lambda entry point use `Anarchy.Toolkit.Testing.Runtime.Web`.
 
 ## How to use it
 
