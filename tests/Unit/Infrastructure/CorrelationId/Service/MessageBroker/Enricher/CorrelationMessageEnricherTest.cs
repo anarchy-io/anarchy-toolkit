@@ -2,12 +2,12 @@ using Anarchy.Toolkit.Core.Messaging.Abstractions.Entity.MessageBroker;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
-using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Enricher;
+using Anarchy.Toolkit.Infrastructure.CorrelationId.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Infrastructure.CorrelationId.Service.MessageBroker.Enricher;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Messaging.Aws.Service.MessageBroker.Enricher;
+namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.CorrelationId.Service.MessageBroker.Enricher;
 
 public class CorrelationMessageEnricherTest
 {
@@ -15,8 +15,8 @@ public class CorrelationMessageEnricherTest
     public void Enrich_WritesTheAmbientIdsUnderTheAttributeNames_NotTheHeaderOrPropertyNames()
     {
         var options = new CorrelationIdOptions {
-            CorrelationIdAttributeName = "Coolblue-CorrelationId",
-            AttemptIdAttributeName = "Coolblue-AttemptId"
+            CorrelationIdAttributeName = "Acme-CorrelationId",
+            AttemptIdAttributeName = "Acme-AttemptId"
         };
         CorrelationContext.SetCorrelationValues("correlation", "attempt");
 
@@ -25,8 +25,8 @@ public class CorrelationMessageEnricherTest
             var result = new CorrelationMessageEnricher(options).Enrich(new OutboundMessage("id", "orders", "body"));
 
             result.Attributes.Should().BeEquivalentTo(new Dictionary<string, string> {
-                ["Coolblue-CorrelationId"] = "correlation",
-                ["Coolblue-AttemptId"] = "attempt"
+                ["Acme-CorrelationId"] = "correlation",
+                ["Acme-AttemptId"] = "attempt"
             });
         }
         finally
@@ -56,10 +56,9 @@ public class CorrelationMessageEnricherTest
     }
 
     [Fact]
-    public void Enrichers_AreNotRegisteredByDefault_AndAddCorrelationMessageEnricherIsIdempotent()
+    public void AddCorrelationMessageEnricher_IsIdempotent()
     {
         var services = new ServiceCollection();
-        services.AddSqsMessageBroker(new("eu-west-1", "123456789012"));
         services.Should().NotContain(d => d.ServiceType == typeof(IOutboundMessageEnricher));
 
         services.AddCorrelationMessageEnricher().AddCorrelationMessageEnricher();

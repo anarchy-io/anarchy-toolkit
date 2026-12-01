@@ -40,10 +40,12 @@ The options you pass replace any registered earlier. Every other registration us
 
 ### Enriching outbound messages
 
-Every registered `IOutboundMessageEnricher` runs on each message, in registration order, before the request is built, so the attributes it adds count towards the size limit and the compression decision. None is registered by default. `AddCorrelationMessageEnricher()` opts in to the built-in `CorrelationMessageEnricher`, which writes the ambient `CorrelationContext` ids to the `CorrelationIdOptions.CorrelationIdAttributeName` and `AttemptIdAttributeName` attributes (default `CorrelationId` and `AttemptId`; separate from the header and log property names) and keeps any attribute the caller already set. Enrichers apply to every Toolkit publisher in the container, Kafka included; register them as singletons.
+Every registered `IOutboundMessageEnricher` runs on each message, in registration order, before the request is built, so the attributes it adds count towards the size limit and the compression decision. None is registered by default. `CorrelationMessageEnricher` and `AddCorrelationMessageEnricher()` are provided by `Infrastructure.CorrelationId`; the enricher writes the ambient `CorrelationContext` ids to the `CorrelationIdOptions.CorrelationIdAttributeName` and `AttemptIdAttributeName` attributes (default `CorrelationId` and `AttemptId`; separate from the header and log property names) and keeps any attribute the caller already set. Enrichers apply to every Toolkit publisher in the container, Kafka included; register them as singletons. The matching types formerly exposed by this package remain as obsolete compatibility forwarders.
 
 ```csharp
-services.AddSnsMessageBroker(options).AddCorrelationMessageEnricher();
+Anarchy.Toolkit.Infrastructure.CorrelationId.Extensions.Microsoft.Extensions.DependencyInjection
+    .CorrelationMessageEnricherServiceCollectionExtensions.AddCorrelationMessageEnricher(
+        services.AddSnsMessageBroker(options));
 ```
 
 ### Consuming messages with correlation
