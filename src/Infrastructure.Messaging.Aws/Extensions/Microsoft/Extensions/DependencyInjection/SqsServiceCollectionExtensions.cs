@@ -1,10 +1,12 @@
 using Amazon.SQS;
 using Amazon.SQS.Model;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker;
+using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Entity.Configuration.Amazon;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher.RequestBuilder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Extensions.Microsoft.Extensions.DependencyInjection;
 
@@ -21,30 +23,49 @@ public static class SqsServiceCollectionExtensions
     /// <param name="options">The AWS account/region context used to build queue URLs.</param>
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     /// <remarks>
-    /// Registers <paramref name="options"/> as a singleton, a scoped <see cref="AmazonSQSClient"/> using the default
-    /// AWS credential and region resolution, a scoped <see cref="SqsAwsPublisherRequestBuilder"/> (gzip compression
-    /// for oversized messages), a scoped <see cref="SqsMessageBrokerPublisher"/> and a keyed (<c>"queue"</c>)
-    /// <see cref="IMessageBrokerPublisher"/>.
+    /// Replaces any registered <see cref="AwsMessagingOptions"/> with <paramref name="options"/> (an explicit argument
+    /// wins). Every other registration uses <c>TryAdd</c>, so a service registered earlier is kept: a scoped
+    /// <see cref="IAmazonSQS"/> using the default AWS credential and region resolution (and
+    /// <see cref="AwsMessagingOptions.ServiceUrl"/> when set), a scoped <see cref="SqsAwsPublisherRequestBuilder"/>
+    /// using <see cref="AwsMessagingOptions.Compression"/>, a scoped <see cref="SqsMessageBrokerPublisher"/> and a
+    /// keyed (<see cref="MessageBrokerPublisherKeys.Queue"/>) <see cref="IMessageBrokerPublisher"/>.
     /// </remarks>
     /// <example>
     /// <code language="csharp">
     /// services.AddSqsMessageBroker(new AwsMessagingOptions("eu-west-1", "123456789012"));
     ///
-    /// public class OrderSender([FromKeyedServices("queue")] IMessageBrokerPublisher publisher) { }
+    /// public class OrderSender([FromKeyedServices(MessageBrokerPublisherKeys.Queue)] IMessageBrokerPublisher publisher) { }
     /// </code>
     /// </example>
     public static IServiceCollection AddSqsMessageBroker(this IServiceCollection services, AwsMessagingOptions options)
     {
-        services.AddSingleton(options);
+        ArgumentNullException.ThrowIfNull(options);
 
-        services.AddScoped<IAmazonSQS>(_ => new AmazonSQSClient());
+        services.Replace(ServiceDescriptor.Singleton(options));
 
-        services.AddScoped<IAwsPublisherRequestBuilder<SendMessageRequest, SendMessageBatchRequest>>(
-            sp => new SqsAwsPublisherRequestBuilder(sp.GetRequiredService<AwsMessagingOptions>()));
+        services.TryAddScoped<IAmazonSQS>(sp => {
+            var messagingOptions = sp.GetRequiredService<AwsMessagingOptions>();
+            return string.IsNullOrWhiteSpace(messagingOptions.ServiceUrl)
+                ? new AmazonSQSClient()
+                : new AmazonSQSClient(new AmazonSQSConfig {
+                    ServiceURL = messagingOptions.ServiceUrl,
+                    AuthenticationRegion = messagingOptions.Region
+                });
+        });
 
-        services.AddScoped<IAwsMessageBrokerPublisher<SendMessageRequest>, SqsMessageBrokerPublisher>();
+        services.TryAddScoped<IAwsPublisherRequestBuilder<SendMessageRequest, SendMessageBatchRequest>>(sp => {
+            var messagingOptions = sp.GetRequiredService<AwsMessagingOptions>();
+            return new SqsAwsPublisherRequestBuilder(messagingOptions, messagingOptions.Compression);
+        });
 
-        services.AddKeyedScoped<IMessageBrokerPublisher>("queue",
+        services.TryAddScoped<IAwsMessageBrokerPublisher<SendMessageRequest>>(sp => new SqsMessageBrokerPublisher(
+            sp.GetRequiredService<IAmazonSQS>(),
+            sp.GetRequiredService<IAwsPublisherRequestBuilder<SendMessageRequest, SendMessageBatchRequest>>(),
+            sp.GetRequiredService<AppTelemetry>(),
+            sp.GetServices<IOutboundMessageEnricher>(),
+            sp.GetRequiredService<AwsMessagingOptions>()));
+
+        services.TryAddKeyedScoped<IMessageBrokerPublisher>(MessageBrokerPublisherKeys.Queue,
             (sp, _) => sp.GetRequiredService<IAwsMessageBrokerPublisher<SendMessageRequest>>());
 
         return services;

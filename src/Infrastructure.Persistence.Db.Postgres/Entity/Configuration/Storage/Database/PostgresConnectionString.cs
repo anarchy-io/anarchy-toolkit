@@ -8,9 +8,9 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Entity.Configur
 ///     reader or writer host based on the requested <see cref="DataStorageInstanceType" />.
 /// </summary>
 /// <remarks>
-///     Besides the options, the string fixes: a 10 second connection timeout, pooling with a minimum of 1 connection
-///     and <c>MaximumPoolSize</c> as maximum, 30 second keepalive with TCP keepalive enabled, a 60 second idle lifetime
-///     and a 10 second pruning interval, so half-open connections (e.g. after an AWS Lambda freeze/thaw) are evicted.
+///     Pooling and TCP keepalive are always enabled. The connection timeout (default 10 seconds), pool sizes (default
+///     1 to 100), keepalive (default 30 seconds), idle lifetime (default 60 seconds) and pruning interval (default 10
+///     seconds) come from the options, so half-open connections (e.g. after an AWS Lambda freeze/thaw) are evicted.
 ///     The port defaults to 5432 and the command timeout has a minimum of 1 second.
 /// </remarks>
 /// <param name="options">The PostgreSQL connection options.</param>
@@ -33,17 +33,17 @@ public class PostgresConnectionString(PostgresConnectionOptions options)
             { "CommandTimeout", Math.Max(1, Options.CommandTimeout) },
             // Bound how long establishing a physical connection may block so a dead endpoint fails fast
             // instead of stalling the whole request.
-            { "Timeout", 10 },
+            { "Timeout", Options.ConnectionTimeout },
             { "Pooling", true },
-            { "MinPoolSize", 1 },
+            { "MinPoolSize", Options.MinimumPoolSize },
             { "MaxPoolSize", Options.MaximumPoolSize },
             // Detect and evict half-open TCP connections (common after an AWS Lambda freeze/thaw) instead of
             // blocking on a dead socket until the OS TCP retransmit timeout elapses. Keepalive probes and a
             // bounded idle lifetime keep the pool populated only with live connections.
-            { "Keepalive", 30 },
+            { "Keepalive", Options.Keepalive },
             { "Tcp Keepalive", true },
-            { "Connection Idle Lifetime", 60 },
-            { "Connection Pruning Interval", 10 }
+            { "Connection Idle Lifetime", Options.ConnectionIdleLifetime },
+            { "Connection Pruning Interval", Options.ConnectionPruningInterval }
         };
     }
 }

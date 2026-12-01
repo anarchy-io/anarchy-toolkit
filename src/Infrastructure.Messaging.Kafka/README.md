@@ -14,10 +14,10 @@ services.UseModule(new ModuleKafkaMessageBroker(cfg => new ProducerConfig {
     EnableIdempotence = true
 }), configuration, environment);
 // Register AppTelemetry separately, e.g. services.AddCoreTelemetry().
-// Resolve [FromKeyedServices("kafka")] IMessageBrokerPublisher.
+// Resolve [FromKeyedServices(MessageBrokerPublisherKeys.Kafka)] IMessageBrokerPublisher.
 ```
 
-`AddKafkaMessageBroker(config)` is also available. The container owns and disposes the producer; a manually constructed publisher does not own it. Configure authentication, durability, timeout and producer options yourself. Use broker acknowledgement settings appropriate to the application; do not set `Acks=0` when acknowledgement is required.
+`AddKafkaMessageBroker(config)` is also available. The publisher resolves as `KafkaMessageBrokerPublisher`, as the keyed `kafka` (`MessageBrokerPublisherKeys.Kafka`) `IMessageBrokerPublisher` and, unless another one was registered first, as the unkeyed `IMessageBrokerPublisher`. All registrations use `TryAdd`, so a producer or publisher registered earlier is kept. Every registered `IOutboundMessageEnricher` (singletons, since the publisher is a singleton) runs on each message in registration order before it is mapped to a record; none is registered by default. Kafka compression and batching are producer settings (`ProducerConfig.CompressionType`, `LingerMs`, `BatchSize`). The container owns and disposes the producer; a manually constructed publisher does not own it. Configure authentication, durability, timeout and producer options yourself. Use broker acknowledgement settings appropriate to the application; do not set `Acks=0` when acknowledgement is required.
 
 ## Mapping and delivery
 

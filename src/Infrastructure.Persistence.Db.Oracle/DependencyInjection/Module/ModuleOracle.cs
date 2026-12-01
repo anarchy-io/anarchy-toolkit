@@ -9,6 +9,7 @@ using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Service.Storage.Datab
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Oracle.ManagedDataAccess.Client;
 
@@ -32,29 +33,46 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.DependencyInjecti
 ///     cfg =&gt; new OracleResilienceOptions(RetryCount: 3));
 /// module.RegisterServices(builder.Services, builder.Configuration, builder.Environment);
 ///
-/// // In a repository: unkeyed policy = writer; [FromKeyedServices("reader")] = reader.
+/// // In a repository: unkeyed policy = writer; [FromKeyedServices(ModuleOracle.ReaderKey)] = reader.
+/// // With several providers: [FromKeyedServices(ModuleOracle.UnitOfWorkKey)] IUnitOfWork unitOfWork.
 /// </code>
 /// </example>
 public sealed class ModuleOracle(
     Func<IConfiguration, OracleConnectionOptions> connectionOptions,
     Func<IConfiguration, OracleResilienceOptions> resilienceOptions) : IDependencyInjectionModule
 {
+    /// <summary>
+    /// Key of the Oracle <see cref="IUnitOfWork"/>: <c>oracle</c>. Resolve it with
+    /// <c>[FromKeyedServices(ModuleOracle.UnitOfWorkKey)]</c> when several providers are registered.
+    /// </summary>
+    public const string UnitOfWorkKey = "oracle";
+
+    /// <summary>Key of the writer connection pool and storage policy (<see cref="DbServiceKeys.Writer"/>).</summary>
+    public const string WriterKey = DbServiceKeys.Writer;
+
+    /// <summary>Key of the reader connection pool and storage policy (<see cref="DbServiceKeys.Reader"/>).</summary>
+    public const string ReaderKey = DbServiceKeys.Reader;
+
     /// <inheritdoc/>
+    /// <remarks>
+    /// The options returned by the factories replace earlier registrations of the same options type; every other
+    /// service is added only when not registered yet, so a registration made before the module wins. The unkeyed
+    /// <see cref="IUnitOfWork"/> is the first provider module's; the keyed one (<see cref="UnitOfWorkKey"/>) is
+    /// always this provider's.
+    /// </remarks>
     public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration,
                                                IHostEnvironment environment)
     {
-        services
-            .AddSingleton(connectionOptions(configuration))
-            .AddSingleton(resilienceOptions(configuration))
-            .AddSingleton<OracleConnectionString>()
-            .AddSingleton<IAsyncRetryPolicyBuilder<OracleConnection>, OracleAsyncRetryPolicyBuilder>()
-            .AddSingleton<IAsyncFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>,
-                AsyncLocalFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>>()
-            .AddScoped<IUnitOfWork, OracleDbUnitOfWork>()
-            .AddSingleton<IStoragePolicy<OracleConnection>>(sp =>
-                sp.GetRequiredKeyedService<IStoragePolicy<OracleConnection>>(
-                    DataStorageInstanceType.Writer.ToDescription()))
-            ;
+        services.Replace(ServiceDescriptor.Singleton(connectionOptions(configuration)));
+        services.Replace(ServiceDescriptor.Singleton(resilienceOptions(configuration)));
+        services.TryAddSingleton<OracleConnectionString>();
+        services.TryAddSingleton<IAsyncRetryPolicyBuilder<OracleConnection>, OracleAsyncRetryPolicyBuilder>();
+        services.TryAddSingleton<IAsyncFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>,
+            AsyncLocalFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>>();
+        services.TryAddKeyedScoped<IUnitOfWork, OracleDbUnitOfWork>(UnitOfWorkKey);
+        services.TryAddScoped<IUnitOfWork>(sp => sp.GetRequiredKeyedService<IUnitOfWork>(UnitOfWorkKey));
+        services.TryAddSingleton<IStoragePolicy<OracleConnection>>(sp =>
+            sp.GetRequiredKeyedService<IStoragePolicy<OracleConnection>>(WriterKey));
 
         RegisterInstance(services, DataStorageInstanceType.Writer);
         RegisterInstance(services, DataStorageInstanceType.Reader);
@@ -66,15 +84,13 @@ public sealed class ModuleOracle(
     {
         var key = instanceType.ToDescription();
 
-        services
-            .AddKeyedSingleton<IDbConnectionPool<OracleConnection>>(key,
-                (sp, _) => new OracleConnectionPool(instanceType, sp.GetRequiredService<OracleConnectionString>()))
-            .AddKeyedSingleton<IStoragePolicy<OracleConnection>>(key,
-                (sp, _) => new OracleResilienceDbPolicy(
-                    sp.GetRequiredService<IAsyncRetryPolicyBuilder<OracleConnection>>(),
-                    sp.GetRequiredKeyedService<IDbConnectionPool<OracleConnection>>(key),
-                    sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>>(),
-                    sp.GetRequiredService<AppTelemetry>()))
-            ;
+        services.TryAddKeyedSingleton<IDbConnectionPool<OracleConnection>>(key,
+            (sp, _) => new OracleConnectionPool(instanceType, sp.GetRequiredService<OracleConnectionString>()));
+        services.TryAddKeyedSingleton<IStoragePolicy<OracleConnection>>(key,
+            (sp, _) => new OracleResilienceDbPolicy(
+                sp.GetRequiredService<IAsyncRetryPolicyBuilder<OracleConnection>>(),
+                sp.GetRequiredKeyedService<IDbConnectionPool<OracleConnection>>(key),
+                sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>>(),
+                sp.GetRequiredService<AppTelemetry>()));
     }
 }

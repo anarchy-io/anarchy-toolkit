@@ -9,4 +9,8 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Entity.Configurati
 /// the exceptions retried are those classified as transient by
 /// <see cref="Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Service.Storage.Database.Mysql.MysqlDbDialect"/>.
 /// </remarks>
-public sealed record MysqlResilienceOptions(int RetryCount) : DbResilienceOptions(RetryCount);
+public sealed record MysqlResilienceOptions(int RetryCount) : DbResilienceOptions(RetryCount)
+{
+    /// <summary>Extra MySQL error numbers (for example <c>1205</c>, lock wait timeout) retried on top of the dialect's transient errors. Empty by default.</summary>
+    public IReadOnlyCollection<int> AdditionalTransientErrorNumbers { get; init; } = [];
+}

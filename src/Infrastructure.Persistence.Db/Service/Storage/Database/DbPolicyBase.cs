@@ -6,6 +6,7 @@ using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database.Exc
 using Microsoft.Extensions.Logging;
 using System.Data.Common;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
 
@@ -18,8 +19,9 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 /// <typeparam name="TDbConnection">The type of database connection.</typeparam>
 /// <remarks>
 ///     Connections acquired from the pool are released after the callback; connections taken from an active unit of
-///     work session are left to the session. Every execution records its duration through application telemetry, tagged with
-///     success/failure and the operation name.
+///     work session are left to the session. Every execution, including one whose connection cannot be acquired, records
+///     <c>&lt;policy_class&gt;.execute_async.execution_time</c> (seconds) through application telemetry, tagged
+///     <c>success</c> and <c>operation_name</c>.
 /// </remarks>
 public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection>
     where TDbConnection : DbConnection
@@ -66,16 +68,26 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
     ///     <c>IAsyncFlowContext</c> else a new connection will be retrieved from the connection pool.
     /// </summary>
     /// <param name="callback">The callback function that is provided by the user that will be executed</param>
-    /// <param name="operationName">Optional name of the operation that is executed, that will be used for observability</param>
+    /// <param name="operationName">
+    ///     Name of the operation, recorded as the <c>operation_name</c> tag. When omitted on a call made through this
+    ///     class, the compiler passes the calling member's name.
+    /// </param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <typeparam name="TDbResult">Type of the callback result.</typeparam>
     /// <exception cref="DbConnectionAcquisitionException">Thrown when a connection cannot be acquired from the pool.</exception>
     /// <exception cref="DbConnectionReleaseException">Thrown when the connection cannot be released back to the pool.</exception>
     /// <returns>Database result mapped to the provided type</returns>
-    /// <remarks>Exceptions raised by <paramref name="callback" /> propagate unchanged.</remarks>
+    /// <remarks>
+    ///     <para>Exceptions raised by <paramref name="callback" /> propagate unchanged.</para>
+    ///     <para>
+    ///     Every call records the histogram <c>&lt;policy_class&gt;.execute_async.execution_time</c> (seconds, measured
+    ///     from before the connection is acquired), tagged <c>success</c> and, when known, <c>operation_name</c>.
+    ///     A failure to acquire a connection is recorded with <c>success=false</c>.
+    ///     </para>
+    /// </remarks>
     public async Task<TDbResult> ExecuteAsync<TDbResult>(
         StoragePolicyCallback<TDbConnection, TDbResult> callback,
-        string? operationName = null,
+        [CallerMemberName] string? operationName = null,
         CancellationToken? cancellationToken = null
     )
     {
@@ -83,29 +95,31 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
         var caller = this.CalledFrom();
         var releaseConnection = false;
         var success = false;
+        StorageConnectionEnvelopeBase<TDbConnection>? connection = null;
 
-        if (ActiveConnectionContext.TryGetValue(out var connection))
-        {
-            Telemetry?.Log(LogLevel.Debug, caller, null, "Retrieved active connection from async flow context");
-        }
-        else
-        {
-            // No active connection in scope so retrieve a new connection from the pool
-            try
-            {
-                connection = await DbConnectionPool.ConnectAsync(cancellationToken);
-                releaseConnection = true;
-                Telemetry?.Log(LogLevel.Debug, caller, null, "Retrieved new connection from the pool");
-            }
-            catch (Exception exception)
-            {
-                throw new DbConnectionAcquisitionException(exception);
-            }
-        }
-
-        // Execute the callback function and pass the connection
         try
         {
+            if (ActiveConnectionContext.TryGetValue(out var activeConnection))
+            {
+                connection = activeConnection;
+                Telemetry?.Log(LogLevel.Debug, caller, null, "Retrieved active connection from async flow context");
+            }
+            else
+            {
+                // No active connection in scope so retrieve a new connection from the pool
+                try
+                {
+                    connection = await DbConnectionPool.ConnectAsync(cancellationToken);
+                    releaseConnection = true;
+                    Telemetry?.Log(LogLevel.Debug, caller, null, "Retrieved new connection from the pool");
+                }
+                catch (Exception exception)
+                {
+                    throw new DbConnectionAcquisitionException(exception);
+                }
+            }
+
+            // Execute the callback function and pass the connection
             var result = await ExecuteCallbackAsync(callback, connection!, cancellationToken);
 
             Telemetry?.Log(LogLevel.Debug, caller, null, "Finished policy execution");
@@ -116,16 +130,22 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
         finally
         {
             KeyValuePair<string, object?>[] tags = [new("success", success)];
-            if (operationName is not null)
+            if (!string.IsNullOrEmpty(operationName))
             {
                 tags = [.. tags, new("operation_name", operationName)];
             }
 
             Telemetry?.RecordDuration(caller, timer.Elapsed, tags);
 
-            await CleanupAsync(releaseConnection, connection!, cancellationToken);
+            if (connection is not null)
+            {
+                await CleanupAsync(releaseConnection, connection, cancellationToken);
 
-            Telemetry?.Log(LogLevel.Debug, caller, null, "Connection released to the pool");
+                if (releaseConnection)
+                {
+                    Telemetry?.Log(LogLevel.Debug, caller, null, "Connection released to the pool");
+                }
+            }
         }
     }
 

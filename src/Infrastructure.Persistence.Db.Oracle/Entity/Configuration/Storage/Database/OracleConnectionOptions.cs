@@ -25,4 +25,13 @@ public sealed record OracleConnectionOptions(
     string TimeZone,
     uint? Port,
     int CommandTimeout)
-    : DbConnectionOptions(HostReader, HostWriter, Username, Password, DbName, Port, CommandTimeout);
+    : DbConnectionOptions(HostReader, HostWriter, Username, Password, DbName, Port, CommandTimeout)
+{
+    /// <summary>
+    ///     Minutes between TCP keepalive probes (<c>EXPIRE_TIME</c> of the connect descriptor). Defaults to 1.
+    /// </summary>
+    public int ExpireTime { get; init; } = 1;
+
+    /// <summary>Seconds a pooled physical connection lives before it is retired. Defaults to 300.</summary>
+    public int ConnectionLifetime { get; init; } = 300;
+}

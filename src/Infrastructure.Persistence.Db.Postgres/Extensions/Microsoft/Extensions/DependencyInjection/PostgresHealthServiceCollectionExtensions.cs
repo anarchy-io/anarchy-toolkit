@@ -11,8 +11,8 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Extensions.Micr
 public static class PostgresHealthServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers the PostgreSQL reader and writer health reports and exposes them as an
-    ///     <see cref="IReadOnlyCollection{T}" /> of <see cref="IHealthCheck" />.
+    ///     Registers the PostgreSQL reader and writer health reports as scoped
+    ///     <see cref="IHealthCheck" /> services, added to the other registered checks.
     /// </summary>
     /// <param name="services">The service collection to add the reports to.</param>
     /// <returns>The same service collection, for chaining.</returns>

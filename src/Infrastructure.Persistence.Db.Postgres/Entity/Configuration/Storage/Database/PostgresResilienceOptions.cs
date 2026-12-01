@@ -11,4 +11,8 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Entity.Configur
 /// the exceptions retried are those classified as transient by
 /// <see cref="Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Service.Storage.Database.Postgres.PostgresDbDialect"/>.
 /// </remarks>
-public sealed record PostgresResilienceOptions(int RetryCount) : DbResilienceOptions(RetryCount);
+public sealed record PostgresResilienceOptions(int RetryCount) : DbResilienceOptions(RetryCount)
+{
+    /// <summary>Extra PostgreSQL SQL states (for example <c>40001</c>, serialization failure) retried on top of the dialect's transient errors. Empty by default.</summary>
+    public IReadOnlyCollection<string> AdditionalTransientSqlStates { get; init; } = [];
+}

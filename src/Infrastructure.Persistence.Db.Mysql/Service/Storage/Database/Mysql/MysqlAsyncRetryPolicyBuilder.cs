@@ -13,4 +13,13 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Service.Storage.Da
 /// <param name="options">Resilience options; <c>RetryCount</c> sets the maximum number of retries.</param>
 /// <param name="telemetry">Application telemetry used to log a warning on every retry.</param>
 public class MysqlAsyncRetryPolicyBuilder(MysqlResilienceOptions options, AppTelemetry? telemetry = null)
-    : DbAsyncRetryPolicyBuilder<MySqlConnection, MysqlDbDialect>(options, telemetry);
+    : DbAsyncRetryPolicyBuilder<MySqlConnection, MysqlDbDialect>(options, telemetry)
+{
+    private readonly IReadOnlyCollection<int> _additionalTransientErrorNumbers = options.AdditionalTransientErrorNumbers;
+
+    /// <inheritdoc/>
+    /// <remarks>Also retries a <see cref="MySqlException"/> whose <c>Number</c> is listed in <c>AdditionalTransientErrorNumbers</c>.</remarks>
+    protected override bool IsTransient(Exception exception) =>
+        base.IsTransient(exception)
+        || (exception is MySqlException providerException && _additionalTransientErrorNumbers.Contains(providerException.Number));
+}

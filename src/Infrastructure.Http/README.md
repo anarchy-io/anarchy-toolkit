@@ -9,7 +9,7 @@ dotnet add package Anarchy.Toolkit.Infrastructure.Http
 ```
 
 - Derive client repositories from `HttpRepositoryBase` or `ScopedHttpRepositoryBase`.
-- Configure clients and compose the supplied delegating handlers, such as the timeout handler, as needed. MSAL certificate authentication lives in the opt-in `Anarchy.Toolkit.Infrastructure.Http.Msal` package.
+- Configure clients with the supplied timeout handler. MSAL certificate authentication lives in the opt-in `Anarchy.Toolkit.Infrastructure.Http.Msal` package.
 - Keep application-specific endpoints and client behavior in the consuming service.
 
 ## When to use it
@@ -19,13 +19,57 @@ Use this package in an infrastructure adapter that calls an external HTTP API an
 ## How to use it
 
 1. Define an application-facing interface for the downstream operations and implement it with a repository derived from the appropriate HTTP repository base.
-2. Configure an `HttpClient` for the remote service and compose the supplied handlers only when needed, such as timeouts. Supply the host's `AppTelemetry` for instrumentation.
+2. Configure an `HttpClient` for the remote service and add any application-specific handlers. Supply the host's `AppTelemetry` for instrumentation.
 3. Translate downstream responses and errors at the adapter boundary. Configure base addresses, credentials and timeouts per environment rather than embedding them in the repository.
 
 Use mocks for business-rule unit tests and a controlled HTTP endpoint for integration tests that need to verify serialization, authentication and failure handling.
 
 Monitored requests emit execution counts and durations through the injected telemetry. An HTTP response is returned
 without checking its status; a non-success status is not a telemetry failure unless the caller treats it as one.
+
+### Client configuration and handler order
+
+Implement `IHttpAdapterSettings<TClient>` and register the configuration on a named client:
+
+```csharp
+IHttpClientConfiguration config = new HttpClientConfiguration<OrdersRepository>(ordersSettings);
+config.Configure(services.AddHttpClient(config.GetClientName()))
+    .AddHttpMessageHandler<OrdersAuthenticationHandler>();
+```
+
+Register `OrdersAuthenticationHandler` as a transient service. For reusable customization, derive from
+`HttpClientConfigurationBase<TClient>`, implement `GetClientName()` and override `Configure(IHttpClientBuilder)`;
+call `base.Configure(builder)` and chain additional builder methods. `Configure` returns the builder, so callers can
+also add handlers or configure the primary handler directly. The first registered delegating handler is outermost:
+requests travel in registration order and responses return in reverse order. Handlers registered after the base
+configuration, including authentication handlers, are inside `HttpTimeoutHandler`; handlers registered before it are outside.
+
+The toolkit ships no retry handler: add one from `Microsoft.Extensions.Http.Resilience` if you need it, and keep a
+single timeout rather than one per layer. A workable order, outermost first: the base configuration (timeout), then
+resilience, then correlation propagation (`.AddCorrelationId()` from `Anarchy.Toolkit.Infrastructure.CorrelationId`,
+inside the retries so `OutgoingAttemptId = NewPerCall` gives each retry its own attempt id), then authentication, then
+other headers:
+
+```csharp
+var builder = config.Configure(services.AddHttpClient(config.GetClientName()));
+builder.AddStandardResilienceHandler();
+builder.AddCorrelationId()
+    .AddHttpMessageHandler<OrdersAuthenticationHandler>();
+```
+
+Implement `IHttpClientConfiguration` yourself when you need full control of the order.
+
+The base configuration sets the client's base address, JSON `Accept` header and `HttpClient.Timeout` from
+`DefaultTimeoutMSec`, and installs `HttpTimeoutHandler`. With the default `ResponseContentRead` completion option,
+the client timeout covers both the handler pipeline and response-content buffering. With `ResponseHeadersRead`, it
+does not cover subsequent body reads; bound those separately with a cancellation token.
+
+The handler converts an inner `OperationCanceledException` whose inner exception is a `TimeoutException` to a synthetic
+504 with body `{}`, but only if its incoming token is not canceled. Caller cancellation and unrelated cancellations
+propagate. The incoming token combines caller cancellation, the client's timeout and pending-request cancellation, so
+the handler cannot distinguish these sources: a configured `HttpClient.Timeout` generally propagates as a timeout
+exception rather than a 504. Buffering occurs outside the handler, so its failures also propagate. This preserves the
+body timeout and caller cancellation, at the cost of not translating every configured timeout to a 504.
 
 See the [toolkit overview](https://anarchy-io.github.io/anarchy-toolkit/overview/) and [architecture guide](https://anarchy-io.github.io/anarchy-toolkit/guides/architecture.html).
 

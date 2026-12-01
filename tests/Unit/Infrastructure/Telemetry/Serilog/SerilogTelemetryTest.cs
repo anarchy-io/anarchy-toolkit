@@ -58,6 +58,17 @@ public class SerilogTelemetryTest
     }
 
     [Fact]
+    public void AddSerilogTelemetry_WithAConfiguration_AddsTheSerilogProviderOnce()
+    {
+        var services = new ServiceCollection();
+
+        services.AddSerilogTelemetry(_ => { });
+        services.AddSerilogTelemetry(_ => { });
+
+        services.Where(d => d.ServiceType == typeof(ILoggerProvider)).Should().ContainSingle();
+    }
+
+    [Fact]
     public void AddSerilogTelemetry_DoesNotReplaceExistingPrimitives()
     {
         using var capture = new TestTelemetry();

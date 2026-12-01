@@ -13,4 +13,13 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Service.Storage.D
 /// <param name="options">Resilience options; <c>RetryCount</c> sets the maximum number of retries.</param>
 /// <param name="telemetry">Application telemetry used to log a warning on every retry.</param>
 public class OracleAsyncRetryPolicyBuilder(OracleResilienceOptions options, AppTelemetry? telemetry = null)
-    : DbAsyncRetryPolicyBuilder<OracleConnection, OracleDbDialect>(options, telemetry);
+    : DbAsyncRetryPolicyBuilder<OracleConnection, OracleDbDialect>(options, telemetry)
+{
+    private readonly IReadOnlyCollection<int> _additionalTransientErrorNumbers = options.AdditionalTransientErrorNumbers;
+
+    /// <inheritdoc/>
+    /// <remarks>Also retries a <see cref="OracleException"/> whose <c>Number</c> is listed in <c>AdditionalTransientErrorNumbers</c>.</remarks>
+    protected override bool IsTransient(Exception exception) =>
+        base.IsTransient(exception)
+        || (exception is OracleException providerException && _additionalTransientErrorNumbers.Contains(providerException.Number));
+}

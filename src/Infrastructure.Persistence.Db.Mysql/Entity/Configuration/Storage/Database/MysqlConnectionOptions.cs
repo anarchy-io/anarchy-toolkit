@@ -16,4 +16,11 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Entity.Configurati
 public sealed record MysqlConnectionOptions(
     Uri HostReader, Uri HostWriter, string Username, string Password, string DbName,
     string TimeZone, uint? Port, int CommandTimeout)
-    : DbConnectionOptions(HostReader, HostWriter, Username, Password, DbName, Port, CommandTimeout);
+    : DbConnectionOptions(HostReader, HostWriter, Username, Password, DbName, Port, CommandTimeout)
+{
+    /// <summary>Seconds between TCP keepalive probes. Defaults to 30.</summary>
+    public int Keepalive { get; init; } = 30;
+
+    /// <summary>Seconds an idle pooled connection is kept before being closed. Defaults to 60.</summary>
+    public int ConnectionIdleTimeout { get; init; } = 60;
+}

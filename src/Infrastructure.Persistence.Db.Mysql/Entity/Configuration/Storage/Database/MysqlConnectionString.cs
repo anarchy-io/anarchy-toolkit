@@ -6,10 +6,10 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Entity.Configurati
 /// <summary>Builds a MySqlConnector connection string for the selected reader or writer.</summary>
 /// <remarks>
 /// <para>
-/// Besides the options, the string fixes: a 10 second connection timeout, pooling with a minimum of 1 connection and
-/// <c>MaximumPoolSize</c> as maximum, a 60 second idle timeout, 30 second TCP keepalive and
-/// <c>Ignore Command Transaction=true</c> (the shared repository layer associates commands with the connection, not
-/// the transaction object). Values are escaped for the connection string syntax.
+/// Pooling and <c>Ignore Command Transaction=true</c> (the shared repository layer associates commands with the
+/// connection, not the transaction object) are always set; the connection timeout (default 10 seconds), pool sizes
+/// (default 1 to 100), idle timeout (default 60 seconds) and TCP keepalive (default 30 seconds) come from the
+/// options. Values are escaped for the connection string syntax.
 /// </para>
 /// <para>
 /// The session time zone has no connection string key; it is exposed through <see cref="SessionTimeZone"/> and
@@ -38,14 +38,14 @@ public class MysqlConnectionString(MysqlConnectionOptions options) : DbConnectio
             { "Password", Escape(Options.Password) },
             { "Database", Escape(Options.DbName) },
             { "Default Command Timeout", Math.Max(1, Options.CommandTimeout) },
-            { "Connection Timeout", 10 },
+            { "Connection Timeout", Options.ConnectionTimeout },
             // The shared repository layer associates commands with the active connection, not its transaction object.
             { "Ignore Command Transaction", true },
             { "Pooling", true },
-            { "Minimum Pool Size", 1 },
+            { "Minimum Pool Size", Options.MinimumPoolSize },
             { "Maximum Pool Size", Options.MaximumPoolSize },
-            { "Connection Idle Timeout", 60 },
-            { "Keepalive", 30 }
+            { "Connection Idle Timeout", Options.ConnectionIdleTimeout },
+            { "Keepalive", Options.Keepalive }
         };
     }
 

@@ -26,7 +26,7 @@ namespace Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
 /// }
 /// </code>
 /// </example>
-public static class CorrelationContext
+public static partial class CorrelationContext
 {
     /// <summary>
     /// Gets the correlation id of the current async flow, or <see langword="null"/> when none has been set.

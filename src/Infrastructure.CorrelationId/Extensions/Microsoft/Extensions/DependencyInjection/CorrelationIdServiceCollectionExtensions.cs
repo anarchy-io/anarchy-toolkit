@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Anarchy.Toolkit.Infrastructure.CorrelationId.Extensions.Microsoft.Extensions.DependencyInjection;
 
@@ -24,20 +25,21 @@ public static class CorrelationIdServiceCollectionExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        /// Registers a default <see cref="CorrelationIdOptions"/> instance as a singleton.
+        /// Registers default <see cref="CorrelationIdOptions"/> if no options have already been registered.
         /// </summary>
         public void AddCorrelationId()
         {
-            var options = new CorrelationIdOptions();
-            services.AddCorrelationId(options);
+            services.TryAddSingleton<CorrelationIdOptions>();
         }
 
         /// <summary>
-        /// Registers the given <see cref="CorrelationIdOptions"/> instance as a singleton.
+        /// Registers the given <see cref="CorrelationIdOptions"/> instance as a singleton, replacing previous options.
         /// </summary>
         /// <param name="options">The options to register.</param>
         public void AddCorrelationId(CorrelationIdOptions options)
         {
+            ArgumentNullException.ThrowIfNull(options);
+            services.RemoveAll<CorrelationIdOptions>();
             services.AddSingleton(options);
         }
 

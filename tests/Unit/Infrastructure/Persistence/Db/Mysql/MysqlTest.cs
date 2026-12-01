@@ -115,7 +115,7 @@ public class MysqlTest
         }
         provider.GetRequiredService<IStoragePolicy<MySqlConnection>>()
             .Should().BeSameAs(provider.GetRequiredKeyedService<IStoragePolicy<MySqlConnection>>("writer"));
-        provider.GetRequiredService<IReadOnlyCollection<IHealthCheck>>().Should().HaveCount(2);
+        scope.ServiceProvider.GetServices<IHealthCheck>().Should().HaveCount(2);
     }
 
     [Fact]

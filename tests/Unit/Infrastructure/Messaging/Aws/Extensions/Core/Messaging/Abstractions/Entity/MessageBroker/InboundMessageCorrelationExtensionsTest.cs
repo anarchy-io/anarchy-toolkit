@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Entity.MessageBroker;
+using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Extensions.Core.Messaging.Abstractions.Entity.MessageBroker;
 using AwesomeAssertions;
@@ -50,6 +51,39 @@ public class InboundMessageCorrelationExtensionsTest
         {
             CorrelationContext.CorrelationId.Should().Be("message-correlation");
             CorrelationContext.AttemptId.Should().Be("message-attempt");
+        }
+    }
+
+    [Fact]
+    public void BeginCorrelationScope_WhenAttributesAreMissing_FallsBackWithoutThrowing()
+    {
+        CorrelationContext.SetCorrelationValues("ambient-correlation", null);
+        var message = new InboundMessage("id", "receipt", "body", "queue");
+
+        try
+        {
+            using (message.BeginCorrelationScope(NullLogger.Instance))
+            {
+                CorrelationContext.CorrelationId.Should().Be("ambient-correlation");
+                Guid.TryParse(CorrelationContext.AttemptId, out _).Should().BeTrue();
+            }
+        }
+        finally
+        {
+            CorrelationContext.SetCorrelationValues(null, null);
+        }
+    }
+
+    [Fact]
+    public void BeginCorrelationScope_WithOptions_ReadsAttributeAliases()
+    {
+        var message = new InboundMessage("id", "receipt", "body", "queue",
+            attributes: new Dictionary<string, string> { ["Coolblue-CorrelationId"] = "aliased" });
+        var options = new CorrelationIdOptions { CorrelationIdAttributeAliases = ["Coolblue-CorrelationId"] };
+
+        using (message.BeginCorrelationScope(NullLogger.Instance, options))
+        {
+            CorrelationContext.CorrelationId.Should().Be("aliased");
         }
     }
 }

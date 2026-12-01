@@ -11,9 +11,9 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Entity.Configurat
 ///     ODP.NET has no connection string keys for the command timeout or session time zone; they are exposed through
 ///     <see cref="CommandTimeout" /> and <see cref="SessionTimeZone" /> and applied by the connection pool.
 ///     <para>
-///     The data source is a full connect descriptor with <c>EXPIRE_TIME=1</c> (TCP keepalive probes to detect
-///     half-open connections) and <c>CONNECT_TIMEOUT=10</c>. Pooling is enabled with a minimum of 1 connection,
-///     <c>MaximumPoolSize</c> as maximum and a 300 second connection lifetime.
+///     The data source is a full connect descriptor with <c>EXPIRE_TIME</c> (TCP keepalive probes to detect
+///     half-open connections, default 1 minute) and <c>CONNECT_TIMEOUT</c> (default 10 seconds). Pooling is enabled
+///     with the option pool sizes (default 1 to 100) and connection lifetime (default 300 seconds).
 ///     </para>
 /// </remarks>
 /// <param name="options">The Oracle connection options.</param>
@@ -45,18 +45,18 @@ public class OracleConnectionString(OracleConnectionOptions options)
             // instead of blocking on a dead socket until the OS TCP retransmit timeout elapses.
             {
                 "Data Source",
-                $"(DESCRIPTION=(EXPIRE_TIME=1)(CONNECT_TIMEOUT=10)"
+                $"(DESCRIPTION=(EXPIRE_TIME={Options.ExpireTime})(CONNECT_TIMEOUT={Options.ConnectionTimeout})"
                 + $"(ADDRESS=(PROTOCOL=TCP)(HOST={hostName})(PORT={Options.Port ?? DefaultPort}))"
                 + $"(CONNECT_DATA=(SERVICE_NAME={Options.DbName})))"
             },
             // Bound how long establishing a physical connection may block so a dead endpoint fails fast
             // instead of stalling the whole request.
-            { "Connection Timeout", 10 },
+            { "Connection Timeout", Options.ConnectionTimeout },
             { "Pooling", true },
-            { "Min Pool Size", 1 },
+            { "Min Pool Size", Options.MinimumPoolSize },
             { "Max Pool Size", Options.MaximumPoolSize },
             // Retire pooled physical connections after a bounded lifetime so the pool does not hold stale sessions.
-            { "Connection Lifetime", 300 }
+            { "Connection Lifetime", Options.ConnectionLifetime }
         };
     }
 }

@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.1.0
+
+- feat(Core)!: Add health and telemetry extension points
+
 ### 2.0.0
 
 - **Breaking:** extension classes take the `Extensions` suffix under `Extensions/<extended namespace>/`, helpers live in `Helpers/<Subject>/`, and their namespaces follow those folders: update `using` directives.

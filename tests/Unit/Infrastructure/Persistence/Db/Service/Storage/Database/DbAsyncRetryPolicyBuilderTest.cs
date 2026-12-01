@@ -59,4 +59,62 @@ public class DbAsyncRetryPolicyBuilderTest
         result.Should().Be(2);
         telemetry.Logs.Should().Contain(log => log.Message.Contains("Retry operation attempt 1"));
     }
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(1, 4)]
+    [InlineData(2, 8)]
+    public void RetryDelay_WithDefaultOptions_IsTwoToThePowerOfAttemptPlusOneSeconds(int attempt, int expectedSeconds)
+    {
+        DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(new DbResilienceOptions(3), attempt)
+            .Should().Be(TimeSpan.FromSeconds(expectedSeconds));
+    }
+
+    [Fact]
+    public void RetryDelay_UsesTheBackoffBaseAndCapsAtTheMaximum()
+    {
+        var options = new DbResilienceOptions(5) {
+            BackoffBase = TimeSpan.FromMilliseconds(100),
+            MaximumBackoff = TimeSpan.FromMilliseconds(300)
+        };
+
+        DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(options, 0)
+            .Should().Be(TimeSpan.FromMilliseconds(100));
+        DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(options, 1)
+            .Should().Be(TimeSpan.FromMilliseconds(200));
+        DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(options, 5)
+            .Should().Be(TimeSpan.FromMilliseconds(300));
+    }
+
+    [Fact]
+    public void RetryDelay_WithJitter_StaysWithinHalfAndOneAndAHalfTimesTheDelay()
+    {
+        var options = new DbResilienceOptions(3) { UseJitter = true };
+
+        for (var i = 0; i < 100; i++)
+        {
+            DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(options, 1)
+                .Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(2)).And.BeLessThan(TimeSpan.FromSeconds(6));
+        }
+    }
+
+    [Fact]
+    public async Task Build_RetriesTheAdditionalTransientErrors()
+    {
+        var attempts = 0;
+        var options = new DbResilienceOptions(1) {
+            BackoffBase = TimeSpan.Zero,
+            AdditionalTransientErrors = [exception => exception is TimeoutException]
+        };
+
+        var result = await new DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>(options).Build()
+            .ExecuteAsync(_ => {
+                attempts++;
+                return attempts == 1
+                    ? throw new TimeoutException("transient for these options")
+                    : ValueTask.FromResult(attempts);
+            }, TestContext.Current.CancellationToken);
+
+        result.Should().Be(2);
+    }
 }

@@ -11,4 +11,8 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Entity.Configurat
 /// the exceptions retried are those classified as transient by
 /// <see cref="Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Service.Storage.Database.Oracle.OracleDbDialect"/>.
 /// </remarks>
-public sealed record OracleResilienceOptions(int RetryCount) : DbResilienceOptions(RetryCount);
+public sealed record OracleResilienceOptions(int RetryCount) : DbResilienceOptions(RetryCount)
+{
+    /// <summary>Extra Oracle error numbers (for example <c>12170</c>, connect timeout) retried on top of the dialect's transient errors. Empty by default.</summary>
+    public IReadOnlyCollection<int> AdditionalTransientErrorNumbers { get; init; } = [];
+}

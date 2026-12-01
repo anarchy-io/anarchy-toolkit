@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Core.Extensions.System;
 using Anarchy.Toolkit.Core.Health.Checks;
+using Anarchy.Toolkit.Core.Health.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Core.Telemetry;
@@ -80,9 +81,38 @@ public class DbHealthReportBaseTest
 
         using var scope = provider.CreateScope();
 
-        scope.ServiceProvider.GetRequiredService<IReadOnlyCollection<IHealthCheck>>()
+        scope.ServiceProvider.GetServices<IHealthCheck>()
             .Should().SatisfyRespectively(
                 first => first.Should().BeOfType<ReaderReport>(),
                 second => second.Should().BeOfType<WriterReport>());
+    }
+
+    [Fact]
+    public void AddDbHealthReports_AddsUpWithOtherChecksAndRegistersEachReportOnce()
+    {
+        var provider = new ServiceCollection()
+            .AddSingleton(new Mock<IStoragePolicy<DbConnection>>().Object)
+            .AddSingleton(AppTelemetry.Null)
+            .AddHealthCheck<OtherCheck>()
+            .AddDbHealthReports<ReaderReport, WriterReport>()
+            .AddDbHealthReports<ReaderReport, WriterReport>()
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+        using var first = provider.CreateScope();
+        using var second = provider.CreateScope();
+        var firstChecks = first.ServiceProvider.GetServices<IHealthCheck>().ToArray();
+        var secondChecks = second.ServiceProvider.GetServices<IHealthCheck>().ToArray();
+
+        firstChecks.Select(check => check.GetType()).Should()
+            .Equal(typeof(OtherCheck), typeof(ReaderReport), typeof(WriterReport));
+        firstChecks[1].Should().BeSameAs(first.ServiceProvider.GetRequiredService<ReaderReport>());
+        secondChecks[1].Should().NotBeSameAs(firstChecks[1]);
+    }
+
+    private sealed class OtherCheck : HealthCheckBase
+    {
+        protected override string Name => "other";
+
+        protected override Task CheckAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

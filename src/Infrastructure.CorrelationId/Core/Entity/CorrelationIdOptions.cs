@@ -63,6 +63,41 @@ public class CorrelationIdOptions
     public string AttemptIdPropertyName { get; set; }
 
     /// <summary>
+    /// Gets or sets how the outgoing HTTP handler chooses an attempt id. Defaults to forwarding the ambient id.
+    /// </summary>
+    public OutgoingAttemptIdBehavior OutgoingAttemptId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the message attribute carrying the correlation id, written by the opt-in outbound message enricher
+    /// and read from inbound messages. Separate from <see cref="CorrelationIdHeaderName"/> and
+    /// <see cref="CorrelationIdPropertyName"/>.
+    /// </summary>
+    /// <value>Defaults to <c>CorrelationId</c>.</value>
+    public string CorrelationIdAttributeName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the message attribute carrying the attempt id, written by the opt-in outbound message enricher and
+    /// read from inbound messages. Separate from <see cref="AttemptIdHeaderName"/> and <see cref="AttemptIdPropertyName"/>.
+    /// </summary>
+    /// <value>Defaults to <c>AttemptId</c>.</value>
+    public string AttemptIdAttributeName { get; set; }
+
+    /// <summary>
+    /// Gets or sets extra inbound message attributes that may carry the correlation id. Inbound reads try
+    /// <see cref="CorrelationIdAttributeName"/> first, then these in order; the first non-empty value wins. Outbound
+    /// enrichment only writes <see cref="CorrelationIdAttributeName"/>.
+    /// </summary>
+    /// <value>Defaults to empty.</value>
+    public IReadOnlyList<string> CorrelationIdAttributeAliases { get; set; }
+
+    /// <summary>
+    /// Gets or sets extra inbound message attributes that may carry the attempt id. Inbound reads try
+    /// <see cref="AttemptIdAttributeName"/> first, then these in order; the first non-empty value wins.
+    /// </summary>
+    /// <value>Defaults to empty.</value>
+    public IReadOnlyList<string> AttemptIdAttributeAliases { get; set; }
+
+    /// <summary>
     /// Initializes a new instance of <see cref="CorrelationIdOptions"/> with the default behaviour and header names.
     /// </summary>
     public CorrelationIdOptions()
@@ -72,7 +107,22 @@ public class CorrelationIdOptions
         AttemptIdHeaderName = CorrelationHeaderNames.AttemptId;
         CorrelationIdPropertyName = CorrelationLogPropertyNames.CorrelationId;
         AttemptIdPropertyName = CorrelationLogPropertyNames.AttemptId;
+        OutgoingAttemptId = OutgoingAttemptIdBehavior.Forward;
+        CorrelationIdAttributeName = CorrelationLogPropertyNames.CorrelationId;
+        AttemptIdAttributeName = CorrelationLogPropertyNames.AttemptId;
+        CorrelationIdAttributeAliases = [];
+        AttemptIdAttributeAliases = [];
     }
+}
+
+/// <summary>Defines how the outgoing HTTP correlation handler chooses an attempt id.</summary>
+public enum OutgoingAttemptIdBehavior
+{
+    /// <summary>Forward the ambient attempt id when present.</summary>
+    Forward = 0,
+
+    /// <summary>Generate an attempt id for each execution of the handler, even without an ambient context.</summary>
+    NewPerCall = 1
 }
 
 /// <summary>

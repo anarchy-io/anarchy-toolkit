@@ -9,6 +9,7 @@ using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Service.Storage.Dat
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 
@@ -32,29 +33,46 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.DependencyInjec
 ///     cfg =&gt; new PostgresResilienceOptions(RetryCount: 3));
 /// module.RegisterServices(builder.Services, builder.Configuration, builder.Environment);
 ///
-/// // In a repository: unkeyed policy = writer; [FromKeyedServices("reader")] = reader.
+/// // In a repository: unkeyed policy = writer; [FromKeyedServices(ModulePostgres.ReaderKey)] = reader.
+/// // With several providers: [FromKeyedServices(ModulePostgres.UnitOfWorkKey)] IUnitOfWork unitOfWork.
 /// </code>
 /// </example>
 public sealed class ModulePostgres(
     Func<IConfiguration, PostgresConnectionOptions> connectionOptions,
     Func<IConfiguration, PostgresResilienceOptions> resilienceOptions) : IDependencyInjectionModule
 {
+    /// <summary>
+    /// Key of the PostgreSQL <see cref="IUnitOfWork"/>: <c>postgres</c>. Resolve it with
+    /// <c>[FromKeyedServices(ModulePostgres.UnitOfWorkKey)]</c> when several providers are registered.
+    /// </summary>
+    public const string UnitOfWorkKey = "postgres";
+
+    /// <summary>Key of the writer connection pool and storage policy (<see cref="DbServiceKeys.Writer"/>).</summary>
+    public const string WriterKey = DbServiceKeys.Writer;
+
+    /// <summary>Key of the reader connection pool and storage policy (<see cref="DbServiceKeys.Reader"/>).</summary>
+    public const string ReaderKey = DbServiceKeys.Reader;
+
     /// <inheritdoc/>
+    /// <remarks>
+    /// The options returned by the factories replace earlier registrations of the same options type; every other
+    /// service is added only when not registered yet, so a registration made before the module wins. The unkeyed
+    /// <see cref="IUnitOfWork"/> is the first provider module's; the keyed one (<see cref="UnitOfWorkKey"/>) is
+    /// always this provider's.
+    /// </remarks>
     public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration,
                                                IHostEnvironment environment)
     {
-        services
-            .AddSingleton(connectionOptions(configuration))
-            .AddSingleton(resilienceOptions(configuration))
-            .AddSingleton<PostgresConnectionString>()
-            .AddSingleton<IAsyncRetryPolicyBuilder<NpgsqlConnection>, PostgresAsyncRetryPolicyBuilder>()
-            .AddSingleton<IAsyncFlowContext<StorageConnectionEnvelopeBase<NpgsqlConnection>>,
-                AsyncLocalFlowContext<StorageConnectionEnvelopeBase<NpgsqlConnection>>>()
-            .AddScoped<IUnitOfWork, PostgresDbUnitOfWork>()
-            .AddSingleton<IStoragePolicy<NpgsqlConnection>>(sp =>
-                sp.GetRequiredKeyedService<IStoragePolicy<NpgsqlConnection>>(
-                    DataStorageInstanceType.Writer.ToDescription()))
-            ;
+        services.Replace(ServiceDescriptor.Singleton(connectionOptions(configuration)));
+        services.Replace(ServiceDescriptor.Singleton(resilienceOptions(configuration)));
+        services.TryAddSingleton<PostgresConnectionString>();
+        services.TryAddSingleton<IAsyncRetryPolicyBuilder<NpgsqlConnection>, PostgresAsyncRetryPolicyBuilder>();
+        services.TryAddSingleton<IAsyncFlowContext<StorageConnectionEnvelopeBase<NpgsqlConnection>>,
+            AsyncLocalFlowContext<StorageConnectionEnvelopeBase<NpgsqlConnection>>>();
+        services.TryAddKeyedScoped<IUnitOfWork, PostgresDbUnitOfWork>(UnitOfWorkKey);
+        services.TryAddScoped<IUnitOfWork>(sp => sp.GetRequiredKeyedService<IUnitOfWork>(UnitOfWorkKey));
+        services.TryAddSingleton<IStoragePolicy<NpgsqlConnection>>(sp =>
+            sp.GetRequiredKeyedService<IStoragePolicy<NpgsqlConnection>>(WriterKey));
 
         RegisterInstance(services, DataStorageInstanceType.Writer);
         RegisterInstance(services, DataStorageInstanceType.Reader);
@@ -66,15 +84,13 @@ public sealed class ModulePostgres(
     {
         var key = instanceType.ToDescription();
 
-        services
-            .AddKeyedSingleton<IDbConnectionPool<NpgsqlConnection>>(key,
-                (sp, _) => new PostgresConnectionPool(instanceType, sp.GetRequiredService<PostgresConnectionString>()))
-            .AddKeyedSingleton<IStoragePolicy<NpgsqlConnection>>(key,
-                (sp, _) => new PostgresResilienceDbPolicy(
-                    sp.GetRequiredService<IAsyncRetryPolicyBuilder<NpgsqlConnection>>(),
-                    sp.GetRequiredKeyedService<IDbConnectionPool<NpgsqlConnection>>(key),
-                    sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<NpgsqlConnection>>>(),
-                    sp.GetRequiredService<AppTelemetry>()))
-            ;
+        services.TryAddKeyedSingleton<IDbConnectionPool<NpgsqlConnection>>(key,
+            (sp, _) => new PostgresConnectionPool(instanceType, sp.GetRequiredService<PostgresConnectionString>()));
+        services.TryAddKeyedSingleton<IStoragePolicy<NpgsqlConnection>>(key,
+            (sp, _) => new PostgresResilienceDbPolicy(
+                sp.GetRequiredService<IAsyncRetryPolicyBuilder<NpgsqlConnection>>(),
+                sp.GetRequiredKeyedService<IDbConnectionPool<NpgsqlConnection>>(key),
+                sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<NpgsqlConnection>>>(),
+                sp.GetRequiredService<AppTelemetry>()));
     }
 }

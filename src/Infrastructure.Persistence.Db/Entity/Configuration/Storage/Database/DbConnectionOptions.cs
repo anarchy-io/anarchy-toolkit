@@ -28,4 +28,13 @@ public record DbConnectionOptions(
 {
     /// <summary>Maximum number of connections in a pool. Defaults to 100.</summary>
     public int MaximumPoolSize { get; init; } = 100;
+
+    /// <summary>Minimum number of connections kept in a pool. Defaults to 1.</summary>
+    public int MinimumPoolSize { get; init; } = 1;
+
+    /// <summary>
+    ///     Seconds establishing a physical connection may take before failing, so a dead endpoint fails fast.
+    ///     Defaults to 10.
+    /// </summary>
+    public int ConnectionTimeout { get; init; } = 10;
 }
