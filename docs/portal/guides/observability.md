@@ -285,7 +285,7 @@ The AWS package maps inbound messages but ships no consumer loop: `BeginCorrelat
 Nothing is forwarded until you opt in:
 
 - **HTTP.** `services.AddHttpClient("orders").AddCorrelationId()` adds `CorrelationIdHandler`, which writes the ambient IDs with the configured header names. Empty values and headers the request already has are left alone. `OutgoingAttemptId` is `Forward` (the ambient attempt ID) by default, or `NewPerCall` (a new attempt ID on every send); place the handler inside a retry handler to get a new attempt ID per retry. See [Infrastructure.Http](../packages/Infrastructure.Http/README.md#client-configuration-and-handler-order) for the handler order.
-- **Messages.** `AddCorrelationMessageEnricher()` (in `Infrastructure.Messaging.Aws`) registers the opt-in `CorrelationMessageEnricher`, an `IOutboundMessageEnricher` that the SNS, SQS and Kafka publishers run on each message. It writes the IDs to the attribute names below and keeps attributes the caller already set.
+- **Messages.** `AddCorrelationMessageEnricher()` (in `Infrastructure.CorrelationId`) registers the opt-in `CorrelationMessageEnricher`, an `IOutboundMessageEnricher` that the SNS, SQS and Kafka publishers run on each message. It writes the IDs to the attribute names below and keeps attributes the caller already set. The correlation package depends only on `Core.Messaging.Abstractions`, not a broker implementation.
 
 ### Options
 

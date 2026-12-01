@@ -1,30 +1,18 @@
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Entity.MessageBroker;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
-using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
+using CorrelationIdMessageEnricher = Anarchy.Toolkit.Infrastructure.CorrelationId.Service.MessageBroker.Enricher.CorrelationMessageEnricher;
 
 namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Enricher;
 
-/// <summary>
-/// Opt-in <see cref="IOutboundMessageEnricher"/> that writes the ambient <see cref="CorrelationContext"/> ids to the
-/// <see cref="CorrelationIdOptions.CorrelationIdAttributeName"/> and <see cref="CorrelationIdOptions.AttemptIdAttributeName"/>
-/// message attributes.
-/// </summary>
-/// <remarks>
-/// Not registered by default; add it with <c>AddCorrelationMessageEnricher()</c>. An attribute the caller already set
-/// is kept, and an empty ambient id adds nothing. Once registered it runs for every Toolkit publisher in the container,
-/// Kafka included.
-/// </remarks>
+/// <summary>Compatibility forwarder for the correlation-id package's message enricher.</summary>
+/// <remarks>Use <see cref="Anarchy.Toolkit.Infrastructure.CorrelationId.Service.MessageBroker.Enricher.CorrelationMessageEnricher"/> instead.</remarks>
 /// <param name="options">The correlation options supplying the attribute names.</param>
+[Obsolete("Use Anarchy.Toolkit.Infrastructure.CorrelationId.Service.MessageBroker.Enricher.CorrelationMessageEnricher instead.")]
 public sealed class CorrelationMessageEnricher(CorrelationIdOptions options) : IOutboundMessageEnricher
 {
-    /// <inheritdoc/>
-    public OutboundMessage Enrich(OutboundMessage message)
-    {
-        ArgumentNullException.ThrowIfNull(message);
+    private readonly CorrelationIdMessageEnricher inner = new(options);
 
-        return message
-            .WithAttributeIfMissing(options.CorrelationIdAttributeName, CorrelationContext.CorrelationId)
-            .WithAttributeIfMissing(options.AttemptIdAttributeName, CorrelationContext.AttemptId);
-    }
+    /// <inheritdoc/>
+    public OutboundMessage Enrich(OutboundMessage message) => inner.Enrich(message);
 }
