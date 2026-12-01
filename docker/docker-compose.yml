@@ -60,6 +60,17 @@ services:
       retries: 30
       start_period: 120s
 
+  anarchy-cache-redis:
+    container_name: anarchy-cache-redis
+    image: redis:7.4.2-alpine
+    ports: ['6379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
   anarchy-db-postgres:
     container_name: anarchy-db-postgres
     image: postgres:16.1-alpine3.19

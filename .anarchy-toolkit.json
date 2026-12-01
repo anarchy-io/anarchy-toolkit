@@ -12,7 +12,8 @@
       "anarchy-db-postgres",
       "anarchy-db-mysql",
       "anarchy-db-oracle",
-      "anarchy-infra-aws"
+      "anarchy-infra-aws",
+      "anarchy-cache-redis"
     ],
     "waitForHealthy": true,
     "timeout": 600,
