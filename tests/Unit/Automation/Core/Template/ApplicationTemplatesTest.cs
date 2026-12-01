@@ -32,8 +32,24 @@ public class ApplicationTemplatesTest
         var files = ApplicationTemplates.Render(context);
 
         files.Should().ContainKey($"Composition/{startup}.cs");
-        files["EntryPointLocal.cs"].Should().Contain(startup);
-        files["Orders.csproj"].Should().Contain("<StartupObject>App.Orders.EntryPointLocal</StartupObject>");
+        var entryPoint = kind == ApplicationKind.Ui ? "EntryPoint" : "EntryPointLocal";
+        files[$"{entryPoint}.cs"].Should().Contain(startup);
+        files["Orders.csproj"].Should().Contain($"<StartupObject>App.Orders.{entryPoint}</StartupObject>");
+    }
+
+    [Theory]
+    [InlineData(false, "WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001)")]
+    [InlineData(true, "WebAppEntryPoint.RunContainerWebHost<Startup>(args)")]
+    public void RenderUi_GeneratesASingleChosenEntryPoint(bool container, string run)
+    {
+        var app = new ApplicationSpec(ApplicationKind.Ui, "Admin") { Container = container };
+        var context = new ApplicationContext(app, "Admin", "App.Admin", null, null, null);
+
+        var files = ApplicationTemplates.Render(context);
+
+        files.Keys.Where(file => file.StartsWith("EntryPoint", StringComparison.Ordinal)).Should().Equal("EntryPoint.cs");
+        files["EntryPoint.cs"].Should().Contain("public static class EntryPoint").And.Contain(run).And.NotContain("RUNTIME_HOST");
+        files["Admin.csproj"].Should().Contain("<StartupObject>App.Admin.EntryPoint</StartupObject>");
     }
 
     [Fact]
@@ -44,7 +60,7 @@ public class ApplicationTemplatesTest
         };
 
         ApplicationTemplates.Render(context)["Composition/AdminStartup.cs"]
-            .Should().Contain("MapRazorComponents<global::App.Admin.Ui.Template.App>()");
+            .Should().Contain("MapToolkitUiComponents<global::App.Admin.Ui.Template.App>()");
     }
 
     [Fact]

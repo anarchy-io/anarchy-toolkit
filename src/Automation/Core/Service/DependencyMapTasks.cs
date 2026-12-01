@@ -152,8 +152,27 @@ public static class DependencyMapTasks
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>{{title}} dependency map</title>
             <script>
-              // Applied before the page renders, so a saved theme never flashes the other one.
-              try { const saved = localStorage.getItem("anarchy-dependency-map-theme"); if (saved) document.documentElement.dataset.theme = saved; } catch {}
+              // Applied before the page renders, so a saved theme never flashes the other one. Embedded in a page
+              // (an iframe, or ?embedded=1), the map follows that page's mode instead and hides its own switch.
+              (() => {
+                const root = document.documentElement;
+                const embedded = window.self !== window.top || new URLSearchParams(location.search).has("embedded");
+                if (!embedded) {
+                  try { const saved = localStorage.getItem("anarchy-dependency-map-theme"); if (saved) root.dataset.theme = saved; } catch {}
+                  return;
+                }
+                root.dataset.embedded = "";
+                window.anarchyHostTheme = () => {
+                  try {
+                    const host = window.parent.document.documentElement;
+                    const mode = host.dataset.theme || host.dataset.mode || host.getAttribute("data-color-scheme");
+                    if (mode === "dark" || mode === "light") return mode;
+                    return host.classList.contains("dark") ? "dark" : "light";
+                  } catch { return null; }
+                };
+                const theme = window.anarchyHostTheme();
+                if (theme) root.dataset.theme = theme;
+              })();
             </script>
             <style>
             {{Styles(groups.Count)}}
@@ -266,15 +285,32 @@ public static class DependencyMapTasks
 
               const toggle = document.querySelector(".theme-toggle");
               const label = () => { toggle.textContent = isDark() ? "☀ Light mode" : "☾ Dark mode"; };
-              toggle.addEventListener("click", () => {
-                root.dataset.theme = isDark() ? "light" : "dark";
-                try { localStorage.setItem(themeKey, root.dataset.theme); } catch {}
+              function applyTheme(theme) {
+                if (theme !== "light" && theme !== "dark" || theme === root.dataset.theme) return;
+                root.dataset.theme = theme;
                 label();
                 configure();
                 render([...document.querySelectorAll("pre.mermaid[data-source]")]);
+              }
+              toggle.addEventListener("click", () => {
+                const theme = isDark() ? "light" : "dark";
+                try { localStorage.setItem(themeKey, theme); } catch {}
+                applyTheme(theme);
               });
               label();
               configure();
+
+              // Embedded: follow the host page's mode, observed directly when same-origin, or posted by the host
+              // as { type: "anarchy-theme", theme: "light" | "dark" } otherwise.
+              if (root.dataset.embedded !== undefined) {
+                try {
+                  new MutationObserver(() => applyTheme(window.anarchyHostTheme()))
+                    .observe(window.parent.document.documentElement, { attributes: true });
+                } catch {}
+                window.addEventListener("message", event => {
+                  if (event.source === window.parent && event.data?.type === "anarchy-theme") applyTheme(event.data.theme);
+                });
+              }
 
               // Zooming in: the clicked ring is scaled up to fill the onion while it fades out, then the group's
               // own graph and table (from its <template>) replace it.
@@ -412,6 +448,7 @@ public static class DependencyMapTasks
             .title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
             .theme-toggle { flex: none; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); }
             .theme-toggle:hover { background: var(--text-primary); color: var(--surface); }
+            :root[data-embedded] .theme-toggle { display: none; }
             .detail-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
             .detail-head h3 { margin: 0; font-size: 1.1rem; font-weight: 700; }
             .detail .graph { margin: 12px 0 16px; }

@@ -22,11 +22,17 @@ compile: #? Compiles the solution
 list_projects: #? Lists all projects within the solution
 	${MAKE} anarchy SKIP_TITLE=true TARGET=ListProjects
 
-.PHONY: run_app
-run_app: #? Runs one of the runnable (OutputType=Exe) projects under src/
+.PHONY: anarchy_run_app
+anarchy_run_app: #? Runs one of the solution applications via the Build project
 #+ APP_NAME|str|Name of the application to run
 	@$(SCRIPTS_DIR)/console/title.sh 'green' 'Running App: ${APP_NAME}'
 	${MAKE} anarchy SKIP_TITLE=true TARGET="RunApp --AppName ${APP_NAME}"
+
+.PHONY: run_app
+run_app: #? Runs one of the solution applications in the CLI
+#+ PROJECT|str|Path to the application's project
+	@$(SCRIPTS_DIR)/console/title.sh 'cyan' 'Running App: ${PROJECT}'
+	@dotnet run --property:Configuration=Release --project ${PROJECT}
 
 .PHONY: run_apps
 run_apps: #? Runs multiple runnable (OutputType=Exe) projects under src/ in parallel

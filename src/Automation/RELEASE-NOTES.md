@@ -1,5 +1,12 @@
 ## Releases
 
+### 5.0.0
+
+- **Breaking:** `make run_app` now runs the project supplied via `PROJECT`; use `make anarchy_run_app APP_NAME=...` for the build-host workflow.
+- **Breaking (generated output):** UIs are scaffolded with a single `EntryPoint` (and `StartupObject`), either the local web host or, with `Container`, the container web host, instead of `EntryPointLocal` plus `EntryPointContainer` and a `RUNTIME_HOST` dispatch. API and job output is unchanged; existing UIs are not modified.
+- The dependency map follows the light/dark mode of the page embedding it (read from the parent page, or posted as an `anarchy-theme` message) and hides its own switch there; opened directly it keeps the switch.
+- feat(Automation)!: Improve scaffolds build helpers and skills
+
 ### 4.0.1
 
 - Generate shared build configuration, code-analysis and documentation settings in new solutions, and derive the build-host namespace from the solution name. Existing solutions are unchanged.

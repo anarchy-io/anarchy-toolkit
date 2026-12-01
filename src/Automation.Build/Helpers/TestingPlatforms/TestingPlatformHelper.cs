@@ -1,4 +1,4 @@
-using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Solutions;
+using Anarchy.Toolkit.Automation.Build.Extensions.Solutions;
 using Fallout.Common.IO;
 using Fallout.Common.Tools.DotNet;
 using Fallout.Solutions;

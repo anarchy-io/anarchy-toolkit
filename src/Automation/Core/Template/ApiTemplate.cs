@@ -31,7 +31,6 @@ internal static class ApiTemplate
                 using {{context.SettingsNamespace}};
                 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
                 using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
-                using Anarchy.Toolkit.Core.Health.Checks;
                 using Anarchy.Toolkit.Runtime.Web.Composition.Startup;
                 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.Extensions.DependencyInjection;{{swaggerUsings}}
 
@@ -45,8 +44,7 @@ internal static class ApiTemplate
                     protected override IServiceCollection ConfigureWebCustomServices(IServiceCollection services) =>
                         base.ConfigureWebCustomServices(services)
                             .UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(), Configuration, Environment)
-                            .SetupAuthorization(readScope: "{{scope}}:read", writeScope: "{{scope}}:write", adminScope: "{{scope}}:admin")
-                            .AddSingleton<IReadOnlyCollection<IHealthCheck>>([]){{swagger}};
+                            .SetupAuthorization(readScope: "{{scope}}:read", writeScope: "{{scope}}:write", adminScope: "{{scope}}:admin"){{swagger}};
                 }
 
                 """,

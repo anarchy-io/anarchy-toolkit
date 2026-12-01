@@ -52,6 +52,14 @@ settled, start a fresh session to carry it out; bring only the agreed plan and n
   non-interactive setup can pass `--layout monorepo|single-app`, and `--application-folder` names the single app's
   folder. See [Automation Preferences](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html)
   for the owner and precedence of `.fallout/parameters.json`, `.anarchy-toolkit.json` and one-run arguments.
+- Generated namespaces are the solution name plus the folder path under `src` (the `Library` segment included, e.g.
+  `Acme.Shop.Library.Core`, `Acme.Shop.Apps.Apis.Orders`); there is no root-namespace or prefix override.
+- A company layer plugs in without forking: environment names through `AppEnvironments.Configure` in the entry point's
+  host-builder hook, services registered before the toolkit modules (they use `TryAdd`), health contract through
+  `IHealthResponseWriter`, telemetry through `ICoreTelemetry`/`IMetricRecorder`. See
+  [Bringing your company stack](references/guides/bringing-your-company-stack.md). Old package IDs (`Hosting`,
+  `Configuration`, `Web`, `Build.*`, ...) are renamed: see the
+  [package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/#renamed-packages).
 - Make and Bash are optional when running supported build targets directly: `./scripts/build.anarchy.ps1 <Target>` on Windows, or `dotnet run --project build/_build.csproj -- <Target> [--parameter value]`. See [Without Make](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html#without-make-including-windows).
 
 ## More help

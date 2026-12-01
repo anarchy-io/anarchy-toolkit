@@ -57,7 +57,7 @@ public static class BuildHostScaffolder
         FileHelper.WriteNewText(Path.Combine(root, "build", "Build.cs"), $$"""
             using Anarchy.Toolkit.Automation.Build.Component;
             using Anarchy.Toolkit.Automation.Build.Core.Entity.Build;
-            using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common;
+            using Anarchy.Toolkit.Automation.Build.Extensions.Common;
             using Anarchy.Toolkit.Automation.Build.Infrastructure.Telemetry;
 
             namespace {{rootNamespace}};

@@ -401,7 +401,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .And.Contain("<RootNamespace>MyApp.Build</RootNamespace>");
             File.ReadAllText(Path.Combine(root, "build", "Build.cs"))
                 .Should().Contain("class Build : AnarchyBuild,").And.Contain("using Anarchy.Toolkit.Automation.Build.Component;")
-                .And.Contain("using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common;").And.Contain("namespace MyApp.Build;")
+                .And.Contain("using Anarchy.Toolkit.Automation.Build.Extensions.Common;").And.Contain("namespace MyApp.Build;")
                 .And.NotContain("using Anarchy.Toolkit.Automation.Build;")
                 .And.NotContain("using Fallout.Common;").And.NotContain(": FalloutBuild");
             var api = File.ReadAllText(Path.Combine(root, "src", "Apps", "Apis", "Orders", "Orders.csproj"));
@@ -446,7 +446,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .Should().Be(0, string.Join("\n", scaffold.Errors));
 
             scaffold.ValidationErrors.Should().ContainSingle().Which.Should().Contain("Orders already exists");
-            File.ReadAllText(Path.Combine(root, "src", "Apps", "Ui", "Admin", "EntryPointLocal.cs")).Should().Contain("args, 5002, 5003");
+            File.ReadAllText(Path.Combine(root, "src", "Apps", "Ui", "Admin", "EntryPoint.cs")).Should().Contain("args, 5002, 5003");
+            File.Exists(Path.Combine(root, "src", "Apps", "Ui", "Admin", "EntryPointLocal.cs")).Should().BeFalse();
             File.ReadAllText(Path.Combine(root, "MyApp.sln")).Should().Contain("Admin.csproj");
             File.ReadAllText(Path.Combine(root, "src", "Apps", "Ui", "Admin", "Admin.csproj")).Should().NotContain("Version=");
             var updated = File.ReadAllText(Path.Combine(root, "Directory.Packages.props"));
@@ -720,6 +721,12 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         app!.Container.Should().BeTrue();
         app.ApiLambda.Should().BeTrue();
         prompter.ShownScaffold.Should().Be(app);
+
+        var ui = new ScriptedPrompter(ApplicationKind.Ui, "Admin", true, true);
+        new ScaffoldWizard(ui).Run(workspace)!.Container.Should().BeTrue();
+        ui.Confirmations.Should().NotContain(entry => entry.Prompt.Contains("container"));
+        ToolCommandLine.Parse(["scaffold", "ui", "Admin", "--container"]).Application!.Container.Should().BeTrue();
+        ToolCommandLine.Parse(["scaffold", "ui", "Admin"]).Application!.Container.Should().BeFalse();
     }
 
     [Fact]

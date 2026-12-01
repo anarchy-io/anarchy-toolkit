@@ -1,5 +1,17 @@
 ## Releases
 
+### 5.0.0
+
+- The UI wizard chooses the local or container host for its single generated entry point.
+- **Breaking (generated output):** the UI wizards ask "Which entry point should the UI use?" (simplified local web host by default, or extended container support), and `scaffold ui --container` selects the container host; UIs get a single `EntryPoint.cs` instead of `EntryPointLocal.cs` and `EntryPointContainer.cs`.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- feat(Bootstrap)!: Classify environments safely and configure AWS secrets
+- feat(Runtime)!: Add hosting health workers and UI extensibility
+- feat(Automation)!: Improve scaffolds build helpers and skills
+- feat(Testing): Extend mock server and AWS test helpers
+- build(solution): Register cache packages and update tooling
+
 ### 4.1.0
 
 - Fix selection prompts to preselect their first choice, including value types; bootstrapping a supported monorepo selects the documented shared-settings default when Enter is pressed.

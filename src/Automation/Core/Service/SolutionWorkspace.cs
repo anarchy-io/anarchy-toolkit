@@ -79,7 +79,7 @@ public sealed partial record SolutionWorkspace(
             : [];
         var projects = files.Where(file => file.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase))
             .Select(Path.GetFileNameWithoutExtension).OfType<string>().ToArray();
-        var ports = files.Where(file => Path.GetFileName(file) is "Program.cs" or "EntryPointLocal.cs")
+        var ports = files.Where(file => Path.GetFileName(file) is "Program.cs" or "EntryPointLocal.cs" or "EntryPoint.cs")
             .SelectMany(file => RunWebHostRegex().Matches(File.ReadAllText(file)))
             .SelectMany(match => match.Groups[1].Success
                 ? new[] { int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value) }

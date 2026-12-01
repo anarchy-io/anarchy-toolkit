@@ -52,6 +52,26 @@ parameterless module. Rules:
 `c => c.GetRequired<CarrierClientSettings>("CarrierClient")` straight from configuration. The section name lives in
 one place, and a missing section fails at startup.
 
+**Overriding a toolkit registration.** Toolkit modules and `Add*` extensions use `TryAdd` (`TryAddKeyed*` for keyed
+services, `TryAddEnumerable` for health checks, message enrichers and logging providers), so the first registration
+wins: register your implementation **before** the toolkit module, or `services.Replace(...)` **after** it. The startup
+bases apply the settings module (once), then your `ConfigureWebCustomServices`/`ConfigureJobCustomServices` hook, and
+only then the runtime defaults (`CorrelationIdOptions`, `IHttpContextAccessor`, `ICachedSecretManagementService`,
+`TimeProvider`) with `TryAdd`, so the hook wins. Exceptions: options you pass to a module are applied with `Replace`;
+`CorrelationIdOptions` are replaced only when options or a factory are passed (`AddCorrelationId()` and modules without
+a factory keep earlier ones); `AddStatsDTelemetry` adds its `IMetricRecorder` with a plain `Add`. AWS clients
+(`IAmazonSQS`, `IAmazonSimpleNotificationService`, `IAmazonKeyManagementService`, `IAmazonSecretsManager`) are `TryAdd`,
+so pre-register one to set its region or service URL. Details: `docs/portal/conventions/dependency-injection.md`.
+
+**Environments and host hooks.** `IsLocal()`/`IsRemote()` (`Anarchy.Toolkit.Bootstrap`): only `Development` and
+`Local` are local by default; any other name, including unknown ones, is remote (token validation, remote secrets, SSM,
+no developer page). To add a local name, call `AppEnvironments.Configure(options)` (or `Attach(environment, options)`
+for one host) in the entry point's host-builder hook, never in a module: the first classification freezes the options.
+Hooks: `ConfigureHostBuilder(IHostBuilder)` on job, worker and Lambda job entry points, `ConfigureWebHostBuilder` on the
+Lambda API entry point, and the `configureWebHostBuilder`/`configureWebApplicationBuilder` arguments of
+`WebAppEntryPoint.RunWebHost`/`RunContainerWebHost`. Every entry point registers `IAppHostContext` (`HostKind`) so a
+shared startup can branch per host (`services.FindAppHostContext()`).
+
 ## Settings
 
 One `AppSettings` class implementing `IAppSettings` (`Anarchy.Toolkit.Bootstrap`), with DataAnnotations on its
@@ -66,17 +86,26 @@ and secrets in one go; hosts build the container with `DiFactory<ModuleAppSettin
 
 One class per dependency, deriving `HealthCheckBase` (`Anarchy.Toolkit.Core.Health`): set `Name` (meaningful
 to whoever supports the service) and implement `CheckAsync` (return to pass, throw to fail; timing and failures are
-handled). Register them as `IHealthCheck`; persistence packages ship their own (`ModulePostgresHealthReport`).
-Workers serve them with `AddServiceHealthCheckWorker(assembly)` (`/health/instance`, `/health/services`,
-`/health/status`).
+handled). `IHealthCheck` is the toolkit's own interface (`Anarchy.Toolkit.Core.Health.Checks`), not Microsoft's.
+Register each with `services.AddHealthCheck<T>()` (scoped, they add up, resolved from a new scope per request);
+persistence packages ship their own (`ModulePostgresHealthReport`), and `AddMicrosoftHealthCheck<T>(name)` adapts a
+Microsoft `IHealthCheck` (open-source Redis, DynamoDB checks). Every web host (plain, container, Lambda) serves
+`/health/instance`, `/health/services` (500 when a check fails) and `/health/status`, anonymously. Workers serve them
+with `AddServiceHealthCheckWorker(assembly)` from a second, self-hosted host (default), or in the worker's own host
+with `hostBuilder.UseInProcessApplicationHealth(assembly, port)` (opt-in, better for containers). Change the paths with
+`AddToolkitHealthEndpoints(o => ...)` (`HealthEndpointOptions`) and the bodies or status codes with your own
+`IHealthResponseWriter` registered first; `ExposeDetails` (on locally, off remotely) only hides exception text.
 
 ## Workers
 
 Derive `MonitoredWorkerBase(telemetry, recurringIntervalInSeconds, delayedIntervalInSeconds)`
 (`Anarchy.Toolkit.Runtime.Workers`) and implement `RunIterationAsync`: return `true` when it did work (next run after
 the recurring interval) or `false` when idle (after the delayed one). Start, stop, failures and a `health.ping` metric
-per iteration are recorded; an exception ends the loop and is logged as fatal without stopping the host. Register it
-with `services.AddHostedService<TWorker>()` in a module.
+per iteration are recorded; an exception ends the loop and is logged as fatal without stopping the host, unless you
+pass `WorkerFailurePolicy.StopHost` or `Rethrow`. `ResilientWorkerBase` takes `ResilientWorkerOptions`
+(`MaxRetryAttempts`, `MaxRetryDelay`, `FailurePolicy`, `AttemptTimeout`). Register it with
+`services.AddHostedService<TWorker>()` in a module. `services.AddHeartbeat()` (or `ModuleHeartbeat`) adds an opt-in
+heartbeat metric (`heartbeat_worker.run_iteration_async.heartbeat`); Lambda jobs then beat per invocation.
 
 ## Telemetry
 
@@ -104,8 +133,15 @@ public sealed class AcmeTelemetryModule : ModuleTelemetryBase
 **Backends.** OTLP is the preferred path: the exporter reads `OTEL_EXPORTER_OTLP_ENDPOINT`, `_HEADERS`, `_PROTOCOL` and
 `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE`. Datadog and New Relic ingest OTLP, so they are configuration only,
 never a vendor API in code. Serilog is optional: `services.AddSerilogTelemetry(config => config.WriteTo...)` from
-`Infrastructure.Telemetry.Serilog` adds it as a logging provider without changing instrumentation code. A custom
-`IMetricRecorder` registered in DI replaces or decorates the default only when the standard meter is not enough.
+`Infrastructure.Telemetry.Serilog` adds it as a logging provider without changing instrumentation code.
+
+**Seams.** `ICoreTelemetry`, `IMetricRecorder` and the `ILoggerProvider`s are what you replace or decorate.
+`AppTelemetry` is sealed, a convenience over `ICoreTelemetry`: never subclass, wrap or re-register it. `IMetricRecorder`
+takes names verbatim (only `AppTelemetry` builds `{class}.{method}.{suffix}`); there is no prefix or tag option, so
+decorate it. With DogStatsD: call `AddStatsDTelemetry` once, in the company telemetry module, and register the
+decorator right after it (it replaces the recorder registered before it; no default toolkit module calls it). A
+decorator must also implement and forward `IFlushableMetricRecorder`. Nothing flushes automatically: flush
+`AppTelemetry.Metrics` at the end of a Lambda invocation when it implements `IFlushableMetricRecorder`.
 
 **Instrument.** Inject `AppTelemetry`, take the call site once (`var caller = this.CalledFrom();`) and log or count
 through it: `telemetry.LogInformation(caller, "...{OrderId}", id)`,
@@ -117,7 +153,10 @@ counter if the count matters); there is no vendor event API. Keep IDs in log pro
 `using (CorrelationContext.BeginScope(logger, correlationId, attemptId))`, and for a mapped SQS message
 `using (message.BeginCorrelationScope(logger))`. The AWS package ships no consumer loop, so the handler must call it.
 The IDs travel as `ILogger` scope properties and activity tags (enable `IncludeScopes` on the console or OpenTelemetry
-logger). Serilog's `Enrich.WithCorrelationId()` is only for events outside such a scope.
+logger). Serilog's `Enrich.WithCorrelationId()` is only for events outside such a scope. Header, log property and
+message attribute names are three separate `CorrelationIdOptions` contracts. Propagation is opt-in:
+`services.AddHttpClient("x").AddCorrelationId()` for HTTP (inside a retry handler for a new attempt id per retry with
+`OutgoingAttemptId = NewPerCall`), and `AddCorrelationMessageEnricher()` for SNS, SQS and Kafka publishers.
 
 **Tests.** `TestCaseBase.FixtureTelemetry.Telemetry` is an `AppTelemetry` capturing logs and metrics in memory.
 

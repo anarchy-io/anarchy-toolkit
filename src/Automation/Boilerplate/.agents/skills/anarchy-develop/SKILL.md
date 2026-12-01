@@ -81,7 +81,8 @@ need Make and Bash; see [Without Make](https://anarchy-io.github.io/anarchy-tool
 | `make build` | Cleans and builds the full solution |  |
 | `make compile` | Compiles the solution |  |
 | `make list_projects` | Lists all projects within the solution |  |
-| `make run_app` | Runs one of the runnable (OutputType=Exe) projects under src/ | `APP_NAME` (str): Name of the application to run |
+| `make anarchy_run_app` | Runs one of the solution applications via the Build project | `APP_NAME` (str): Name of the application to run |
+| `make run_app` | Runs one of the solution applications in the CLI | `PROJECT` (str): Path to the application's project |
 | `make run_apps` | Runs multiple runnable (OutputType=Exe) projects under src/ in parallel | `APP_NAMES` (str): Comma-separated names of the applications to run |
 | `make lint` | Runs linter analysis on the whole solution |  |
 | `make lint_fix` | Runs the linter auto-fixer on the whole solution | `AUTO_STAGE` (bool): Restages files during pre-commit |

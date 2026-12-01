@@ -18,6 +18,14 @@ description: "Maintaining an Anarchy Toolkit solution's tooling: upgrade NuGet d
 agreement, add `UPGRADE=true`. Respect the compatibility notes in `Directory.Packages.props`, then run
 `make test_unit` (it compiles first). Without the flags it prompts, which fails in non-interactive shells.
 
+**Renamed toolkit packages**: old IDs get no new releases (`Configuration` → `Bootstrap`, `Hosting` → `Runtime`,
+`Hosting.Workers` → `Runtime.Workers`, `Web*` → `Runtime.Web*`, `Testing.Web` → `Testing.Runtime.Web`,
+`Infrastructure.Persistence.{Mysql,Oracle,Postgres}` → `Infrastructure.Persistence.Db.*`, `Testing.{Mysql,Oracle,Postgres}`
+→ `Testing.Db.*`, `Core.Observability` → `Core.Telemetry`, `Build.Cli` → `Automation`, `Build.Fallout`/`Build.Nuke` →
+`Automation.Build`, `Build.Cli.Tool` → `Automation.Build.Cli`; all prefixed `Anarchy.Toolkit.`). To switch, change the
+IDs in `Directory.Packages.props` and the project files, update `using` directives to the new namespaces, build, then
+`make dependency_map`. `make nuke` is only a compatibility alias of `make anarchy`.
+
 **Git hooks**: `make git_hooks_enable OPTIONS="--dry-run"` previews the pre-commit hook (lint fix and tests); run it
 without `--dry-run` once the user agrees. `--force` replaces an existing hook: ask first.
 
