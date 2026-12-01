@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Bootstrap.Core.Service;
+using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Bootstrap.Telemetry;
 using Anarchy.Toolkit.Core.Composition.Module;
 using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
@@ -42,7 +43,7 @@ public sealed class ModuleTelemetry(
                                                IHostEnvironment environment)
     {
         services.UseModule(new ModuleCorrelationId(correlationIdOptions), configuration, environment);
-        services.TryAddSingleton<IApplicationContext, ApplicationContext>();
+        services.AddApplicationContext();
 
         return coreTelemetry is null
             ? services.AddCoreTelemetry()

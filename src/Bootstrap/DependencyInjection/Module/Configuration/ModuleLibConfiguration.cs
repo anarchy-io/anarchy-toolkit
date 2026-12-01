@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Bootstrap.Core.Service;
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.Service;
+using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.Hosting;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Bootstrap.Service.AppSecret;
@@ -96,11 +97,6 @@ public sealed class ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings> :
             services.UseModule(_secretManagement, configuration, environment);
         }
 
-        if (environment.IsLocal())
-        {
-            services.TryAddSingleton<ISecretManagementService, InMemoryAppSecretService>();
-        }
-
-        return services;
+        return services.AddLocalSecretManagementFallback(environment);
     }
 }

@@ -11,6 +11,7 @@ dotnet add package Anarchy.Toolkit.Bootstrap
 - Implement the settings capability interfaces your application needs, then bind and expose them with a `ModuleAppSettingsBase<TAppSettings>` subclass.
 - Use `ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings>` to register settings, telemetry, correlation context and secrets together.
 - `ModuleTelemetry` registers the toolkit telemetry (`AppTelemetry`, `ICoreTelemetry`, `IMetricRecorder`), the correlation context and `IApplicationContext`. It adds no sink: logs go to the host's logging providers, and registrations the host made are kept. Pass a `ModuleTelemetryBase` (`new ModuleTelemetry(new CompanyTelemetryModule())`) to register the company's logging and metrics as a module.
+- **Building blocks.** The two registrations the modules make on their own are public: `AddLocalSecretManagementFallback(environment)` (the in-memory secret service in local environments, from `ModuleLibConfiguration`) and `AddApplicationContext()` (from `ModuleTelemetry`).
 - Choose configuration sources in the application, such as the AWS Systems Manager Parameter Store from `Anarchy.Toolkit.Bootstrap.Aws`. Secret services include cached and in-memory implementations; remote ones (e.g. AWS KMS) are opted into with `ModuleLibConfiguration.WithSecretManagement`.
 
 ## When to use it
