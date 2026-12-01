@@ -77,6 +77,15 @@ public sealed record ToolCommand(
     /// <summary>Whether to persist the deliberately selected preferences after successful generation.</summary>
     public bool SavePreferences { get; init; }
 
+    /// <summary>The root namespace of generated projects (<c>--root-namespace</c>); <see langword="null"/> for the preference or the solution name.</summary>
+    public string? RootNamespace { get; init; }
+
+    /// <summary>The namespace prefix (<c>--namespace-prefix</c>); <see langword="null"/> for the preference or none.</summary>
+    public string? NamespacePrefix { get; init; }
+
+    /// <summary>The presets to apply when bootstrapping (<c>--preset</c>, repeatable).</summary>
+    public IReadOnlyList<string> Presets { get; init; } = [];
+
     /// <summary>The config subcommand: show, set, unset or configure.</summary>
     public string? ConfigAction { get; init; }
 

@@ -8,7 +8,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Command;
 public static class ToolCommandLine
 {
     /// <summary>Usage for bootstrap, including optional layout overrides and preference saving.</summary>
-    public const string BootstrapUsage = "anarchy-toolkit bootstrap [<solution-name> [--output <empty-directory>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app] [--application-folder <name>] [layout options] [--save-preferences]]";
+    public const string BootstrapUsage = "anarchy-toolkit bootstrap [<solution-name> [--output <empty-directory>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app] [--application-folder <name>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--preset <path|id[@version]>]... [layout options] [--save-preferences]]";
     /// <summary>Flag to install the toolkit's agent skills while bootstrapping.</summary>
     public const string WithSkills = "--with-skills";
     /// <summary>Flag to bootstrap without the Unit, Integration and EndToEnd test projects.</summary>
@@ -18,7 +18,7 @@ public static class ToolCommandLine
     /// <summary>Flag to give each bootstrapped application its own settings instead of sharing one <c>AppSettings</c>.</summary>
     public const string IsolatedAppSettings = "--isolated-app-settings";
     /// <summary>Usage for installing the toolkit's skills.</summary>
-    public const string SkillsUsage = "anarchy-toolkit skills install [--output <solution-directory>]";
+    public const string SkillsUsage = "anarchy-toolkit skills install [--output <solution-directory>] [--preset <path|id[@version]>]...";
     /// <summary>Usage for inspecting packaged boilerplate.</summary>
     public const string BoilerplateUsage = "anarchy-toolkit boilerplate list|show <path>|diff [<path>...]";
     /// <summary>Flag to scaffold an API without Swagger (<c>Anarchy.Toolkit.Runtime.Web.Swagger</c>).</summary>
@@ -30,7 +30,7 @@ public static class ToolCommandLine
     /// <summary>Flag to enable the toolkit's Swagger UI theme for a scaffolded API.</summary>
     public const string SwaggerTheme = "--swagger-theme";
     /// <summary>Usage for application, library and test-project scaffolding.</summary>
-    public const string ScaffoldUsage = "anarchy-toolkit scaffold api|job|ui <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] | library <Name> --layer <Layer> | tests [unit|integration|endtoend] [--dry-run] [--save-preferences]";
+    public const string ScaffoldUsage = "anarchy-toolkit scaffold api|job|ui <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] | library <Name> --layer <Layer> | tests [unit|integration|endtoend] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--dry-run] [--save-preferences]";
     /// <summary>Usage for showing or editing preferences.</summary>
     public const string ConfigUsage = "anarchy-toolkit config show|set <section.property> <json-value>|unset <section.property>|configure [--output <solution-directory>]";
 
@@ -67,6 +67,9 @@ public static class ToolCommandLine
         var save = false;
         SolutionLayoutPreset? preset = null;
         string? applicationFolder = null;
+        string? rootNamespace = null;
+        string? namespacePrefix = null;
+        var presets = new List<string>();
         var overrides = new JsonObject();
         for (var index = 1; index < args.Count; index++)
         {
@@ -74,6 +77,15 @@ public static class ToolCommandLine
             {
                 case "--output" or "-o" when output is null && HasValue(args, index):
                     output = args[++index];
+                    break;
+                case "--root-namespace" when rootNamespace is null && HasValue(args, index):
+                    rootNamespace = args[++index];
+                    break;
+                case "--namespace-prefix" when namespacePrefix is null && HasValue(args, index):
+                    namespacePrefix = args[++index];
+                    break;
+                case "--preset" when HasValue(args, index):
+                    presets.Add(args[++index]);
                     break;
                 case WithSkills when !skills:
                     skills = true;
@@ -114,7 +126,10 @@ public static class ToolCommandLine
             LayoutPreset = preset,
             ApplicationFolder = applicationFolder,
             LayeringOverrides = overrides.Count == 0 ? null : overrides,
-            SavePreferences = save
+            SavePreferences = save,
+            RootNamespace = rootNamespace,
+            NamespacePrefix = namespacePrefix,
+            Presets = presets
         };
     }
 
@@ -167,12 +182,20 @@ public static class ToolCommandLine
         string? layer = null;
         SolutionLayoutPreset? preset = null;
         string? applicationFolder = null;
+        string? rootNamespace = null;
+        string? namespacePrefix = null;
         var overrides = new JsonObject();
         for (; index < args.Count; index++)
         {
             switch (args[index])
             {
-                case "--container" when !container && application?.IsWebHost == true:
+                case "--root-namespace" when rootNamespace is null && HasValue(args, index):
+                    rootNamespace = args[++index];
+                    break;
+                case "--namespace-prefix" when namespacePrefix is null && HasValue(args, index):
+                    namespacePrefix = args[++index];
+                    break;
+                case "--container" when !container && application?.Kind is ApplicationKind.Api or ApplicationKind.Ui or ApplicationKind.Job:
                     container = true;
                     break;
                 case "--lambda-api" when !apiLambda && application?.Kind == ApplicationKind.Api:
@@ -243,7 +266,9 @@ public static class ToolCommandLine
             SwaggerOverride = swagger,
             SwaggerThemeOverride = swaggerTheme,
             SavePreferences = save,
-            LayeringOverrides = overrides.Count == 0 ? null : overrides
+            LayeringOverrides = overrides.Count == 0 ? null : overrides,
+            RootNamespace = rootNamespace,
+            NamespacePrefix = namespacePrefix
         };
     }
 
@@ -343,12 +368,27 @@ public static class ToolCommandLine
         return true;
     }
 
-    private static ToolCommand ParseSkills(IReadOnlyList<string> args) => args switch {
-        ["install"] => new ToolCommand(ToolMode.Skills),
-        ["install", "--output" or "-o", var output] when !string.IsNullOrWhiteSpace(output) && !output.StartsWith('-') =>
-            new ToolCommand(ToolMode.Skills, OutputDirectory: output),
-        _ => Invalid("Usage: " + SkillsUsage)
-    };
+    private static ToolCommand ParseSkills(IReadOnlyList<string> args)
+    {
+        if (args is not ["install", ..]) return Invalid("Usage: " + SkillsUsage);
+        string? output = null;
+        var presets = new List<string>();
+        for (var index = 1; index < args.Count; index++)
+        {
+            switch (args[index])
+            {
+                case "--output" or "-o" when output is null && HasValue(args, index) && !string.IsNullOrWhiteSpace(args[index + 1]):
+                    output = args[++index];
+                    break;
+                case "--preset" when HasValue(args, index):
+                    presets.Add(args[++index]);
+                    break;
+                default:
+                    return Invalid("Usage: " + SkillsUsage);
+            }
+        }
+        return new ToolCommand(ToolMode.Skills, OutputDirectory: output) { Presets = presets };
+    }
 
     private static ToolCommand ParseBoilerplate(IReadOnlyList<string> args) => args switch {
         ["list"] => new ToolCommand(ToolMode.Boilerplate) { BoilerplateAction = "list" },

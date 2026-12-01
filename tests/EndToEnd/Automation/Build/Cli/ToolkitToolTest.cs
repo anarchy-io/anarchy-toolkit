@@ -362,7 +362,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             var prompter = new ScriptedPrompter(
                 "MyApp", root, false, LayeringMode.Folder, "",
                 new object[] { ApplicationKind.Api, ApplicationKind.Job },
-                "Orders", true, true, false, false, false, "Billing", JobExecutionMode.Worker, false, false,
+                "Orders", true, true, false, false, false, "Billing", JobExecutionMode.Worker, false, false, false,
                 false, true, false, false, false, true);
 
             Application(prompter).Run(["bootstrap"], interactive: true).Should().Be(0, string.Join("\n", prompter.Errors));
@@ -827,9 +827,11 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
 
             File.Exists(Path.Combine(root, preset == "single-app" ? "src/Shop/Orders/Orders.csproj" : "src/Apps/Apis/Orders/Orders.csproj"))
                 .Should().BeTrue();
-            // A monorepo shares its settings by default, which is recorded as a preference even when layering is not saved.
-            File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().Be(savePreferences || preset == "monorepo");
-            AutomationPreferences.Read(root).Get<string>("scaffolding.appSettings").Should().Be(preset == "monorepo" ? "shared" : null);
+            // A monorepo shares its settings by default; the preference is saved only on request, and scaffolds detect
+            // the shared settings from Directory.Build.props.
+            File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().Be(savePreferences);
+            AutomationPreferences.Read(root).Get<string>("scaffolding.appSettings").Should().Be(savePreferences && preset == "monorepo" ? "shared" : null);
+            ApplicationScaffolder.UsesSharedSettings(root).Should().Be(preset == "monorepo");
             (AutomationPreferences.Read(root).Saved["layering"] is not null).Should().Be(savePreferences);
             if (savePreferences)
                 AutomationPreferences.Read(root).ResolveLayout().Should().BeEquivalentTo(expectedLayout);
@@ -1300,10 +1302,11 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .And.Contain("<PackageVersion Include=\"Anarchy.Toolkit.Runtime.Web.MockServer.Ui\" Version=\"5.0.0\" />")
                 .And.Contain("<PackageVersion Include=\"Anarchy.Toolkit.Testing.MockServer\" Version=\"6.2.0\" />");
             var preferences = AutomationPreferences.Read(root);
-            preferences.Get<string>("scaffolding.appSettings").Should().Be("shared");
+            preferences.Get<string>("scaffolding.appSettings").Should().BeNull("preferences are saved only on request");
+            ApplicationScaffolder.UsesSharedSettings(root).Should().BeTrue();
             preferences.Saved["layering"].Should().BeNull();
-            File.ReadAllText(Path.Combine(root, "MyApp.sln")).Should().Contain(".anarchy-toolkit.json = .anarchy-toolkit.json")
-                .And.Contain(@"tests\MockServer\MockServer.csproj");
+            File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().BeFalse("nothing asked to save preferences");
+            File.ReadAllText(Path.Combine(root, "MyApp.sln")).Should().Contain(@"tests\MockServer\MockServer.csproj");
 
             var mockServer = Path.Combine(root, "tests", "MockServer");
             File.ReadAllText(Path.Combine(mockServer, "MockServer.csproj")).Should().Contain("<Project Sdk=\"Microsoft.NET.Sdk.Web\">")
@@ -1386,7 +1389,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             new object[] { ApplicationKind.Api, ApplicationKind.Job, ApplicationKind.Ui },
             "EventStore", true, true, true, true, true,
             "Maintenance", true, true, false, false, false,
-            "Projector", JobExecutionMode.Worker, false, true,
+            "Projector", JobExecutionMode.Worker, false, false, true,
             "Publisher", JobExecutionMode.Once, true, false,
             "Backoffice", true, false,
             true, true, true, true, true, true);

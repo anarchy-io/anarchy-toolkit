@@ -1,7 +1,9 @@
 using Anarchy.Toolkit.Automation.Build.Cli.Command;
 using Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 using Anarchy.Toolkit.Automation.Core.Entity;
+using Anarchy.Toolkit.Automation.Core.Entity.Preset;
 using Anarchy.Toolkit.Automation.Core.Service;
+using Anarchy.Toolkit.Automation.Core.Service.Preset;
 using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.Builds;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
@@ -94,7 +96,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             ToolMode.Bootstrap => Bootstrap(command),
             ToolMode.Skills => InstallSkills(command.OutputDirectory is { } output
                 ? Path.GetFullPath(output, workingDirectory)
-                : root ?? workingDirectory),
+                : root ?? workingDirectory, command.Presets),
             _ when root is null => Fail("No Anarchy solution (.fallout/parameters.json with a Solution) found here or above; run 'anarchy-toolkit bootstrap' first."),
             _ => Scaffold(root, command)
         };
@@ -112,21 +114,30 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         else if (NameRules.IsValidSolutionName(command.SolutionName))
         {
             SolutionLayout layout;
+            IReadOnlyList<PresetManifest> presets;
+            AutomationPreferences presetPreferences;
+            var rootDirectory = Path.GetFullPath(command.OutputDirectory ?? workingDirectory, workingDirectory);
             try
             {
+                presets = command.Presets.Select(reference => PresetCatalog.Load(reference, workingDirectory)).ToArray();
+                presetPreferences = AutomationPreferences.Parse("{}").WithEdits(PresetCatalog.Preferences(presets));
                 var overrides = LayoutOverrides(command, ApplicationKind.Api);
-                layout = AutomationPreferences.Parse("{}").ResolveLayout(overrides);
+                layout = presetPreferences.ResolveLayout(overrides);
             }
             catch (Exception exception) when (exception is InvalidOperationException or JsonException or ArgumentException)
             {
                 return Fail(exception.Message);
             }
-            plan = new SolutionPlan(command.SolutionName, Path.GetFullPath(command.OutputDirectory ?? workingDirectory, workingDirectory), layout, []) {
+            plan = new SolutionPlan(command.SolutionName, rootDirectory, layout, []) {
                 AgentSkills = command.AgentSkills,
                 TestKinds = command.TestProjects ? SolutionPlan.AllTestKinds : [],
                 MockServer = command.MockServer,
                 SharedAppSettings = !command.IsolatedAppSettings && layout.SupportsSharedAppSettings,
-                SavePreferences = command.SavePreferences
+                SavePreferences = command.SavePreferences,
+                RootNamespace = command.RootNamespace ?? presetPreferences.Get<string>(SolutionNamespace.RootPreference),
+                NamespacePrefix = command.NamespacePrefix ?? presetPreferences.Get<string>(SolutionNamespace.PrefixPreference),
+                Presets = presets,
+                PresetReferences = command.Presets.Select(reference => PresetReference(reference, workingDirectory, rootDirectory)).ToArray()
             };
         }
         else
@@ -201,7 +212,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         }
     }
 
-    private int InstallSkills(string root)
+    private int InstallSkills(string root, IReadOnlyList<string> presetReferences)
     {
         if (!Directory.Exists(root)) return Fail($"{root} does not exist.");
         string[] directories;
@@ -214,8 +225,12 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         {
             return Fail(exception.Message);
         }
-        if (!TryRun("Installing the agent skills", progress =>
-                SolutionScaffolder.Create(root, null, new ScaffoldOptions { Items = "skills", SkillDirectories = directories, Log = progress })))
+        if (!TryRun("Installing the agent skills", progress => {
+            SolutionScaffolder.Create(root, null, new ScaffoldOptions { Items = "skills", SkillDirectories = directories, Log = progress });
+            var presets = presetReferences.Select(reference => PresetCatalog.Load(reference, workingDirectory)).ToArray();
+            if (presets.Length > 0 && directories.Length > 0)
+                PresetCatalog.InstallSkills(Path.Combine(root, directories[0]), presets, progress);
+        }))
             return 1;
 
         var destination = directories.FirstOrDefault() ?? "(no destination configured)";
@@ -244,7 +259,11 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         {
             preferences = AutomationPreferences.Read(root);
             var layoutKind = command.Application?.Kind ?? ApplicationKind.Api;
-            workspace = SolutionWorkspace.Load(root, LayoutOverrides(command, layoutKind));
+            if (command.RootNamespace is { } rootNamespace && !NameRules.IsValidNamespace(rootNamespace))
+                return Fail("--root-namespace must be a dotted C# namespace, such as Acme.Orders.");
+            if (command.NamespacePrefix is { } prefix && !NameRules.IsValidNamespace(prefix))
+                return Fail("--namespace-prefix must be a dotted C# namespace, such as Acme.");
+            workspace = SolutionWorkspace.Load(root, LayoutOverrides(command, layoutKind), command.RootNamespace, command.NamespacePrefix);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException
                                               or System.Text.Json.JsonException)
@@ -278,6 +297,10 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
                 selected["layering"] = command.LayoutPreset is not null
                     ? AutomationPreferences.LayoutOverrides(workspace.Layout)
                     : command.LayeringOverrides!.DeepClone();
+            if (command.SavePreferences && command.RootNamespace is { } savedRoot)
+                SetNested(selected, "scaffolding", "rootNamespace", JsonValue.Create(savedRoot));
+            if (command.SavePreferences && command.NamespacePrefix is { } savedPrefix)
+                SetNested(selected, "scaffolding", "namespacePrefix", JsonValue.Create(savedPrefix));
             if (command.SavePreferences && command.SwaggerOverride is { } explicitSwagger)
                 SetNested(selected, "scaffolding", "swagger", JsonValue.Create(explicitSwagger));
             if (command.SavePreferences && command.SwaggerThemeOverride is { } explicitTheme)
@@ -589,5 +612,13 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
     {
         prompter.Error(message);
         return 1;
+    }
+
+    // A preset folder is saved relative to the new solution, so the solution stays movable; a package id as given.
+    private static string PresetReference(string reference, string workingDirectory, string solutionRoot)
+    {
+        var path = Path.GetFullPath(reference, workingDirectory);
+        if (!Directory.Exists(path) && !File.Exists(path)) return reference;
+        return Path.GetRelativePath(solutionRoot, path).Replace('\\', '/');
     }
 }

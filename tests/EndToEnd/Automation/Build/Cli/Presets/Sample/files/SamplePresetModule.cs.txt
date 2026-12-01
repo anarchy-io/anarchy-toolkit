@@ -1,0 +1,83 @@
+using Anarchy.Toolkit.Core.Composition.Module;
+using Anarchy.Toolkit.Core.Health.Endpoints;
+using Anarchy.Toolkit.Core.Health.Reports;
+using Anarchy.Toolkit.Core.Health.Status;
+using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
+using Anarchy.Toolkit.Infrastructure.Telemetry.StatsD.Extensions.Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using StatsdClient;
+using System.Text.Json;
+
+namespace Sample.Preset;
+
+/// <summary>A company layer as a preset ships it: telemetry, correlation names and a health writer.</summary>
+public sealed class SamplePresetModule : IDependencyInjectionModule
+{
+    /// <inheritdoc />
+    public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    {
+        services.AddStatsDTelemetry(new StatsdConfig { StatsdServerName = "127.0.0.1", StatsdPort = 8125 });
+        var statsD = services.Last(descriptor => descriptor.ServiceType == typeof(IMetricRecorder));
+        services.AddSingleton<IMetricRecorder>(provider => new SampleMetricRecorder((IMetricRecorder)statsD.ImplementationFactory!(provider)));
+        services.AddSingleton(new CorrelationIdOptions { CorrelationIdHeaderName = "X-Sample-Correlation-Id" });
+        services.AddSingleton<IHealthResponseWriter, SampleHealthResponseWriter>();
+        return services;
+    }
+}
+
+/// <summary>The company decorator of the StatsD recorder.</summary>
+/// <param name="inner">The StatsD recorder.</param>
+public sealed class SampleMetricRecorder(IMetricRecorder inner) : IMetricRecorder, IFlushableMetricRecorder
+{
+    /// <inheritdoc />
+    public void IncrementCounter(string name, long amount = 1, params KeyValuePair<string, object?>[] tags) => inner.IncrementCounter(name, amount, tags);
+
+    /// <inheritdoc />
+    public void RecordGauge(string name, double value, params KeyValuePair<string, object?>[] tags) => inner.RecordGauge(name, value, tags);
+
+    /// <inheritdoc />
+    public void RecordHistogram(string name, double value, params KeyValuePair<string, object?>[] tags) => inner.RecordHistogram(name, value, tags);
+
+    /// <inheritdoc />
+    public void RecordDuration(string name, TimeSpan duration, params KeyValuePair<string, object?>[] tags) => inner.RecordDuration(name, duration, tags);
+
+    /// <inheritdoc />
+    public Task FlushAsync(CancellationToken? cancellationToken = null) =>
+        inner is IFlushableMetricRecorder flushable ? flushable.FlushAsync(cancellationToken) : Task.CompletedTask;
+}
+
+/// <summary>Answers the liveness probe with what the host resolved, so the acceptance test can check the composition.</summary>
+/// <param name="services">The host's services.</param>
+public sealed class SampleHealthResponseWriter(IServiceProvider services) : IHealthResponseWriter
+{
+    private readonly DefaultHealthResponseWriter _inner = new();
+
+    /// <inheritdoc />
+    public string ContentType => "application/json";
+
+    /// <inheritdoc />
+    public async Task<int> WriteInstanceAsync(Stream body, HealthResponseContext context, CancellationToken cancellationToken)
+    {
+        await JsonSerializer.SerializeAsync(body, new Dictionary<string, object?> {
+            ["status"] = "healthy",
+            ["recorder"] = services.GetRequiredService<AppTelemetry>().Metrics.GetType().Name,
+            ["statsDClients"] = services.GetServices<IDogStatsd>().Count(),
+            ["correlationHeader"] = services.GetRequiredService<CorrelationIdOptions>().CorrelationIdHeaderName,
+            ["writer"] = nameof(SampleHealthResponseWriter),
+            ["heartbeat"] = services.GetKeyedService<string>(MetricSuffixes.HeartbeatServiceKey) is not null,
+            ["hook"] = Environment.GetEnvironmentVariable("SAMPLE_PRESET_HOOK")
+        }, cancellationToken: cancellationToken);
+        return 200;
+    }
+
+    /// <inheritdoc />
+    public Task<int> WriteReportAsync(Stream body, HealthCheckReport report, HealthResponseContext context, CancellationToken cancellationToken) =>
+        _inner.WriteReportAsync(body, report, context, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<int> WriteStatusAsync(Stream body, ApplicationInformation information, HealthResponseContext context, CancellationToken cancellationToken) =>
+        _inner.WriteStatusAsync(body, information, context, cancellationToken);
+}

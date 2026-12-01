@@ -16,14 +16,14 @@ Without a command (or with `--help`), the tool shows its usage. Interactive help
 | Command | What it does |
 |---|---|
 | `anarchy-toolkit bootstrap` | Guided setup of a new solution. |
-| `anarchy-toolkit bootstrap <name> [--output <dir>] [--with-skills] [--layout monorepo\|single-app] [--application-folder <name>] [layout options] [--save-preferences]` | Creates a solution without prompts, in an empty or new directory (default: the current one), optionally with agent skills and explicit preference saving. `monorepo` is the current baseline; `single-app` uses one mapped application folder. |
+| `anarchy-toolkit bootstrap <name> [--output <dir>] [--with-skills] [--layout monorepo\|single-app] [--application-folder <name>] [--root-namespace <Ns>] [--namespace-prefix <Prefix>] [--preset <path\|id[@version]>]... [layout options] [--save-preferences]` | Creates a solution without prompts, in an empty or new directory (default: the current one), optionally with agent skills and explicit preference saving. `monorepo` is the current baseline; `single-app` uses one mapped application folder. |
 | `anarchy-toolkit scaffold` | Guided addition of an API, job, UI or test project to the current solution. |
 | `anarchy-toolkit scaffold api\|job\|ui <Name> [--layout monorepo\|single-app] [--application-folder <name>] [layout options] [--save-preferences]` | Adds one without prompts; a preset applies to this operation, and saving selected preferences is opt-in. |
 | `anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]` | Adds a library project in a configured layer, referencing the next lower project when present. |
 | `anarchy-toolkit scaffold tests [unit\|integration\|endtoend] [--dry-run] [--save-preferences]` | Adds the shared test project for a kind; without a kind, the wizard asks. Honors Fallout `TestKindAliases` and the optional `tests.kindAliases` preference. |
 | `anarchy-toolkit scaffold api <Name> [--swagger\|--no-swagger] [--swagger-theme\|--no-swagger-theme] [--save-preferences]` | Adds an API; `--no-swagger` leaves Swagger out, and the theme flags explicitly select the Swagger theme. Saving preferences is opt-in. |
 | `anarchy-toolkit config show\|set\|unset\|configure` | Inspect saved versus effective preferences, set or clear a typed JSON override, or interactively edit preferences. |
-| `anarchy-toolkit skills install [--output <dir>]` | Installs the toolkit's agent skills into `.agents/skills` of the solution found from the current directory (or `<dir>`). |
+| `anarchy-toolkit skills install [--output <dir>] [--preset <reference>]` | Installs the toolkit's agent skills, and those of the given presets, into `.agents/skills` of the solution found from the current directory (or `<dir>`). |
 | `anarchy-toolkit boilerplate list` | Lists the packaged boilerplate files (Makefile, scripts, settings files, agent skills). |
 | `anarchy-toolkit boilerplate show <path>` | Prints a packaged file without installing it. |
 | `anarchy-toolkit boilerplate diff [<path>...]` | Prints a unified diff from the solution's copies to the packaged files (`missing:` or `identical:` otherwise); exits with `1` when any file is missing or differs. Folders such as `scripts` select every file below them. Managed files (`.gitignore`, `.editorconfig`, `Makefile`, `scripts/make/**/*.mk`, `scripts/*.sh`, `nuget.config`) that hold a managed block only compare the block. |
@@ -105,6 +105,21 @@ Run `anarchy-toolkit scaffold` anywhere inside a solution created by `bootstrap`
 It follows the solution's package management. When the nearest `Directory.Packages.props` above the new project enables central package management (in that file or in `Directory.Build.props`), the package version is added there as a `PackageVersion`, unless the package is already pinned, in which case the existing version is kept, and the project's reference is unversioned. Otherwise the reference carries the version.
 
 Generated APIs include Swagger: they reference `Anarchy.Toolkit.Runtime.Web.Swagger` (pinned in `Directory.Packages.props` under central package management) and call `AddToolkitSwagger` in their startup. The `scaffolding.swagger` preference controls the default; `--no-swagger` (or `--swagger`) overrides it for one scaffold operation, and the wizard asks "Include Swagger?". With Swagger, generated APIs use the toolkit's default Swagger UI theme (see the [Runtime.Web.Swagger package README](../Runtime.Web.Swagger/README.md#swagger-ui-theme)). The `scaffolding.swaggerTheme` preference controls the default. `--swagger-theme` and `--no-swagger-theme` explicitly enable or disable it for one scaffold operation, overriding a saved choice; they cannot be combined with `--no-swagger`.
+
+`--root-namespace` and `--namespace-prefix` (on `bootstrap` and `scaffold`) set the root of the generated namespaces;
+they are saved as `scaffolding.rootNamespace` and `scaffolding.namespacePrefix` only with `--save-preferences`.
+`scaffold job --container` generates a worker that serves its health endpoints in process on `PORT` (default 3000),
+without systemd. Jobs register the heartbeat (`AddHeartbeat`, from `Anarchy.Toolkit.Runtime.Workers`) unless
+`workers.heartbeat` is `false`. Applications with a Lambda entry point load the Systems Manager Parameter Store with one
+call per entry point, from `aws.parameterStorePaths` (default: the path derived from the application name, optional).
+
+### Presets
+
+`bootstrap --preset <path|id[@version]>` applies a company preset: an `anarchy-preset.json` manifest with preferences,
+NuGet sources (written into `nuget.config`'s managed block, never with credentials), packages per application kind,
+modules applied before the toolkit's, host-builder lines, the build host's packages, base type and components, files
+and skills. The references are saved as the top-level `presets` preference, so later `scaffold` commands apply the same
+modules, lines and packages. See [Presets](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html#presets).
 
 ### Preference commands
 
