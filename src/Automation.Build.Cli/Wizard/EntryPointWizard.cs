@@ -7,6 +7,13 @@ internal static class EntryPointWizard
 {
     public static ApplicationSpec Ask(IWizardPrompter prompter, ApplicationSpec app)
     {
+        if (app.Kind == ApplicationKind.Ui)
+        {
+            var container = prompter.SelectOne("Which entry point should the UI use?", [false, true],
+                value => value ? "Extended (container support)" : "Simplified (local web host)");
+            return app with { Container = container };
+        }
+
         if (app.IsWebHost)
         {
             var container = prompter.Confirm("Add a container web entry point?", false);

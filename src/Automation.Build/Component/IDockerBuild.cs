@@ -17,7 +17,7 @@ namespace Anarchy.Toolkit.Automation.Build.Component;
 /// <code language="csharp">
 /// partial class Build : AnarchyBuild, IStandardBuild, IDockerBuild
 /// {
-///     Func&lt;string, bool&gt;? IDockerBuild.DockerReadinessCheck => container => container != "localstack" || LocalStackIsReady();
+///     Func&lt;string, bool&gt;? IDockerBuild.DockerReadinessCheck => container => container != "aws" || MotoIsReady();
 /// }
 /// </code>
 /// Then run <c>make start WAIT_FOR=postgres HEALTHY=true</c>.

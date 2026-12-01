@@ -1,4 +1,4 @@
-using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Solutions;
+using Anarchy.Toolkit.Automation.Build.Extensions.Solutions;
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
 using Fallout.Common;

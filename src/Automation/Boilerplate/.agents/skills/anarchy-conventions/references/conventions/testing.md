@@ -46,7 +46,7 @@ tests/
 | Kind | Project | Runs | Anarchy target |
 |---|---|---|---|
 | Unit | `tests/Unit/Unit.csproj` | in-process, no infrastructure | `TestUnit` (`make test_unit`) |
-| Integration | `tests/Integration/Integration.csproj` | against real local resources: tools such as Git and the .NET SDK, or Docker services ([PostgreSQL](https://www.postgresql.org/), LocalStack) | `TestIntegration` |
+| Integration | `tests/Integration/Integration.csproj` | against real local resources: tools such as Git and the .NET SDK, or Docker services ([PostgreSQL](https://www.postgresql.org/), [Moto](https://github.com/getmoto/moto) for AWS) | `TestIntegration` |
 | End-to-end | `tests/EndToEnd/EndToEnd.csproj` | end-to-end through a hosted API or job, or a user-facing entry point (a CLI, a Makefile) | `TestEndToEnd` |
 
 The Anarchy build discovers test projects by name (a project named after its kind is of that kind), so keep the naming exact. All test projects share `tests/Directory.Build.props`: xunit.v3 on [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro), [AwesomeAssertions](https://awesomeassertions.org/), [Moq](https://github.com/devlooped/moq), and a reference to `Anarchy.Toolkit.Testing`. All suites of a kind run in one process, so tests must not rely on process-wide state another suite could change.
@@ -212,7 +212,7 @@ Use them in database integration tests, so the concrete repository reaches Postg
 
 ### AWS helpers (`Anarchy.Toolkit.Testing.Aws`)
 
-`SqsHelper<TAppSettings>`, `AwsMessageBrokerHelper` (constructed with an `IAwsAppSettings`) and `SqsMessageFixture` create, purge and read LocalStack SNS/SQS resources and build `SQSEvent` payloads for message-driven tests.
+`SqsHelper<TAppSettings>`, `AwsMessageBrokerHelper` (constructed with an `IAwsAppSettings`) and `SqsMessageFixture` create, purge and read SNS/SQS resources on Moto (the `motoserver/moto` container of the Compose environment, on `http://localhost:4566`) and build `SQSEvent` payloads for message-driven tests.
 
 ### `RestApiTestCaseBase` (`Anarchy.Toolkit.Testing.Runtime.Web`)
 

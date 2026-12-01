@@ -1,7 +1,7 @@
 using Anarchy.Toolkit.Automation.Build.Component.Tasks;
 using Anarchy.Toolkit.Automation.Build.Core.Entity.Build;
 using Anarchy.Toolkit.Automation.Build.Core.ValueSet.Build;
-using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Solutions;
+using Anarchy.Toolkit.Automation.Build.Extensions.Solutions;
 using Fallout.Common;
 using Fallout.Common.Git;
 using Fallout.Common.IO;

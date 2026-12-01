@@ -24,8 +24,9 @@ public class BuildHostScaffolderTest
                 .And.Contain(@"<None Include=""..\.fallout\parameters.json"" Link="".fallout\parameters.json"" />");
             File.ReadAllText(Path.Combine(root, "build", "Build.cs"))
                 .Should().Contain("class Build : AnarchyBuild,")
-                .And.Contain("using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common;")
+                .And.Contain("using Anarchy.Toolkit.Automation.Build.Extensions.Common;")
                 .And.Contain("namespace Build;")
+                .And.NotContain("using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common;")
                 .And.NotContain("using Anarchy.Toolkit.Automation.Build;")
                 .And.NotContain("using Fallout.Common;");
         }

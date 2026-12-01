@@ -29,7 +29,10 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
     /// <summary>Whether the application is an API that includes Swagger.</summary>
     public bool HasSwagger => Kind == ApplicationKind.Api && Swagger;
 
-    /// <summary>Whether to generate a container host for a web application.</summary>
+    /// <summary>
+    /// Whether to generate a container host for a web application: an extra container entry point for an API, the
+    /// container entry point instead of the local one for a UI.
+    /// </summary>
     public bool Container { get; init; }
 
     /// <summary>Whether to generate an API Gateway Lambda handler for an API.</summary>

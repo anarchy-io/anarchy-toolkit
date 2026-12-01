@@ -1,5 +1,12 @@
 ## Releases
 
+### 5.0.0
+
+- Expose engine-neutral extension namespaces, retaining obsolete Fallout-namespace forwarding extensions.
+- feat(Core)!: Add health and telemetry extension points
+- feat(Infrastructure): Add configurable provider and messaging seams
+- feat(Automation)!: Improve scaffolds build helpers and skills
+
 ### 4.0.1
 
 - Update Automation's generated build configuration, documentation settings and build-host namespaces.

@@ -25,6 +25,7 @@ internal static class UiTemplate
                 using Anarchy.Toolkit.Runtime.Web.Ui.Core.Entity.Ui;
                 using Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
                 using Anarchy.Toolkit.Runtime.Web.Ui.Composition.Startup;
+                using Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.AspNetCore.Routing;
 
                 namespace {{ns}}.Composition;
 
@@ -54,9 +55,7 @@ internal static class UiTemplate
                             .UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(), Configuration, Environment);
 
                     protected override void ConfigureUiEndpoints(IEndpointRouteBuilder endpoints) =>
-                        endpoints
-                            .MapRazorComponents<global::{{ns}}.Ui.Template.App>()
-                            .AddInteractiveServerRenderMode();
+                        endpoints.MapToolkitUiComponents<global::{{ns}}.Ui.Template.App>();
                 }
 
                 """,

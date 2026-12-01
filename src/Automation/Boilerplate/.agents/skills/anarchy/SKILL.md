@@ -68,7 +68,7 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
 | `anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]` | Adds a library to the effective folder or prefix layout, referencing the next lower layer when present. |
 | `anarchy-toolkit scaffold tests [unit\|integration\|endtoend] [--dry-run] [--save-preferences]` | Creates the shared test project for a kind, honoring `TestKindAliases`; no kind starts an interactive choice. |
 | `anarchy-toolkit scaffold api <Name> [--swagger\|--no-swagger] [--swagger-theme\|--no-swagger-theme]` | Explicitly includes or leaves out Swagger, and enables or disables Swagger UI's theme, for the generated API; the defaults come from `scaffolding.swagger` and `scaffolding.swaggerTheme`. |
-| `anarchy-toolkit scaffold api\|ui <Name> [--container]` | Optionally generates a container web entry point. APIs also support `--lambda-api`. |
+| `anarchy-toolkit scaffold api\|ui <Name> [--container]` | APIs: `EntryPointLocal` plus, with `--container`, a container web entry point; they also support `--lambda-api`. UIs: a single `EntryPoint`, the local web host by default or the container host with `--container`. |
 | `anarchy-toolkit scaffold job <Name> [--job-mode worker\|once] [--lambda-event]` | Selects a local worker (default) or one-shot job, optionally with a scheduled Lambda. |
 | `anarchy-toolkit config show\|set\|unset\|configure` | Inspect effective preferences and their saved/default source, edit a typed JSON override, remove an override or use the interactive editor. |
 | `anarchy-toolkit skills install [--output <dir>]` | Installs these skills into the solution's `.agents/skills`. |
@@ -111,7 +111,7 @@ are online; read them when a task needs the detail:
 | The mock server: expectations, own host, assertions, recording | https://anarchy-io.github.io/anarchy-toolkit/guides/mock-server.html |
 | Blazor UIs on `Runtime.Web.Ui` | https://anarchy-io.github.io/anarchy-toolkit/guides/building-uis.html |
 | Anarchy automation components, test discovery, artifacts, releases | https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html |
-| Packages, with a "Which package do I need?" table, one README each (also in the NuGet cache) | https://anarchy-io.github.io/anarchy-toolkit/packages/ |
+| Packages, with a "Which package do I need?" table, what is deliberately not in the toolkit (resilience handlers, OpenTelemetry exporters, feature flags, an outbox relay, ...) and renamed package IDs, one README each (also in the NuGet cache) | https://anarchy-io.github.io/anarchy-toolkit/packages/ |
 
 The guides are written for people: walkthroughs, tables and diagrams. They are copied from the documentation site
 at the toolkit version these skills were installed with, and their layout may change between versions. Read them for

@@ -133,6 +133,30 @@ public class DependencyMapTest
     }
 
     [Fact]
+    public void RenderHtml_KeepsTheStandaloneThemeToggle()
+    {
+        // Act
+        var result = DependencyMapTasks.RenderHtml(Map(new DependencyMapReference("Web", "Core")));
+
+        // Assert
+        result.Should().Contain("""<button type="button" class="theme-toggle" aria-label="Switch between light and dark mode"></button>""")
+            .And.Contain("""localStorage.getItem("anarchy-dependency-map-theme")""");
+    }
+
+    [Fact]
+    public void RenderHtml_WhenEmbedded_FollowsTheHostPageThemeAndHidesTheToggle()
+    {
+        // Act
+        var result = DependencyMapTasks.RenderHtml(Map(new DependencyMapReference("Web", "Core")));
+
+        // Assert
+        result.Should().Contain("""window.self !== window.top || new URLSearchParams(location.search).has("embedded")""")
+            .And.Contain(":root[data-embedded] .theme-toggle { display: none; }")
+            .And.Contain("observe(window.parent.document.documentElement, { attributes: true })")
+            .And.Contain("event.data?.type === \"anarchy-theme\"");
+    }
+
+    [Fact]
     public void WithoutTransitive_GivenImpliedReference_DropsIt()
     {
         // Arrange

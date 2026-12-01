@@ -65,9 +65,9 @@ The default layers are `Core < Infrastructure < Bootstrap < Runtime < Apps`. API
 | Job | `Anarchy.Toolkit.Runtime` (`Anarchy.Toolkit.Runtime.Aws` with `--lambda-event`): job entry point and service |
 | UI | `Anarchy.Toolkit.Runtime.Web.Ui`: Blazor UI with cookie-session login and a home page |
 
-Applications are not packable, so `Pack` ignores them. Web applications get local ports from 5000 upwards, two per application, skipping ports already used in legacy `Program.cs` and explicit `EntryPointLocal.cs` files. In folder layering mode startup classes use `<ProjectName>Startup`; prefix mode retains `Startup` or `JobStartup`. Review each application's settings (auth service URLs, client IDs and scopes) before running it.
+Applications are not packable, so `Pack` ignores them. Web applications get local ports from 5000 upwards, two per application, skipping ports already used in legacy `Program.cs` and explicit `EntryPointLocal.cs` and `EntryPoint.cs` files. In folder layering mode startup classes use `<ProjectName>Startup`; prefix mode retains `Startup` or `JobStartup`. Review each application's settings (auth service URLs, client IDs and scopes) before running it.
 
-Every application has a root-level `EntryPointLocal`. The guided wizards offer applicable optional hosts; named commands do not prompt:
+APIs and jobs have a root-level `EntryPointLocal`; UIs have a single `EntryPoint`, running the local web host or, with `--container` ("Extended (container support)" in the wizard), the container host. The guided wizards offer applicable optional hosts; named commands do not prompt:
 
 ```bash
 anarchy-toolkit scaffold api Orders --container --lambda-api

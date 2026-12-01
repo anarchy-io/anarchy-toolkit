@@ -29,10 +29,16 @@ bump it needs. Run it before committing versions.
 **Pack and publish**: `make list_packages` and `make pack` (into `artifacts/packages`) are safe. `make publish` pushes to
 a feed and cannot be undone: only run it when the user asks, with the feed URL they give, and never print or commit API
 keys.
+This works from any repository that uses `Automation.Build`, to any NuGet feed (a private one included): the feed is
+`SOURCE` (or the `nuget.source` preference) and the key is `API_KEY`, taken from a CI secret. Registry or feed login
+(for example short-lived tokens) stays in the pipeline.
 
 **Container images** (builds implementing `IContainerBuild`): `make container_publish_app_artifact`,
 `container_image_build`, then `container_image_push`, each with `APP_NAME=<project>`. Pushing changes a shared
 registry: confirm with the user first.
+The registry is `ContainerRegistry` (or `container.registry`); the image name defaults to `<solution>-<app>` and the tag
+to the short commit. `IDockerBuild` is only the local Compose environment, and `IContainerBuild` is not in the
+generated `build/Build.cs` component list: add it to the `Build` class's interfaces to get these targets.
 
 ## Commands
 
