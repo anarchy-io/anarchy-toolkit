@@ -134,6 +134,8 @@ public class SecretRetrievalException(string secretName, Exception innerExceptio
 
 So picking a base is also picking a status code. `InvalidStateException` derives from `InvalidOperationException` and therefore returns `400`. When you re-base an existing exception, check that it keeps the status code its callers expect.
 
+The response body is an `ExceptionReport` (`FinalException`, `OriginalException` and a `Stack` with the type and message of every inner exception) in every environment, deployed ones included, so do not put secrets or personal data in exception messages. An action marked `[IgnoreExceptionHandling]` bypasses the middleware: its exceptions reach the server untouched, for endpoints that shape their own error responses.
+
 ## Allowed exceptions to rule 1
 
 These stay native on purpose:

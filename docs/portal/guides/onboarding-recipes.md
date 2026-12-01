@@ -72,7 +72,7 @@ Done when: the application fails to start when a required section is missing, an
 
 ## Add a health check
 
-One class per dependency: derive `HealthCheckBase`, set `Name` and implement `CheckAsync` (return to pass, throw to fail; timing and failures are handled). Register it as an `IHealthCheck`, or use a provider's ready-made reports (`ModulePostgresHealthReport`). Web hosts serve them through the health controller, workers through `AddServiceHealthCheckWorker(assembly)` at `/health/instance`, `/health/services` and `/health/status`.
+One class per dependency: derive `HealthCheckBase`, set `Name` and implement `CheckAsync` (return to pass, throw to fail; timing and failures are handled). Register it with `services.AddHealthCheck<T>()`, or use a provider's ready-made reports (`ModulePostgresHealthReport`); checks add up and each request resolves them from a new scope. Every web host (plain, container and Lambda) serves `/health/instance`, `/health/services` and `/health/status`. Workers serve them through `AddServiceHealthCheckWorker(assembly)`, a second self-hosted host with its own port and logging (the default, suited to systemd), or with `UseInProcessApplicationHealth(assembly, port)` on the worker's own host (opt-in, suited to containers). Keep a contract load balancers already rely on with `HealthEndpointOptions` and your own `IHealthResponseWriter` (see [Core.Health](../packages/Core.Health/README.md)).
 
 Done when: the services endpoint lists the check, and returns HTTP 500 when the dependency is unavailable.
 

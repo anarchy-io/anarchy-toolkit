@@ -1,8 +1,7 @@
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Runtime.Host;
-using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
+using Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Samples.Worker.Composition.DependencyInjection;
 using Anarchy.Toolkit.Samples.Worker.Core.Service.Worker;
 using Anarchy.Toolkit.Samples.Worker.Infrastructure.Entity.Configuration;
@@ -18,6 +17,6 @@ public sealed class SampleWorkerStartup(IHostEnvironment environment, IConfigura
     protected override IServiceCollection ConfigureJobCustomServices(IServiceCollection services) =>
         services
             .UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(), Configuration, Environment)
-            .AddHostedService(sp => new HeartbeatWorker(sp.GetRequiredService<AppTelemetry>()))
+            .AddHeartbeat()
             .AddHostedService<GreetingWorker>();
 }

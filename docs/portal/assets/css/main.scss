@@ -103,6 +103,23 @@ $masthead-icons-breakpoint: 64em;
   }
 }
 
+/* Light/dark control (_includes/masthead.html and assets/js/theme.js): the icon shows the choice (auto, light, dark)
+   and the title says what the next click does. The masthead is dark in both modes, so the colours don't change. */
+.theme-toggle {
+  margin: 0 0.25rem 0 0.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: $anarchy-white;
+  font-size: 1.1em;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: $anarchy-orange;
+  }
+}
+
 /* Dark masthead with the brand accent underline */
 .masthead {
   background: $anarchy-black;
@@ -445,5 +462,288 @@ h2.adoption-heading {
   &__packages {
     columns: 2;
     font-size: $type-size-6;
+  }
+}
+
+/* Light/dark mode. The mode is set on <html> before the page paints (_includes/head/custom.html) and changed by
+   assets/js/theme.js: data-theme is the resolved mode (light|dark) and data-theme-mode the choice (auto|light|dark).
+   The skin is light only, so dark colours the surfaces the skin hard-codes, through the runtime variables below. */
+:root {
+  color-scheme: light;
+  --site-bg: #{$anarchy-white};
+  --site-text: #{$anarchy-black};
+  --site-muted: #{$anarchy-muted};
+  --site-surface: #{$anarchy-cloud};
+  --site-elevated: #{$anarchy-white};
+  --site-border: #{$anarchy-border};
+  --site-code-bg: #{$anarchy-cloud};
+  --site-code-text: #{$anarchy-code};
+  --site-link: #{$anarchy-link};
+  --site-link-hover: #{$anarchy-link-hover};
+  --site-link-visited: #{$anarchy-link-visited};
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #111114;
+  --site-bg: #111114;
+  --site-text: #F5F5F7;
+  --site-muted: #A1A1AA;
+  --site-surface: #1C1C21;
+  --site-elevated: #232329;
+  --site-border: #2E2E36;
+  --site-code-bg: #1C1C21;
+  --site-code-text: #FF9AC1;
+  --site-link: #FF8A5C;
+  --site-link-hover: #FFC08C;
+  --site-link-visited: #FFB27A;
+
+  body {
+    background-color: var(--site-bg);
+    color: var(--site-text);
+  }
+
+  a {
+    color: var(--site-link);
+
+    &:visited {
+      color: var(--site-link-visited);
+    }
+
+    &:hover,
+    &:focus {
+      color: var(--site-link-hover);
+    }
+  }
+
+  /* The masthead, footer, buttons and notices keep their own contrasting palettes */
+  .masthead {
+    .greedy-nav a,
+    .site-title,
+    .site-subtitle {
+      color: $anarchy-white;
+    }
+
+    .greedy-nav a:hover {
+      color: $anarchy-orange;
+    }
+  }
+
+  .page__footer a {
+    color: $anarchy-white;
+  }
+
+  .btn--primary {
+    &,
+    &:visited {
+      color: $anarchy-white;
+    }
+  }
+
+  /* Sidebars, tables and separators */
+  .nav__list a {
+    color: var(--site-text);
+  }
+
+  .nav__sub-title {
+    color: $anarchy-steel;
+    border-bottom-color: var(--site-border);
+  }
+
+  .page__content h2 {
+    border-bottom-color: var(--site-border);
+  }
+
+  th,
+  td {
+    border-color: var(--site-border);
+  }
+
+  thead {
+    background: var(--site-surface);
+  }
+
+  hr,
+  blockquote {
+    border-color: var(--site-border);
+  }
+
+  blockquote {
+    color: var(--site-muted);
+  }
+
+  /* Notices (including the ones written as blockquotes, `> text` + `{: .notice--info}`) are callouts with the skin's
+     own light pastel backgrounds. They keep the original light-theme palette, which is the one designed to be read
+     on them; the dark text and link colours above would disappear on those backgrounds. */
+  .notice {
+    color: $anarchy-black;
+    border-color: $anarchy-border;
+  }
+
+  .notice blockquote {
+    color: $anarchy-muted;
+    border-color: $anarchy-border;
+  }
+
+  .notice a {
+    color: $anarchy-link;
+
+    &:visited {
+      color: $anarchy-link-visited;
+    }
+
+    &:hover,
+    &:focus {
+      color: $anarchy-link-hover;
+    }
+  }
+
+  .notice code {
+    color: $anarchy-code;
+    background-color: $anarchy-cloud;
+  }
+
+  /* Sidebars, tables and separators */
+  .page__taxonomy,
+  .page__date,
+  .adoption-lead,
+  .search-content__notice,
+  .advisor__step,
+  .advisor__help {
+    color: var(--site-muted);
+  }
+
+  .page__hero {
+    background-color: var(--site-bg);
+  }
+
+  /* Search overlay */
+  .search-content {
+    background-color: var(--site-bg);
+  }
+
+  .search-content .search-input,
+  .search-content input {
+    color: var(--site-text);
+    background-color: var(--site-surface);
+    border-color: var(--site-border);
+  }
+
+  /* Code blocks and their syntax colours (Rouge) */
+  div.highlighter-rouge,
+  figure.highlight,
+  .highlight,
+  pre {
+    background-color: var(--site-code-bg);
+  }
+
+  code {
+    background-color: var(--site-code-bg);
+  }
+
+  pre > code {
+    background-color: transparent;
+  }
+
+  :not(pre) > code {
+    color: var(--site-code-text);
+  }
+
+  .highlight {
+    color: #D4D4DA;
+
+    .c,
+    .c1,
+    .cm,
+    .cp,
+    .cs,
+    .cd {
+      color: #8B8B95;
+    }
+
+    .k,
+    .kc,
+    .kd,
+    .kn,
+    .kp,
+    .kr,
+    .kt {
+      color: #FF8A5C;
+    }
+
+    .s,
+    .s1,
+    .s2,
+    .sb,
+    .sc,
+    .sd,
+    .se,
+    .sh,
+    .si,
+    .sr,
+    .ss,
+    .sx {
+      color: #9CD699;
+    }
+
+    .m,
+    .mb,
+    .mf,
+    .mh,
+    .mi,
+    .mo,
+    .il {
+      color: #C9A6FF;
+    }
+
+    .na,
+    .nb,
+    .nc,
+    .nd,
+    .ne,
+    .nf,
+    .ni,
+    .nl,
+    .nn,
+    .no,
+    .nt,
+    .nv,
+    .vc,
+    .vg,
+    .vi {
+      color: #7EC8FF;
+    }
+
+    .o,
+    .ow,
+    .p {
+      color: #D4D4DA;
+    }
+
+    .err {
+      color: #FF6B6B;
+    }
+  }
+
+  /* Components with light surfaces of their own */
+  .toc .nav__title {
+    color: var(--site-text);
+    background: var(--site-surface);
+  }
+
+  .pagination li a {
+    color: var(--site-text);
+    background-color: var(--site-surface);
+    border-color: var(--site-border);
+  }
+
+  .advisor {
+    border-color: var(--site-border);
+    background: var(--site-surface);
+  }
+
+  .advisor__answer {
+    border-color: var(--site-border);
+    background: var(--site-bg);
   }
 }

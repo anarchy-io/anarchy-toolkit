@@ -54,6 +54,7 @@ Each [adopter convention](../conventions/README.md) applies in full, without its
 ### Documentation
 
 - Guides teach, conventions recommend, decisions explain. Put new pages in the matching section: [Guides](../guides/README.md), [Conventions](../conventions/README.md) or [Decisions](../decisions/README.md), and add them to `docs/portal/_data/navigation.yml`.
+- The site follows the system light/dark preference, and the masthead control sets an explicit choice. Style components with the `--site-*` variables and prefix with `html[data-theme="dark"]` any rule the light-only theme skin hard-codes (see `docs/portal/assets/css/main.scss`).
 - A convention page keeps the same shape: banner, why (linking to a value or ADR), the rules, *Opting out or adapting*.
 - A choice that shapes the packages gets an ADR in `docs/portal/decisions/`.
 - Conventions, decisions and the onboarding guides also ship inside the agent skills (`make skills_docs_sync`, checked

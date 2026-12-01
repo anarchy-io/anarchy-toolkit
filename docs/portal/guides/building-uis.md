@@ -6,7 +6,7 @@
 
 ## Hosting
 
-Interactive-server Blazor maintains a persistent connection and is not supported by the toolkit's API Gateway Lambda scaffold. Run it as a long-lived process on AWS EC2 or ECS, or on Azure Virtual Machines or Azure Container Apps. Enable WebSockets and configure connection affinity or an appropriate shared backplane when scaling to multiple instances. A scaffolded container entry point uses `RUNTIME_HOST=container` and `PORT` (default 3000); otherwise the local entry point listens on loopback. `ASPNETCORE_ENVIRONMENT` and `DOTNET_ENVIRONMENT` select configuration separately from the hosting mode. The container host trusts forwarded headers from its upstream network, so restrict access to trusted proxies or customize the configuration.
+Interactive-server Blazor maintains a persistent connection and is not supported by the toolkit's API Gateway Lambda scaffold. Run it as a long-lived process on AWS EC2 or ECS, or on Azure Virtual Machines or Azure Container Apps. Enable WebSockets and configure connection affinity or an appropriate shared backplane when scaling to multiple instances. A scaffolded UI has a single `EntryPoint`: simplified (the default) runs the local web host on loopback; extended (`scaffold ui <Name> --container`, or "Extended (container support)" in the wizard) runs the container host on `PORT` (default 3000). `ASPNETCORE_ENVIRONMENT` and `DOTNET_ENVIRONMENT` select configuration separately from the hosting mode. The container host trusts forwarded headers from its upstream network, so restrict access to trusted proxies or customize the configuration.
 
 ## What you get
 
@@ -35,7 +35,8 @@ builder.Services.AddToolkitUi();
 var app = builder.Build();
 app.UseToolkitUi();       // toolkit + embedded UI static files, antiforgery
 app.MapToolkitUi();       // session endpoints only when the cookie session is on
-app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.MapToolkitUiStaticAssets();     // MapStaticAssets: serves _framework/blazor.web.js on .NET 10
+app.MapToolkitUiComponents<App>();  // MapRazorComponents<App>().AddInteractiveServerRenderMode()
 app.Run();
 ```
 
@@ -47,7 +48,7 @@ builder.Services.AddToolkitUi(ui => ui
     .AddCookieSession(new UiAuthenticationOptions { Scope = "UserApi:Admin", Environments = [/* ... */] }));
 ```
 
-To mount the UI under a sub-path, call `UseToolkitUi()` inside `app.Map("/admin", branch => ...)` and set `UiRoutingOptions.PathBase = "/admin"` (through `ui.UseRouting(...)`) so links and `<base href>` resolve under it.
+To mount the UI under a sub-path, call `app.MapToolkitUiBranch<App>("/admin")` and set `UiRoutingOptions.PathBase = "/admin"` (through `ui.UseRouting(...)`) so links and `<base href>` resolve under it. The branch redirects `/admin` to `/admin/`, keeps its endpoints out of the host's global route table, runs the toolkit static files, routing and antiforgery, and maps the static assets and the components; turn any step off through `UiBranchOptions` (`RedirectToTrailingSlash`, `IsolateRoutes`, `MapStaticAssets`), add endpoints with `ConfigureEndpoints`, and list `FallbackStaticWebAssets` when the host may have no manifest of its own (the mock server UI passes its package name). The lower-level route still works: `UseToolkitUi()` inside `app.Map("/admin", branch => ...)`.
 
 With a session, add `UseRouting()`, `UseAuthentication()` and `UseAuthorization()` before `UseToolkitUi()`.
 
@@ -79,14 +80,12 @@ public class UserAdminStartup(IWebHostEnvironment environment, IConfiguration co
 
     protected override void ConfigureUiEndpoints(IEndpointRouteBuilder endpoints)
     {
-        endpoints
-            .MapRazorComponents<App>()
-            .AddInteractiveServerRenderMode();
+        endpoints.MapToolkitUiComponents<App>();
     }
 }
 ```
 
-The login (`POST /endpoint/auth/login`, antiforgery-protected) and logout (`GET /endpoint/auth/logout`) endpoints are mapped for you. Locally, the login form lets the user select any catalog environment; deployed hosts always use their own environment, so it must be in the catalog.
+The login (`POST /endpoint/auth/login`, antiforgery-protected) and logout (`GET /endpoint/auth/logout`) endpoints are mapped for you, and so are the static assets: after `ConfigureUiEndpoints`, the base calls `MapToolkitUiStaticAssets()` (`MapStaticAssets`, which serves `_framework/blazor.web.js`) unless your override already did, and skips it when the host has no static web assets endpoints manifest; override `MapsStaticAssets => false` to opt out. Once the pipeline is configured the base also logs the environment and `RUNTIME_HOST` at startup (`LogStartupInformation`, when `AppTelemetry` is registered); override `LogsStartupInformation => false` to opt out. Calling `LogStartupInformation` yourself as well logs only once. Locally, the login form lets the user select any catalog environment; deployed hosts always use their own environment, so it must be in the catalog.
 
 A downstream client only names the API and the route:
 
@@ -105,7 +104,9 @@ Blazor's `_framework/blazor.web.js`, and the static assets of referenced package
 assets manifest. ASP.NET Core only loads it in `Development`, so an unpublished build run in `Local`, `Testing` or a test
 host would answer an empty script and render blank interactive pages. `UseToolkitHostUi` calls
 `UseToolkitUiStaticWebAssets()` first to load it in every environment; call it yourself before `MapStaticAssets()` if you
-build the pipeline without `UseToolkitHostUi`. Published applications are unaffected: their assets are in `wwwroot`.
+build the pipeline without `UseToolkitHostUi` (`MapToolkitUiBranch` calls it too). A host with no manifest of its own
+(e.g. a test project hosting a UI package) can point at the package's with
+`builder.WebHost.UseToolkitUiStaticWebAssetsManifest(builder.Environment.ApplicationName, "<Package.Assembly>")`. Published applications are unaffected: their assets are in `wwwroot`.
 
 ## Pages and layout
 

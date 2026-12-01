@@ -3,6 +3,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 
+<!-- Light/dark mode: `auto` follows the system preference, `light` and `dark` are explicit choices remembered in the
+     browser. The attribute is set before the page paints, so the first frame already has the right colours; the
+     masthead control and live system changes are handled by assets/js/theme.js. -->
+<meta name="color-scheme" content="light dark">
+<style>html[data-theme="dark"] { background-color: #111114; }</style>
+<script>
+  (() => {
+    const key = "docs-theme";
+    let mode = "auto";
+    try { mode = localStorage.getItem(key) || "auto"; } catch (error) { /* storage unavailable */ }
+    if (mode !== "light" && mode !== "dark") mode = "auto";
+    const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = mode === "auto" ? (dark ? "dark" : "light") : mode;
+    document.documentElement.dataset.themeMode = mode;
+  })();
+</script>
+<script src="{{ '/assets/js/theme.js' | relative_url }}" defer></script>
+
 <!-- Brand tokens as CSS custom properties, shared with the DocFX API reference -->
 <link rel="stylesheet" href="{{ '/assets/css/tokens.css' | relative_url }}">
 
