@@ -14,7 +14,7 @@ internal class HealthApiWebHostBuilder
 
     public IHost CreateWebHost()
     {
-        var builder = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
+        var builder = Host.CreateDefaultBuilder()
             .ConfigureWebHostDefaults(b =>
                 b.UseUrls(CreateHostUrl())
                     .Configure(ConfigureApplication))

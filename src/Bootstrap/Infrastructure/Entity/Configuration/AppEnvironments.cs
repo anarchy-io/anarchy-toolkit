@@ -1,4 +1,3 @@
-using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting;
 using System.Runtime.CompilerServices;
 

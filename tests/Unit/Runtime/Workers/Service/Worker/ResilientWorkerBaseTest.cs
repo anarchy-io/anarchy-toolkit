@@ -213,7 +213,7 @@ public sealed class ResilientWorkerBaseTest : IDisposable
         : ResilientWorkerBase(telemetry, serviceProvider,
             correlationIdOptions: correlationIdOptions)
     {
-        public CorrelationIdOptions OptionsRegisteredInProvider => base.CorrelationIdOptions;
+        public CorrelationIdOptions OptionsRegisteredInProvider => CorrelationIdOptions;
 
         protected override Task<bool> PerformWorkAsync(CancellationToken token) => Task.FromResult(false);
     }

@@ -4,7 +4,6 @@ using Anarchy.Toolkit.Runtime.Web.Entity.Security;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.AspNetCore.Authorization;
 using Anarchy.Toolkit.Runtime.Web.Service.Host.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.Extensions.DependencyInjection;

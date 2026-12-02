@@ -78,7 +78,7 @@ public class AwsMessageBrokerHelper : IDisposable
     private void Log(LogLevel level, string message, object? context = null,
                      [System.Runtime.CompilerServices.CallerMemberName] string methodName = "")
     {
-        var callSite = new Anarchy.Toolkit.Core.Telemetry.CallSite(nameof(AwsMessageBrokerHelper), methodName);
+        var callSite = new CallSite(nameof(AwsMessageBrokerHelper), methodName);
         if (context is Exception exception)
             _telemetry.Log(level, callSite, exception, "{Message}", message);
         else if (context is not null)

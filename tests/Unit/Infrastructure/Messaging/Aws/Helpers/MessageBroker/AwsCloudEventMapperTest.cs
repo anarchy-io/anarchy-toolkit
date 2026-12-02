@@ -266,7 +266,7 @@ public class AwsCloudEventMapperTest : TestCaseBase
     {
         var act = () => AwsCloudEventMapper.FromSnsNotification("{\"Type\":\"SubscriptionConfirmation\"}");
 
-        act.Should().Throw<Anarchy.Toolkit.Core.Exceptions.InvalidFormatException>();
+        act.Should().Throw<InvalidFormatException>();
     }
 
     private static CloudEvent Event() => new(CloudEventsSpecVersion.V1_0) {

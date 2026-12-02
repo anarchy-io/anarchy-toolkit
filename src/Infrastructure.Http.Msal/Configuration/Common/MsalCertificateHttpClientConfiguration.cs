@@ -1,6 +1,5 @@
 using Anarchy.Toolkit.Infrastructure.Http.Configuration;
 using Anarchy.Toolkit.Infrastructure.Http.Configuration.Common;
-using Anarchy.Toolkit.Infrastructure.Http.Msal.Configuration;
 using Anarchy.Toolkit.Infrastructure.Http.Msal.Service.Http.Handler;
 using Microsoft.Extensions.DependencyInjection;
 

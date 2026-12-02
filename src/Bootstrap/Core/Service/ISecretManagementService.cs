@@ -1,10 +1,12 @@
+using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
+
 namespace Anarchy.Toolkit.Bootstrap.Core.Service;
 
 /// <summary>
 /// Decrypts encrypted configuration values (secrets).
 /// </summary>
 /// <remarks>
-/// <see cref="Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.ModuleLibConfiguration{TAppSettingsDiModule, TAppSettings}"/>
+/// <see cref="ModuleLibBootstrap{TAppSettingsDiModule,TAppSettings}"/>
 /// registers <see cref="Anarchy.Toolkit.Bootstrap.Service.AppSecret.InMemoryAppSecretService"/> (pass-through) when the
 /// environment is local and no remote implementation; opt into one with its <c>WithSecretManagement</c> method (for
 /// example AWS KMS through <c>ModuleAwsSecretManagement</c> in <c>Anarchy.Toolkit.Bootstrap.Aws</c>).

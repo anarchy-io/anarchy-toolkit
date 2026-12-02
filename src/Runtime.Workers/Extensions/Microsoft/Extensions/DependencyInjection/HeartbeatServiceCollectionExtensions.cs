@@ -28,7 +28,7 @@ public static class HeartbeatServiceCollectionExtensions
     /// The service key of the heartbeat's metric suffix (a keyed <see cref="string"/>), which tells hosts without
     /// hosted services that the heartbeat is enabled.
     /// </summary>
-    public const string HeartbeatMetricSuffixKey = global::Anarchy.Toolkit.Core.Telemetry.MetricSuffixes.HeartbeatServiceKey;
+    public const string HeartbeatMetricSuffixKey = MetricSuffixes.HeartbeatServiceKey;
 
     /// <param name="services">The service collection.</param>
     extension(IServiceCollection services)

@@ -107,7 +107,7 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
         : MonitoredWorkerBase(telemetry, serviceProvider,
             correlationIdOptions: correlationIdOptions)
     {
-        public CorrelationIdOptions OptionsRegisteredInProvider => base.CorrelationIdOptions;
+        public CorrelationIdOptions OptionsRegisteredInProvider => CorrelationIdOptions;
 
         protected override Task<bool> RunIterationAsync(CancellationToken stoppingToken) =>
             Task.FromResult(false);
