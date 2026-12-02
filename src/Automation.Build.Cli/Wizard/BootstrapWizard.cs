@@ -35,15 +35,19 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
                 SolutionLayoutPreset.Monorepo => "Several applications (monorepo layout)",
                 _ => "Packages (package monorepo, like the toolkit itself)"
             });
+        var prefix = prompter.Ask($"Organization namespace prefix (optional, e.g. Acme for Acme.{name})", "", answer =>
+            string.IsNullOrWhiteSpace(answer) || SolutionNamespace.IsValid(answer) ? null : "Use a dotted C# namespace, such as Acme.");
+        var namespacePrefix = string.IsNullOrWhiteSpace(prefix) ? null : prefix.Trim();
         prompter.ShowSection("2 / 5 · Layout", "Choose how projects are organized and layers are checked.");
-        if (kindOfSolution == SolutionLayoutPreset.Packages) return RunPackages(name, directory);
+        if (kindOfSolution == SolutionLayoutPreset.Packages) return RunPackages(name, directory, namespacePrefix);
         var singleApplication = kindOfSolution == SolutionLayoutPreset.SingleApp;
         ApplicationKind? singleKind = singleApplication
             ? prompter.SelectOne("What kind of application?", SolutionLayout.Kinds, Labels.DescribeKind)
             : null;
         var applicationFolder = singleApplication
-            ? prompter.Ask("Application project name (also its folder: src/<name>/<name>.csproj)", "App", answer =>
+            ? prompter.Ask("Application project name (also its folder: src/<name>/<name>.csproj)", SolutionLayoutPresets.SingleAppName(singleKind!.Value), answer =>
                 !NameRules.IsValidApplicationName(answer) ? $"'{answer}': {NameRules.ApplicationNameHelp}"
+                : NameRules.ReservedApplicationNameHelp(answer) is { } reserved ? reserved
                 : SolutionLayout.DefaultLayers.Contains(answer, StringComparer.OrdinalIgnoreCase) ? $"'{answer}' already names a layer." : null)
             : null;
         var layout = AskLayout(singleApplication, singleKind, applicationFolder);
@@ -73,11 +77,14 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
             AgentSkills = skills,
             TestKinds = tests ? SolutionPlan.AllTestKinds : [],
             MockServer = mockServer,
-            SharedAppSettings = sharedSettings
+            SharedAppSettings = sharedSettings,
+            NamespacePrefix = namespacePrefix
         };
         prompter.ShowSection("5 / 5 · Review", "Review the plan before creating any files.");
         prompter.ShowPlan(plan);
-        var savePreferences = prompter.Confirm("Save the selected layering preferences in .anarchy-toolkit.json?", false);
+        var savePreferences = prompter.Confirm(namespacePrefix is null
+            ? "Save the selected layering preferences in .anarchy-toolkit.json?"
+            : "Save the selected layering preferences and the namespace prefix in .anarchy-toolkit.json?", false);
         plan = plan with { SavePreferences = savePreferences };
 
         return prompter.Confirm("Create the solution?", true) ? plan : null;
@@ -85,10 +92,8 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
 
     // A package monorepo: prefix layering (one package per project, named after its package ID), an optional
     // organization prefix for the namespaces and package IDs, and no applications or shared settings.
-    private SolutionPlan? RunPackages(string name, string directory)
+    private SolutionPlan? RunPackages(string name, string directory, string? prefix)
     {
-        var prefix = prompter.Ask("Organization namespace prefix (optional, e.g. Acme for Acme." + name + ".Core)", "", answer =>
-            string.IsNullOrWhiteSpace(answer) || SolutionNamespace.IsValid(answer) ? null : "Use a dotted C# namespace, such as Acme.");
         var preset = SolutionLayoutPresets.Create(SolutionLayoutPreset.Packages);
         var layers = prompter.Ask("Layers, innermost first", string.Join(", ", preset.Layers), answer => {
             var parsed = ParseLayers(answer);
@@ -107,7 +112,7 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
         var plan = new SolutionPlan(name, Path.GetFullPath(directory), layout, []) {
             AgentSkills = skills,
             TestKinds = tests ? SolutionPlan.AllTestKinds : [],
-            NamespacePrefix = string.IsNullOrWhiteSpace(prefix) ? null : prefix.Trim()
+            NamespacePrefix = prefix
         };
         prompter.ShowSection("5 / 5 · Review", "Review the plan before creating any files.");
         prompter.ShowPlan(plan);
@@ -127,19 +132,23 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
         var layers = prompter.Ask("Layers, innermost first", string.Join(", ", preset.Layers), answer => {
             var parsed = ParseLayers(answer);
             if (NameRules.ValidateLayers(parsed) is { } invalid) return invalid;
-            return singleApplication && !parsed.Contains(SolutionLayout.LayerOf(kind!.Value), StringComparer.Ordinal)
-                ? $"The {Labels.Of(kind.Value)} application needs the {SolutionLayout.LayerOf(kind.Value)} layer."
+            return singleApplication && (parsed.Length < 3 || !parsed[..^1].Contains(SolutionLayout.InfrastructureLayer, StringComparer.Ordinal) ||
+                                         !parsed[..^1].Contains(SolutionLayout.BootstrapLayer, StringComparer.Ordinal))
+                ? $"The {Labels.Of(kind!.Value)} application is the only project of the last layer; the layers before it need {SolutionLayout.InfrastructureLayer} and {SolutionLayout.BootstrapLayer}, which hold its settings."
                 : null;
         });
 
         var selectedLayers = ParseLayers(layers);
         return mode == LayeringMode.Prefix
-            ? new SolutionLayout(mode, selectedLayers) { Root = preset.Root }
+            // Prefix mode places applications by name in the Apps layer, so a single application still gets it.
+            ? new SolutionLayout(mode, singleApplication && !selectedLayers.Contains(SolutionLayout.AppsLayer, StringComparer.Ordinal)
+                ? [.. selectedLayers, SolutionLayout.AppsLayer]
+                : selectedLayers) { Root = preset.Root }
             : preset with {
                 Mode = mode,
                 Layers = selectedLayers,
                 ApplicationFolders = singleApplication
-                    ? preset.ApplicationFolders
+                    ? SolutionLayoutPresets.SingleApp(selectedLayers, applicationFolder!, preset.Root).ApplicationFolders
                     : SolutionLayout.Kinds.Where(applicationKind => selectedLayers.Contains(SolutionLayout.LayerOf(applicationKind)))
                         .ToDictionary(applicationKind => $"{preset.Root}/{SolutionLayout.AppsLayer}/{SolutionLayout.FolderOf(applicationKind)}", SolutionLayout.LayerOf)
             };

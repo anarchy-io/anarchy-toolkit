@@ -89,7 +89,7 @@ public class ToolkitPreferencesTest
         declined.Confirmations.Should().ContainSingle().Which.DefaultValue.Should().BeFalse();
         declined.Messages.Should().Contain(message => message.Contains("Proposed preferences"));
         declined.Messages.Should().Contain(message => message.Contains("no preferences were written"));
-        System.IO.File.ReadAllText(path).Should().Be(existing);
+        File.ReadAllText(path).Should().Be(existing);
         AutomationPreferences.Read(root.Path).Get<int?>("docker.timeout").Should().BeNull();
         AutomationPreferences.Read(root.Path).Get<string>("build.configuration").Should().Be("Debug");
 

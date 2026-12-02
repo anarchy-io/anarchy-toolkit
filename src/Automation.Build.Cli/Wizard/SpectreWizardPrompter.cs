@@ -178,9 +178,9 @@ public sealed class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompte
         table.AddRow(
             Labels.Of(app.Kind),
             Markup.Escape(layout.ProjectPath(app)),
-            SolutionLayout.LayerOf(app.Kind),
+            layout.ApplicationLayer,
             port is { } p ? $"http://localhost:{p.Http}, https://localhost:{p.Https}" : "",
-            Markup.Escape(string.Join(", ", new[] { app.Kind == ApplicationKind.Job ? app.JobMode.ToString() : app.Kind == ApplicationKind.Ui && app.Container ? null : "local", app.Container ? "container" : null, app.ApiLambda ? "API Lambda" : null, app.EventLambda ? "scheduled Lambda" : null }.OfType<string>())));
+            Markup.Escape(string.Join(", ", new[] { app.Kind == ApplicationKind.Job ? app.JobMode.ToString() : "local", app.Container ? "container" : null, app.ApiLambda ? "API Lambda" : null, app.EventLambda ? "scheduled Lambda" : null }.OfType<string>())));
 
     /// <inheritdoc/>
     public void RunWithProgress(string title, Action<Action<string>> action)
