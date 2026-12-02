@@ -16,7 +16,7 @@ public sealed class SampleWorkerStartup(IHostEnvironment environment, IConfigura
 {
     protected override IServiceCollection ConfigureJobCustomServices(IServiceCollection services) =>
         services
-            .UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(), Configuration, Environment)
+            .UseModule(new ModuleLibBootstrap<ModuleAppSettings, AppSettings>(), Configuration, Environment)
             .AddHeartbeat()
             .AddHostedService<GreetingWorker>();
 }

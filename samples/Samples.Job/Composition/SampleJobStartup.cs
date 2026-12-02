@@ -17,7 +17,7 @@ public sealed class SampleJobStartup(IHostEnvironment environment, IConfiguratio
     protected override IServiceCollection ConfigureJobCustomServices(IServiceCollection services) =>
         services
             .UseModule(
-                new ModuleLibConfiguration<ModuleAppSettings, AppSettings>()
+                new ModuleLibBootstrap<ModuleAppSettings, AppSettings>()
                     .WithSecretManagement(new ModuleAwsSecretManagement()),
                 Configuration, Environment)
             .AddScoped<GreetingService>();

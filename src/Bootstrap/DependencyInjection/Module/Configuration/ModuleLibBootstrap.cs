@@ -41,7 +41,7 @@ namespace Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 ///     configuration, environment);
 /// </code>
 /// </example>
-public sealed class ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings> : IDependencyInjectionModule
+public class ModuleLibBootstrap<TAppSettingsDiModule, TAppSettings> : IDependencyInjectionModule
     where TAppSettingsDiModule : class, IAppSettingsDiModule<TAppSettings>, new()
     where TAppSettings : class, IAppSettings
 {
@@ -51,7 +51,7 @@ public sealed class ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings> :
     /// <summary>
     /// Creates the module with the default <see cref="ModuleTelemetry"/>.
     /// </summary>
-    public ModuleLibConfiguration() : this(new ModuleTelemetry())
+    public ModuleLibBootstrap() : this(new ModuleTelemetry())
     {
     }
 
@@ -61,7 +61,7 @@ public sealed class ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings> :
     /// </summary>
     /// <param name="telemetry">The telemetry module to register.</param>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="telemetry"/> is <see langword="null"/>.</exception>
-    public ModuleLibConfiguration(ModuleTelemetry telemetry)
+    public ModuleLibBootstrap(ModuleTelemetry telemetry)
     {
         _telemetry = telemetry ?? throw new ArgumentNullException(nameof(telemetry));
     }
@@ -74,7 +74,7 @@ public sealed class ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings> :
     /// <param name="secretManagement">The module registering an <see cref="ISecretManagementService"/>.</param>
     /// <returns>This module, for chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="secretManagement"/> is <see langword="null"/>.</exception>
-    public ModuleLibConfiguration<TAppSettingsDiModule, TAppSettings> WithSecretManagement(
+    public ModuleLibBootstrap<TAppSettingsDiModule, TAppSettings> WithSecretManagement(
         IDependencyInjectionModule secretManagement)
     {
         _secretManagement = secretManagement ?? throw new ArgumentNullException(nameof(secretManagement));

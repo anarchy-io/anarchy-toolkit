@@ -14,7 +14,7 @@ using Moq;
 
 namespace Anarchy.Toolkit.Tests.Unit.Bootstrap.DependencyInjection.Module.Configuration;
 
-public class ModuleLibConfigurationTest
+public class ModuleLibBootstrapTest
 {
     private sealed class AppSettings : IAppSettings { }
 
@@ -24,7 +24,7 @@ public class ModuleLibConfigurationTest
     public void RegisterServices_ComposesTelemetryCorrelationAndApplicationContext()
     {
         var services = new ServiceCollection();
-        services.UseModule(new ModuleLibConfiguration<AppSettingsModule, AppSettings>(),
+        services.UseModule(new ModuleLibBootstrap<AppSettingsModule, AppSettings>(),
             new ConfigurationBuilder().Build(), Mock.Of<IHostEnvironment>());
 
         using var provider = services.BuildServiceProvider();
@@ -40,7 +40,7 @@ public class ModuleLibConfigurationTest
     public void RegisterServices_RegistersTheInMemorySecretServiceOnlyLocally(string environmentName, bool registered)
     {
         var services = new ServiceCollection();
-        services.UseModule(new ModuleLibConfiguration<AppSettingsModule, AppSettings>(),
+        services.UseModule(new ModuleLibBootstrap<AppSettingsModule, AppSettings>(),
             new ConfigurationBuilder().Build(), Mock.Of<IHostEnvironment>(e => e.EnvironmentName == environmentName));
 
         services.Any(d => d.ServiceType == typeof(ISecretManagementService)).Should().Be(registered);
@@ -57,7 +57,7 @@ public class ModuleLibConfigurationTest
         var collection = new ServiceCollection();
 
         collection.UseModule(
-            new ModuleLibConfiguration<AppSettingsModule, AppSettings>().WithSecretManagement(secretManagement.Object),
+            new ModuleLibBootstrap<AppSettingsModule, AppSettings>().WithSecretManagement(secretManagement.Object),
             new ConfigurationBuilder().Build(), Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Development"));
 
         collection.Should().ContainSingle(d => d.ServiceType == typeof(ISecretManagementService))
