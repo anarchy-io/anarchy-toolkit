@@ -49,7 +49,7 @@ layering, preferences can override where the libraries live and which layer each
 }
 ```
 
-For a single application, set `"libraryRoot": "src"` and map the application's folder (e.g. `{ "src/App": "Apps" }`) as an operation choice or saved override. With no configuration, the standard `src/Library` folder baseline is used; mode is never inferred.
+For a single application, set `"libraryRoot": "src"` and map the application's folder (e.g. `{ "src/WebApi": "Runtime" }`, the final layer) as an operation choice or saved override. With no configuration, the standard `src/Library` folder baseline is used; mode is never inferred.
 
 For non-interactive setup, choose a preset directly:
 
@@ -58,7 +58,7 @@ anarchy-toolkit bootstrap Shop --layout single-app --application-folder Shop --s
 anarchy-toolkit scaffold api Shop --layout single-app --application-folder Shop
 ```
 
-`single-app` puts the layer libraries under `src/` and adds the application as the final layer's only project, named after its folder: `src/App/App.csproj` by default, or `src/Shop/Shop.csproj` with
+`single-app` puts the layer libraries under `src/` and adds the application as the final layer's only project, named after its folder and, by default, its type: `src/WebApi/WebApi.csproj`, `src/WebUi/WebUi.csproj` or `src/Worker/Worker.csproj`, or `src/Shop/Shop.csproj` with
 `--application-folder Shop`. `monorepo` keeps the standard shared `src/Library` and `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` layout.
 `packages` creates a package monorepo like the toolkit itself: prefix layering saved as `layering.packages`, one package per layer (`src/Core/Core.csproj`, versioned
 with its `RELEASE-NOTES.md`), no applications, and the `IPackageHierarchyBuild` check. `--namespace-prefix Acme` puts the organization's name before every namespace and package ID
@@ -68,7 +68,7 @@ with its `RELEASE-NOTES.md`), no applications, and the `IPackageHierarchyBuild` 
 anarchy-toolkit bootstrap Shop --layout packages --namespace-prefix Acme --save-preferences
 ```
 
-Each solution gets only the make targets relevant to it: the application targets (`apps.mk`, `apps-monorepo.mk`) arrive with the first application, `container.mk` with the first
+Each solution gets only the make targets relevant to it: the application targets (`application.mk`: packaged in a monorepo, generated for the application and owned by you in a single-app solution) arrive with the first application, `container.mk` with the first
 container application and `mock-server.mk` with the mock server, while only a package monorepo gets `packaging.mk` and `packages.mk`.
 The presets accept the regular layering options for custom roots, layers and mappings. See the [preferences guide](automation-preferences.md)
 for what belongs in each settings file and how one-run arguments differ from saved defaults.
