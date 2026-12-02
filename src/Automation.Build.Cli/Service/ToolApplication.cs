@@ -266,7 +266,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             workspace = SolutionWorkspace.Load(root, LayoutOverrides(command, layoutKind), command.RootNamespace, command.NamespacePrefix);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException
-                                              or System.Text.Json.JsonException)
+                                              or JsonException)
         {
             return Fail(exception.Message);
         }
@@ -522,9 +522,13 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         if (command.ApplicationFolder is not null && overrides["mode"]?.GetValue<string>() == "prefix")
             throw new InvalidOperationException("--application-folder only applies to folder layering.");
 
+        if (NameRules.ReservedApplicationNameHelp(command.ApplicationFolder) is { } reserved)
+            throw new InvalidOperationException(reserved);
+
         var root = overrides["root"]?.GetValue<string>() ?? SolutionLayout.DefaultRoot;
-        var presetOverrides = AutomationPreferences.LayoutOverrides(
-            SolutionLayoutPresets.Create(preset, kind, command.ApplicationFolder ?? command.Application?.Name ?? "App", root));
+        var folder = command.ApplicationFolder ?? command.Application?.Name
+                     ?? SolutionLayoutPresets.SingleAppName(kind, command.Application?.JobMode ?? JobExecutionMode.Worker);
+        var presetOverrides = AutomationPreferences.LayoutOverrides(SolutionLayoutPresets.Create(preset, kind, folder, root));
         if (overrides["mode"]?.GetValue<string>() == "prefix")
         {
             presetOverrides.Remove("libraryRoot");

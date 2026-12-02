@@ -32,10 +32,9 @@ public sealed class ScaffoldWizard(IWizardPrompter prompter)
         var kinds = SolutionLayout.Kinds.Where(workspace.Layout.Supports).ToArray();
         if (kinds.Length == 0)
         {
-            prompter.Error(workspace.Layout.Mode == LayeringMode.Folder &&
-                           SolutionLayout.Kinds.Any(kind => workspace.Layout.Layers.Contains(SolutionLayout.LayerOf(kind)))
-                ? workspace.Layout.MissingApplicationFolder(SolutionLayout.Kinds.First(kind => workspace.Layout.Layers.Contains(SolutionLayout.LayerOf(kind))))
-                : $"The solution has no {SolutionLayout.AppsLayer} layer.");
+            prompter.Error(workspace.Layout.Mode == LayeringMode.Folder && workspace.Layout.Layers.Contains(workspace.Layout.ApplicationLayer)
+                ? workspace.Layout.MissingApplicationFolder(SolutionLayout.Kinds[0])
+                : $"The solution has no {workspace.Layout.ApplicationLayer} layer.");
             return null;
         }
 

@@ -48,7 +48,7 @@ public static class LibraryProjectScaffolder
                 reference = Path.GetRelativePath(directory, lowerPath).Replace('\\', '/');
         }
 
-        return new LibraryProjectPlan(projectName, relativeDirectory, relativeProject, directory, reference);
+        return new LibraryProjectPlan(projectName, relativeDirectory, relativeProject, directory, reference) { Layer = selectedLayer };
     }
 
     private static string Normalize(string path) => path.Replace('\\', '/').TrimEnd('/');
@@ -73,6 +73,7 @@ public static class LibraryProjectScaffolder
         {
             report("Dry run: nothing is written.");
             report($"Create: {plan.RelativeProjectPath}");
+            report($"Create: {plan.RelativeDirectory}/README.md");
             report($"Add {plan.RelativeProjectPath} to {Path.GetFileName(workspace.SolutionFile)}");
             return;
         }
@@ -81,7 +82,9 @@ public static class LibraryProjectScaffolder
         var packages = workspace.Layout.IsPackages;
         FileHelper.WriteNewText(Path.Combine(plan.Directory, Path.GetFileName(plan.RelativeProjectPath)),
             ApplicationTemplates.Library(plan.LowerLayerReference, RootNamespace(workspace, plan), null,
-                packages ? ApplicationTemplates.InitialPackageVersion : null));
+                packages ? ApplicationTemplates.InitialPackageVersion : null, ApplicationTemplates.InheritsBuildProperties(workspace.Root)));
+        FileHelper.WriteNewText(Path.Combine(plan.Directory, "README.md"),
+            ApplicationTemplates.LibraryReadme(plan.ProjectName, plan.Layer, workspace.Layout.Layers));
         if (packages) FileHelper.WriteNewText(Path.Combine(plan.Directory, "RELEASE-NOTES.md"), ApplicationTemplates.ReleaseNotes());
         report($"Adding it to {Path.GetFileName(workspace.SolutionFile)}");
         DotNetCli.Run(workspace.Root, "sln", workspace.SolutionFile, "add", plan.RelativeProjectPath);
@@ -99,4 +102,8 @@ public sealed record LibraryProjectPlan(
     string RelativeDirectory,
     string RelativeProjectPath,
     string Directory,
-    string? LowerLayerReference);
+    string? LowerLayerReference)
+{
+    /// <summary>The layer the library belongs to.</summary>
+    public string Layer { get; init; } = "";
+}

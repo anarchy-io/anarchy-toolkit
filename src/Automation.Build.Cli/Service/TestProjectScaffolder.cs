@@ -89,14 +89,17 @@ public static class TestProjectScaffolder
                 return (id, central is null ? versions[id] : null);
             }).ToArray();
             foreach (var (file, content) in TestTemplates.Common(plan.CommonProjectName,
-                         SolutionLayout.Namespace(solutionName, Path.GetDirectoryName(plan.RelativeCommonProjectPath)!), packages))
+                         SolutionLayout.Namespace(solutionName, Path.GetDirectoryName(plan.RelativeCommonProjectPath)!), packages, [],
+                         ApplicationTemplates.InheritsBuildProperties(root)))
                 FileHelper.WriteNewText(Path.Combine(commonDirectory, file), content);
         }
 
         report($"Creating {plan.RelativeProjectPath}");
-        FileHelper.WriteNewText(Path.Combine(plan.Directory, plan.ProjectName + ".csproj"), TestTemplates.TestProject(
-            SolutionLayout.Namespace(solutionName, plan.RelativeDirectory),
-            Path.GetRelativePath(plan.Directory, Path.Combine(root, plan.RelativeCommonProjectPath)).Replace('\\', '/')));
+        var inherit = ApplicationTemplates.InheritsBuildProperties(root);
+        foreach (var (file, content) in TestTemplates.TestProjectFiles(plan.Kind, plan.ProjectName,
+                     SolutionLayout.Namespace(solutionName, plan.RelativeDirectory),
+                     Path.GetRelativePath(plan.Directory, Path.Combine(root, plan.RelativeCommonProjectPath)).Replace('\\', '/'), [], inherit))
+            FileHelper.WriteNewText(Path.Combine(plan.Directory, file), content);
         report($"Adding it to {Path.GetFileName(solutionFile)}");
         DotNetCli.Run(root, ["sln", solutionFile, "add", .. projects]);
     }
