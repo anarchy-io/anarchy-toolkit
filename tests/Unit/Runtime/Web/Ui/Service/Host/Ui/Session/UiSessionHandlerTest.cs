@@ -19,7 +19,7 @@ public class UiSessionHandlerTest
         new UiAuthHandler(Mock.Of<IHttpClientFactory>(), AppTelemetry.Null),
         _catalog.Object,
         Mock.Of<IHostEnvironment>(x => x.EnvironmentName == "Development"),
-        new UiAuthenticationOptions { LoginPath = "/app/login" });
+        new UiAuthenticationOptions { PathFrontendLogin = "/app/login" });
 
     [Theory]
     [InlineData("", "secret")]

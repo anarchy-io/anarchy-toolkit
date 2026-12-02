@@ -6,6 +6,6 @@
     /// <summary>Navigates (full page load) to the logout endpoint.</summary>
     protected override void OnInitialized()
     {
-        Navigation.NavigateTo(Presenter.GetRoute(AuthenticationOptions.LogoutPath), forceLoad: true);
+        Navigation.NavigateTo(Presenter.GetRoute(AuthenticationOptions.PathBackendLogout), forceLoad: true);
     }
 }
