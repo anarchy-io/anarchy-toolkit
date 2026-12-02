@@ -4,7 +4,7 @@
     <AssemblyName>Anarchy.Toolkit.Bootstrap</AssemblyName>
     <PackageId>Anarchy.Toolkit.Bootstrap</PackageId>
     <RootNamespace>Anarchy.Toolkit.Bootstrap</RootNamespace>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Description>Application configuration: settings contracts, environment and secret handling, and the provider-neutral telemetry bootstrap (ModuleTelemetry) that applications extend through dependency injection.</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>

@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.2.0
+
+- Follows `Bootstrap` 2.2.0 (`ModuleLibBootstrap`).
+
 ### 4.1.0
 
 - Update dependencies for the current package release.

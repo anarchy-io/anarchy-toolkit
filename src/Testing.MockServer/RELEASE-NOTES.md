@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.2.0
+
+- Follows `Bootstrap` 2.2.0 (`ModuleLibBootstrap`).
+
 ### 4.1.0
 
 - `ShouldAllHaveBeenMatched` now fails on requests answered only by a match-all expectation, like `ShouldHaveNoUnmatchedRequests`.

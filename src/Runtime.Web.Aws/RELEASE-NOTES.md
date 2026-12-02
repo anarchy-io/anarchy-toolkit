@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.1.0
+
+- Follows `Runtime.Web` 3.1.0 and `Bootstrap` 2.2.0.
+
 ### 3.0.0
 
 - Add `AwsWebAppMultiTriggerEntryPointBase<T>`: REST, HTTP API 2.0 and ALB handlers over the same startup, one host per invoked trigger, and opt-in response streaming.

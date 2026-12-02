@@ -4,7 +4,7 @@
     <AssemblyName>Anarchy.Toolkit.Runtime</AssemblyName>
     <PackageId>Anarchy.Toolkit.Runtime</PackageId>
     <RootNamespace>Anarchy.Toolkit.Runtime</RootNamespace>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Description>Generic startup and entry-point bootstrapping for Jobs and Workers (local, container or systemd); AWS Lambda hosting lives in Anarchy.Toolkit.Runtime.Aws.</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>

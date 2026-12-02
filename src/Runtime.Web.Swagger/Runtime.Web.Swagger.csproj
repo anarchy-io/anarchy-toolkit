@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Runtime.Web.Swagger</PackageId>
     <AssemblyName>Anarchy.Toolkit.Runtime.Web.Swagger</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Runtime.Web.Swagger</RootNamespace>
-    <Version>3.0.0</Version>
+    <Version>3.1.0</Version>
     <Description>Opt-in Swagger/OpenAPI for toolkit REST APIs: the OpenAPI document (OAuth2 scheme, authorization and Accept-Encoding filters, runtime description) and the themed Swagger UI (AddToolkitSwagger).</Description>
     <!-- Library web project: no implicit Program entry point required. -->
     <OutputType>Library</OutputType>

@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.1.0
+
+- Follows `Runtime.Web` 3.1.0 and `Bootstrap` 2.2.0.
+
 ### 3.0.0
 
 - Update dependencies for the current package release.

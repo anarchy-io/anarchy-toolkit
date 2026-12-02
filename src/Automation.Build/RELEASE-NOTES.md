@@ -1,5 +1,9 @@
 ## Releases
 
+### 7.0.0
+
+- **Breaking:** follows `Automation` (single-app layout and make target files).
+
 ### 6.0.0
 
 - Ship the boilerplate with managed blocks in the Makefile, make targets, scripts and `nuget.config`.
