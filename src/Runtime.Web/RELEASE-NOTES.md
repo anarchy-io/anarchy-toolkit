@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.1.0
+
+- Add `WebAppEntryPoint.Run`, the single entry point that runs the container host when `RUNTIME_HOST` is `container` and the local host otherwise, with an overload taking host-builder hooks and configuration sources, and `IsContainerHost`.
+
 ### 3.0.0
 
 - **Breaking:** outside local environments, `ExceptionMiddleware` redacts error bodies to the final exception type and a generic message. `ExceptionHandlingOptions.IncludeExceptionDetails` restores the details; `UseProblemDetails` switches to RFC 9457 bodies.

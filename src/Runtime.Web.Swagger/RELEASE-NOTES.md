@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.1.0
+
+- Follows `Runtime.Web` 3.1.0 and `Bootstrap` 2.2.0.
+
 ### 3.0.0
 
 - `AddToolkitSwagger(..., addToPipeline: false)` lets the application place `UseToolkitSwagger` itself; the startup filter is registered once and `UseToolkitSwagger` never adds Swagger twice. Its steps are public blocks.

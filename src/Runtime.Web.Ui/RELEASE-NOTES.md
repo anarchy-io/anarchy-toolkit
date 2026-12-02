@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.0.0
+
+- **Breaking:** the UI is served at the site root and its endpoints under `/__backend` (`UiRoutingOptions.UiRoutePrefix` defaults to empty, `EndpointRoutePrefix` to `__backend`).
+- **Breaking:** `UiAuthenticationOptions.HomePath`, `LoginPath`, `LoginEndpointPath` and `LogoutPath` become `PathFrontendRoot`, `PathFrontendLogin`, `PathBackendRoot`, `PathBackendLogin` and `PathBackendLogout`; a path without a leading `/` is relative to its root. Upgrading: move pages from `/ui/...` to the root (or set the prefixes back) and rename the options.
+
 ### 2.0.0
 
 - The shared theme control supports auto, light and dark modes and follows live system preference changes in auto mode.

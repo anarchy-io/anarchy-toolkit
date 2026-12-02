@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.2.0
+
+- Rename `ModuleLibConfiguration` to `ModuleLibBootstrap`; `ModuleLibConfiguration` remains as an obsolete subclass.
+
 ### 2.1.0
 
 - Add `AddLocalSecretManagementFallback(environment)` and `AddApplicationContext()`, the registrations `ModuleLibConfiguration` and `ModuleTelemetry` make on their own, as public building blocks.

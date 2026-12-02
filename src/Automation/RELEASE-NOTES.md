@@ -1,5 +1,13 @@
 ## Releases
 
+### 7.0.0
+
+- **Breaking:** a single-app solution's layers are `Core < Infrastructure < Bootstrap < Runtime`: the application is the only Runtime project, named after its type (`WebApi`, `WebUi`, `Worker`), and its settings and a UI's fake auth service live in the Infrastructure and Bootstrap libraries. `App` is refused as an application name (macOS will not run an executable ending in `.App`).
+- **Breaking:** the make targets are `solution.mk` (formerly `application.mk`) and `application.mk`: the packaged one runs a monorepo's applications (`PROJECT_NAME`, `PROJECT_PATH`, `PROJECT_NAMES`, formerly `APP_NAME`, `PROJECT`, `APP_NAMES`), while a single-app solution gets one generated for its application, which it owns. `apps.mk` and `apps-monorepo.mk` are gone; `MakeTargetFiles.Application` replaces `Apps` and `AppsMonorepo`. Upgrading: run `make boilerplate`, then replace `apps.mk` with `application.mk`.
+- **Breaking (generated output):** templates use `ModuleLibBootstrap` and `WebAppEntryPoint.Run`, and UIs serve their pages at the site root: scaffolding into an existing solution needs `Bootstrap` 2.2.0, `Runtime.Web` 3.1.0 and `Runtime.Web.Ui` 4.0.0 pinned in `Directory.Packages.props`.
+- Scaffold from templates embedded from `Templates/*.tpl` (`TemplateFiles`) instead of inline strings; generated projects inherit the build properties of `Directory.Build.props`, group their references with comments, and every library and test project gets a `README.md` on its place in the architecture.
+- Fix local ports of later scaffolds ignoring `WebAppEntryPoint.Run` calls, and keep `Directory.Packages.props` sorted when adding versions.
+
 ### 6.0.0
 
 - **Breaking:** scaffolded jobs register the heartbeat (`workers.heartbeat`, default `true`), and bootstrap no longer saves `scaffolding.appSettings` unless asked; scaffolds detect shared settings from `Directory.Build.props`.

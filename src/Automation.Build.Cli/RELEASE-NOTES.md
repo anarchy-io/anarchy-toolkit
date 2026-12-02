@@ -1,5 +1,10 @@
 ## Releases
 
+### 7.0.0
+
+- **Breaking:** follows `Automation`: single-app solutions on the Runtime layer, named after their application's type, the `solution.mk` and `application.mk` make targets, and templates needing `Bootstrap` 2.2.0, `Runtime.Web` 3.1.0 and `Runtime.Web.Ui` 4.0.0.
+- The bootstrap wizard asks every kind of solution for an optional organization namespace prefix, saved as `scaffolding.namespacePrefix` with the preferences.
+
 ### 6.0.0
 
 - **Breaking:** follows `Automation` (heartbeat by default, `scaffolding.appSettings` saved only on request).

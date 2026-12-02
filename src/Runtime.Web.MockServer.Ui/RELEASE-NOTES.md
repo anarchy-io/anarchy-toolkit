@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.0.0
+
+- **Breaking:** follows `Runtime.Web.Ui` (UI at the site root, renamed authentication paths); add a not-found page.
+
 ### 3.0.0
 
 - Update dependencies for the current package release.

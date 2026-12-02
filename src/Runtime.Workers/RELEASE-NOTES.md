@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.1.0
+
+- Follows `Bootstrap` 2.2.0 (`ModuleLibBootstrap`).
+
 ### 3.0.0
 
 - **Breaking:** worker bases built through the new `IServiceProvider` constructors read `CorrelationIdOptions` from the container when no options are passed (explicit options still win).

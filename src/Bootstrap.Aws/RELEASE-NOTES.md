@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.2.0
+
+- Follows `Bootstrap` 2.2.0 (`ModuleLibBootstrap`).
+
 ### 2.1.0
 
 - Add an `AddAwsSystemsManagerParameterStore(environment, prefix, appNamePrefix, optional, reloadAfter)` overload, so the derived path can be optional and reload.

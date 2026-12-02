@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.2.0
+
+- Follows `Bootstrap` 2.2.0 (`ModuleLibBootstrap`).
+
 ### 2.1.0
 
 - `DiFactory.AddDefaults` registers `MetricsFlushOnShutdownService` once: buffered metrics are flushed when the host stops.

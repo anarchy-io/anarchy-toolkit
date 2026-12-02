@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.2.0
+
+- Follows `Bootstrap` 2.2.0 (`ModuleLibBootstrap`).
+
 ### 2.1.0
 
 - `LambdaJobEntryPointBase.InvokeAsync` flushes buffered metrics after every invocation, after the heartbeat's end beat; a failed flush is logged, never thrown.
