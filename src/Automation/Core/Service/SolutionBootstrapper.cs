@@ -191,7 +191,9 @@ public static class SolutionBootstrapper
                     .Concat(layer == SolutionLayout.BootstrapLayer && composeInLibrary ? LibraryPackages(extras).Select(package => (package.Id, (string?)null)) : [])
                     .ToArray();
             FileHelper.WriteNewText(path, ApplicationTemplates.Library(reference, layout.LibraryNamespace(layer, plan.Namespace), libraryPackages,
-                layout.IsPackages ? ApplicationTemplates.InitialPackageVersion : null));
+                layout.IsPackages ? ApplicationTemplates.InitialPackageVersion : null, inheritBuildProperties: true));
+            FileHelper.WriteNewText(Path.Combine(directory, "README.md"),
+                ApplicationTemplates.LibraryReadme(Path.GetFileNameWithoutExtension(path), layer, layout.Layers));
             if (layout.IsPackages) FileHelper.WriteNewText(Path.Combine(directory, "RELEASE-NOTES.md"), ApplicationTemplates.ReleaseNotes());
             foreach (var (file, content) in files ?? new Dictionary<string, string>())
                 FileHelper.WriteNewText(Path.Combine(directory, file), content);
@@ -201,7 +203,7 @@ public static class SolutionBootstrapper
         if (layout.IsPackages)
         {
             report("Packing each package's RELEASE-NOTES.md through Directory.Build.props");
-            InsertIntoDirectoryBuildProps(root, PackageProps);
+            InsertIntoDirectoryBuildProps(root, TemplateFiles.Render("Solution/PackageProps.xml"));
         }
 
         if (shared is not null)
@@ -227,16 +229,25 @@ public static class SolutionBootstrapper
         {
             var common = SolutionPlan.TestProjectPath(plan.CommonTestProject);
             report($"Creating {common}");
+            // A single-app solution's tests exercise its one application, so the common project references it for all of them.
+            var applications = layout.IsSingleApplication
+                ? plan.Applications.Select(app => $"../../{layout.ProjectPath(app)}").ToArray()
+                : [];
             foreach (var (file, content) in TestTemplates.Common(plan.CommonTestProject, SolutionLayout.Namespace(plan.Namespace, $"tests/{plan.CommonTestProject}"),
-                         commonPackages.Select(id => (id, (string?)null))))
+                         commonPackages.Select(id => (id, (string?)null)), applications, inheritBuildProperties: true))
                 FileHelper.WriteNewText(Path.Combine(root, "tests", plan.CommonTestProject, file), content);
             tests.Add(common);
             foreach (var kind in plan.TestKinds.Distinct(StringComparer.Ordinal))
             {
                 var test = SolutionPlan.TestProjectPath(kind);
                 report($"Creating {test}");
-                FileHelper.WriteNewText(Path.Combine(root, test), TestTemplates.TestProject(SolutionLayout.Namespace(plan.Namespace, $"tests/{kind}"),
-                    $"../{plan.CommonTestProject}/{plan.CommonTestProject}.csproj"));
+                // End-to-end tests run against the mock server host, so they reference it.
+                var others = plan.MockServer && kind == "EndToEnd"
+                    ? new[] { $"../{TestTemplates.MockServerProject}/{TestTemplates.MockServerProject}.csproj" }
+                    : [];
+                foreach (var (file, content) in TestTemplates.TestProjectFiles(kind, kind, SolutionLayout.Namespace(plan.Namespace, $"tests/{kind}"),
+                             $"../{plan.CommonTestProject}/{plan.CommonTestProject}.csproj", others, inheritBuildProperties: true))
+                    FileHelper.WriteNewText(Path.Combine(root, "tests", kind, file), content);
                 tests.Add(test);
             }
         }
@@ -245,7 +256,8 @@ public static class SolutionBootstrapper
             var mockServer = SolutionPlan.TestProjectPath(TestTemplates.MockServerProject);
             report($"Creating {mockServer}");
             MakeTargetFiles.Ensure(root, [MakeTargetFiles.MockServer]);
-            foreach (var (file, content) in TestTemplates.MockServer(SolutionLayout.Namespace(plan.Namespace, $"tests/{TestTemplates.MockServerProject}"), null))
+            foreach (var (file, content) in TestTemplates.MockServer(SolutionLayout.Namespace(plan.Namespace, $"tests/{TestTemplates.MockServerProject}"), null,
+                         inheritBuildProperties: true))
                 FileHelper.WriteNewText(Path.Combine(root, "tests", TestTemplates.MockServerProject, file), content);
             tests.Add(mockServer);
         }
@@ -269,20 +281,6 @@ public static class SolutionBootstrapper
     }
 
     private const string PackageHierarchyBuild = "IPackageHierarchyBuild";
-
-    // Packs each package's release notes and symbols, as the toolkit does.
-    private const string PackageProps = """
-          <!-- NuGet packages: each package's RELEASE-NOTES.md is packed as its release notes -->
-          <PropertyGroup>
-            <PackageReleaseNotes Condition="Exists('$(MSBuildProjectDirectory)/RELEASE-NOTES.md')">
-              $([System.IO.File]::ReadAllText("$(MSBuildProjectDirectory)/RELEASE-NOTES.md"))
-            </PackageReleaseNotes>
-            <IncludeSymbols>true</IncludeSymbols>
-            <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-          </PropertyGroup>
-
-
-        """;
 
     private static void InsertIntoDirectoryBuildProps(string root, string block)
     {

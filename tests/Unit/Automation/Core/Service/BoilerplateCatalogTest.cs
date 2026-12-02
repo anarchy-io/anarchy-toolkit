@@ -136,7 +136,7 @@ public class BoilerplateCatalogTest
         UnifiedDiff.Create("f", before, before.ReplaceLineEndings("\r\n")).Should().BeEmpty();
     }
 
-    private static string FileMerge(string root) => Anarchy.Toolkit.Automation.Helpers.Files.FileHelper.MergeManagedBlock(
+    private static string FileMerge(string root) => FileHelper.MergeManagedBlock(
         File.ReadAllText(Path.Combine(root, ".gitignore")), BoilerplateCatalog.Read(".gitignore")!,
         skipExistingLines: true, placeBlockFirst: true);
 }

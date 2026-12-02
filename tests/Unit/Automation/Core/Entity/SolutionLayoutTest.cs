@@ -21,14 +21,33 @@ public class SolutionLayoutTest
         layout.SupportsSharedAppSettings.Should().BeFalse();
     }
 
-    [Fact]
-    public void SingleApp_RejectsAnApplicationNotNamedAfterItsFolder()
+    [Theory]
+    [InlineData(ApplicationKind.Api, "WebApi")]
+    [InlineData(ApplicationKind.Job, "Worker")]
+    [InlineData(ApplicationKind.Ui, "WebUi")]
+    public void SingleApp_NamesTheApplicationAfterItsTypeInTheRuntimeLayer(ApplicationKind kind, string name)
     {
-        var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp);
+        var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, kind);
 
-        ApplicationScaffolder.Validate(layout, new ApplicationSpec(ApplicationKind.Api, "Orders"), layout.Layers)
-            .Should().Contain("name it 'App'");
-        ApplicationScaffolder.Validate(layout, new ApplicationSpec(ApplicationKind.Api, "App"), layout.Layers).Should().BeNull();
+        layout.Layers.Should().Equal("Core", "Infrastructure", "Bootstrap", "Runtime");
+        layout.ApplicationLayer.Should().Be("Runtime");
+        layout.ApplicationFolders.Should().Equal(new Dictionary<string, string> { [$"src/{name}"] = "Runtime" });
+        ApplicationScaffolder.Validate(layout, new ApplicationSpec(kind, "Orders"), layout.Layers)
+            .Should().Contain($"name it '{name}'");
+        ApplicationScaffolder.Validate(layout, new ApplicationSpec(kind, name), layout.Layers).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("App")]
+    [InlineData("app")]
+    public void App_IsRejectedAsAnApplicationName(string name)
+    {
+        var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, name);
+
+        ApplicationScaffolder.Validate(layout, new ApplicationSpec(ApplicationKind.Api, name), layout.Layers)
+            .Should().Contain("macOS");
+        ApplicationScaffolder.Validate(SolutionLayout.Default, new ApplicationSpec(ApplicationKind.Api, name), [])
+            .Should().Contain("macOS");
     }
 
     [Fact]

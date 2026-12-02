@@ -130,8 +130,6 @@ public class LayeringTest
     [Theory]
     [InlineData(SolutionLayoutPreset.Monorepo, LayeringMode.Folder)]
     [InlineData(SolutionLayoutPreset.Monorepo, LayeringMode.Prefix)]
-    [InlineData(SolutionLayoutPreset.SingleApp, LayeringMode.Folder)]
-    [InlineData(SolutionLayoutPreset.SingleApp, LayeringMode.Prefix)]
     public void Presets_GivenCustomRootAndApplicationFolder_PassTheLayeringCheck(
         SolutionLayoutPreset preset,
         LayeringMode mode)
@@ -148,12 +146,27 @@ public class LayeringTest
         var configuration = Located(layout, "Bootstrap", libraryPath("Bootstrap"), infrastructure.Name);
         var runtime = Located(layout, "Runtime", libraryPath("Runtime"), configuration.Name);
         var appPath = mode == LayeringMode.Folder
-            ? $"code/{(preset == SolutionLayoutPreset.SingleApp ? "Shop" : "Apps/Apis")}/Orders/Orders.csproj"
+            ? "code/Apps/Apis/Orders/Orders.csproj"
             : "code/Apps.Api.Orders/Apps.Api.Orders.csproj";
         var app = Located(layout, mode == LayeringMode.Folder ? "Orders" : "Apps.Api.Orders", appPath, runtime.Name);
 
         LayeringTasks.Check([core, infrastructure, configuration, runtime, app], layout).Should().BeEmpty();
         LayeringTasks.GetLayer(app.Name, appPath, layout).Should().Be("Apps");
+    }
+
+    [Fact]
+    public void SingleAppPreset_GivenCustomRoot_MakesTheApplicationTheOnlyProjectOfTheRuntimeLayer()
+    {
+        var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Ui, root: "code");
+        var core = Located(layout, "Core", layout.LibraryProjectPath("Core"));
+        var infrastructure = Located(layout, "Infrastructure", layout.LibraryProjectPath("Infrastructure"), core.Name);
+        var bootstrap = Located(layout, "Bootstrap", layout.LibraryProjectPath("Bootstrap"), infrastructure.Name);
+        var app = Located(layout, "WebUi", "code/WebUi/WebUi.csproj", bootstrap.Name);
+
+        layout.LibraryLayers.Should().Equal("Core", "Infrastructure", "Bootstrap");
+        layout.LibraryOf(ApplicationKind.Ui).Should().Be("code/Bootstrap/Bootstrap.csproj");
+        LayeringTasks.Check([core, infrastructure, bootstrap, app], layout).Should().BeEmpty();
+        LayeringTasks.GetLayer(app.Name, "code/WebUi/WebUi.csproj", layout).Should().Be("Runtime");
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
+using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.Builds;
 using Anarchy.Toolkit.Automation.Helpers.DotNet;
@@ -102,6 +103,11 @@ public static class SolutionScaffolder
             {
                 string? merged = null;
                 var existing = File.ReadAllText(destination);
+                if (MakeTargetFiles.IsSolutionOwned(resource.Path, existing))
+                {
+                    log($"Preserving the solution's own {destination}");
+                    continue;
+                }
                 if (options.AppendExisting && ManagedFiles.Find(resource.Path) is not null)
                 {
                     using var reader = new StreamReader(input);
@@ -142,54 +148,14 @@ public static class SolutionScaffolder
         }
 
         if (createCore)
-            FileHelper.WriteNewText(Path.Combine(root, "src", "Core", "Core.csproj"), """
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
-                    <Nullable>enable</Nullable>
-                    <ImplicitUsings>enable</ImplicitUsings>
-                  </PropertyGroup>
-                </Project>
-
-                """);
+            FileHelper.WriteNewText(Path.Combine(root, "src", "Core", "Core.csproj"), TemplateFiles.Render("Solution/Core.csproj"));
         if (createCore) ReportStarterLayoutHint(log);
         foreach (var directory in directories)
             FileHelper.WriteNewText(Path.Combine(root, directory, ".gitkeep"), "");
 
         var propsPath = FileHelper.ExistingEntryPath(root, "Directory.Build.props");
         if (createProps && !File.Exists(propsPath))
-            FileHelper.WriteNewText(propsPath, """
-                <Project>
-
-                  <!-- Build configuration -->
-                  <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
-                    <LangVersion>14.0</LangVersion>
-                    <Nullable>enable</Nullable>
-                    <ImplicitUsings>enable</ImplicitUsings>
-                  </PropertyGroup>
-
-                  <!-- Code analysis and documentation -->
-                  <PropertyGroup>
-                    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-                    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-                    <NoWarn>$(NoWarn);1591</NoWarn>
-                  </PropertyGroup>
-
-                  <ItemGroup>
-                    <EmbeddedResource Include="**\Queries\**\*.sql" />
-                  </ItemGroup>
-
-                  <!-- CPM visible from all projects -->
-                  <ItemGroup>
-                    <Content Include="$(MSBuildThisFileDirectory)Directory.Packages.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Packages.props')" Pack="false">
-                      <Link>Directory.Packages.props</Link>
-                    </Content>
-                  </ItemGroup>
-
-                </Project>
-
-                """);
+            FileHelper.WriteNewText(propsPath, TemplateFiles.Render("Solution/Directory.Build.props"));
         else if (createProps)
             log($"Preserving existing {propsPath}");
 
@@ -254,6 +220,7 @@ public static class SolutionScaffolder
         var packaged = BoilerplateCatalog.Read(path);
         if (packaged is null) return false;
         var existing = File.ReadAllText(fullPath);
+        if (MakeTargetFiles.IsSolutionOwned(path, existing)) return true;
         return Normalized(existing) == Normalized(packaged) || ManagedFiles.TryMerge(path, existing, packaged) is not null;
     }
 

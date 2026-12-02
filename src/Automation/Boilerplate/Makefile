@@ -18,9 +18,8 @@ export MAKE_EXTRA_TARGETS
 # Include one by one to keep CLI autocompletion support. A solution gets only the target files relevant to it (e.g. no
 # packaging targets for applications); installing the boilerplate drops the includes of the files it does not have.
 include $(SCRIPTS_DIR)/make/targets/globals.mk
+include $(SCRIPTS_DIR)/make/targets/solution.mk
 include $(SCRIPTS_DIR)/make/targets/application.mk
-include $(SCRIPTS_DIR)/make/targets/apps.mk
-include $(SCRIPTS_DIR)/make/targets/apps-monorepo.mk
 include $(SCRIPTS_DIR)/make/targets/code-quality.mk
 include $(SCRIPTS_DIR)/make/targets/docker.mk
 include $(SCRIPTS_DIR)/make/targets/mock-server.mk

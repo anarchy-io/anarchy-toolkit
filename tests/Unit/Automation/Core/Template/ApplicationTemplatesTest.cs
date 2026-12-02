@@ -49,15 +49,14 @@ public class ApplicationTemplatesTest
 
         files.Keys.Where(file => file.StartsWith("EntryPoint", StringComparison.Ordinal)).Should().Equal("EntryPoint.cs");
         files["EntryPoint.cs"].Should().Contain("public static class EntryPoint")
-            .And.Contain("public static void Main(string[] args) => WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001);")
-            .And.NotContain("RUNTIME_HOST");
+            .And.Contain("public static void Main(string[] args) => WebAppEntryPoint.Run<Startup>(args, 5000, 5001);");
         files["Admin.csproj"].Should().Contain("<StartupObject>App.Admin.EntryPoint</StartupObject>");
     }
 
     [Theory]
     [InlineData(ApplicationKind.Ui)]
     [InlineData(ApplicationKind.Api)]
-    public void RenderWeb_WithContainer_RunsTheContainerHostWhenRuntimeHostSaysSo(ApplicationKind kind)
+    public void RenderWeb_WithContainer_KeepsTheSingleEntryPoint(ApplicationKind kind)
     {
         var app = new ApplicationSpec(kind, "Admin") { Container = true };
         var context = new ApplicationContext(app, "Admin", "App.Admin", null, null, null);
@@ -65,10 +64,8 @@ public class ApplicationTemplatesTest
         var files = ApplicationTemplates.Render(context);
 
         files.Keys.Where(file => file.StartsWith("EntryPoint", StringComparison.Ordinal)).Should().Equal("EntryPoint.cs");
-        files["EntryPoint.cs"].Should().Contain("private const string ContainerHost = \"container\";")
-            .And.Contain("Environment.GetEnvironmentVariable(\"RUNTIME_HOST\"), ContainerHost")
-            .And.Contain("WebAppEntryPoint.RunContainerWebHost<Startup>(args);")
-            .And.Contain("WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001);");
+        files["EntryPoint.cs"].Should().Contain("WebAppEntryPoint.Run<Startup>(args, 5000, 5001);")
+            .And.Contain("RUNTIME_HOST");
     }
 
     [Fact]
@@ -78,21 +75,22 @@ public class ApplicationTemplatesTest
 
         var files = ApplicationTemplates.Render(context);
 
-        files["Runtime/FakeAuth/FakeAuthEndpointRouteBuilderExtension.cs"].Should()
+        files["Infrastructure/FakeAuth/FakeAuthEndpointRouteBuilderExtension.cs"].Should()
             .Contain("new(\"https://localhost:5003/fake/auth/\")").And.Contain("you are responsible for implementing your own");
-        files["Composition/Startup.cs"].Should().Contain("if (Environment.IsLocal()) endpoints.MapFakeAuthEndpoints();")
-            .And.Contain("Environment.IsLocal() ? FakeAuthEndpointRouteBuilderExtension.BaseUrl : settings.AuthServiceBaseUrl");
+        files["Composition/Startup.cs"].Should().Contain(".MapFakeAuthEndpoints()")
+            .And.Contain("? FakeAuthEndpointRouteBuilderExtension.BaseUrl")
+            .And.Contain(": settings.AuthServiceBaseUrl");
     }
 
     [Fact]
-    public void RenderUi_QualifiesTheBlazorAppTypeWhenTheRootNamespaceIsApp()
+    public void RenderUi_MapsTheBlazorAppOfItsTemplateNamespace()
     {
         var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Ui, "Admin"), "Admin", "App.Admin", null, null, null) {
             LayeringMode = LayeringMode.Folder
         };
 
         ApplicationTemplates.Render(context)["Composition/AdminStartup.cs"]
-            .Should().Contain("MapToolkitUiComponents<global::App.Admin.Ui.Template.App>()");
+            .Should().Contain("MapToolkitUiComponents<Template.App>()");
     }
 
     [Fact]
@@ -156,5 +154,38 @@ public class ApplicationTemplatesTest
         files["Core/Service/JobService.cs"]
             .Should().Contain("AppTelemetry telemetry").And.Contain("telemetry.MonitoredActionAsync")
             .And.NotContain("Observer");
+    }
+
+    [Fact]
+    public void RenderUi_InASingleApp_PutsTheSettingsAndFakeAuthInTheLibraries()
+    {
+        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Ui, "WebUi"), "WebUi", "Acme.WebUi", null, null, "../Bootstrap/Bootstrap.csproj") {
+            LayeringMode = LayeringMode.Folder,
+            Libraries = new SingleAppLibraries("Acme.Infrastructure", "Acme.Bootstrap"),
+            InheritsBuildProperties = true
+        };
+
+        var files = ApplicationTemplates.Render(context);
+        var libraries = ApplicationTemplates.RenderLibraries(context);
+
+        files.Keys.Should().NotContain(key => key.Contains("AppSettings") || key.Contains("FakeAuth"));
+        files["Composition/WebUiStartup.cs"].Should().Contain("using Acme.Bootstrap.Composition.DependencyInjection;")
+            .And.Contain("using Acme.Infrastructure.FakeAuth;").And.Contain("ApiName => \"Web UI\"");
+        files["WebUi.csproj"].Should().NotContain("<TargetFramework>").And.Contain("<!-- Local Dependencies -->")
+            .And.Contain("<ProjectReference Include=\"..\\Bootstrap\\Bootstrap.csproj\" />");
+        files["Template/Routes.razor"].Should().Contain("NotFoundPage=\"@typeof(GlobalNotFound)\"");
+        libraries["Infrastructure"].Should().ContainKeys("Entity/Configuration/AppSettings.cs", "FakeAuth/FakeAuthEndpointRouteBuilderExtension.cs");
+        libraries["Bootstrap"]["Composition/DependencyInjection/ModuleAppSettings.cs"].Should()
+            .Contain("namespace Acme.Bootstrap.Composition.DependencyInjection;");
+        ApplicationTemplates.LibraryPackages(context)["Bootstrap"].Should().Equal("Anarchy.Toolkit.Bootstrap", "Anarchy.Toolkit.Runtime.Web.Ui");
+    }
+
+    [Fact]
+    public void LibraryReadme_ExplainsTheLayerAndItsNeighbours()
+    {
+        var readme = ApplicationTemplates.LibraryReadme("Infrastructure", "Infrastructure", ["Core", "Infrastructure", "Bootstrap", "Runtime"]);
+
+        readme.Should().StartWith("# Infrastructure").And.Contain("it may reference `Core`")
+            .And.Contain("`Bootstrap`, `Runtime` may reference it").And.Contain(ApplicationTemplates.DocumentationUrl);
     }
 }

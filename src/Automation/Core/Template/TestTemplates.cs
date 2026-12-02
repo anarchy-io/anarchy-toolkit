@@ -29,22 +29,29 @@ public static class TestTemplates
     /// <param name="packages">The test kits it references, each versioned unless its version is null.</param>
     /// <returns>The file contents.</returns>
     public static IReadOnlyDictionary<string, string> Common(string projectName, string rootNamespace,
-        IEnumerable<(string Id, string? Version)> packages) => new Dictionary<string, string> {
-            [$"{projectName}.csproj"] = ApplicationTemplates.Library(null, rootNamespace, packages)
-            .Replace("  </PropertyGroup>", "    <IsPackable>false</IsPackable>\n    <IsTestProject>false</IsTestProject>\n  </PropertyGroup>"),
-            ["README.md"] = $"""
-            # {projectName}
+        IEnumerable<(string Id, string? Version)> packages) => Common(projectName, rootNamespace, packages, [], false);
 
-            The code more than one test kind (unit, integration, end-to-end) can use: fixtures, mocks, fakes, helpers and
-            custom assertions. Every test project references it.
-
-            It is not a test project and runs nothing by itself: it builds on top of Anarchy's `Anarchy.Toolkit.Testing*`
-            packages, which it references for the test projects, so that shared code can use their test cases, fixtures
-            and helpers.
-
-            Keep code that only one test kind uses in that test project.
-
-            """
+    /// <summary>
+    /// The common project's files, referencing <paramref name="projectReferences"/> (e.g. a single-app solution's
+    /// application) as well as the test kits.
+    /// </summary>
+    /// <param name="projectName">The project name, e.g. <c>Common</c>.</param>
+    /// <param name="rootNamespace">The root namespace and assembly name.</param>
+    /// <param name="packages">The test kits it references, each versioned unless its version is null.</param>
+    /// <param name="projectReferences">The projects it references, relative to its directory.</param>
+    /// <param name="inheritBuildProperties">Whether <c>Directory.Build.props</c> sets the build properties.</param>
+    /// <returns>The file contents.</returns>
+    public static IReadOnlyDictionary<string, string> Common(string projectName, string rootNamespace,
+        IEnumerable<(string Id, string? Version)> packages, IReadOnlyList<string> projectReferences, bool inheritBuildProperties) =>
+        new Dictionary<string, string> {
+            [$"{projectName}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec {
+                InheritsBuildProperties = inheritBuildProperties,
+                RootNamespace = rootNamespace,
+                Properties = ["<IsPackable>false</IsPackable>", "<IsTestProject>false</IsTestProject>"],
+                ProjectReferences = projectReferences,
+                Packages = packages.ToArray()
+            }),
+            ["README.md"] = Readme("Common", projectName)
         };
 
     /// <summary>
@@ -57,57 +64,55 @@ public static class TestTemplates
         ApplicationTemplates.Library(commonReference, rootNamespace);
 
     /// <summary>
+    /// A test kind's project files: the project, referencing the common project and any
+    /// <paramref name="otherReferences"/> (e.g. the mock server host), and its <c>README.md</c>.
+    /// </summary>
+    /// <param name="kind">The test kind, e.g. <c>Unit</c>, which selects the README.</param>
+    /// <param name="projectName">The project name: the kind or its alias.</param>
+    /// <param name="rootNamespace">The root namespace and assembly name.</param>
+    /// <param name="commonReference">The common project's path relative to the test project's directory, if any.</param>
+    /// <param name="otherReferences">Further projects it references, relative to its directory.</param>
+    /// <param name="inheritBuildProperties">Whether <c>Directory.Build.props</c> sets the build properties.</param>
+    /// <returns>The file contents, keyed by path relative to the project directory.</returns>
+    public static IReadOnlyDictionary<string, string> TestProjectFiles(string kind, string projectName, string rootNamespace,
+        string? commonReference, IReadOnlyList<string> otherReferences, bool inheritBuildProperties) => new Dictionary<string, string> {
+            [$"{projectName}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec {
+                InheritsBuildProperties = inheritBuildProperties,
+                RootNamespace = rootNamespace,
+                ProjectReferences = [.. commonReference is null ? Array.Empty<string>() : [commonReference], .. otherReferences]
+            }),
+            ["README.md"] = Readme(kind, projectName)
+        };
+
+    private static string Readme(string kind, string projectName) =>
+        TemplateFiles.Render($"Readme/Tests/{kind}.md", new Dictionary<string, string> { ["ProjectName"] = projectName });
+
+    /// <summary>
     /// The mock server host's files, keyed by path relative to its directory.
     /// </summary>
     /// <param name="rootNamespace">The root namespace and assembly name.</param>
     /// <param name="version">The version of <see cref="MockServerPackage"/>, or <see langword="null"/> under central package management.</param>
     /// <returns>The file contents.</returns>
-    public static IReadOnlyDictionary<string, string> MockServer(string rootNamespace, string? version) => new Dictionary<string, string> {
-        [$"{MockServerProject}.csproj"] = $$"""
-            <Project Sdk="Microsoft.NET.Sdk.Web">
-              <PropertyGroup>
-                <OutputType>Exe</OutputType>
-                <TargetFramework>net10.0</TargetFramework>
-                <ImplicitUsings>enable</ImplicitUsings>
-                <Nullable>enable</Nullable>
-                <RootNamespace>{{rootNamespace}}</RootNamespace>
-                <AssemblyName>{{rootNamespace}}</AssemblyName>
-                <IsPackable>false</IsPackable>
-              </PropertyGroup>
-              <ItemGroup>
-                {{ApplicationTemplates.PackageReference(MockServerPackage, version)}}
-              </ItemGroup>
-              <ItemGroup>
-                <!-- Copied next to the assembly, so the default expectations are found wherever it runs from. -->
-                <None Include="mocks\**\*.json" CopyToOutputDirectory="PreserveNewest" />
-              </ItemGroup>
-            </Project>
+    public static IReadOnlyDictionary<string, string> MockServer(string rootNamespace, string? version) => MockServer(rootNamespace, version, false);
 
-            """,
-        ["EntryPointLocal.cs"] = $$"""
-            using Anarchy.Toolkit.Runtime.Web.MockServer;
-            using Anarchy.Toolkit.Runtime.Web.MockServer.Ui.Extensions.Runtime.Web.MockServer;
-
-            namespace {{rootNamespace}};
-
-            public static class EntryPointLocal
-            {
-                public static async Task<int> Main(string[] args) => await MockServerEntryPoint
-                    .RunAsync(args, server => server
-                        .AddExpectationsFrom(Path.Combine(AppContext.BaseDirectory, "mocks"))
-                        .UseUi());
-            }
-
-            """,
-        ["mocks/ping.json"] = """
-            [
-              {
-                "id": "ping",
-                "httpRequest": { "method": "GET", "path": "/ping" },
-                "httpResponse": { "statusCode": 200, "body": { "message": "pong" } }
-              }
-            ]
-
-            """
-    };
+    /// <summary>The mock server host's files, keyed by path relative to its directory.</summary>
+    /// <param name="rootNamespace">The root namespace and assembly name.</param>
+    /// <param name="version">The version of <see cref="MockServerPackage"/>, or <see langword="null"/> under central package management.</param>
+    /// <param name="inheritBuildProperties">Whether <c>Directory.Build.props</c> sets the build properties.</param>
+    /// <returns>The file contents.</returns>
+    public static IReadOnlyDictionary<string, string> MockServer(string rootNamespace, string? version, bool inheritBuildProperties) =>
+        new Dictionary<string, string> {
+            [$"{MockServerProject}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec {
+                Sdk = "Microsoft.NET.Sdk.Web",
+                InheritsBuildProperties = inheritBuildProperties,
+                Exe = true,
+                RootNamespace = rootNamespace,
+                Properties = inheritBuildProperties ? [] : ["<IsPackable>false</IsPackable>"],
+                ItemGroups = [("Mock expectations, copied next to the assembly so they are found wherever it runs from", ["<None Include=\"mocks\\**\\*.json\" CopyToOutputDirectory=\"PreserveNewest\" />"])],
+                Packages = [(MockServerPackage, version)]
+            }),
+            ["EntryPointLocal.cs"] = TemplateFiles.Render("Tests/MockServer/EntryPointLocal.cs", new Dictionary<string, string> { ["Namespace"] = rootNamespace }),
+            ["mocks/ping.json"] = TemplateFiles.Render("Tests/MockServer/ping.json"),
+            ["README.md"] = Readme(MockServerProject, MockServerProject)
+        };
 }
