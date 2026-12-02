@@ -1,4 +1,3 @@
-using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Api;
 using Anarchy.Toolkit.Runtime.Web.Entity.Security;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.Extensions.DependencyInjection;
@@ -9,7 +8,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;

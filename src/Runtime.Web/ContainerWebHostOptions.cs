@@ -24,5 +24,5 @@ public class ContainerWebHostOptions
     /// <summary>
     /// The networks trusted to set forwarded headers. See <see cref="KnownProxies"/> for the default.
     /// </summary>
-    public IList<System.Net.IPNetwork> KnownIPNetworks { get; } = [];
+    public IList<IPNetwork> KnownIPNetworks { get; } = [];
 }

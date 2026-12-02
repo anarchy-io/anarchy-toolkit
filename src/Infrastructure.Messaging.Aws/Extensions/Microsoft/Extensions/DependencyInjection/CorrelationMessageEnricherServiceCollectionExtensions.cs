@@ -11,6 +11,6 @@ public static class CorrelationMessageEnricherServiceCollectionExtensions
     /// <returns>The same <paramref name="services"/> instance for chaining.</returns>
     [Obsolete("Use the CorrelationId package's AddCorrelationMessageEnricher extension instead.")]
     public static IServiceCollection AddCorrelationMessageEnricher(this IServiceCollection services) =>
-        Anarchy.Toolkit.Infrastructure.CorrelationId.Extensions.Microsoft.Extensions.DependencyInjection
+        CorrelationId.Extensions.Microsoft.Extensions.DependencyInjection
             .CorrelationMessageEnricherServiceCollectionExtensions.AddCorrelationMessageEnricher(services);
 }

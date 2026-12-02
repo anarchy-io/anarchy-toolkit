@@ -68,7 +68,7 @@ public interface IAutomationPreferencesBuild : IFalloutBuild
             if (LayeringApplicationFolders is { } folders)
                 invocation["layering.applicationFolders"] = (JsonNode.Parse(folders), "Fallout parameter");
             var description = Preferences.Describe(invocation, ResolveLayering());
-            if (Verbosity != Fallout.Common.Verbosity.Quiet) Console.WriteLine(description);
+            if (Verbosity != Verbosity.Quiet) Console.WriteLine(description);
         });
     /// <summary>Explicitly saves a typed preference, retaining unrelated overrides.</summary>
     Target SetAnarchyPreference => d => d.Description("Saves one typed Anarchy preference")

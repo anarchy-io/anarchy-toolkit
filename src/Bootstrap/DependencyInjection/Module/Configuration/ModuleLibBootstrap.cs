@@ -1,7 +1,6 @@
 using Anarchy.Toolkit.Bootstrap.Core.Service;
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.Service;
 using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.DependencyInjection;
-using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.Hosting;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Bootstrap.Service.AppSecret;
 using Anarchy.Toolkit.Core.Composition.Module;
@@ -10,7 +9,6 @@ using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.DependencyInjection.Module;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;

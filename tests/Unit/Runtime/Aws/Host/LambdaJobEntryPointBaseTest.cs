@@ -148,7 +148,7 @@ public class LambdaJobEntryPointBaseTest
         }
 
         protected override void ConfigureAppConfiguration(
-            HostBuilderContext context, Microsoft.Extensions.Configuration.IConfigurationBuilder builder)
+            HostBuilderContext context, IConfigurationBuilder builder)
         {
             Calls.Add("configuration");
             IsLocalInConfiguration = context.HostingEnvironment.IsLocal();

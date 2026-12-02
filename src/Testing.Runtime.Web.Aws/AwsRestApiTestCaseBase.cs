@@ -8,7 +8,6 @@ using Anarchy.Toolkit.Testing.Helpers.Http;
 using Anarchy.Toolkit.Testing.Runtime.Web.Aws.Extensions.Amazon.Lambda.APIGatewayEvents;
 using Anarchy.Toolkit.Testing.Runtime.Web.Aws.Extensions.Anarchy.Toolkit.Runtime.Web.Aws;
 using Anarchy.Toolkit.Testing.Runtime.Web.Aws.Extensions.System.Net.Http;
-using Anarchy.Toolkit.Testing.Runtime.Web.Extensions.System.Net.Http;
 using AwesomeAssertions;
 using AwesomeAssertions.Execution;
 using Microsoft.AspNetCore.Mvc.Testing;

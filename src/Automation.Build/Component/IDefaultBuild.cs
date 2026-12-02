@@ -62,7 +62,7 @@ public interface IDefaultBuild : IAutomationPreferencesBuild
     /// </summary>
     [Parameter("Verbosity of dotnet commands (default: diagnostic on CI, minimal otherwise)")]
     DotNetVerbosity ToolVerbosity => TryGetValue(() => ToolVerbosity)
-                                    ?? (Verbosity == Fallout.Common.Verbosity.Quiet ? DotNetVerbosity.quiet
+                                    ?? (Verbosity == Verbosity.Quiet ? DotNetVerbosity.quiet
                                         : Preference<string>("build.toolVerbosity") is { } value
                                         ? (DotNetVerbosity)value
                                         : IsCiBuild ? DotNetVerbosity.diagnostic : DotNetVerbosity.minimal);

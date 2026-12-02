@@ -1,6 +1,5 @@
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.Entity;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
-using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Runtime.Web.Composition.Startup;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.AspNetCore.Builder;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.Extensions.DependencyInjection;

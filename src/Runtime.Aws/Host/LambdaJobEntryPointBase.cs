@@ -45,7 +45,7 @@ public abstract class LambdaJobEntryPointBase<TJobStartup> : JobEntryPointBase<T
     /// The service key of the heartbeat's metric suffix (a keyed <see cref="string"/>); the heartbeat is enabled when
     /// it is registered. Same value as <c>HeartbeatServiceCollectionExtensions.HeartbeatMetricSuffixKey</c>.
     /// </summary>
-    public const string HeartbeatMetricSuffixKey = global::Anarchy.Toolkit.Core.Telemetry.MetricSuffixes.HeartbeatServiceKey;
+    public const string HeartbeatMetricSuffixKey = MetricSuffixes.HeartbeatServiceKey;
 
     private static readonly CallSite HeartbeatCallSite = new("LambdaJobEntryPoint", nameof(InvokeAsync));
 

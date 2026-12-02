@@ -1,7 +1,6 @@
 using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.Core.ResponseStreaming;
 using Amazon.Lambda.TestUtilities;
-using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Runtime.Web.Aws;
 using Anarchy.Toolkit.Runtime.Web.Composition;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.AspNetCore.Builder;
@@ -12,7 +11,6 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
