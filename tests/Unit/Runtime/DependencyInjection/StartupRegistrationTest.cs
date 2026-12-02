@@ -57,7 +57,7 @@ public class StartupRegistrationTest
         : JobStartupBase<TestSettingsModule, TestSettings>(environment, configuration)
     {
         protected override IServiceCollection ConfigureJobCustomServices(IServiceCollection services) => services.UseModule(
-            new ModuleLibConfiguration<TestSettingsModule, TestSettings>(new ModuleTelemetry(correlationIdOptions: _ => options)),
+            new ModuleLibBootstrap<TestSettingsModule, TestSettings>(new ModuleTelemetry(correlationIdOptions: _ => options)),
             Configuration, Environment);
     }
 
@@ -67,7 +67,7 @@ public class StartupRegistrationTest
         protected override string ApiName => "Test";
 
         protected override IServiceCollection ConfigureWebCustomServices(IServiceCollection services) => services.UseModule(
-            new ModuleLibConfiguration<TestSettingsModule, TestSettings>(new ModuleTelemetry(correlationIdOptions: _ => options)),
+            new ModuleLibBootstrap<TestSettingsModule, TestSettings>(new ModuleTelemetry(correlationIdOptions: _ => options)),
             Configuration, Environment);
 
         public override void Configure(IApplicationBuilder app) { }

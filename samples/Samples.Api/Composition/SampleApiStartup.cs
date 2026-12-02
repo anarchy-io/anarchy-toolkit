@@ -29,7 +29,7 @@ public sealed class SampleApiStartup(IWebHostEnvironment environment, IConfigura
         var settings = AppSettings;
 
         return PostgresHealthServiceCollectionExtensions.AddPostgresHealthReports(base.ConfigureWebCustomServices(services)
-                .UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>()
+                .UseModule(new ModuleLibBootstrap<ModuleAppSettings, AppSettings>()
                     .WithSecretManagement(new ModuleAwsSecretManagement()), Configuration, Environment)
                 .UseModule(new ModulePostgres(
                     _ => PostgresOptions(settings.Postgres),

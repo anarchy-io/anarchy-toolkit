@@ -43,7 +43,7 @@ public sealed class SampleUiStartup(IWebHostEnvironment environment, IConfigurat
     protected override IServiceCollection ConfigureWebCustomServices(IServiceCollection services)
     {
         base.ConfigureWebCustomServices(services)
-            .UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(), Configuration, Environment)
+            .UseModule(new ModuleLibBootstrap<ModuleAppSettings, AppSettings>(), Configuration, Environment)
             .AddToolkitUiApiHttpClient(TimeSpan.FromSeconds(30));
 
         return services
