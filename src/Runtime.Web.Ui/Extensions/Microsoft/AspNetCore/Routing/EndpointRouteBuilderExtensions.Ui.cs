@@ -85,7 +85,7 @@ public static class EndpointRouteBuilderExtensions
             var options = endpoints.ServiceProvider.GetRequiredService<UiAuthenticationOptions>();
 
             endpoints
-                .MapPost(options.LoginEndpointPath,
+                .MapPost(options.PathBackendLogin,
                     (HttpContext context,
                      UiSessionHandler sessionHandler,
                      [FromForm(Name = "clientId")] string? clientId,
@@ -97,7 +97,7 @@ public static class EndpointRouteBuilderExtensions
                 .AllowAnonymous();
 
             endpoints
-                .MapGet(options.LogoutPath,
+                .MapGet(options.PathBackendLogout,
                     (HttpContext context, UiSessionHandler sessionHandler) => sessionHandler.HandleLogoutAsync(context))
                 .AllowAnonymous();
 

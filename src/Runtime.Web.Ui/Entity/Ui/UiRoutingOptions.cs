@@ -18,14 +18,14 @@ public record UiRoutingOptions
     public string PathBase {
         get;
         init {
-            var trimmed = (value ?? string.Empty).Trim().Trim('/');
+            var trimmed = value.Trim().Trim('/');
             field = trimmed.Length == 0 ? string.Empty : "/" + trimmed;
         }
     } = "";
 
     /// <summary>Route prefix of the Blazor pages.</summary>
-    public string UiRoutePrefix { get; init; } = "ui";
+    public string UiRoutePrefix { get; init; } = string.Empty;
 
     /// <summary>Route prefix of the HTTP endpoints (login, logout, ...).</summary>
-    public string EndpointRoutePrefix { get; init; } = "endpoint";
+    public string EndpointRoutePrefix { get; init; } = "__backend";
 }

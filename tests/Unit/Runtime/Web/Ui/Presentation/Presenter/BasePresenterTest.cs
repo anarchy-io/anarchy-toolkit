@@ -18,8 +18,8 @@ public class BasePresenterTest
         var presenter = Create("Testing", prefix: true);
 
         presenter.GetRoute("favicon.png").Should().Be("/testing/favicon.png");
-        presenter.GetUiRoute("orders").Should().Be("/testing/ui/orders");
-        presenter.GetEndpointRoute("/auth/login").Should().Be("/testing/endpoint/auth/login");
+        presenter.GetUiRoute("orders").Should().Be("/testing/orders");
+        presenter.GetEndpointRoute("/auth/login").Should().Be("/testing/__backend/auth/login");
     }
 
     [Fact]
@@ -28,13 +28,13 @@ public class BasePresenterTest
         var presenter = Create("Development", prefix: true);
 
         presenter.GetRoute().Should().Be("/");
-        presenter.GetUiRoute().Should().Be("/ui");
+        presenter.GetUiRoute().Should().Be("/");
     }
 
     [Fact]
     public void GetRoute_PrefixingDisabled_DoesNotPrefix()
     {
-        Create("Production", prefix: false).GetUiRoute("login").Should().Be("/ui/login");
+        Create("Production", prefix: false).GetUiRoute("login").Should().Be("/login");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class BasePresenterTest
             Mock.Of<IHostEnvironment>(x => x.EnvironmentName == "Testing"));
 
         presenter.BaseHypertextReference.Should().Be("/__mock/ui/testing");
-        presenter.GetUiRoute("orders").Should().Be("/__mock/ui/testing/ui/orders");
+        presenter.GetUiRoute("orders").Should().Be("/__mock/ui/testing/orders");
     }
 
     [Fact]

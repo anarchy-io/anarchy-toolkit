@@ -70,8 +70,8 @@ public static partial class ServiceCollectionExtensions
             services
                 .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(cookieOptions => {
-                    cookieOptions.LoginPath = options.LoginPath;
-                    cookieOptions.LogoutPath = options.LogoutPath;
+                    cookieOptions.LoginPath = options.PathFrontendLogin;
+                    cookieOptions.LogoutPath = options.PathBackendLogout;
                     cookieOptions.Cookie.HttpOnly = options.HttpOnly;
                     cookieOptions.Cookie.IsEssential = options.IsEssential;
                     cookieOptions.Cookie.SecurePolicy = options.SecurePolicy;

@@ -37,7 +37,7 @@ public class UiSessionHandler(
     /// </remarks>
     /// <param name="context">The current HTTP context.</param>
     /// <param name="request">The posted login request.</param>
-    /// <returns>A redirect to <see cref="UiAuthenticationOptions.HomePath"/> on success, or to the login page on failure.</returns>
+    /// <returns>A redirect to <see cref="UiAuthenticationOptions.PathFrontendRoot"/> on success, or to the login page on failure.</returns>
     /// <exception cref="KeyNotFoundException">The target environment is not configured.</exception>
     public async Task<IResult> HandleLoginAsync(
         HttpContext context,
@@ -61,6 +61,7 @@ public class UiSessionHandler(
             request.ClientId,
             request.ClientSecret,
             context.RequestAborted);
+
         if (token is null)
         {
             return RedirectToLogin(context, UiLoginErrors.AuthFailed);
@@ -84,18 +85,18 @@ public class UiSessionHandler(
                 ExpiresUtc = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn)
             });
 
-        return Results.Redirect(context.Request.PathBase + options.HomePath);
+        return Results.Redirect(context.Request.PathBase + options.PathFrontendRoot);
     }
 
     /// <summary>Signs the user out (clears the auth cookie) and redirects to the login page.</summary>
     /// <param name="context">The current HTTP context.</param>
-    /// <returns>A redirect to <see cref="UiAuthenticationOptions.LoginPath"/>.</returns>
+    /// <returns>A redirect to <see cref="UiAuthenticationOptions.PathFrontendLogin"/>.</returns>
     public async Task<IResult> HandleLogoutAsync(HttpContext context)
     {
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return Results.Redirect(context.Request.PathBase + options.LoginPath);
+        return Results.Redirect(context.Request.PathBase + options.PathFrontendLogin);
     }
 
     private IResult RedirectToLogin(HttpContext context, string error) =>
-        Results.Redirect($"{context.Request.PathBase}{options.LoginPath}?{UiLoginErrors.QueryParameter}={error}");
+        Results.Redirect($"{context.Request.PathBase}{options.PathFrontendLogin}?{UiLoginErrors.QueryParameter}={error}");
 }

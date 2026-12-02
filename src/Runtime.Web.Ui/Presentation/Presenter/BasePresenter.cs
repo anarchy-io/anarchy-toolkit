@@ -15,8 +15,8 @@ namespace Anarchy.Toolkit.Runtime.Web.Ui.Presentation.Presenter;
 /// <example>
 /// <code language="csharp">
 /// // With default options on a local host:
-/// presenter.GetUiRoute("orders");          // "/ui/orders"
-/// presenter.GetEndpointRoute("auth/logout"); // "/endpoint/auth/logout"
+/// presenter.GetUiRoute("orders");          // "/orders"
+/// presenter.GetEndpointRoute("auth/logout"); // "/__backend/auth/logout"
 /// </code>
 /// </example>
 /// <param name="routingOptions">How rendered links are built.</param>

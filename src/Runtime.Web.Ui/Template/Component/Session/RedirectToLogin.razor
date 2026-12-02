@@ -6,6 +6,6 @@
     /// <summary>Navigates (full page load) to the login page.</summary>
     protected override void OnInitialized()
     {
-        Navigation.NavigateTo(Presenter.GetRoute(AuthenticationOptions.LoginPath), forceLoad: true);
+        Navigation.NavigateTo(Presenter.GetRoute(AuthenticationOptions.PathFrontendLogin), forceLoad: true);
     }
 }

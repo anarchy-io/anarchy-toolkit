@@ -34,7 +34,7 @@
             </div>
         }
 
-        <form method="post" action="@Presenter.GetRoute(AuthenticationOptions.LoginEndpointPath)">
+        <form method="post" action="@Presenter.GetRoute(AuthenticationOptions.PathBackendLogin)">
             <AntiforgeryToken />
 
             @if (Presenter.ShowEnvironmentSelector)
@@ -108,7 +108,7 @@
 
         if (await SessionContext.IsAuthenticatedAsync())
         {
-            Navigation.NavigateTo(Presenter.GetRoute(AuthenticationOptions.HomePath), forceLoad: true);
+            Navigation.NavigateTo(Presenter.GetRoute(AuthenticationOptions.PathFrontendRoot), forceLoad: true);
             return;
         }
 

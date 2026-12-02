@@ -13,24 +13,39 @@ namespace Anarchy.Toolkit.Runtime.Web.Ui.Entity.Ui;
 public record UiAuthenticationOptions
 {
     /// <summary>
-    /// The login page for unauthenticated users.
-    /// </summary>
-    public string LoginPath { get; init; } = "/ui/login";
-
-    /// <summary>
-    /// The endpoint the login form posts its client credentials to.
-    /// </summary>
-    public string LoginEndpointPath { get; init; } = "/endpoint/auth/login";
-
-    /// <summary>
-    /// The logout endpoint; it clears the auth cookie and redirects to <see cref="LoginPath"/>.
-    /// </summary>
-    public string LogoutPath { get; init; } = "/endpoint/auth/logout";
-
-    /// <summary>
     /// Where users land after a successful login.
     /// </summary>
-    public string HomePath { get; init; } = "/ui";
+    public string PathFrontendRoot { get; init; } = "/";
+
+    /// <summary>
+    /// The login page for unauthenticated users. Relative to its root unless it starts with <c>/</c>.
+    /// </summary>
+    public string PathFrontendLogin {
+        get => Combine(PathFrontendRoot, field);
+        init;
+    } = "login";
+
+    /// <summary>
+    /// Where users' requests go to
+    /// </summary>
+    public string PathBackendRoot { get; init; } = "/__backend";
+
+    /// <summary>
+    /// The endpoint the login form posts its client credentials to. Relative to its root unless it starts with <c>/</c>.
+    /// </summary>
+    public string PathBackendLogin {
+        get => Combine(PathBackendRoot, field);
+        init;
+    } = "auth/login";
+
+    /// <summary>
+    /// The logout endpoint; it clears the auth cookie and redirects to <see cref="PathFrontendLogin"/>.
+    /// Relative to <see cref="PathBackendRoot"/> unless it starts with <c>/</c>.
+    /// </summary>
+    public string PathBackendLogout {
+        get => Combine(PathBackendRoot, field);
+        init;
+    } = "auth/logout";
 
     /// <summary>
     /// OAuth scope requested when exchanging the user's client credentials. When empty, no scope is sent and the
@@ -73,4 +88,7 @@ public record UiAuthenticationOptions
     /// Enable cookie authentication.
     /// </summary>
     public bool EnableCookieAuth { get; init; } = true;
+
+    private static string Combine(string root, string path) =>
+        path.StartsWith('/') ? path : $"{root.TrimEnd('/')}/{path}";
 }

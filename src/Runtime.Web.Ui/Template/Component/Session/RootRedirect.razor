@@ -8,8 +8,8 @@
     protected override async Task OnInitializedAsync()
     {
         var destination = await SessionContext.IsAuthenticatedAsync()
-            ? AuthenticationOptions.HomePath
-            : AuthenticationOptions.LoginPath;
+            ? AuthenticationOptions.PathFrontendRoot
+            : AuthenticationOptions.PathFrontendLogin;
 
         Navigation.NavigateTo(Presenter.GetRoute(destination), forceLoad: true);
     }
