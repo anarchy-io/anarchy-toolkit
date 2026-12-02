@@ -24,8 +24,8 @@ anarchy-toolkit bootstrap
 It asks for:
 
 1. the solution name and output directory, which must be empty or not exist yet;
-2. whether it will contain one application or several, before choosing a layering mode;
-3. for one application, its kind and folder name (default: `App`); for several, which applications to start with and a name for each;
+2. whether it will contain one application or several, before choosing a layering mode, and an optional organization namespace prefix (e.g. `Acme` for `Acme.Shop.*` namespaces and assembly names), saved as `scaffolding.namespacePrefix` when you save the preferences;
+3. for one application, its kind and project name, named after its type by default (`WebApi`, `WebUi` or `Worker`; `App` is refused, since macOS will not run an executable ending in `.App`); for several, which applications to start with and a name for each;
 4. how projects are mapped to layers: by folder (the default) or by name prefix;
 5. the layers, innermost first (default: `Core, Infrastructure, Bootstrap, Runtime, Apps`); a library project is created per layer but `Apps`, each referencing the one below it, and the applications reference the Runtime library;
 6. for each API, whether to include Swagger and its theme, and the optional entry points: a container for APIs and UIs, an AWS Lambda for APIs and jobs;
@@ -43,7 +43,7 @@ anarchy-toolkit bootstrap MyApp --output ./MyApp [--with-skills] [--no-tests] [-
 `--layout monorepo` keeps shared libraries under `src/`, grouped in `src/Library`, with applications in
 `src/Apps/Apis`, `src/Apps/Jobs` and `src/Apps/Ui`; `--layout single-app` puts them directly under `src` and maps one
 application folder to the `Apps` layer. `--no-tests` skips the test projects, `--with-mock-server` adds the mock
-server host, and `--isolated-app-settings` gives each application its own settings instead of the shared ones. The folder defaults to `App`;
+server host, and `--isolated-app-settings` gives each application its own settings instead of the shared ones. The folder defaults to the application's type (`WebApi`, `WebUi` or `Worker`);
 choose names such as `Api`, `Job`, `Cli` or the solution name with `--application-folder`. Use `--layering prefix` to
 choose project-name prefixes without the wizard; use
 `--save-preferences` only when the selected preference should be persisted. Otherwise bootstrap and scaffold use

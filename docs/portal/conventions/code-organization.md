@@ -80,11 +80,10 @@ src/
 ├── Core/                         # Core.csproj
 ├── Infrastructure/               # Infrastructure.csproj
 ├── Bootstrap/                    # Bootstrap.csproj
-├── Runtime/                      # Runtime.csproj
-└── App/                          # the application project
+└── WebApi/                       # the application project, the Runtime layer
 ```
 
-Dependencies point down: `App → Runtime → Bootstrap → Infrastructure → Core`. Name the application project `App`, `Api`, `Job`, `Program`, `Cli` or after the solution. For this layout, set `layering.libraryRoot` to `src` and map the application folder in `.anarchy-toolkit.json`, or pass those choices directly to the operation.
+Dependencies point down: `Runtime → Bootstrap → Infrastructure → Core`, the application being the only project of the final `Runtime` layer. Name it after its type (`WebApi`, `WebUi`, `Worker`, `Cli`) or after the solution, never `App`: macOS will not run an executable whose name ends in `.App`. What it needs from a lower layer lives in that layer's library (its `AppSettings` in Infrastructure, its `ModuleAppSettings` in Bootstrap). For this layout, set `layering.libraryRoot` to `src` and map the application folder in `.anarchy-toolkit.json`, or pass those choices directly to the operation.
 
 ### Tests
 
