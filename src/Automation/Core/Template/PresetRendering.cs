@@ -5,12 +5,12 @@ namespace Anarchy.Toolkit.Automation.Core.Template;
 /// <summary>Renders what <see cref="ScaffoldExtras"/> adds to generated startups and entry points.</summary>
 internal static class PresetRendering
 {
-    private const string ToolkitModuleLine = ".UseModule(new ModuleLibConfiguration<";
+    private const string ToolkitModuleLine = ".UseModule(new ModuleLibBootstrap<";
     private const string WorkersExtensions = "Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection";
     private const string AwsConfiguration = "Anarchy.Toolkit.Bootstrap.Aws.Extensions.Microsoft.Extensions.Configuration";
 
     /// <summary>
-    /// Puts the preset modules before the toolkit's <c>ModuleLibConfiguration</c> line of a startup and, for a job with
+    /// Puts the preset modules before the toolkit's <c>ModuleLibBootstrap</c> line of a startup and, for a job with
     /// the heartbeat, <c>.AddHeartbeat()</c> after it.
     /// </summary>
     public static string Startup(string text, ApplicationContext context)

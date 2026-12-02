@@ -63,9 +63,16 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     public static SolutionLayout Default { get; } = new(LayeringMode.Folder, DefaultLayers);
 
     /// <summary>
-    /// The layers that get a library project: every layer but <see cref="AppsLayer"/>.
+    /// The layers that get a library project: every layer but <see cref="AppsLayer"/> and the
+    /// <see cref="ApplicationLayer"/>, whose only project is the application.
     /// </summary>
-    public IReadOnlyList<string> LibraryLayers => Layers.Where(layer => layer != AppsLayer).ToArray();
+    public IReadOnlyList<string> LibraryLayers => Layers.Where(layer => layer != AppsLayer && layer != ApplicationLayer).ToArray();
+
+    /// <summary>
+    /// The layer applications belong to: <see cref="AppsLayer"/>, or in a <see cref="IsSingleApplication">single-app
+    /// layout</see> the layer its application folder is mapped to, the final one (e.g. <see cref="RuntimeLayer"/>).
+    /// </summary>
+    public string ApplicationLayer => IsSingleApplication ? ApplicationFolders.Values.First() : AppsLayer;
 
     /// <summary>
     /// The solution-relative folder holding every layered project; projects outside it (tests, samples, the build
@@ -129,14 +136,15 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     public string? ApplicationFolderOf(ApplicationKind kind)
     {
         if (Mode != LayeringMode.Folder) return null;
+        var layer = ApplicationLayer;
         var standard = ApplicationFolders
-            .Where(entry => entry.Value == LayerOf(kind) &&
+            .Where(entry => entry.Value == layer &&
                             string.Equals(entry.Key.Replace('\\', '/').TrimEnd('/').Split('/')[^1], FolderOf(kind), StringComparison.OrdinalIgnoreCase))
             .Select(entry => entry.Key.Replace('\\', '/').TrimEnd('/'))
             .FirstOrDefault();
         if (standard is not null) return standard;
 
-        var custom = ApplicationFolders.Where(entry => entry.Value == LayerOf(kind))
+        var custom = ApplicationFolders.Where(entry => entry.Value == layer)
             .Select(entry => entry.Key.Replace('\\', '/').TrimEnd('/')).Take(2).ToArray();
         return custom.Length == 1 ? custom[0] : null;
     }
@@ -148,7 +156,7 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <param name="kind">The application kind.</param>
     /// <returns><see langword="true"/> if applications of <paramref name="kind"/> can be scaffolded.</returns>
     public bool Supports(ApplicationKind kind) =>
-        Layers.Contains(LayerOf(kind)) && (Mode == LayeringMode.Prefix || ApplicationFolderOf(kind) is not null);
+        Enum.IsDefined(kind) && Layers.Contains(ApplicationLayer) && (Mode == LayeringMode.Prefix || ApplicationFolderOf(kind) is not null);
 
     /// <summary>
     /// The library project file of a layer, relative to the solution directory.
@@ -236,7 +244,8 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <summary>
     /// Whether this is a single-app layout: in <see cref="LayeringMode.Folder"/>, the layer libraries sit directly under
     /// <see cref="Root"/> (<c>src/Core</c>, <c>src/Infrastructure</c>, ...) and the application is the final layer's
-    /// only project, named after its one application folder, itself directly under the root (<c>src/App/App.csproj</c>).
+    /// only project, named after its one application folder, itself directly under the root
+    /// (<c>src/WebUi/WebUi.csproj</c>, mapped to the <see cref="RuntimeLayer"/>).
     /// </summary>
     public bool IsSingleApplication =>
         Mode == LayeringMode.Folder && string.Equals(Normalize(LibraryRoot ?? Root), Normalize(Root), StringComparison.OrdinalIgnoreCase) &&
@@ -245,7 +254,7 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
 
     /// <summary>
     /// In a <see cref="IsSingleApplication">single-app layout</see>, the name the application of a kind must have: its
-    /// application folder's name, e.g. <c>App</c> for <c>src/App</c>; otherwise <see langword="null"/>, any name.
+    /// application folder's name, e.g. <c>WebUi</c> for <c>src/WebUi</c>; otherwise <see langword="null"/>, any name.
     /// </summary>
     /// <param name="kind">The application kind.</param>
     /// <returns>The required project name, or <see langword="null"/>.</returns>
@@ -302,7 +311,7 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     public string? LibraryOf(ApplicationKind kind)
     {
         if (!Supports(kind)) return null;
-        var index = Layers.ToList().IndexOf(LayerOf(kind));
+        var index = Layers.ToList().IndexOf(ApplicationLayer);
         return index > 0 ? LibraryProjectPath(Layers[index - 1]) : null;
     }
 
@@ -313,8 +322,8 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <param name="kind">The application kind.</param>
     /// <returns>The message, naming the mapping to add.</returns>
     public string MissingApplicationFolder(ApplicationKind kind) =>
-        $"The layering configuration maps no {FolderOf(kind)} folder to the {LayerOf(kind)} layer; add " +
-        $"\"{Normalize(Root)}/{AppsLayer}/{FolderOf(kind)}\": \"{LayerOf(kind)}\" to its applicationFolders.";
+        $"The layering configuration maps no {FolderOf(kind)} folder to the {ApplicationLayer} layer; add " +
+        $"\"{Normalize(Root)}/{AppsLayer}/{FolderOf(kind)}\": \"{ApplicationLayer}\" to its applicationFolders.";
 
     private static string Normalize(string path) => path.Replace('\\', '/').TrimEnd('/');
 }

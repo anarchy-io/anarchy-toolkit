@@ -20,17 +20,11 @@ public static class CentralPackages
     /// </summary>
     /// <param name="versions">The versions, keyed by package ID.</param>
     /// <returns>The content of a <c>Directory.Packages.props</c>.</returns>
-    public static string Render(IReadOnlyDictionary<string, string> versions) => $"""
-        <Project>
-          <PropertyGroup>
-            <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-          </PropertyGroup>
-          <ItemGroup>
-        {string.Concat(versions.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(pair => $"    <PackageVersion Include=\"{pair.Key}\" Version=\"{pair.Value}\" />\n"))}  </ItemGroup>
-        </Project>
-
-        """;
+    public static string Render(IReadOnlyDictionary<string, string> versions) =>
+        Core.Template.TemplateFiles.Render("Solution/Directory.Packages.props", new Dictionary<string, string> {
+            ["PackageVersions"] = string.Concat(versions.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(pair => $"    <PackageVersion Include=\"{pair.Key}\" Version=\"{pair.Value}\" />\n"))
+        });
 
     /// <summary>
     /// The <c>Directory.Packages.props</c> a project in <paramref name="directory"/> would import (the nearest one,
@@ -73,8 +67,12 @@ public static class CentralPackages
         var entry = new XElement(ns + "PackageVersion", new XAttribute("Include", packageId), new XAttribute("Version", version));
         if (versions.LastOrDefault() is { } last)
         {
+            // Keep a sorted list sorted: insert before the first entry that sorts after the new one.
+            var next = versions.FirstOrDefault(element =>
+                string.Compare((string?)element.Attribute("Include"), packageId, StringComparison.OrdinalIgnoreCase) > 0);
             var indent = last.PreviousNode is XText text ? text.Value : "\n    ";
-            last.AddAfterSelf(new XText(indent), entry);
+            if (next is not null) next.AddBeforeSelf(entry, new XText(indent));
+            else last.AddAfterSelf(new XText(indent), entry);
         }
         else
         {

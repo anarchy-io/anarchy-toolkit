@@ -24,7 +24,7 @@ public class PresetRenderingTest
         var startup = files[StartupFile(files)];
         startup.Should().Contain("using Acme.Telemetry;");
         startup.IndexOf(".UseModule(new ModuleAcmeTelemetry(), Configuration, Environment)", StringComparison.Ordinal)
-            .Should().BePositive().And.BeLessThan(startup.IndexOf(".UseModule(new ModuleLibConfiguration<", StringComparison.Ordinal));
+            .Should().BePositive().And.BeLessThan(startup.IndexOf(".UseModule(new ModuleLibBootstrap<", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -53,8 +53,7 @@ public class PresetRenderingTest
     {
         var api = Render(new ApplicationSpec(ApplicationKind.Api, "Orders") { Container = true }, ScaffoldExtras.None);
 
-        api["EntryPoint.cs"].Should().Contain("WebAppEntryPoint.RunWebHost<Startup>(args, 5000, 5001);")
-            .And.Contain("WebAppEntryPoint.RunContainerWebHost<Startup>(args);");
+        api["EntryPoint.cs"].Should().Contain("WebAppEntryPoint.Run<Startup>(args, 5000, 5001);");
     }
 
     [Fact]
@@ -62,10 +61,12 @@ public class PresetRenderingTest
     {
         var files = Render(new ApplicationSpec(ApplicationKind.Api, "Orders") { Container = true, ApiLambda = true }, Extras);
 
-        files["EntryPoint.cs"].Should().Contain("new WebHostOptions { PortInsecure = 5000, PortSecure = 5001 }, builder =>")
-            .And.Contain("AcmeEnvironments.Configure();").And.Contain("using Acme.Hosting;");
-        files["EntryPoint.cs"].Should().Contain("RunContainerWebHost<Startup>(args, builder =>")
-            .And.Contain("(configuration, environment) => configuration.AddAwsSystemsManagerParameterStore(environment, [\"/acme/${env:STAGE}/orders\"]");
+        var entryPoint = files["EntryPoint.cs"];
+        entryPoint.Should().Contain("new WebHostOptions { PortInsecure = 5000, PortSecure = 5001 }")
+            .And.Contain("configureLocalWebHostBuilder: builder =>").And.Contain("configureContainerWebApplicationBuilder: builder =>")
+            .And.Contain("AcmeEnvironments.Configure();").And.Contain("using Acme.Hosting;")
+            .And.Contain("configuration.AddAwsSystemsManagerParameterStore(environment, [\"/acme/${env:STAGE}/orders\"]");
+        Count(entryPoint, "AddAwsSystemsManagerParameterStore(").Should().Be(1);
         var lambda = files["EntryPointLambda.cs"];
         lambda.Should().Contain("protected override void ConfigureWebHostBuilder(IWebHostBuilder builder)")
             .And.Contain("protected override void ConfigureAppConfiguration(WebHostBuilderContext context, IConfigurationBuilder builder)");

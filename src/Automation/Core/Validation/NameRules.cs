@@ -27,6 +27,17 @@ public static partial class NameRules
     public static bool IsValidSolutionName(string? name) => name is not null && SolutionNameRegex().IsMatch(name);
 
     /// <summary>
+    /// Why <paramref name="name"/> cannot name an application project, or null if it can: <c>App</c> is reserved,
+    /// since macOS takes an executable whose name ends in <c>.App</c> (e.g. <c>Shop.App</c>) for an application
+    /// bundle and refuses to run it.
+    /// </summary>
+    /// <param name="name">The candidate name.</param>
+    /// <returns>The error message, or <see langword="null"/>.</returns>
+    public static string? ReservedApplicationNameHelp(string? name) => string.Equals(name, "App", StringComparison.OrdinalIgnoreCase)
+        ? $"'{name}' cannot name an application: macOS treats an executable ending in '.{name}' as an application bundle and will not run it. Name it after its type instead, such as WebApi, WebUi or Worker."
+        : null;
+
+    /// <summary>
     /// Whether a name can be used for an application or layer: a letter followed by letters and digits.
     /// </summary>
     /// <param name="name">The candidate name.</param>

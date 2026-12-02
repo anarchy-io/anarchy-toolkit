@@ -98,8 +98,8 @@ public sealed partial record SolutionWorkspace(
             .Select(Path.GetFileNameWithoutExtension).OfType<string>().ToArray();
         var ports = files.Where(file => Path.GetFileName(file) is "Program.cs" or "EntryPointLocal.cs" or "EntryPoint.cs")
             .SelectMany(file => RunWebHostRegex().Matches(File.ReadAllText(file)))
-            .SelectMany(match => match.Groups[1].Success
-                ? new[] { int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value) }
+            .SelectMany(match => match.Groups["http"].Success
+                ? new[] { int.Parse(match.Groups["http"].Value), int.Parse(match.Groups["https"].Value) }
                 : [LocalPorts.First, LocalPorts.First + 1])
             .ToHashSet();
 
@@ -109,8 +109,9 @@ public sealed partial record SolutionWorkspace(
     }
 
     /// <summary>
-    /// <c>RunWebHost&lt;Startup&gt;(args)</c> (default ports) or <c>RunWebHost&lt;Startup&gt;(args, 5002, 5003)</c>.
+    /// <c>Run&lt;Startup&gt;(args)</c> or <c>RunWebHost&lt;Startup&gt;(args)</c> (default ports), with the ports
+    /// (<c>args, 5002, 5003</c>) or a <c>new WebHostOptions { PortInsecure = 5002, PortSecure = 5003 }</c>.
     /// </summary>
-    [GeneratedRegex(@"RunWebHost<[^>]+>\(\s*args\s*(?:,\s*(\d+)\s*,\s*(\d+)\s*)?\)")]
+    [GeneratedRegex(@"\bRun(?:WebHost)?<[^>]+>\(\s*args\s*(?:,\s*(?<http>\d+)\s*,\s*(?<https>\d+)\s*\)|,\s*new\s+WebHostOptions\s*\{\s*PortInsecure\s*=\s*(?<http>\d+)\s*,\s*PortSecure\s*=\s*(?<https>\d+)|\))")]
     private static partial Regex RunWebHostRegex();
 }

@@ -1,0 +1,5 @@
+## Releases
+
+### {{Version}}
+
+- Initial release.

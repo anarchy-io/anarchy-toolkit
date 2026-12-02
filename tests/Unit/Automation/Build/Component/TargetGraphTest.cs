@@ -414,7 +414,7 @@ public class TargetGraphTest
             .Be(DotNetVerbosity.quiet);
 
         ((IFalloutBuild)build).Verbosity.Should()
-            .Be(Fallout.Common.Verbosity.Quiet);
+            .Be(Verbosity.Quiet);
     }
 
     [Fact]
@@ -603,11 +603,11 @@ public class TargetGraphTest
             .BeTrue();
 
         defaults.ToolVerbosity.Should()
-            .Be(Fallout.Common.Tools.DotNet.DotNetVerbosity.minimal);
+            .Be(DotNetVerbosity.minimal);
 
         build.IsCiBuild = true;
         defaults.ToolVerbosity.Should()
-            .Be(Fallout.Common.Tools.DotNet.DotNetVerbosity.diagnostic);
+            .Be(DotNetVerbosity.diagnostic);
 
         ((ILayeringBuild)build).Layering.Should()
             .BeEquivalentTo(SolutionLayout.Default);
@@ -880,7 +880,7 @@ public class TargetGraphTest
                               IDependencyMapBuild, IBoilerplateBuild, IDependencyUpgradeBuild, IGitHooksBuild,
                               IDockerBuild, IMockServerBuild, IFalloutBuild
     {
-        Verbosity IFalloutBuild.Verbosity => Fallout.Common.Verbosity.Quiet;
+        Verbosity IFalloutBuild.Verbosity => Verbosity.Quiet;
         public AbsolutePath TestRoot { get; set; } = AbsolutePath.Create(Directory.GetCurrentDirectory());
         AbsolutePath IFalloutBuild.RootDirectory => TestRoot;
 

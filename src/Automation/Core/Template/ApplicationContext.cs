@@ -47,15 +47,36 @@ public sealed record ApplicationContext(
     /// </summary>
     public SharedAppSettings? SharedSettings { get; init; }
 
+    /// <summary>
+    /// In a single-app layout, the root namespaces of the layer libraries the application puts its settings (and a
+    /// UI its fake auth service) in; <see langword="null"/> when the application keeps them.
+    /// </summary>
+    public SingleAppLibraries? Libraries { get; init; }
+
+    /// <summary>
+    /// Whether the solution's <c>Directory.Build.props</c> sets the build properties (target framework, nullable,
+    /// implicit usings), so the project leaves them out.
+    /// </summary>
+    public bool InheritsBuildProperties { get; init; }
+
     /// <summary>The namespace of the <c>AppSettings</c> class the application uses.</summary>
-    public string SettingsNamespace => SharedSettings is { } shared
-        ? $"{shared.InfrastructureNamespace}.Entity.Configuration"
-        : $"{Namespace}.Infrastructure.Entity.Configuration";
+    public string SettingsNamespace => Libraries is { } libraries
+        ? $"{libraries.InfrastructureNamespace}.Entity.Configuration"
+        : SharedSettings is { } shared
+            ? $"{shared.InfrastructureNamespace}.Entity.Configuration"
+            : $"{Namespace}.Infrastructure.Entity.Configuration";
 
     /// <summary>The namespace of the <c>ModuleAppSettings</c> class the application uses.</summary>
-    public string ModuleNamespace => SharedSettings is { } shared
-        ? $"{shared.BootstrapNamespace}.DependencyInjection"
-        : $"{Namespace}.Composition.DependencyInjection";
+    public string ModuleNamespace => Libraries is { } libraries
+        ? $"{libraries.BootstrapNamespace}.Composition.DependencyInjection"
+        : SharedSettings is { } shared
+            ? $"{shared.BootstrapNamespace}.DependencyInjection"
+            : $"{Namespace}.Composition.DependencyInjection";
+
+    /// <summary>The namespace of a UI's fake auth service.</summary>
+    public string FakeAuthNamespace => Libraries is { } libraries
+        ? $"{libraries.InfrastructureNamespace}.FakeAuth"
+        : $"{Namespace}.Infrastructure.FakeAuth";
 
     /// <summary>The startup class and filename for this application.</summary>
     public string StartupName => LayeringMode == LayeringMode.Folder
@@ -69,3 +90,11 @@ public sealed record ApplicationContext(
 /// <param name="InfrastructureNamespace">The Infrastructure library's root namespace, holding <c>AppSettings</c>.</param>
 /// <param name="BootstrapNamespace">The Bootstrap library's root namespace, holding <c>ModuleAppSettings</c>.</param>
 public sealed record SharedAppSettings(string InfrastructureNamespace, string BootstrapNamespace);
+
+/// <summary>
+/// The root namespaces of a single-app solution's layer libraries, which hold what its application would otherwise
+/// carry in layer-named folders.
+/// </summary>
+/// <param name="InfrastructureNamespace">The Infrastructure library's root namespace, holding <c>AppSettings</c>.</param>
+/// <param name="BootstrapNamespace">The Bootstrap library's root namespace, holding <c>ModuleAppSettings</c>.</param>
+public sealed record SingleAppLibraries(string InfrastructureNamespace, string BootstrapNamespace);

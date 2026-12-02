@@ -1,0 +1,11 @@
+@using global::{{Namespace}}.Template.Component.Layout
+@using Anarchy.Toolkit.Runtime.Web.Ui.Presentation.Presenter
+@using Anarchy.Toolkit.Runtime.Web.Ui.Template.Component.Json
+@using Anarchy.Toolkit.Runtime.Web.Ui.Template.Component.Layout
+@using Anarchy.Toolkit.Runtime.Web.Ui.Template.Component.Session
+@using Anarchy.Toolkit.Runtime.Web.Ui.Template.Component.Shared
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web

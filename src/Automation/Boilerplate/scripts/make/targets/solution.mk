@@ -1,6 +1,6 @@
 # >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 #############################
-## PROJECT COMPILATION
+## SOLUTION
 #############################
 #@ anarchy-develop
 
@@ -22,4 +22,14 @@ compile: #? Compiles the solution
 .PHONY: list_projects
 list_projects: #? Lists all projects within the solution
 	${MAKE} anarchy SKIP_TITLE=true TARGET=ListProjects
+
+.PHONY: appsettings
+appsettings: #? Generates the untracked appsettings.Development.json files from their appsettings.json.template
+#+ RESET|bool|Ask again for every template key, offering the current value as default (DEFAULT=false)
+	@$(SCRIPTS_DIR)/console/title.sh 'cyan' 'Generating Development AppSettings'
+ifeq ($(RESET),true)
+	${MAKE} anarchy SKIP_TITLE=true TARGET="GenerateAppSettings --reset-app-settings"
+else
+	${MAKE} anarchy SKIP_TITLE=true TARGET=GenerateAppSettings
+endif
 # <<< anarchy-toolkit <<<

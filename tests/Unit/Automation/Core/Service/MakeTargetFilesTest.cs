@@ -8,10 +8,10 @@ public class MakeTargetFilesTest
     [Fact]
     public void PruneIncludes_DropsOnlyTheIncludesOfMissingTargetFiles()
     {
-        const string makefile = "include $(SCRIPTS_DIR)/make/targets/globals.mk\ninclude $(SCRIPTS_DIR)/make/targets/apps.mk\n" +
+        const string makefile = "include $(SCRIPTS_DIR)/make/targets/globals.mk\ninclude $(SCRIPTS_DIR)/make/targets/application.mk\n" +
                                 "include $(SCRIPTS_DIR)/make/targets/packaging.mk\ninclude custom.mk\n";
 
-        MakeTargetFiles.PruneIncludes(makefile, file => file != "apps.mk")
+        MakeTargetFiles.PruneIncludes(makefile, file => file != "application.mk")
             .Should().Be("include $(SCRIPTS_DIR)/make/targets/globals.mk\ninclude $(SCRIPTS_DIR)/make/targets/packaging.mk\ninclude custom.mk\n");
     }
 
@@ -27,8 +27,8 @@ public class MakeTargetFilesTest
     }
 
     [Theory]
-    [InlineData(false, new[] { "apps.mk", "apps-monorepo.mk", "container.mk", "mock-server.mk", "packaging.mk", "packages.mk" })]
-    [InlineData(true, new[] { "apps.mk", "apps-monorepo.mk", "container.mk", "mock-server.mk" })]
+    [InlineData(false, new[] { "application.mk", "container.mk", "mock-server.mk", "packaging.mk", "packages.mk" })]
+    [InlineData(true, new[] { "application.mk", "container.mk", "mock-server.mk" })]
     public void Excluded_LeavesOutTheOptionalFilesANewSolutionDoesNotGetYet(bool packages, string[] expected)
     {
         MakeTargetFiles.Excluded(packages).Should().Equal(expected.Select(file => $"{MakeTargetFiles.Folder}/{file}"));
@@ -50,7 +50,29 @@ public class MakeTargetFilesTest
             File.Exists(Path.Combine(root, MakeTargetFiles.Folder, MakeTargetFiles.Container)).Should().BeTrue();
             File.ReadAllText(Path.Combine(root, "Makefile")).Should().Contain("include $(SCRIPTS_DIR)/make/targets/container.mk\n")
                 .And.Contain("include $(SCRIPTS_DIR)/make/targets/globals.mk\n")
-                .And.NotContain("apps.mk");
+                .And.NotContain("application.mk");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void Ensure_WithASingleApplication_RendersItsOwnApplicationTargets()
+    {
+        var root = Directory.CreateTempSubdirectory("anarchy-make-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, MakeTargetFiles.Folder));
+            File.WriteAllText(Path.Combine(root, "Makefile"), MakeTargetFiles.PruneIncludes(BoilerplateCatalog.Read("Makefile")!, _ => false));
+
+            MakeTargetFiles.Ensure(root, [MakeTargetFiles.Application], ("WebUi", "src/WebUi/WebUi.csproj"), null);
+
+            var targets = File.ReadAllText(Path.Combine(root, MakeTargetFiles.Folder, MakeTargetFiles.Application));
+            targets.Should().Contain("RunApp --AppName WebUi").And.Contain("--project src/WebUi/WebUi.csproj").And.NotContain("{{");
+            MakeTargetFiles.IsSolutionOwned($"{MakeTargetFiles.Folder}/{MakeTargetFiles.Application}", targets).Should().BeTrue();
+            File.ReadAllText(Path.Combine(root, "Makefile")).Should().Contain("include $(SCRIPTS_DIR)/make/targets/application.mk\n");
         }
         finally
         {

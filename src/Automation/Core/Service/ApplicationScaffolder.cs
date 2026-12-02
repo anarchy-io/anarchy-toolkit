@@ -33,13 +33,14 @@ public static class ApplicationScaffolder
     public static string? Validate(SolutionLayout layout, ApplicationSpec app, IEnumerable<string> taken)
     {
         if (!NameRules.IsValidApplicationName(app.Name)) return $"'{app.Name}': {NameRules.ApplicationNameHelp}";
+        if (NameRules.ReservedApplicationNameHelp(app.Name) is { } reserved) return reserved;
         if (app.Container && app.Kind == ApplicationKind.Job && app.JobMode != JobExecutionMode.Worker)
             return "A container job runs as a long-running worker; drop --job-mode once.";
         if (app.ApiLambda && app.Kind != ApplicationKind.Api) return "API Gateway Lambda is only available for APIs.";
         if (app.EventLambda && app.Kind != ApplicationKind.Job) return "Event Lambda is only available for jobs.";
         if (!Enum.IsDefined(app.JobMode)) return "Invalid job execution mode.";
-        if (!layout.Layers.Contains(SolutionLayout.LayerOf(app.Kind)))
-            return $"A {app.Kind} belongs to the {SolutionLayout.LayerOf(app.Kind)} layer, which the solution does not have.";
+        if (!layout.Layers.Contains(layout.ApplicationLayer))
+            return $"A {app.Kind} belongs to the {layout.ApplicationLayer} layer, which the solution does not have.";
         if (!layout.Supports(app.Kind)) return layout.MissingApplicationFolder(app.Kind);
         if (layout.SingleApplicationName(app.Kind) is { } single && !string.Equals(app.Name, single, StringComparison.Ordinal))
             return $"A single-app solution's application is named after its folder: name it '{single}'.";
@@ -102,24 +103,51 @@ public static class ApplicationScaffolder
             .Select(id => (id, central is null ? versions[id] : (string?)null))
             .Concat(presetPackages.Select(package => (package.Id, central is null ? package.Version : (string?)null)))
             .ToArray();
+        var libraries = layout.IsSingleApplication && sharedSettings is null
+            ? new SingleAppLibraries(layout.LibraryNamespace(SolutionLayout.InfrastructureLayer, solutionName),
+                layout.LibraryNamespace(SolutionLayout.BootstrapLayer, solutionName))
+            : null;
         var context = new ApplicationContext(app, layout.ProjectName(app), layout.RootNamespace(app, solutionName),
             central is null ? versions[app.PackageId] : null, ports, library) {
             SwaggerPackageVersion = central is null && app.HasSwagger ? versions[ApplicationSpec.SwaggerPackageId] : null,
             LayeringMode = layout.Mode,
             SharedSettings = sharedSettings,
+            Libraries = libraries,
+            InheritsBuildProperties = ApplicationTemplates.InheritsBuildProperties(root),
             Extras = extras,
             ExtraPackages = extraPackages
         };
+        var libraryFiles = ApplicationTemplates.RenderLibraries(context);
+        foreach (var layer in libraryFiles.Keys)
+        {
+            if (!layout.Layers.Contains(layer) || !File.Exists(Path.Combine(root, layout.LibraryProjectPath(layer))))
+                throw new InvalidOperationException(
+                    $"A single-app solution's application keeps its settings in the {layer} library, but {layout.LibraryProjectPath(layer)} does not exist.");
+        }
+
         foreach (var (file, content) in ApplicationTemplates.Render(context))
             FileHelper.WriteNewText(Path.Combine(directory, file), content);
-        MakeTargetFiles.Ensure(root, MakeTargetsFor(layout, app));
+        if (libraries is not null) FileHelper.WriteNewText(Path.Combine(directory, "README.md"), ApplicationTemplates.ApplicationReadme(context, layout));
+        var libraryPackages = ApplicationTemplates.LibraryPackages(context);
+        foreach (var (layer, files) in libraryFiles)
+        {
+            var project = Path.Combine(root, layout.LibraryProjectPath(layer));
+            foreach (var (file, content) in files)
+                FileHelper.WriteNewText(Path.Combine(Path.GetDirectoryName(project)!, file), content);
+            foreach (var packageId in libraryPackages.TryGetValue(layer, out var ids) ? ids : [])
+            {
+                if (central is not null) CentralPackages.Ensure(central, packageId, versions[packageId]);
+                ProjectPackageReferences.Ensure(project, packageId, central is null ? versions[packageId] : null);
+            }
+        }
+        MakeTargetFiles.Ensure(root, MakeTargetsFor(layout, app),
+            layout.IsSingleApplication ? (layout.ProjectName(app), layout.ProjectPath(app)) : null, null);
     }
 
     // The make targets an application needs: running it, running several in a monorepo, and publishing its container.
     private static IEnumerable<string> MakeTargetsFor(SolutionLayout layout, ApplicationSpec app)
     {
-        yield return MakeTargetFiles.Apps;
-        if (!layout.IsSingleApplication) yield return MakeTargetFiles.AppsMonorepo;
+        yield return MakeTargetFiles.Application;
         if (app.Container) yield return MakeTargetFiles.Container;
     }
 

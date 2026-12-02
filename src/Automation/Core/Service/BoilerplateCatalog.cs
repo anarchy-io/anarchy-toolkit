@@ -86,6 +86,7 @@ public static class BoilerplateCatalog
             var local = FileHelper.ExistingEntryPath(Path.GetDirectoryName(Path.Combine(root, path))!, Path.GetFileName(path));
             if (!File.Exists(local)) return new FileComparison(path, FileStatus.Missing, "");
             var existing = File.ReadAllText(local);
+            if (MakeTargetFiles.IsSolutionOwned(path, existing)) return new FileComparison(path, FileStatus.Identical, "");
             var expected = ManagedFiles.TryMerge(path, existing, packaged) ?? packaged;
             if (path == "Makefile")
                 expected = MakeTargetFiles.PruneIncludes(expected, file => File.Exists(Path.Combine(root, MakeTargetFiles.Folder, file)));
