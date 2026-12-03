@@ -62,6 +62,7 @@ public class GeneratedDependencyInjectionTest
 
     private static async Task<string> RunAsync(string root, params string[] arguments)
     {
+        using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
         var process = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in arguments) process.ArgumentList.Add(argument);
         using var run = Process.Start(process) ?? throw new InvalidOperationException("Could not start dotnet.");

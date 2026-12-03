@@ -30,6 +30,7 @@ public sealed class GeneratedEntryPointBuildTest
             props.Should().Contain("<LangVersion>14.0</LangVersion>").And.Contain("<GenerateDocumentationFile>true</GenerateDocumentationFile>")
                 .And.Contain("$(MSBuildThisFileDirectory)Directory.Packages.props").And.Contain("Pack=\"false\"");
 
+            using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
             var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var argument in new[] { "build", "build/_build.csproj", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
                 start.ArgumentList.Add(argument);
@@ -113,6 +114,7 @@ public sealed class GeneratedEntryPointBuildTest
                 new XElement("Project", new XAttribute("Path", $"{app.Name}/{app.Name}.csproj")))));
             await File.WriteAllTextAsync(Path.Combine(root, "EntryPoints.slnx"), solution.ToString(), TestContext.Current.CancellationToken);
 
+            using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
             var process = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var argument in new[] { "build", "EntryPoints.slnx", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
                 process.ArgumentList.Add(argument);
@@ -170,6 +172,7 @@ public sealed class GeneratedEntryPointBuildTest
             var apps = new[] { "src/Apps/Apis/Orders/Orders.csproj", "src/Apps/Jobs/Reports/Reports.csproj", "src/Apps/Ui/Admin/Admin.csproj" };
             foreach (var app in apps)
             {
+                using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
                 var process = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
                 foreach (var argument in new[] { "build", app, "-c", "Release", "-p:TreatWarningsAsErrors=true" })
                     process.ArgumentList.Add(argument);
