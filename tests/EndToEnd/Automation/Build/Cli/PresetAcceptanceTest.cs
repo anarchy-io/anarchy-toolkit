@@ -164,6 +164,7 @@ public sealed class PresetAcceptanceTest
 
     private static async Task RunAsync(string directory, string command, params string[] arguments)
     {
+        using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
         var start = new ProcessStartInfo(command) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {command}.");
