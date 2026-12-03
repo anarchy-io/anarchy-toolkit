@@ -60,5 +60,5 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Run code quality checks
-        run: |
-          dotnet run --project build/_build.csproj -- CheckLayering Lint TestUnit
+        shell: pwsh
+        run: ./src/Automation/Boilerplate/scripts/build.anarchy.ps1 CheckLayering Lint TestUnit
