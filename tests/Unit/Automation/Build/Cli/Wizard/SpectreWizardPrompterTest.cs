@@ -5,7 +5,7 @@ using Moq;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli.Wizard;
+namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Wizard;
 
 public class SpectreWizardPrompterTest
 {

@@ -1,12 +1,12 @@
 using Anarchy.Toolkit.Automation.Build.Cli.Service;
 using Anarchy.Toolkit.Automation.Build.Cli.Wizard;
-using Anarchy.Toolkit.Automation.Helpers.DotNet;
-using Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli.Fixture;
+using Anarchy.Toolkit.Automation.Helpers.Solutions;
+using Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;
 using AwesomeAssertions;
 using Spectre.Console;
 using System.Xml.Linq;
 
-namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
+namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli;
 
 public class ScaffoldTestsForProjectTest(ToolkitSolutionFixture fixture)
 {
@@ -24,7 +24,7 @@ public class ScaffoldTestsForProjectTest(ToolkitSolutionFixture fixture)
                   <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
                 </Project>
                 """);
-            DotNetCli.Run(root, ["sln", "MyApp.sln", "add", "src/Feature.Events/Feature.Events.csproj"]);
+            SolutionFiles.Add(root, "MyApp.sln", ["src/Feature.Events/Feature.Events.csproj"]);
 
             var prompter = new ScriptedPrompter();
             var application = new ToolApplication(prompter, ToolkitSolutionFixture.Versions, root);

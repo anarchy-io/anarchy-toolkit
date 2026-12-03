@@ -4,12 +4,12 @@ using Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
-using Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli.Fixture;
+using Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;
 using AwesomeAssertions;
 using Spectre.Console;
 using System.Text.Json.Nodes;
 
-namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
+namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli;
 
 public class ToolkitToolTest(ToolkitSolutionFixture fixture)
 {
