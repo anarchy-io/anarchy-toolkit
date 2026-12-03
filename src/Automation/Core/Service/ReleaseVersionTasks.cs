@@ -1,3 +1,4 @@
+using Anarchy.Toolkit.Automation.Core.Service.Exceptions;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -170,6 +171,103 @@ public static class ReleaseVersionTasks
     /// <exception cref="System.InvalidOperationException">Thrown when the name is unknown or a <c>Version</c> cannot be updated safely.</exception>
     public static IReadOnlyDictionary<string, string> Plan(IReadOnlyCollection<Project> projects, string name, Bump bump) =>
         Plan(projects, [name], bump);
+
+    /// <summary>Parses comma-separated project and severity pairs such as <c>Core=major,Web=minor</c>.</summary>
+    /// <param name="plan">The release plan.</param>
+    /// <returns>Project names and their required severities.</returns>
+    /// <exception cref="InvalidReleasePlanEntryException">An entry is malformed or duplicated.</exception>
+    public static IReadOnlyDictionary<string, Bump> ParseReleasePlan(string plan)
+    {
+        var roots = new Dictionary<string, Bump>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in plan.Split(','))
+        {
+            var parts = raw.Split('=');
+            if (parts.Length != 2 || string.IsNullOrWhiteSpace(parts[0]) ||
+                !Enum.TryParse<Bump>(parts[1].Trim(), true, out var bump) || !Enum.IsDefined(bump) ||
+                !string.Equals(parts[1].Trim(), bump.ToString(), StringComparison.OrdinalIgnoreCase) ||
+                !roots.TryAdd(parts[0].Trim(), bump))
+                throw new InvalidReleasePlanEntryException(raw);
+        }
+        return roots;
+    }
+
+    /// <summary>Parses the comma-separated names of explicitly reviewed initial-version exemptions.</summary>
+    /// <param name="exemptions">The exemption list, or null when none are needed.</param>
+    /// <returns>The distinct names.</returns>
+    /// <exception cref="InvalidReleasePlanEntryException">An entry is empty or duplicated.</exception>
+    public static IReadOnlySet<string> ParseReleaseExemptions(string? exemptions)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (exemptions == null) return names;
+        foreach (var raw in exemptions.Split(','))
+            if (string.IsNullOrWhiteSpace(raw) || !names.Add(raw.Trim()))
+                throw new InvalidReleasePlanEntryException(raw);
+        return names;
+    }
+
+    /// <summary>
+    /// Plans a baseline-relative mixed-severity cascade without writing. Each affected project's required bump is the
+    /// maximum severity of its roots. Existing sufficient increases are preserved; insufficient increases fail. An
+    /// explicitly reviewed exemption retains its version but remains in the dependency graph.
+    /// </summary>
+    /// <param name="projects">The current projects and reference graph.</param>
+    /// <param name="roots">The named roots and their bump severities.</param>
+    /// <param name="baseline">Baseline versions keyed by project path.</param>
+    /// <param name="exemptions">Affected initial-version project names confirmed by the caller.</param>
+    /// <returns>Updated project contents keyed by path, in deterministic project-name order.</returns>
+    /// <exception cref="InvalidOperationException">The plan, versions, exemptions or propagation are inconsistent.</exception>
+    public static IReadOnlyDictionary<string, string> PlanRelease(IReadOnlyCollection<Project> projects,
+        IReadOnlyDictionary<string, Bump> roots, IReadOnlyDictionary<string, string> baseline,
+        IReadOnlySet<string>? exemptions = null)
+    {
+        if (roots.Count == 0) throw new InvalidReleasePlanEntryException("");
+        var exempt = new HashSet<string>(exemptions ?? new HashSet<string>(), StringComparer.OrdinalIgnoreCase);
+        var required = new Dictionary<string, Bump>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, bump) in roots.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            if (!Enum.IsDefined(bump)) throw new InvalidReleasePlanEntryException(name);
+            foreach (var project in Dependents(projects, name))
+                if (!required.TryGetValue(project.Path, out var previous) || bump > previous)
+                    required[project.Path] = bump;
+        }
+
+        foreach (var name in exempt.Order(StringComparer.Ordinal))
+        {
+            var matches = projects.Where(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (matches.Length != 1 || !required.ContainsKey(matches[0].Path) ||
+                (baseline.TryGetValue(matches[0].Path, out var old) && Parse(old) != Parse(matches[0].Version)))
+                throw new InvalidReleasePlanExemptionException(name);
+        }
+
+        var versions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var project in projects.Where(p => required.ContainsKey(p.Path)).OrderBy(p => p.Name, StringComparer.Ordinal))
+        {
+            if (exempt.Contains(project.Name)) continue;
+            if (!baseline.TryGetValue(project.Path, out var old)) throw new ReleasePlanBaselineMissingException(project.Name);
+            var minimum = Increment(old, required[project.Path]);
+            var comparison = Parse(project.Version).CompareTo(Parse(old));
+            if (comparison < 0 || (comparison > 0 && Parse(project.Version).CompareTo(Parse(minimum)) < 0))
+                throw new InsufficientReleasePlanVersionException(project.Name, old, project.Version, minimum);
+            if (comparison == 0) versions.Add(project.Path, minimum);
+        }
+
+        var updated = projects.Select(p => versions.TryGetValue(p.Path, out var version) ? p with { Version = version } : p).ToArray();
+        var checkedBaseline = baseline.Where(pair => !projects.Any(p => exempt.Contains(p.Name) &&
+            string.Equals(p.Path, pair.Key, StringComparison.OrdinalIgnoreCase)))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+        var errors = Validate(updated, checkedBaseline);
+        if (errors.Count > 0) throw new InconsistentReleasePlanException(errors);
+
+        var edits = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var project in projects.Where(p => versions.ContainsKey(p.Path)).OrderBy(p => p.Name, StringComparer.Ordinal))
+        {
+            var pattern = @"(<Version>\s*)" + Regex.Escape(project.Version) + @"(\s*</Version>)";
+            if (Regex.Matches(project.Content, pattern).Count != 1)
+                throw new UnsafeReleasePlanProjectException(project.Path);
+            edits.Add(project.Path, Regex.Replace(project.Content, pattern, m => m.Groups[1].Value + versions[project.Path] + m.Groups[2].Value));
+        }
+        return edits;
+    }
 
     /// <summary>
     /// Plans automatic bumps like <c>Plan</c>, but skips projects whose version is already higher than in

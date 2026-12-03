@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Automation.Build.Component.Tasks;
 using Anarchy.Toolkit.Automation.Build.Helpers.Consoles;
 using Anarchy.Toolkit.Automation.Core.Service;
+using Anarchy.Toolkit.Automation.Core.Service.Exceptions;
 using Fallout.Common;
 using Fallout.Common.IO;
 using Fallout.Common.Tools.DotNet;
@@ -58,6 +59,14 @@ public interface INuGetBuild : IStandardBuild
     [Parameter("Semantic version increment: major, minor or patch")]
     string? ReleaseBump => TryGetValue(() => ReleaseBump);
 
+    /// <summary>Comma-separated project and severity pairs for <see cref="GeneratePlannedRelease"/>.</summary>
+    [Parameter("Release plan: project=major|minor|patch pairs separated by commas")]
+    string? ReleasePlan => TryGetValue(() => ReleasePlan);
+
+    /// <summary>Comma-separated affected initial-version projects explicitly exempted from a release plan.</summary>
+    [Parameter("Reviewed initial-version projects exempted from a release plan, separated by commas")]
+    string? ReleaseExempt => TryGetValue(() => ReleaseExempt);
+
     /// <summary>
     /// The Git commit or ref to compare against (<c>--release-base</c>), e.g. the last released tag. Required by
     /// <see cref="GenerateReleaseFromChanges"/>, <see cref="GenerateReleaseNotes"/> and <see cref="ValidateLocalRelease"/>.
@@ -114,6 +123,7 @@ public interface INuGetBuild : IStandardBuild
         .Requires(() => ReleaseProject)
         .Requires(() => ReleaseBump)
         .Executes(() => {
+            if (ReleasePlan != null || ReleaseExempt != null) throw new InvalidReleasePlanOptionsException();
             if (!Enum.TryParse<ReleaseVersionTasks.Bump>(ReleaseBump, true, out var bump) ||
                 !Enum.IsDefined(bump) || !string.Equals(ReleaseBump, bump.ToString(), StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Release bump must be major, minor or patch.");
@@ -121,6 +131,36 @@ public interface INuGetBuild : IStandardBuild
             var edits = ReleaseVersionTasks.Plan(projects, ReleaseProject!, bump);
             foreach (var (path, content) in edits) File.WriteAllText(path, content);
             ShowReleaseSummary(projects, edits, [ReleaseProject!]);
+        });
+
+    /// <summary>
+    /// Applies a reviewed mixed-severity <see cref="ReleasePlan"/> relative to <see cref="ReleaseBase"/>. It validates
+    /// all versions and exemptions before writing; existing sufficient bumps and explicitly exempt initial versions are retained.
+    /// </summary>
+    Target GeneratePlannedRelease => d => d
+        .Description("Plans baseline-relative mixed-severity package bumps and transitive dependents")
+        .Requires(() => ReleasePlan)
+        .Requires(() => ReleaseBase)
+        .Executes(() => {
+            var plan = ReleasePlan;
+            var baseRef = ReleaseBase;
+            if (string.IsNullOrWhiteSpace(plan) || string.IsNullOrWhiteSpace(baseRef) ||
+                ReleaseProject != null || ReleaseBump != null)
+                throw new InvalidReleasePlanOptionsException();
+            var roots = ReleaseVersionTasks.ParseReleasePlan(plan);
+            var exemptions = ReleaseVersionTasks.ParseReleaseExemptions(ReleaseExempt);
+            var projects = ReleaseVersionTasks.ReadProjects(NuGetProjects.Select(p => p.ToString()), File.ReadAllText);
+            var baseline = ReleaseVersionTasks.ReadBaseline(RootDirectory, projects.Select(p => p.Path), baseRef);
+            var edits = ReleaseVersionTasks.PlanRelease(projects, roots, baseline, exemptions);
+            if (edits.Count == 0)
+            {
+                BuildConsole.Skipped("Release plan is already satisfied.", ToolVerbosity);
+                return;
+            }
+            foreach (var project in projects.Where(p => edits.ContainsKey(p.Path)))
+                if (File.ReadAllText(project.Path) != project.Content) throw new UnsafeReleasePlanProjectException(project.Path);
+            foreach (var (path, content) in edits) File.WriteAllText(path, content);
+            ShowReleaseSummary(projects, edits, roots.Keys);
         });
 
     /// <summary>

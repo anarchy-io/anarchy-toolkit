@@ -13,14 +13,42 @@ pack: #? Packs every package into a .nupkg under artifacts/packages
 list_packages: #? Lists every package (id + version) produced by the solution
 	${MAKE} anarchy SKIP_TITLE=true TARGET=ListPackages
 
+ifneq ($(origin RELEASE_PLAN),undefined)
+export RELEASE_PLAN
+ifneq ($(origin RELEASE_BASE),undefined)
+export RELEASE_BASE
+endif
+ifneq ($(origin RELEASE_EXEMPT),undefined)
+export RELEASE_EXEMPT
+endif
+ifneq ($(origin RELEASE_PROJECT),undefined)
+export RELEASE_PROJECT
+endif
+ifneq ($(origin RELEASE_BUMP),undefined)
+export RELEASE_BUMP
+endif
+endif
+
 .PHONY: release_bump
-release_bump: #? Bumps a package and its transitive package dependents
-#+ RELEASE_PROJECT|str|Project name to release (required, e.g. Core.Events)
-#+ RELEASE_BUMP|str|Version increment: patch, minor or major (required)
+release_bump: #? Bumps a package or a baseline-relative mixed-severity plan and their dependents
+#+ RELEASE_PROJECT|str|Project name to release (required without RELEASE_PLAN)
+#+ RELEASE_BUMP|str|Version increment: patch, minor or major (required without RELEASE_PLAN)
+#+ RELEASE_PLAN|str|Comma-separated project=severity pairs (alternative to RELEASE_PROJECT and RELEASE_BUMP)
+#+ RELEASE_BASE|str|Baseline Git ref for RELEASE_PLAN (default: saved release.base)
+#+ RELEASE_EXEMPT|str|Reviewed initial-version projects to leave unchanged, comma-separated (plan only)
+ifneq ($(origin RELEASE_PLAN),undefined)
+# Values travel through the environment and are expanded only by the final shell, as single arguments.
+	@$(SCRIPTS_DIR)/console/title.sh 'magenta' 'Planning NuGet Package Versions'
+	${MAKE} anarchy SKIP_TITLE=true TARGET='GeneratePlannedRelease --ReleasePlan "$$$$RELEASE_PLAN"$(if $(filter undefined,$(origin RELEASE_BASE)),, --ReleaseBase "$$$$RELEASE_BASE")$(if $(filter undefined,$(origin RELEASE_EXEMPT)),, --ReleaseExempt "$$$$RELEASE_EXEMPT")$(if $(filter undefined,$(origin RELEASE_PROJECT)),, --ReleaseProject "$$$$RELEASE_PROJECT")$(if $(filter undefined,$(origin RELEASE_BUMP)),, --ReleaseBump "$$$$RELEASE_BUMP")'
+else
+ifneq ($(origin RELEASE_EXEMPT),undefined)
+	@echo 'RELEASE_EXEMPT requires RELEASE_PLAN'; exit 1
+endif
 	@test -n "$(RELEASE_PROJECT)" || { echo 'RELEASE_PROJECT is required'; exit 1; }
 	@test -n "$(RELEASE_BUMP)" || { echo 'RELEASE_BUMP is required'; exit 1; }
 	@$(SCRIPTS_DIR)/console/title.sh 'magenta' 'Bumping NuGet Package Versions'
 	${MAKE} anarchy SKIP_TITLE=true TARGET="GenerateLocalRelease --ReleaseProject $(RELEASE_PROJECT) --ReleaseBump $(RELEASE_BUMP)"
+endif
 
 .PHONY: release_bump_changed
 release_bump_changed: #? Bumps packages affected by changes between Git commits
