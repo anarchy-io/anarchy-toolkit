@@ -1,5 +1,18 @@
 ## Releases
 
+### 8.0.0
+
+- feat(Automation)!: Scaffold test suites, single-app prefix layouts and multi-trigger Lambda APIs
+  > - `anarchy-toolkit scaffold tests <kind> --for <project>` adds a source project reference and its mirrored test folder; generated web applications get dependency-injection tests.
+  > - Prefix single-app bootstraps generate one `Apps.<name>` project without a separate Runtime library; `tests/Common` references it, or the outermost library.
+  > - API Lambda handlers serve REST API, HTTP API v2 and Application Load Balancer triggers; entry points add the Systems Manager Parameter Store once when they reference `Bootstrap.Aws`.
+  > - Worker correlation options, shared auth settings for web applications only, and release notes that render commit bodies as blockquotes.
+  >
+  > BREAKING CHANGE: generated Lambda handler names and the container Parameter Store configuration differ from earlier scaffolds.
+- feat(Automation): Reference later single-app scaffolds from the Common test project
+- feat(Automation.Build): Apply baseline-relative mixed-severity release plans
+  > `make release_bump RELEASE_PLAN='A=major,B=minor' RELEASE_BASE=<ref>` gives each dependent the strongest bump reaching it, keeps sufficient earlier bumps and rejects insufficient ones before writing.
+
 ### 7.0.0
 
 - **Breaking:** a single-app solution's layers are `Core < Infrastructure < Bootstrap < Runtime`: the application is the only Runtime project, named after its type (`WebApi`, `WebUi`, `Worker`), and its settings and a UI's fake auth service live in the Infrastructure and Bootstrap libraries. `App` is refused as an application name (macOS will not run an executable ending in `.App`).
