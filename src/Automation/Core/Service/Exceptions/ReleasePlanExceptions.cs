@@ -44,6 +44,14 @@ public sealed class InsufficientReleasePlanVersionException(string project, stri
     public string Required { get; } = required;
 }
 
+/// <summary>Thrown when a project cannot be safely updated or changed after planning.</summary>
+public sealed class UnsafeReleasePlanProjectException(string project)
+    : InvalidStateException($"{project}: cannot safely update the planned version or the project changed during planning.")
+{
+    /// <summary>The project path.</summary>
+    public string Project { get; } = project;
+}
+
 /// <summary>Thrown when planned and existing version bumps do not propagate consistently.</summary>
 public sealed class InconsistentReleasePlanException(IReadOnlyList<string> violations)
     : InvalidStateException(string.Join(Environment.NewLine, violations))

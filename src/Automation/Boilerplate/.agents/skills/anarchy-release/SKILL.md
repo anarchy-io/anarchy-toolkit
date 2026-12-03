@@ -15,10 +15,19 @@ description: "Shipping from an Anarchy Toolkit solution: bump package versions w
 
 **Bump a changed package**: `make release_bump RELEASE_PROJECT=<Project> RELEASE_BUMP=patch|minor|major` (patch for
 fixes, minor for features, major for breaking changes). It also bumps every package depending on it.
-- Never edit `<Version>` by hand.
-- Bump from the base branch's versions and run it once per change: each run bumps again.
-- A package never published keeps its initial version (e.g. `1.0.0`) even if bumped as a dependent; revert that bump.
-- Several packages changed: `make release_bump_changed RELEASE_BASE=main` bumps all of them.
+- Never edit `<Version>` by hand. The single-project command increments **current** versions each time; do not stack
+  overlapping calls.
+- For overlapping roots at different severities, use one baseline-relative plan, e.g.
+  `make release_bump RELEASE_PLAN='Automation=major,Testing.Runtime.Web=minor' RELEASE_BASE=main`. Each dependent gets the
+  maximum severity reaching it; sufficient earlier bumps are reused, while insufficient bumps or inconsistent propagation
+  fail before writing. `RELEASE_PLAN` cannot be combined with `RELEASE_PROJECT` or `RELEASE_BUMP`.
+- Publication status is not inferred. Review affected packages against the feed and explicitly list never-published
+  initial-version packages as `RELEASE_EXEMPT='NewPackage,OtherPackage'`; missing-baseline packages otherwise fail.
+  Exemptions retain their unchanged version but do not stop propagation. The separate `validate_release` command does
+  not accept exemptions and may reject an unchanged exempt project that exists at the baseline. Review the complete
+  resulting diff and resolve any validation conflict with a maintainer.
+- For committed changes at one severity, `make release_bump_changed RELEASE_BASE=main` bumps affected packages; it has
+  different handling for prior bumps and new packages, so review them before running it.
 
 **Release notes**: commit the changes first, then `make release_notes RELEASE_BASE=main` adds a `### <version>` entry
 under `## Releases` in each changed package's `RELEASE-NOTES.md` from the commit titles. Review the notes.
@@ -51,7 +60,7 @@ preset add it (its `build.interfaces`), together with build packages and a compa
 | `make container_image_push` | Pushes an application's container image to the configured registry (needs IContainerBuild) | `APP_NAME` (str): Runnable project of the image (required) |
 | `make pack` | Packs every package into a .nupkg under artifacts/packages |  |
 | `make list_packages` | Lists every package (id + version) produced by the solution |  |
-| `make release_bump` | Bumps a package and its transitive package dependents | `RELEASE_PROJECT` (str): Project name to release (required, e.g. Core.Events)<br>`RELEASE_BUMP` (str): Version increment: patch, minor or major (required) |
+| `make release_bump` | Bumps a package or a baseline-relative mixed-severity plan and their dependents | `RELEASE_PROJECT` (str): Project name to release (required without RELEASE_PLAN)<br>`RELEASE_BUMP` (str): Version increment: patch, minor or major (required without RELEASE_PLAN)<br>`RELEASE_PLAN` (str): Comma-separated project=severity pairs (alternative to RELEASE_PROJECT and RELEASE_BUMP)<br>`RELEASE_BASE` (str): Baseline Git ref for RELEASE_PLAN (default: saved release.base)<br>`RELEASE_EXEMPT` (str): Reviewed initial-version projects to leave unchanged, comma-separated (plan only) |
 | `make release_bump_changed` | Bumps packages affected by changes between Git commits | `RELEASE_BASE` (str): Base Git commit or ref (default: saved release.base)<br>`RELEASE_HEAD` (str): Head Git commit (defaults to HEAD; must be checked out)<br>`RELEASE_BUMP` (str): Version increment: patch (default), minor or major |
 | `make release_notes` | Adds missing release notes to each package's RELEASE-NOTES.md from its commits | `RELEASE_BASE` (str): Base Git commit or ref (default: saved release.base)<br>`RELEASE_HEAD` (str): Head Git commit (defaults to HEAD; must be checked out) |
 | `make publish` | Packs and pushes all packages to the NuGet feed | `API_KEY` (str): API key for the feed<br>`SOURCE` (str): NuGet feed URL (required) |

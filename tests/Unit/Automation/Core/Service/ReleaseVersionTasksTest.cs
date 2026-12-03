@@ -3,7 +3,7 @@ using static Anarchy.Toolkit.Automation.Core.Service.ReleaseVersionTasks;
 
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Service;
 
-public class ReleaseVersionTasksTest
+public partial class ReleaseVersionTasksTest
 {
     [Fact]
     public void FalloutConfigurationAndSharedBoilerplate_AreClassifiedCorrectly()

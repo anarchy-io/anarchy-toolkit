@@ -45,6 +45,7 @@
         "GenerateAppSettings",
         "GenerateDependencyMap",
         "GenerateLocalRelease",
+        "GeneratePlannedRelease",
         "GenerateReleaseFromChanges",
         "GenerateReleaseNotes",
         "GenerateTools",
@@ -396,9 +397,17 @@
           "type": "string",
           "description": "Semantic version increment: major, minor or patch"
         },
+        "ReleaseExempt": {
+          "type": "string",
+          "description": "Reviewed initial-version projects exempted from a release plan, separated by commas"
+        },
         "ReleaseHead": {
           "type": "string",
           "description": "Git commit or ref for head of changes (defaults to HEAD)"
+        },
+        "ReleasePlan": {
+          "type": "string",
+          "description": "Release plan: project=major|minor|patch pairs separated by commas"
         },
         "ReleaseProject": {
           "type": "string",

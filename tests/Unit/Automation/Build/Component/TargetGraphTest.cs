@@ -41,6 +41,7 @@ public class TargetGraphTest
                                                 GenerateAppSettings||1|0|0
                                                 GenerateDependencyMap||1|0|0
                                                 GenerateLocalRelease||1|0|2
+                                                GeneratePlannedRelease||1|0|2
                                                 GenerateReleaseFromChanges|Restore|1|0|1
                                                 GenerateReleaseNotes|Restore|1|0|1
                                                 Lint|Restore|1|0|0
@@ -289,6 +290,24 @@ public class TargetGraphTest
         File.ReadAllText(app)
             .Should()
             .Contain("<Version>1.1.0</Version>");
+    }
+
+    [Fact]
+    public void GeneratePlannedRelease_RejectsConflictingAndMalformedOptionsBeforeWriting()
+    {
+        using var root = new TemporaryRoot();
+        var project = root.File("src/Core/Core.csproj", "<Project><Version>1.0.0</Version></Project>");
+        var build = root.Build();
+        build.ReleasePlan = "Core=major";
+        build.ReleaseBase = "main";
+        build.ReleaseProject = "Core";
+        var action = CreateTargets(build).Single(t => t.Name == "GeneratePlannedRelease").Actions.Single();
+
+        action.Should().Throw<Anarchy.Toolkit.Automation.Core.Service.Exceptions.InvalidReleasePlanOptionsException>();
+        build.ReleaseProject = null;
+        build.ReleasePlan = "Core=bogus";
+        action.Should().Throw<Anarchy.Toolkit.Automation.Core.Service.Exceptions.InvalidReleasePlanEntryException>();
+        File.ReadAllText(project).Should().Be("<Project><Version>1.0.0</Version></Project>");
     }
 
     [Fact]
@@ -898,6 +917,8 @@ public class TargetGraphTest
         public bool HookSkipTestRuntime { get; set; }
         public string? ReleaseProject { get; set; }
         public string? ReleaseBump { get; set; }
+        public string? ReleasePlan { get; set; }
+        public string? ReleaseExempt { get; set; }
         public string? ReleaseBase { get; set; }
         public string? NuGetSource { get; set; }
         public string? BoilerplateItems { get; set; }

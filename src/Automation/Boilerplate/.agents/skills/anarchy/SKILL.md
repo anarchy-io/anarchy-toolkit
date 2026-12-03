@@ -84,8 +84,9 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
   and its theme, then shared or isolated settings (monorepo only), the test projects, a mock server and the skills. `--layout monorepo` selects the shared
   `src/Library` baseline; `--layout single-app` combines the application with the outermost layer. Its default name is
   `WebApi`, `WebUi`, `Worker` or `Job` according to the application kind; choose another with `--application-folder`.
-  Use `--layering prefix` for name-prefix layout. For custom layouts, use explicit operation arguments or ask the
-  user whether to save selected preferences (`--save-preferences`; interactive consent defaults to No). Without
+  With `--layering prefix`, the combined application project is `Apps.<name>` and there is no separate Runtime library.
+  For custom layouts, use explicit operation arguments or ask the user whether to save selected preferences
+  (`--save-preferences`; interactive consent defaults to No). Without
   saving, generation remains usable and reports layout arguments needed by later commands. No preferences are saved
   automatically. `config show` labels saved values versus in-code defaults; `ShowAnarchyPreferences` also labels active
   layering Fallout parameters when passed to the build. See https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html
