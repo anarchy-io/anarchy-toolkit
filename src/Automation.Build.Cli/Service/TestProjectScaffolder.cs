@@ -3,9 +3,9 @@ using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
-using Anarchy.Toolkit.Automation.Helpers.DotNet;
 using Anarchy.Toolkit.Automation.Helpers.Files;
 using Anarchy.Toolkit.Automation.Helpers.Packages;
+using Anarchy.Toolkit.Automation.Helpers.Solutions;
 using Anarchy.Toolkit.Core.Exceptions;
 using System.Text.Json.Nodes;
 using System.Xml;
@@ -176,7 +176,7 @@ public static class TestProjectScaffolder
         if (projectsToCreate.Count > 0)
         {
             report($"Adding new projects to {Path.GetFileName(solutionFile)}");
-            DotNetCli.Run(root, ["sln", solutionFile, "add", .. projectsToCreate]);
+            SolutionFiles.Add(root, solutionFile, projectsToCreate);
         }
 
         var testProjectPath = Path.Combine(root, plan.RelativeProjectPath);

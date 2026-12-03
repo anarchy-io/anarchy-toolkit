@@ -24,6 +24,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.OpenApi" />
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
+    <PackageReference Include="Microsoft.VisualStudio.SolutionPersistence" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Spectre.Console" />
   </ItemGroup>

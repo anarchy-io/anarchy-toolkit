@@ -2,9 +2,9 @@ using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service.Exceptions;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
-using Anarchy.Toolkit.Automation.Helpers.DotNet;
 using Anarchy.Toolkit.Automation.Helpers.Files;
 using Anarchy.Toolkit.Automation.Helpers.Packages;
+using Anarchy.Toolkit.Automation.Helpers.Solutions;
 using Anarchy.Toolkit.Core.Helpers.Ports;
 using System.Text.RegularExpressions;
 
@@ -298,7 +298,7 @@ public static class ApplicationScaffolder
         }
 
         report($"Adding it to {Path.GetFileName(workspace.SolutionFile)}");
-        DotNetCli.Run(workspace.Root, "sln", workspace.SolutionFile, "add", workspace.Layout.ProjectPath(app));
+        SolutionFiles.Add(workspace.Root, workspace.SolutionFile, [workspace.Layout.ProjectPath(app)]);
         if (commonProject is not null && CommonTestProjectReference.Ensure(commonProject, applicationProject))
             report($"Adding a reference to {workspace.Layout.ProjectPath(app)} in {Path.GetRelativePath(workspace.Root, commonProject)}");
     }
