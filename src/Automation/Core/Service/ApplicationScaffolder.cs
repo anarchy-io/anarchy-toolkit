@@ -285,6 +285,10 @@ public static class ApplicationScaffolder
         if (testDirectory is not null)
             DependencyInjectionTestProject.Preflight(workspace.Root, testDirectory, testProject!, workspace.Layout, app, solutionNamespace, versions);
 
+        var commonProject = workspace.Layout.IsSingleApplication ? CommonTestProjectReference.Find(workspace.Root) : null;
+        var applicationProject = Path.Combine(workspace.Root, workspace.Layout.ProjectPath(app));
+        if (commonProject is not null) CommonTestProjectReference.Preflight(commonProject, applicationProject);
+
         report($"Creating {workspace.Layout.ProjectPath(app)}");
         Create(workspace.Root, workspace.Layout, app, versions, ports.TryGetValue(app, out var port) ? port : null, solutionNamespace, shared, extras);
         if (testDirectory is not null)
@@ -295,5 +299,7 @@ public static class ApplicationScaffolder
 
         report($"Adding it to {Path.GetFileName(workspace.SolutionFile)}");
         DotNetCli.Run(workspace.Root, "sln", workspace.SolutionFile, "add", workspace.Layout.ProjectPath(app));
+        if (commonProject is not null && CommonTestProjectReference.Ensure(commonProject, applicationProject))
+            report($"Adding a reference to {workspace.Layout.ProjectPath(app)} in {Path.GetRelativePath(workspace.Root, commonProject)}");
     }
 }
