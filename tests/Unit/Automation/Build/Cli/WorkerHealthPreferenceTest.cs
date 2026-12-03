@@ -1,9 +1,9 @@
 using Anarchy.Toolkit.Automation.Build.Cli.Service;
 using Anarchy.Toolkit.Automation.Core.Service;
-using Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli.Fixture;
+using Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;
 using AwesomeAssertions;
 
-namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
+namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli;
 
 public sealed class WorkerHealthPreferenceTest(ToolkitSolutionFixture fixture)
 {

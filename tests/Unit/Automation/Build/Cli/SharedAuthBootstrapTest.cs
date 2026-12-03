@@ -1,10 +1,10 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
-using Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli.Fixture;
+using Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;
 using AwesomeAssertions;
 using System.Text.Json.Nodes;
 
-namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
+namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli;
 
 public sealed class SharedAuthBootstrapTest
 {
