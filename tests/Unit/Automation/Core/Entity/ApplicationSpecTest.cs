@@ -23,8 +23,8 @@ public class ApplicationSpecTest
     [InlineData(ApplicationKind.Api, true, new[] { "Anarchy.Toolkit.Runtime.Web", "Anarchy.Toolkit.Runtime.Web.Swagger" })]
     [InlineData(ApplicationKind.Api, false, new[] { "Anarchy.Toolkit.Runtime.Web" })]
     [InlineData(ApplicationKind.Ui, true, new[] { "Anarchy.Toolkit.Runtime.Web.Ui" })]
-    [InlineData(ApplicationKind.Job, true, new[] { "Anarchy.Toolkit.Runtime" })]
-    public void PackageIds_AddTheSwaggerPackageOnlyForApisWithSwagger(ApplicationKind kind, bool swagger, string[] expected)
+    [InlineData(ApplicationKind.Job, true, new[] { "Anarchy.Toolkit.Runtime", ApplicationSpec.WorkersPackageId })]
+    public void PackageIds_AddOptionalPackagesForApplicationFeatures(ApplicationKind kind, bool swagger, string[] expected)
     {
         var app = new ApplicationSpec(kind, "Orders") { Swagger = swagger };
 

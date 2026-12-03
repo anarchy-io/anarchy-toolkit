@@ -26,6 +26,15 @@ public class ReleaseNotesTasksTest
     }
 
     [Fact]
+    public void AddEntry_GivenMarkdownCommitBody_PreservesItInBlockquote()
+    {
+        var body = "Adds support for the new workflow.\n\n- Handles lists.\n- Preserves details.\n\n```csharp\nvar enabled = true;\n```";
+        var updated = ReleaseNotesTasks.AddEntry("## Releases\n", "1.0.1", [$"feat: add feature\n{body}"]);
+
+        updated.Should().Be("## Releases\n\n### 1.0.1\n\n- feat: add feature\n  > Adds support for the new workflow.\n  >\n  > - Handles lists.\n  > - Preserves details.\n  >\n  > ```csharp\n  > var enabled = true;\n  > ```\n\n");
+    }
+
+    [Fact]
     public void Plan_GivenExistingVersion_PreservesDedicatedFile()
     {
         var path = Path.Combine(Path.GetTempPath(), "Package", "Package.csproj");

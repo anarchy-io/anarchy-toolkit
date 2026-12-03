@@ -50,6 +50,10 @@ targets start the Compose environment and wait for configured readiness; otherwi
 `make start` (see `anarchy-environment`). `make test_integration_mocked` also manages the mock server. Tests that assert
 telemetry use `FixtureTelemetry` from `TestCaseBase` (an in-memory `AppTelemetry`). For a subset, run the test project
 directly, e.g. `dotnet run --project tests/Unit -c Release -- -class "*OrderTest"`. `COMPILE=true` rebuilds first.
+To connect an existing test suite to a source project and create its mirror folder, use
+`anarchy-toolkit scaffold tests unit --for src/<project>/<project>.csproj`; the test and common projects must already exist.
+For web applications, derive from `DependencyInjectionTestCaseBase<TEntryPoint>` in `Testing.Runtime.Web` and pass
+`validateDependencyInjection: true` to opt into scope and build validation in a test.
 
 **Test kinds**: the build finds tests by kind (`Unit`, `Integration`, `EndToEnd`) from project names such as
 `tests/Unit/Unit.csproj` or `Shop.Tests.Unit`. Keep one project per kind: projects do not run in parallel with each

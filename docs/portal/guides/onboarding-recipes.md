@@ -12,7 +12,9 @@ The toolkit's test kits (`Anarchy.Toolkit.Testing*`) and test targets expect [xU
 4. Select the MTP runner in [`global.json`](https://learn.microsoft.com/dotnet/core/tools/global-json): `{ "test": { "runner": "Microsoft.Testing.Platform" } }`.
 5. If the CI server needs test results as files, add [`Microsoft.Testing.Extensions.TrxReport`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-test-reports) and pass `--report-trx`.
 
-A bootstrapped solution already has `tests/Unit`, `tests/Integration` and `tests/EndToEnd`, each referencing the shared, non-executable `tests/Common` project (renamed with the `tests.commonProject` preference); `anarchy-toolkit scaffold tests <kind>` adds a missing one.
+A bootstrapped solution already has `tests/Unit`, `tests/Integration` and `tests/EndToEnd`, each referencing the shared, non-executable `tests/Common` project (renamed with the `tests.commonProject` preference); `anarchy-toolkit scaffold tests <kind>` adds a missing one. Common references the combined application in a single-app solution when it exists, or otherwise the outermost shared library. To add a source project reference and its mirrored test folder to an existing suite, run `anarchy-toolkit scaffold tests unit --for src/<project>/<project>.csproj`. The test and common project files must already exist.
+
+For a web application, derive a test from `DependencyInjectionTestCaseBase<TEntryPoint>` in `Testing.Runtime.Web` and pass `validateDependencyInjection: true` to enable scope and build validation for that test.
 
 Done when: `make test_unit` discovers and runs the project and reports its tests.
 
@@ -46,8 +48,8 @@ public sealed class ModuleCarrierClient(Func<IConfiguration, CarrierClientSettin
     public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var options = settings(configuration);
-        services.AddSingleton(options);
-        services.AddHttpClient<ICarrierClient, CarrierClient>(client => client.BaseAddress = options.BaseAddress);
+        services.TryAddSingleton(options);
+        services.TryAddScoped<ICarrierClient, CarrierClient>();
         return services;
     }
 }
@@ -55,7 +57,7 @@ public sealed class ModuleCarrierClient(Func<IConfiguration, CarrierClientSettin
 services.UseModule(new ModuleCarrierClient(c => c.Get<AppSettings>()!.CarrierClient), configuration, environment);
 ```
 
-Add a test that registers the module on an empty `ServiceCollection` and resolves it with `ValidateOnBuild`. If a plain `Add*` extension is useful on its own, the module calls it. See [Dependency Injection](../conventions/dependency-injection.md).
+Import `Microsoft.Extensions.DependencyInjection.Extensions` for `TryAdd*`. Use `TryAddEnumerable` for registrations that add up, including health checks, enrichers, logging providers, startup filters and hosted services, and `TryAddKeyed*` for keyed services. Reserve `Replace` for options explicitly supplied by the caller. Add a test that registers the module on an empty `ServiceCollection` and resolves it with `ValidateOnBuild`. If a plain `Add*` extension is useful on its own, the module calls it. See [Dependency Injection](../conventions/dependency-injection.md).
 
 Done when: the module test passes and the application resolves the service at startup.
 

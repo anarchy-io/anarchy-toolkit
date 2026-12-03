@@ -55,7 +55,7 @@ The exceptions to "first registration wins":
 |---|---|---|
 | Options objects you pass to a module or extension (SQS and SNS options, database connection and resilience options, UI options) | `Replace` | An explicit argument must not be ignored. |
 | `CorrelationIdOptions` | `Replace` only when you pass options or a factory that returns them (`AddCorrelationId(options)`, `ModuleCorrelationId` or `ModuleTelemetry` with a factory); `TryAdd` otherwise (`AddCorrelationId()`, the modules without a factory); `AddCorrelationId(Action<IServiceCollection>)` runs only your delegate | A module that passes nothing must not overwrite the names a company module set earlier. |
-| `IHealthCheck` (`AddHealthCheck<T>()`, the database health reports), `IOutboundMessageEnricher`, `ILoggerProvider` (Serilog), the heartbeat's hosted service | `TryAddEnumerable` | Several are expected; they add up. |
+| `IHealthCheck` (`AddHealthCheck<T>()`, the database health reports), `IOutboundMessageEnricher`, `ILoggerProvider`, `IStartupFilter`, `IHostedService` | `TryAddEnumerable` | Several are expected; they add up without duplicating an implementation. |
 | `AddStatsDTelemetry` / `ModuleStatsDTelemetry` | plain `Add` of `IMetricRecorder` | The one deliberate replacement: call it once, in your telemetry module, and register a decorator right after it (see [Observability](../guides/observability.md#decorating-the-recorder)). |
 | Keyed publishers (`topic`, `queue`, `kafka`, see `MessageBrokerPublisherKeys`) and the database `writer`/`reader` pools, policies and per-provider units of work | `TryAddKeyed*` | Override one key without touching the others. |
 

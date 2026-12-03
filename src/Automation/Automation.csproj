@@ -38,6 +38,21 @@
     <None Include="Boilerplate\**;..\..\global.json;..\..\nuget.config" Pack="true" PackagePath="boilerplate/" Visible="false" />
   </ItemGroup>
 
+  <!-- Keep generated test dependencies aligned with the versions used to build the toolkit. -->
+  <Target Name="EmbedGeneratedTestPackageVersions" BeforeTargets="GetAssemblyAttributes">
+    <XmlPeek XmlInputPath="$(MSBuildThisFileDirectory)..\..\Directory.Packages.props" Query="/Project/ItemGroup/PackageVersion[@Include='xunit.v3']/@Version">
+      <Output TaskParameter="Result" PropertyName="_GeneratedXunitVersion" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="$(MSBuildThisFileDirectory)..\..\Directory.Packages.props" Query="/Project/ItemGroup/PackageVersion[@Include='Microsoft.AspNetCore.Mvc.Testing']/@Version">
+      <Output TaskParameter="Result" PropertyName="_GeneratedMvcTestingVersion" />
+    </XmlPeek>
+    <Error Condition="'$(_GeneratedXunitVersion)' == '' Or '$(_GeneratedMvcTestingVersion)' == ''" Text="Generated test package versions are missing." />
+    <ItemGroup>
+      <AssemblyMetadata Include="AnarchyGeneratedTestPackage:xunit.v3" Value="$(_GeneratedXunitVersion)" />
+      <AssemblyMetadata Include="AnarchyGeneratedTestPackage:Microsoft.AspNetCore.Mvc.Testing" Value="$(_GeneratedMvcTestingVersion)" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <!-- The scaffolding templates (Templates/<path>.tpl), read by Core/Template/TemplateFiles at runtime. -->
     <None Remove="Templates\**" />

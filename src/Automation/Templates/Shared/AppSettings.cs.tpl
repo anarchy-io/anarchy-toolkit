@@ -7,7 +7,7 @@ namespace {{InfrastructureNamespace}}.Entity.Configuration;
 /// The settings every application of the solution binds from the shared <c>appsettings*.json</c> files of the
 /// Bootstrap library. Implement further capability interfaces (e.g. <c>IAuthServiceAppSettings</c>) as needed.
 /// </summary>
-public sealed class AppSettings : IAppSettings
+public sealed partial class AppSettings : IAppSettings
 {
     /// <summary>
     /// The OAuth service UI users sign in against with their client credentials.

@@ -29,6 +29,24 @@ public static class LayeringConfiguration
             errors.Add("a package monorepo (packages) uses prefix mode");
         if (layout.IsPackages && layout.Layers.Contains(SolutionLayout.AppsLayer, StringComparer.Ordinal))
             errors.Add($"a package monorepo (packages) has no {SolutionLayout.AppsLayer} layer: it has no applications");
+        if (layout.SingleApplication)
+        {
+            if (layout.Mode != LayeringMode.Prefix)
+                errors.Add("singleApplication is only valid in prefix mode; folder mode identifies single-app layouts from its application folder");
+            if (layout.IsPackages) errors.Add("a package monorepo (packages) cannot have a single application");
+            if (!layout.Layers.Contains(SolutionLayout.AppsLayer, StringComparer.Ordinal))
+                errors.Add($"a prefix single-app layout needs the {SolutionLayout.AppsLayer} application layer");
+            if (layout.Layers.LastOrDefault() != SolutionLayout.AppsLayer)
+                errors.Add($"the {SolutionLayout.AppsLayer} layer must be outermost in a prefix single-app layout");
+            if (layout.Layers.Contains(SolutionLayout.RuntimeLayer, StringComparer.Ordinal))
+                errors.Add($"a prefix single-app layout combines {SolutionLayout.RuntimeLayer} with {SolutionLayout.AppsLayer} and cannot have a separate {SolutionLayout.RuntimeLayer} layer");
+            if (!NameRules.IsValidApplicationName(layout.SingleApplicationProjectName) || NameRules.ReservedApplicationNameHelp(layout.SingleApplicationProjectName) is not null)
+                errors.Add("a prefix single-app layout needs a valid applicationName");
+        }
+        else if (layout.SingleApplicationProjectName is not null)
+        {
+            errors.Add("applicationName requires singleApplication: true");
+        }
         if (layout.Mode == LayeringMode.Prefix)
         {
             if (layout.LibraryRoot is not null || layout.ApplicationFolders.Count > 0)

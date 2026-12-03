@@ -1,71 +1,136 @@
 ---
 name: anarchy-contribute
-description: "Contributing to the Anarchy Toolkit repository as an agent: the checks to run, branch and commit naming, shaping the history with fixup commits, bumping package versions with their release notes, regenerating the dependency map and build schema, and writing the pull request title and description. Use it whenever you change, commit or prepare a pull request in this repository."
+description: "Contributing to the Anarchy Toolkit repository as an agent: integrated phase validation, safe scoped commits and fixups, coordinated cascading versions, release notes after source commits, generated artifacts and pull request descriptions. Use whenever changing, committing or preparing a pull request in this repository."
 ---
 
 # Contribute to Anarchy Toolkit
 
-`.github/CONTRIBUTING.md` explains the process to people; this skill is the same process as steps for an agent. When
-they disagree, CONTRIBUTING.md wins: report the difference.
+`.github/CONTRIBUTING.md` is authoritative repository contribution policy. It explicitly gives agents a different
+execution order from humans while keeping the same final gates. Report any remaining disagreement rather than using
+it as a bypass. Higher-priority harness constraints and the user's authorized scope still apply.
 
 ## When to use
 
-- Before committing anything in this repository.
-- When a change touches a package that is published (anything under `src/`).
-- When asked to prepare a pull request.
+- When changing this repository, especially published packages under `src/`.
+- Before committing or preparing a pull request.
+- For a multi-item phase, also read the repository-local `.agents/skills/anarchy-phase-workflow/SKILL.md` directly.
+  That local file, not a same-name global skill, defines the phase order here; neither skill is distributed boilerplate.
 
 ## Ground rules
 
-- Never stage, revert or discard changes you did not make: the working tree may hold the developer's work in
-  progress. Stage files explicitly (`git add <paths>`), never `git add -A` or `git commit -a`.
-- Follow `docs/portal/contributing/README.md` and the conventions in `docs/portal/conventions/` (listed in `AGENTS.md`); in this
-  repository they are rules, not recommendations. A choice that shapes the packages gets an ADR in `docs/portal/decisions/`.
-- Changing any public automation in-code default is a breaking change. For already-published packages, make the
-  appropriate major version bump and use release tooling to handle dependent packages. Automation packages introduced
-  or renamed on this branch remain at initial `1.0.0`; do not bump them, but document and classify the change as
-  breaking.
+- Inspect the initial worktree, index, history and versions. Preserve tracked, untracked and ignored user work: never
+  stage, overwrite, move, revert or discard changes you did not make without permission. Stage explicit paths, or only
+  owned hunks in mixed files; never `git add -A` or `git commit -a`. Do not stash user work to clean the tree.
+- Follow `docs/portal/contributing/README.md` and the conventions listed in `AGENTS.md`; here they are required. A
+  choice shaping the packages gets an ADR in `docs/portal/decisions/`.
+- Subagents own non-overlapping implementation files, not formatting, checks, commits, generated artifacts or release
+  commands. The coordinator integrates dependent tasks and owns shared release/version files and final validation.
+- Public automation in-code default changes are breaking: published packages need the appropriate major bump and
+  dependent handling. Automation packages introduced or renamed on this branch stay at initial `1.0.0`; document the
+  breaking classification without bumping them. Never use a major merely to simplify a cascade.
+- Never disable hooks, analyzers, tests, release checks or CI, add exclusions to conceal failures, or report a deferred
+  check as passed. If checks or commits are prohibited, stop at that boundary and report what remains.
 
-## Before committing
+## Agent execution order
 
-1. `dotnet build Anarchy.Toolkit.sln -c Release -p:TreatWarningsAsErrors=true`: analyzer findings only show here.
-2. One build call, so restore and compile run once (chained make targets repeat them, and the build project's own
-   build, for each target): `dotnet run --project build/_build.csproj -- Lint CheckLayering TestUnit`. When projects,
-   references or packages changed, append `CheckPackageHierarchy GenerateDependencyMap` to the same call and commit
-   `docs/portal/dependency-map.html`. Fix `lint` with `make lint_fix` and review the diff.
-3. Iterating on a failure without code changes in between: rerun only the failing target with `--skip Restore Compile`,
-   or the test project directly (`cd tests/Unit && dotnet run -c Release --no-build -- -class "*MyTest"`).
-4. Fallout parameters or targets changed: commit the regenerated `.fallout/build.schema.json`.
-5. Make targets changed: update the hand-written part of their skill, then `make skills_sync skills_validate`.
+1. Record scope, file ownership, required checks and a fixed base commit (normally the merge base with `main`). Inspect
+   earlier branch bumps and collect direct package impacts plus transitive dependents in one coordinator-owned ledger.
+2. Implement and integrate the entire phase, including tests and documentation. Do not check after every item or
+   commit. Perform necessary generation after the inputs are integrated, before checks consuming those artifacts.
+3. Plan versions using [CONTRIBUTING's cascade procedure](../../../.github/CONTRIBUTING.md#plan-deterministic-cascades-before-applying-them).
+   Resolve overlaps, initial-version exemptions and insufficient earlier bumps before release commands. A command
+   requiring a clean committed head may need focused provisional commits or a clean isolated worktree; never include
+   unrelated user changes just to satisfy that precondition.
+4. Apply the agreed baseline-relative release plan and review the complete generated version diff against the ledger.
+   Reuse sufficient earlier bumps, including dependent bumps. Do not run a release increment for every task or package.
+5. Commit implementation and versions provisionally, when authorized, with the project/layer boundaries below. Then
+   `make release_notes RELEASE_BASE=<base-commit>` reads those commits and adds missing entries to each affected
+   package's `RELEASE-NOTES.md`, dependents included. Review the complete branch notes: existing version entries are
+   not automatically refreshed. Fold owned note changes into their owning commits.
+6. Run the final integrated validation below, starting with `make lint_fix` directly. Review formatter changes, fix
+   failures and rerun only affected checks with their needed prerequisites. One successful pass over final inputs is
+   the goal, not permission to skip a failed gate.
+7. Fold owned formatter, analyzer and review fixes into their originating commits safely. Changes after validation
+   require affected checks again; a history-only rewrite preserving the tree does not. Provide the PR text and actual
+   results after all owned changes are committed. Do not push, publish or open the PR unless asked.
+
+## Final validation and generation
+
+- Run **`make lint_fix` directly**, not `make lint` first. Do not hand-fix formatter-owned changes. Inspect safety
+  before running a solution-wide formatter: if unrelated user work could be rewritten, use a clean isolated worktree
+  of the intended commits, or ask. Review the diff and stage only owned changes.
+- Use one shared build invocation:
+
+  ```bash
+  dotnet run --project build/_build.csproj -- Lint CheckLayering CheckPackageHierarchy TestUnit --Configuration Release --TreatWarningsAsErrors true
+  ```
+
+  `TestUnit` reaches `Compile`, so this includes the required Release warnings-as-errors build; do not also run a
+  redundant standalone solution build. Append relevant `TestIntegration`/`TestEndToEnd` targets and plan/CI checks.
+  For release work, append `ValidateLocalRelease --ReleaseBase <base-commit>`; alternatively run
+  `make validate_release RELEASE_BASE=<base-commit>` once. Consolidate applicable targets rather than invoking Make
+  wrappers repeatedly and rebuilding the build project for every check.
+- Reuse outputs only when inputs have not changed. For a failing-target rerun with valid unchanged outputs,
+  `--skip Restore Compile` or `cd tests/Unit && dotnet run -c Release --no-build -- -class "*MyTest"` avoids redundant
+  work. Source/project/generated-code changes require the affected compilation/prerequisites again.
+- Projects, references or package dependencies changed: generate `docs/portal/dependency-map.html` once after
+  integration (`GenerateDependencyMap` or `make dependency_map`); commit the relevant output. Same-layer exceptions
+  need their reason in `build/PackageHierarchy.cs`.
+- Fallout parameters or targets changed: include the regenerated `.fallout/build.schema.json`.
+- Make targets changed: update their skill's hand-written guidance, then `make skills_sync`; add `ValidateAgentSkills`
+  to the final batch (or `make skills_validate`). Adding/changing skills alone also requires validation, but not command
+  synchronization when coverage is unchanged. Keep generated command tables generator-owned. Every skill needs a
+  unique lowercase-letter/digit/single-hyphen name matching its directory (up to 64 characters) and a nonempty
+  description (up to 1024 characters). Workflow-only skills need no artificial command table.
+- Copied conventions, decisions or bundled guides changed: run `make skills_docs_sync` once after integration and
+  include the generated references with their inputs.
+- `skills_validate` discovery can include ignored user-owned `.mk` target files (for example under
+  `samples/cli-tool-test/current-ui`) as well as ignored local `SKILL.md` files. Unrelated targets can pollute expected
+  command coverage; running `skills_sync` there can then contaminate distributed command tables. Never change, move,
+  delete or stage those user files, weaken validation or regenerate tables to include their unrelated targets. Report
+  the local failure and discovered inputs separately from validation in a clean isolated checkout of the intended
+  commits. An isolated pass can distinguish local contamination from a repository defect; it does not mean the
+  original worktree passed. Summarize successful checks concisely while keeping failure diagnostics and logs.
+
+## Versions: one coordinated release decision per branch
+
+Use the release ledger to record baseline/current/final versions, publication status, required bump kind and reason,
+transitive dependents, prior branch bumps and owning commits. Repository-only contribution guidance needs no bump.
+
+- Prefer deterministic cascades using `make release_bump RELEASE_PROJECT=<Project> RELEASE_BUMP=patch|minor|major`.
+  A single root covering the full plan needs only one call. Disjoint cascades use dependency-first ordering with
+  project-name tie breaking. Count dependent bumps; do not add a separate bump for a covered package.
+- Overlapping roots need a union plan, not parallel commands. When the full affected set legitimately uses one kind,
+  `make release_bump_changed RELEASE_BASE=<base-commit> RELEASE_BUMP=patch|minor|major` can handle committed changes
+  and shared dependents together. It requires a clean checked-out head and skips existing increases, so verify their
+  sufficiency first. Do not use a whole-branch major for an unrelated package's breaking change.
+- The single-root command increments current versions every time; the changed-package command has one bump kind and
+  skips prior increases even if too small. Mixed-severity overlaps, insufficient earlier bumps or exemptions may need
+  a maintainer-approved revised plan or separately authorized tooling improvement. Stop and report the limitation
+  before an unsafe sequence; do not invent exclusions/flags, hand-edit XML, blindly stack increments or reset user work.
+- Keep never-published packages at their initial version, including exempt dependent packages. Detect these before a
+  broad cascade; tooling may bump them too. Do not undo whole project files or manually edit versions afterward.
+- “Once” means one justified final version relative to the branch base, not one increment per change and not a promise
+  of one physical file write. Later phases reuse adequate bumps; any needed correction is coordinated and reviewed
+  against the original base. The final validation must cover dependent propagation.
 
 ## Branch and commits
 
 - Branch from `main`: `<group>/[#<issue>/]<snake_case_description>`, e.g. `feature/#123/agent_skills` or `fix/banner`.
-- Commit titles: `type(scope): Description`, starting the description with an uppercase letter (`feat`, `fix`, `docs`,
-  `test`, `build`, `ci`, `chore`, `refactor`, `revert`; `!` before the colon for breaking changes). Plain text only:
-  apostrophes around existing class or file names are the only formatting allowed. An optional body, after a blank line,
-  may use Markdown, up to two paragraphs.
-- At least one commit per project introduced and per layer touched, each scoped to it.
-- Fixes to work still on the branch (lint, analyzer findings, review feedback) are folded into the commit that
-  introduced the code, never added as new commits:
-
-  ```bash
-  git commit --fixup=<commit>
-  GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash main
-  ```
-
-## Versions and release notes
-
-For each package changed on purpose (not for repository-only changes such as `build/`, `docs/` or `.github/`):
-
-1. `make release_bump RELEASE_PROJECT=<Project> RELEASE_BUMP=patch|minor|major`, once per change, from the versions on
-   `main`; it bumps dependents too. Prefer bumping the lowest changed package when that already gives the others the
-   bump they need. A package never published stays at its initial version.
-2. Commit the changes, then `make release_notes RELEASE_BASE=main`; review the notes it adds under `## Releases`.
-3. `make validate_release RELEASE_BASE=main` must pass.
-4. Fold the version and note changes into the commits that need them.
+- Commit titles: `type(scope): Description`, description starting uppercase; use `feat`, `fix`, `docs`, `test`, `build`,
+  `ci`, `chore`, `refactor` or `revert`, with `!` before the colon for breaking changes. Plain text only: apostrophes
+  around existing class/object/file names are the only formatting. An optional body after a blank line may use
+  Markdown and must not exceed two paragraphs.
+- At least one focused commit per project introduced and per layer touched, accurately scoped. Assign a shared
+  dependent-package bump to one owning commit instead of duplicating it among subagents.
+- Fold same-branch fixes (including formatting, analyzer findings, notes and review feedback) into their originating
+  commits using `git commit --fixup=<commit>` and `git rebase -i --autosquash <base-commit>` only when the index,
+  worktree and ownership permit it. Do not automatically stash user changes or rewrite shared history. If unsafe,
+  report the pending fixup and ask. Finalize only after the release plan and validation pass.
 
 ## Pull request
 
-Once everything is committed, write a title (same rules as commit titles, usually the main `feat` or `fix`) and a
-description following `.github/pull_request_template.md`: what and why, how it was tested, and the checklist with each
-item ticked or explained. Give it ready to paste; do not push or open the pull request unless asked.
+After all owned changes are committed, provide a ready-to-paste conventional scoped title and description following
+`.github/pull_request_template.md`: what and why, actual validation results, and each checklist item ticked or
+explained. Distinguish skipped, blocked and failed checks from passes. Preserve unrelated work and do not imply that
+provisional commits bypass final gates.

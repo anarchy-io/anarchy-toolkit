@@ -103,7 +103,7 @@ public class ApplicationTemplatesTest
 
         files.Should().ContainKeys("EntryPoint.cs", "EntryPointLambda.cs", "Composition/Startup.cs");
         files["EntryPoint.cs"].Should().Contain("RUNTIME_HOST");
-        files["EntryPointLambda.cs"].Should().Contain("AwsWebAppEntryPointBase<Startup>").And.Contain("using Anarchy.Toolkit.Runtime.Web.Aws;");
+        files["EntryPointLambda.cs"].Should().Contain("AwsWebAppMultiTriggerEntryPointBase<Startup>").And.Contain("using Anarchy.Toolkit.Runtime.Web.Aws;");
         ApplicationTemplates.Render(context with { App = app with { Container = false, ApiLambda = false } })
             .Should().NotContainKey("EntryPointLambda.cs");
     }
@@ -141,6 +141,19 @@ public class ApplicationTemplatesTest
         files["EntryPointLambda.cs"].Should().Contain("LambdaJobEntryPointBase<JobStartup>").And.Contain("InvokeAsync(services =>")
             .And.Contain("AddAwsSystemsManagerParameterStore(context.HostingEnvironment");
         files.ContainsKey("Core/Service/JobWorker.cs").Should().Be(mode == JobExecutionMode.Worker);
+    }
+
+    [Theory]
+    [InlineData(ApplicationKind.Api, JobExecutionMode.Worker, true, "EntryPoint.cs")]
+    [InlineData(ApplicationKind.Job, JobExecutionMode.Once, false, "EntryPointLocal.cs")]
+    public void RenderNonAwsApplication_DoesNotAddLambdaOrParameterStore(
+        ApplicationKind kind, JobExecutionMode mode, bool container, string entryPoint)
+    {
+        var app = new ApplicationSpec(kind, "Orders") { JobMode = mode, Container = container };
+        var files = ApplicationTemplates.Render(new ApplicationContext(app, "Orders", "App.Orders", null, null, null));
+
+        files.Should().ContainKey(entryPoint).And.NotContainKey("EntryPointLambda.cs");
+        files[entryPoint].Should().NotContain("AddAwsSystemsManagerParameterStore");
     }
 
     [Fact]

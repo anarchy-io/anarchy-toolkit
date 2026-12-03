@@ -69,10 +69,13 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     public IReadOnlyList<string> LibraryLayers => Layers.Where(layer => layer != AppsLayer && layer != ApplicationLayer).ToArray();
 
     /// <summary>
-    /// The layer applications belong to: <see cref="AppsLayer"/>, or in a <see cref="IsSingleApplication">single-app
-    /// layout</see> the layer its application folder is mapped to, the final one (e.g. <see cref="RuntimeLayer"/>).
+    /// The layer applications belong to: <see cref="AppsLayer"/>, or in a folder-mode
+    /// <see cref="IsSingleApplication">single-app layout</see> the layer its application folder is mapped to (e.g.
+    /// <see cref="RuntimeLayer"/>). Prefix single-app layouts use <see cref="AppsLayer"/> explicitly.
     /// </summary>
-    public string ApplicationLayer => IsSingleApplication ? ApplicationFolders.Values.First() : AppsLayer;
+    public string ApplicationLayer => IsSingleApplication
+        ? Mode == LayeringMode.Prefix ? AppsLayer : ApplicationFolders.Values.First()
+        : AppsLayer;
 
     /// <summary>
     /// The solution-relative folder holding every layered project; projects outside it (tests, samples, the build
@@ -97,6 +100,15 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
         ? Kinds.Where(kind => Layers.Contains(LayerOf(kind)))
             .ToDictionary(kind => $"{DefaultRoot}/{AppsLayer}/{FolderOf(kind)}", LayerOf)
         : new Dictionary<string, string>();
+
+    /// <summary>
+    /// Explicit prefix-mode single-application layout intent. Folder mode identifies this layout from its one mapped
+    /// application folder; prefix mode cannot infer it from project names or paths.
+    /// </summary>
+    public bool SingleApplication { get; init; }
+
+    /// <summary>The explicitly configured runtime/application name of a prefix-mode single-app layout.</summary>
+    public string? SingleApplicationProjectName { get; init; }
 
     /// <summary>
     /// The layer an application belongs to.
@@ -187,13 +199,16 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
 
     /// <summary>
     /// The application's project name: its plain name in <see cref="LayeringMode.Folder"/>, otherwise prefixed with
-    /// its layer and kind (e.g. <c>Apps.Api.Orders</c>).
+    /// its layer and kind (e.g. <c>Apps.Api.Orders</c>), except a prefix single-app project which is
+    /// <c>Apps.&lt;SingleApplicationProjectName&gt;</c>.
     /// </summary>
     /// <param name="app">The application.</param>
     /// <returns>The project name.</returns>
     public string ProjectName(ApplicationSpec app) => Mode == LayeringMode.Folder
         ? app.Name
-        : $"{LayerOf(app.Kind)}.{PrefixOf(app.Kind)}.{app.Name}";
+        : IsSingleApplication
+            ? $"{AppsLayer}.{SingleApplicationProjectName}"
+            : $"{LayerOf(app.Kind)}.{PrefixOf(app.Kind)}.{app.Name}";
 
     /// <summary>
     /// The application's root namespace (and assembly name): its directory under <see cref="Root"/> in
@@ -235,31 +250,34 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <summary>
     /// Whether the layout can share a single <c>AppSettings</c> across its applications: it has the
     /// <see cref="InfrastructureLayer"/> and <see cref="BootstrapLayer"/> and keeps its libraries apart from its
-    /// applications (not a single-app layout, whose libraries sit directly under <see cref="Root"/>).
+    /// applications (prefix single-app libraries remain separate; folder single-app libraries sit directly under <see cref="Root"/>).
     /// </summary>
     public bool SupportsSharedAppSettings =>
         Layers.Contains(InfrastructureLayer) && Layers.Contains(BootstrapLayer) && !IsPackages &&
         (Mode == LayeringMode.Prefix || !string.Equals(Normalize(LibraryRoot ?? Root), Normalize(Root), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// Whether this is a single-app layout: in <see cref="LayeringMode.Folder"/>, the layer libraries sit directly under
-    /// <see cref="Root"/> (<c>src/Core</c>, <c>src/Infrastructure</c>, ...) and the application is the final layer's
-    /// only project, named after its one application folder, itself directly under the root
-    /// (<c>src/WebUi/WebUi.csproj</c>, mapped to the <see cref="RuntimeLayer"/>).
+    /// Whether this is a single-app layout: in <see cref="LayeringMode.Folder"/>, its one mapped application folder
+    /// identifies the final layer's only project; in <see cref="LayeringMode.Prefix"/>, the explicit
+    /// <see cref="SingleApplication"/> setting identifies the application project.
     /// </summary>
-    public bool IsSingleApplication =>
-        Mode == LayeringMode.Folder && string.Equals(Normalize(LibraryRoot ?? Root), Normalize(Root), StringComparison.OrdinalIgnoreCase) &&
-        ApplicationFolders.Count == 1 &&
-        string.Equals(Path.GetDirectoryName(Normalize(ApplicationFolders.Keys.First()))?.Replace('\\', '/'), Normalize(Root), StringComparison.OrdinalIgnoreCase);
+    public bool IsSingleApplication => Mode == LayeringMode.Prefix
+        ? SingleApplication
+        : string.Equals(Normalize(LibraryRoot ?? Root), Normalize(Root), StringComparison.OrdinalIgnoreCase) &&
+          ApplicationFolders.Count == 1 &&
+          string.Equals(Path.GetDirectoryName(Normalize(ApplicationFolders.Keys.First()))?.Replace('\\', '/'), Normalize(Root), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// In a <see cref="IsSingleApplication">single-app layout</see>, the name the application of a kind must have: its
-    /// application folder's name, e.g. <c>WebUi</c> for <c>src/WebUi</c>; otherwise <see langword="null"/>, any name.
+    /// application folder's name in folder mode or the explicit <see cref="SingleApplicationProjectName"/> in prefix mode;
+    /// otherwise <see langword="null"/>, any name.
     /// </summary>
     /// <param name="kind">The application kind.</param>
     /// <returns>The required project name, or <see langword="null"/>.</returns>
     public string? SingleApplicationName(ApplicationKind kind) =>
-        IsSingleApplication && ApplicationFolderOf(kind) is { } folder ? folder.Split('/')[^1] : null;
+        IsSingleApplication
+            ? Mode == LayeringMode.Prefix ? SingleApplicationProjectName : ApplicationFolderOf(kind)?.Split('/')[^1]
+            : null;
 
     /// <summary>
     /// A namespace made of the solution name and a solution-relative path, each segment starting in upper case,
@@ -282,7 +300,7 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
 
     /// <summary>
     /// The project directory, relative to the solution directory: in a <see cref="IsSingleApplication">single-app
-    /// layout</see>, the application folder itself.
+    /// layout</see>, the application folder itself in folder mode or the named prefix project directory.
     /// </summary>
     /// <param name="app">The application.</param>
     /// <returns>The directory, with forward slashes.</returns>

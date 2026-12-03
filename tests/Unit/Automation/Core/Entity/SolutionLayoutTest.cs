@@ -37,6 +37,35 @@ public class SolutionLayoutTest
         ApplicationScaffolder.Validate(layout, new ApplicationSpec(kind, name), layout.Layers).Should().BeNull();
     }
 
+    [Fact]
+    public void SingleAppPrefix_UsesAnExplicitNameAndCombinesRuntimeWithApps()
+    {
+        var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Ui, "Shop", mode: LayeringMode.Prefix);
+        var app = new ApplicationSpec(ApplicationKind.Ui, "Shop");
+
+        layout.IsSingleApplication.Should().BeTrue();
+        layout.ApplicationLayer.Should().Be(SolutionLayout.AppsLayer);
+        layout.Layers.Should().Equal("Core", "Infrastructure", "Bootstrap", "Apps");
+        layout.LibraryLayers.Should().Equal("Core", "Infrastructure", "Bootstrap");
+        layout.ProjectName(app).Should().Be("Apps.Shop");
+        layout.ProjectPath(app).Should().Be("src/Apps.Shop/Apps.Shop.csproj");
+        layout.RootNamespace(app, "Acme").Should().Be("Acme.Apps.Shop");
+        layout.LibraryOf(app.Kind).Should().Be("src/Library.Bootstrap/Library.Bootstrap.csproj");
+        layout.SingleApplicationName(app.Kind).Should().Be("Shop");
+        ApplicationScaffolder.Validate(layout, app, layout.Layers).Should().BeNull();
+        ApplicationScaffolder.Validate(layout, app with { Name = "Other" }, layout.Layers).Should().Contain("name it 'Shop'");
+    }
+
+    [Fact]
+    public void PrefixLayersWithoutSingleApplicationIntent_DoNotGuessFromMissingRuntimeLayer()
+    {
+        var layout = new SolutionLayout(LayeringMode.Prefix, ["Core", "Infrastructure", "Bootstrap", "Apps"]);
+
+        layout.IsSingleApplication.Should().BeFalse();
+        layout.ProjectName(new ApplicationSpec(ApplicationKind.Api, "Orders")).Should().Be("Apps.Api.Orders");
+        layout.LibraryLayers.Should().Equal("Core", "Infrastructure", "Bootstrap");
+    }
+
     [Theory]
     [InlineData("App")]
     [InlineData("app")]

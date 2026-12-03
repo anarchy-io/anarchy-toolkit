@@ -1,5 +1,8 @@
 using {{InfrastructureNamespace}}.Entity.Configuration;
 using Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.Entity;
+using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Api;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace {{BootstrapNamespace}}.DependencyInjection;
 
@@ -8,4 +11,13 @@ namespace {{BootstrapNamespace}}.DependencyInjection;
 /// toolkit's components resolve at runtime. Override <c>RegisterAdditionalTypesForSettings</c> to expose
 /// further capability interfaces.
 /// </summary>
-public sealed class ModuleAppSettings : ModuleAppSettingsBase<AppSettings>;
+public sealed class ModuleAppSettings : ModuleAppSettingsBase<AppSettings>
+{
+    protected override IServiceCollection RegisterAdditionalTypesForSettings(IServiceCollection services)
+    {
+        if (typeof(IAuthServiceAppSettings).IsAssignableFrom(typeof(AppSettings)))
+            services.TryAddSingleton<IAuthServiceAppSettings>(sp =>
+                (IAuthServiceAppSettings)(object)sp.GetRequiredService<AppSettings>());
+        return services;
+    }
+}

@@ -50,6 +50,20 @@ public class LayeringConfigurationTest
     }
 
     [Fact]
+    public void Parse_GivenExplicitModeChange_DoesNotInheritPrefixSingleAppIntentOrName()
+    {
+        var preferences = AutomationPreferences.Parse(LayeringConfiguration.ToJson(
+            SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop", mode: LayeringMode.Prefix)));
+
+        var layout = preferences.ResolveLayout(new JsonObject { ["mode"] = "folder" });
+
+        layout.Mode.Should().Be(LayeringMode.Folder);
+        layout.SingleApplication.Should().BeFalse();
+        layout.SingleApplicationProjectName.Should().BeNull();
+        layout.IsSingleApplication.Should().BeFalse();
+    }
+
+    [Fact]
     public void Parse_GivenPartialFolderPreferencesAndExplicitModeChange_DoesNotInheritFolderOnlyValues()
     {
         var preferences = AutomationPreferences.Parse("""
@@ -74,12 +88,13 @@ public class LayeringConfigurationTest
     public void ToJson_RoundTripsFolderAndPrefixLayoutsAsNestedOverrides()
     {
         var prefix = new SolutionLayout(LayeringMode.Prefix, ["Core", "Web"]);
+        var prefixSingle = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop", mode: LayeringMode.Prefix);
         var single = new SolutionLayout(LayeringMode.Folder, ["Core", "Web"]) {
             LibraryRoot = "src",
             ApplicationFolders = new Dictionary<string, string> { ["src/App"] = "Web" }
         };
 
-        foreach (var layout in new[] { SolutionLayout.Default, prefix, single })
+        foreach (var layout in new[] { SolutionLayout.Default, prefix, prefixSingle, single })
             Parse(LayeringConfiguration.ToJson(layout)).Should().BeEquivalentTo(layout);
 
         var json = JsonNode.Parse(LayeringConfiguration.ToJson(prefix))!.AsObject();
@@ -88,6 +103,11 @@ public class LayeringConfigurationTest
         json.ContainsKey("mode").Should().BeFalse();
         json["layering"]!.AsObject().ContainsKey("libraryRoot").Should().BeFalse();
         json["layering"]!.AsObject().ContainsKey("applicationFolders").Should().BeFalse();
+        var savedSingle = JsonNode.Parse(LayeringConfiguration.ToJson(prefixSingle))!["layering"]!;
+        savedSingle["singleApplication"]!.GetValue<bool>().Should().BeTrue();
+        savedSingle["applicationName"]!.GetValue<string>().Should().Be("Shop");
+        savedSingle["layers"]!.AsArray().Select(layer => layer!.GetValue<string>())
+            .Should().Equal("Core", "Infrastructure", "Bootstrap", "Apps");
     }
 
     [Theory]
@@ -104,6 +124,11 @@ public class LayeringConfigurationTest
     [InlineData("""{ "build": { "password": "secret" } }""", "unknown property")]
     [InlineData("""{ "layering": { "mode": "prefix", "libraryRoot": "src/Library" } }""", "one layering mode")]
     [InlineData("""{ "layering": { "mode": "prefix", "applicationFolders": {} } }""", "one layering mode")]
+    [InlineData("""{ "layering": { "mode": "prefix", "singleApplication": true } }""", "valid applicationName")]
+    [InlineData("""{ "layering": { "mode": "prefix", "applicationName": "Shop" } }""", "requires singleApplication")]
+    [InlineData("""{ "layering": { "mode": "folder", "singleApplication": true, "applicationName": "Shop" } }""", "only valid in prefix mode")]
+    [InlineData("""{ "layering": { "mode": "prefix", "layers": ["Core", "Runtime", "Apps"], "singleApplication": true, "applicationName": "Shop" } }""", "cannot have a separate Runtime layer")]
+    [InlineData("""{ "layering": { "mode": "prefix", "layers": ["Core", "Apps", "Web"], "singleApplication": true, "applicationName": "Shop" } }""", "Apps layer must be outermost")]
     [InlineData("""{ "layering": { "mode": "folder", "root": "/abs" } }""", "inside the solution")]
     [InlineData("""{ "layering": { "mode": "folder", "root": "\\\\server\\share" } }""", "inside the solution")]
     [InlineData("""{ "layering": { "mode": "folder", "root": "C:/outside" } }""", "inside the solution")]

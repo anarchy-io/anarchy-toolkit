@@ -66,7 +66,7 @@ Shared layer projects live under `src/Library/`; deployable applications are sep
     └── MockServer/               # optional HTTP mock server
 ```
 
-The shared reference direction is `Apps → Runtime → Bootstrap → Infrastructure → Core`: an arrow means "references". The `Apps` layer has no library project: APIs, jobs and UIs reference the shared Runtime library. Applications can share settings (`scaffolding.appSettings: shared` in `.anarchy-toolkit.json`): the single `AppSettings` then lives in Infrastructure, and the `ModuleAppSettings` with the `appsettings*.json` files in Bootstrap; by default (`isolated`) each application has its own.
+The shared reference direction is `Apps → Runtime → Bootstrap → Infrastructure → Core`: an arrow means "references". The `Apps` layer has no library project: APIs, jobs and UIs reference the shared Runtime library. Applications share settings by default (`scaffolding.appSettings: shared`): the single `AppSettings` lives in Infrastructure, and `ModuleAppSettings` with the `appsettings*.json` files lives in Bootstrap. Choose `isolated` to give each application its own settings.
 
 Each application project can hold its own `Core/`, `Infrastructure/`, `Bootstrap/`, `Runtime/`, `Composition/` or `Presentation/` folders to extend the shared libraries, still pointing toward lower layers. In folder mode, the default mapping assigns `src/Apps/Apis`, `src/Apps/Jobs` and `src/Apps/Ui` to the `Apps` layer; override them under `layering.applicationFolders` in `.anarchy-toolkit.json` ([Layering](layering.md#choose-one-project-layering-mode)).
 

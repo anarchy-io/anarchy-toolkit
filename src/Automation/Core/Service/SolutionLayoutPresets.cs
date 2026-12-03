@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
+using Anarchy.Toolkit.Automation.Core.Service.Exceptions;
 
 namespace Anarchy.Toolkit.Automation.Core.Service;
 
@@ -10,8 +11,9 @@ public static class SolutionLayoutPresets
         SolutionLayout.DefaultLayers.Where(layer => layer != SolutionLayout.AppsLayer).ToArray();
 
     /// <summary>
-    /// The layers of a new single-app solution: the default layers without <see cref="SolutionLayout.AppsLayer"/>. The
-    /// application is the only project of the final one, <see cref="SolutionLayout.RuntimeLayer"/>.
+    /// The folder-mode layers of a new single-app solution: the default layers without <see cref="SolutionLayout.AppsLayer"/>.
+    /// Its application is the only project of the final <see cref="SolutionLayout.RuntimeLayer"/>; the prefix preset
+    /// replaces that outer layer with <see cref="SolutionLayout.AppsLayer"/>.
     /// </summary>
     public static IReadOnlyList<string> SingleAppLayers { get; } = PackageLayers;
 
@@ -33,29 +35,36 @@ public static class SolutionLayoutPresets
     /// <param name="preset">The named layout.</param>
     /// <param name="kind">The application's kind; used by the single-app preset to name its application.</param>
     /// <param name="applicationFolder">
-    /// The single-app application's folder and project name (<c>src/WebUi/WebUi.csproj</c>), defaulting to
-    /// <see cref="SingleAppName"/>.
+    /// The single-app application's folder or prefix-mode project name, defaulting to <see cref="SingleAppName"/>.
     /// </param>
     /// <param name="root">The checked-project root, defaulting to <c>src</c>.</param>
+    /// <param name="mode">The layering mode; a prefix single-app preset explicitly marks its runtime project name.</param>
     /// <returns>The resolved layout.</returns>
     public static SolutionLayout Create(
         SolutionLayoutPreset preset,
         ApplicationKind kind = ApplicationKind.Api,
         string? applicationFolder = null,
-        string root = SolutionLayout.DefaultRoot)
+        string root = SolutionLayout.DefaultRoot,
+        LayeringMode mode = LayeringMode.Folder)
     {
         if (!Enum.IsDefined(preset)) throw new ArgumentOutOfRangeException(nameof(preset), preset, null);
+        if (!Enum.IsDefined(mode)) throw new InvalidLayeringModeException(mode);
         if (preset == SolutionLayoutPreset.Packages)
             return new SolutionLayout(LayeringMode.Prefix, PackageLayers) { Root = root, IsPackages = true };
         if (preset == SolutionLayoutPreset.Monorepo)
-            return new SolutionLayout(LayeringMode.Folder, SolutionLayout.DefaultLayers) {
-                Root = root,
-                LibraryRoot = $"{root}/{SolutionLayout.LibraryFolder}",
-                ApplicationFolders = SolutionLayout.Kinds.Where(applicationKind => SolutionLayout.DefaultLayers.Contains(SolutionLayout.LayerOf(applicationKind)))
-                    .ToDictionary(applicationKind => $"{root}/{SolutionLayout.AppsLayer}/{SolutionLayout.FolderOf(applicationKind)}", SolutionLayout.LayerOf)
-            };
+            return mode == LayeringMode.Prefix
+                ? new SolutionLayout(mode, SolutionLayout.DefaultLayers) { Root = root }
+                : new SolutionLayout(mode, SolutionLayout.DefaultLayers) {
+                    Root = root,
+                    LibraryRoot = $"{root}/{SolutionLayout.LibraryFolder}",
+                    ApplicationFolders = SolutionLayout.Kinds.Where(applicationKind => SolutionLayout.DefaultLayers.Contains(SolutionLayout.LayerOf(applicationKind)))
+                        .ToDictionary(applicationKind => $"{root}/{SolutionLayout.AppsLayer}/{SolutionLayout.FolderOf(applicationKind)}", SolutionLayout.LayerOf)
+                };
 
-        return SingleApp(SingleAppLayers, applicationFolder ?? SingleAppName(kind), root);
+        var name = applicationFolder ?? SingleAppName(kind);
+        return mode == LayeringMode.Prefix
+            ? SingleAppPrefix(SingleAppLayers, name, root)
+            : SingleApp(SingleAppLayers, name, root);
     }
 
     /// <summary>
@@ -71,5 +80,16 @@ public static class SolutionLayoutPresets
             Root = root,
             LibraryRoot = root,
             ApplicationFolders = new Dictionary<string, string> { [$"{root}/{applicationFolder}"] = layers[^1] }
+        };
+
+    /// <summary>
+    /// A single-app prefix layout: the last folder-mode layer becomes the <see cref="SolutionLayout.AppsLayer"/>,
+    /// so the runtime and application are one project named <c>Apps.&lt;applicationName&gt;</c>.
+    /// </summary>
+    public static SolutionLayout SingleAppPrefix(IReadOnlyList<string> layers, string applicationName, string root = SolutionLayout.DefaultRoot) =>
+        new(LayeringMode.Prefix, [.. layers.Take(layers.Count - 1), SolutionLayout.AppsLayer]) {
+            Root = root,
+            SingleApplication = true,
+            SingleApplicationProjectName = applicationName
         };
 }

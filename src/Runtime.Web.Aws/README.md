@@ -42,6 +42,23 @@ other hooks.
 - **Telemetry flush.** After every invocation the entry points flush the active recorder when it implements `IFlushableMetricRecorder` (for example DogStatsD), so buffered metrics leave before the execution environment is frozen. A failed flush is logged as a warning, never thrown.
 - **Single-page apps.** The toolkit does not serve a single-page app from Lambda. Put a CDN with object storage in front and route the API and health paths to the function; a local fallback is your own `MapFallbackToFile` after the endpoints.
 
+## Building blocks
+
+Both Lambda entry-point bases use the same host initialization sequence. Its steps and the per-invocation flush are:
+
+| Block | Does |
+|---|---|
+| `ConfigureWebHostBuilder(builder)` | Runs your hook before the toolkit evaluates the environment |
+| `ConfigureAppConfiguration` | Adds your configuration sources, then environment variables |
+| `TryAddAppHostContext(HostKind.Lambda)` | Registers the host kind unless already supplied |
+| `UseAmazonTraceId()` | A startup filter puts the X-Ray trace id middleware in front of the pipeline |
+| `ModuleAwsRequestContext` | Registers the AWS request context |
+| `UseStartup<TStartup>()` | Uses the application's startup |
+| `FlushMetricsAsync()` | After each invocation, flushes a flushable recorder; failures are logged, not thrown |
+
+The filter is registered during host initialization; the middleware runs when the pipeline is built. See
+[Composing Your Own Startup](https://anarchy-io.github.io/anarchy-toolkit/guides/composing-startup.html).
+
 ## Response streaming
 
 Override `ResponseStreaming` to return `true` and the response is written to the Lambda response stream as the

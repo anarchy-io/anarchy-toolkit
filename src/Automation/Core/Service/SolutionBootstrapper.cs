@@ -86,6 +86,8 @@ public static class SolutionBootstrapper
             return $"'{plan.CommonTestProject}' cannot name the common test project.";
         if (plan.SharedAppSettings && !plan.Layout.SupportsSharedAppSettings)
             return $"Shared settings need separate {SolutionLayout.InfrastructureLayer} and {SolutionLayout.BootstrapLayer} libraries.";
+        if (plan.TestKinds.Count > 0 && plan.Layout.LibraryLayers.Count == 0 && plan.Applications.Count == 0)
+            return "Test projects need at least one application or library project to reference from tests/Common.";
 
         var taken = plan.Layout.Layers.ToList();
         foreach (var app in plan.Applications)
@@ -165,8 +167,7 @@ public static class SolutionBootstrapper
             ? new SharedAppSettings(layout.LibraryNamespace(SolutionLayout.InfrastructureLayer, plan.Namespace),
                 layout.LibraryNamespace(SolutionLayout.BootstrapLayer, plan.Namespace))
             : null;
-        // APIs are often scaffolded after bootstrap, and their template configures authorization: always carry the auth service.
-        const bool withAuth = true;
+        var withAuth = RequiresAuthService(plan);
         var composeInLibrary = shared is not null && extras.Modules.Lines.Count > 0;
         if (composeInLibrary)
             extras = extras with { ModulesInLibrary = true, LibraryCompositionNamespace = $"{shared!.BootstrapNamespace}.DependencyInjection" };
@@ -229,12 +230,14 @@ public static class SolutionBootstrapper
         {
             var common = SolutionPlan.TestProjectPath(plan.CommonTestProject);
             report($"Creating {common}");
-            // A single-app solution's tests exercise its one application, so the common project references it for all of them.
-            var applications = layout.IsSingleApplication
-                ? plan.Applications.Select(app => $"../../{layout.ProjectPath(app)}").ToArray()
-                : [];
+            // Shared test resources always see the primary application in a single-app solution, or the outermost
+            // shared library in a monorepo. If a single-app bootstrap has no application yet, use its outermost library.
+            var mainProject = MainProjectPath(layout, plan.Applications);
+            var projectReferences = mainProject is null
+                ? []
+                : new[] { Path.GetRelativePath(Path.Combine(root, "tests", plan.CommonTestProject), Path.Combine(root, mainProject)).Replace('\\', '/') };
             foreach (var (file, content) in TestTemplates.Common(plan.CommonTestProject, SolutionLayout.Namespace(plan.Namespace, $"tests/{plan.CommonTestProject}"),
-                         commonPackages.Select(id => (id, (string?)null)), applications, inheritBuildProperties: true))
+                         commonPackages.Select(id => (id, (string?)null)), projectReferences, inheritBuildProperties: true))
                 FileHelper.WriteNewText(Path.Combine(root, "tests", plan.CommonTestProject, file), content);
             tests.Add(common);
             foreach (var kind in plan.TestKinds.Distinct(StringComparer.Ordinal))
@@ -249,6 +252,15 @@ public static class SolutionBootstrapper
                              $"../{plan.CommonTestProject}/{plan.CommonTestProject}.csproj", others, inheritBuildProperties: true))
                     FileHelper.WriteNewText(Path.Combine(root, "tests", kind, file), content);
                 tests.Add(test);
+            }
+
+            var diKind = SelectDependencyInjectionTestKind(plan.TestKinds);
+            if (diKind is not null)
+            {
+                var testDirectory = $"tests/{diKind}";
+                var testProject = Path.Combine(root, SolutionPlan.TestProjectPath(diKind));
+                foreach (var app in plan.Applications.Where(app => app.IsWebHost))
+                    DependencyInjectionTestProject.Ensure(root, testDirectory, testProject, layout, app, plan.Namespace, versions);
             }
         }
         if (plan.MockServer)
@@ -281,6 +293,22 @@ public static class SolutionBootstrapper
     }
 
     private const string PackageHierarchyBuild = "IPackageHierarchyBuild";
+
+    internal static bool RequiresAuthService(SolutionPlan plan) =>
+        plan.Applications.Any(application => application.Kind is ApplicationKind.Api or ApplicationKind.Ui);
+
+    internal static string? MainProjectPath(SolutionLayout layout, IReadOnlyList<ApplicationSpec> applications)
+    {
+        if (layout.IsSingleApplication && applications.FirstOrDefault() is { } application)
+            return layout.ProjectPath(application);
+        if (layout.LibraryLayers.LastOrDefault() is { } outermostLibrary)
+            return layout.LibraryProjectPath(outermostLibrary);
+        return applications.FirstOrDefault() is { } fallback ? layout.ProjectPath(fallback) : null;
+    }
+
+    internal static string? SelectDependencyInjectionTestKind(IReadOnlyCollection<string> testKinds) =>
+        testKinds.Contains("Integration", StringComparer.Ordinal) ? "Integration"
+            : testKinds.Contains("EndToEnd", StringComparer.Ordinal) ? "EndToEnd" : null;
 
     private static void InsertIntoDirectoryBuildProps(string root, string block)
     {

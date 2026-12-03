@@ -1,10 +1,12 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
+using Anarchy.Toolkit.Automation.Core.Service.Exceptions;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.DotNet;
 using Anarchy.Toolkit.Automation.Helpers.Files;
 using Anarchy.Toolkit.Automation.Helpers.Packages;
 using Anarchy.Toolkit.Core.Helpers.Ports;
+using System.Text.RegularExpressions;
 
 namespace Anarchy.Toolkit.Automation.Core.Service;
 
@@ -43,7 +45,7 @@ public static class ApplicationScaffolder
             return $"A {app.Kind} belongs to the {layout.ApplicationLayer} layer, which the solution does not have.";
         if (!layout.Supports(app.Kind)) return layout.MissingApplicationFolder(app.Kind);
         if (layout.SingleApplicationName(app.Kind) is { } single && !string.Equals(app.Name, single, StringComparison.Ordinal))
-            return $"A single-app solution's application is named after its folder: name it '{single}'.";
+            return $"A single-app solution's application is named after its configured runtime/project name: name it '{single}'.";
         var project = layout.ProjectName(app);
         return taken.Contains(project, StringComparer.OrdinalIgnoreCase) ? $"A project named {project} already exists." : null;
     }
@@ -125,7 +127,10 @@ public static class ApplicationScaffolder
                     $"A single-app solution's application keeps its settings in the {layer} library, but {layout.LibraryProjectPath(layer)} does not exist.");
         }
 
-        foreach (var (file, content) in ApplicationTemplates.Render(context))
+        var applicationFiles = ApplicationTemplates.Render(context);
+        if (sharedSettings is not null && app.Kind is (ApplicationKind.Api or ApplicationKind.Ui))
+            EnsureSharedAuthService(root, layout, sharedSettings);
+        foreach (var (file, content) in applicationFiles)
             FileHelper.WriteNewText(Path.Combine(directory, file), content);
         if (libraries is not null) FileHelper.WriteNewText(Path.Combine(directory, "README.md"), ApplicationTemplates.ApplicationReadme(context, layout));
         var libraryPackages = ApplicationTemplates.LibraryPackages(context);
@@ -142,6 +147,56 @@ public static class ApplicationScaffolder
         }
         MakeTargetFiles.Ensure(root, MakeTargetsFor(layout, app),
             layout.IsSingleApplication ? (layout.ProjectName(app), layout.ProjectPath(app)) : null, null);
+    }
+
+    private static void EnsureSharedAuthService(string root, SolutionLayout layout, SharedAppSettings shared)
+    {
+        var infrastructureDirectory = Path.GetDirectoryName(Path.Combine(root, layout.LibraryProjectPath(SolutionLayout.InfrastructureLayer)))!;
+        var appSettingsPath = Path.Combine(infrastructureDirectory, SharedAppSettingsTemplates.AppSettingsPath);
+        var authSettingsPath = Path.Combine(infrastructureDirectory, SharedAppSettingsTemplates.AuthServiceAppSettingsPath);
+        var bootstrapDirectory = Path.GetDirectoryName(Path.Combine(root, layout.LibraryProjectPath(SolutionLayout.BootstrapLayer)))!;
+        var moduleAppSettingsPath = Path.Combine(bootstrapDirectory, "DependencyInjection", "ModuleAppSettings.cs");
+
+        if (!File.Exists(appSettingsPath))
+            throw new SharedSettingsFileMissingException(Path.GetRelativePath(root, appSettingsPath));
+        if (!File.Exists(moduleAppSettingsPath))
+            throw new SharedSettingsFileMissingException(Path.GetRelativePath(root, moduleAppSettingsPath));
+
+        var appSettings = File.ReadAllText(appSettingsPath);
+        var authSettings = File.Exists(authSettingsPath) ? File.ReadAllText(authSettingsPath) : null;
+        var hasAuthInAppSettings = DeclaresAuthServiceInterface(appSettings);
+        var hasAuthInPartial = authSettings is not null && DeclaresAuthServiceInterface(authSettings);
+        if (authSettings is not null && !hasAuthInPartial && !hasAuthInAppSettings)
+            throw new SharedAuthSettingsFileConflictException(Path.GetRelativePath(root, authSettingsPath));
+        if (!hasAuthInAppSettings && !DeclaresPartialAppSettings(appSettings))
+            throw new SharedAppSettingsNotPartialException(Path.GetRelativePath(root, appSettingsPath));
+
+        var moduleAppSettings = File.ReadAllText(moduleAppSettingsPath);
+        var hasRegistration = moduleAppSettings.Contains("TryAddSingleton<IAuthServiceAppSettings>", StringComparison.Ordinal) ||
+                             moduleAppSettings.Contains("AddSingleton<IAuthServiceAppSettings>", StringComparison.Ordinal);
+        var supportsConditionalRegistration = hasRegistration &&
+            moduleAppSettings.Contains("typeof(IAuthServiceAppSettings).IsAssignableFrom(typeof(AppSettings))", StringComparison.Ordinal);
+        if (hasAuthInAppSettings || hasAuthInPartial)
+        {
+            if (!hasRegistration)
+                throw new SharedAppSettingsModuleRegistrationMissingException(Path.GetRelativePath(root, moduleAppSettingsPath));
+        }
+        else if (!supportsConditionalRegistration)
+        {
+            throw new SharedAppSettingsModuleRegistrationNotConditionalException(Path.GetRelativePath(root, moduleAppSettingsPath));
+        }
+
+        if (!hasAuthInAppSettings && !hasAuthInPartial)
+            FileHelper.WriteNewText(authSettingsPath, SharedAppSettingsTemplates.AuthServiceAppSettings(shared));
+    }
+
+    private static bool DeclaresAuthServiceInterface(string content) =>
+        Regex.IsMatch(content, @"\bclass\s+AppSettings\b[^;{]*:\s*[^;{]*\bIAuthServiceAppSettings\b");
+
+    private static bool DeclaresPartialAppSettings(string content)
+    {
+        var declarations = Regex.Matches(content, @"(?<partial>\bpartial\s+)?\bclass\s+AppSettings\b");
+        return declarations.Count == 1 && declarations[0].Groups["partial"].Success;
     }
 
     // The make targets an application needs: running it, running several in a monorepo, and publishing its container.
@@ -225,8 +280,18 @@ public static class ApplicationScaffolder
         if (shared is not null && File.Exists(Path.Combine(Path.GetDirectoryName(composition)!, LibraryCompositionPath)))
             extras = extras with { ModulesInLibrary = true, LibraryCompositionNamespace = $"{shared.BootstrapNamespace}.DependencyInjection" };
 
+        var testDirectory = app.IsWebHost ? DependencyInjectionTestProject.Find(workspace.Root) : null;
+        var testProject = testDirectory is null ? null : Path.Combine(workspace.Root, testDirectory, Path.GetFileName(testDirectory) + ".csproj");
+        if (testDirectory is not null)
+            DependencyInjectionTestProject.Preflight(workspace.Root, testDirectory, testProject!, workspace.Layout, app, solutionNamespace, versions);
+
         report($"Creating {workspace.Layout.ProjectPath(app)}");
         Create(workspace.Root, workspace.Layout, app, versions, ports.TryGetValue(app, out var port) ? port : null, solutionNamespace, shared, extras);
+        if (testDirectory is not null)
+        {
+            report($"Adding a DI test to {testDirectory}");
+            DependencyInjectionTestProject.Ensure(workspace.Root, testDirectory, testProject!, workspace.Layout, app, solutionNamespace, versions);
+        }
 
         report($"Adding it to {Path.GetFileName(workspace.SolutionFile)}");
         DotNetCli.Run(workspace.Root, "sln", workspace.SolutionFile, "add", workspace.Layout.ProjectPath(app));

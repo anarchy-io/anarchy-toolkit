@@ -66,6 +66,31 @@ settled, start a fresh session to carry it out; bring only the agreed plan and n
   [package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/#renamed-packages).
 - Make and Bash are optional when running supported build targets directly: `./scripts/build.anarchy.ps1 <Target>` on Windows, or `dotnet run --project build/_build.csproj -- <Target> [--parameter value]`. See [Without Make](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html#without-make-including-windows).
 
+## Install a preset package
+
+When the developer chooses a packaged preset, create `PresetRestore.csproj` in a throwaway directory outside the
+solution, substituting the package ID and version:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup><PackageReference Include="Preset.Package" Version="1.0.0" /></ItemGroup>
+</Project>
+```
+
+Restore against the chosen feed, then bootstrap (replace the feed URL and package ID):
+
+```bash
+dotnet restore PresetRestore.csproj --source "<feed-url>"
+anarchy-toolkit bootstrap MyApp --output ./MyApp --preset Preset.Package
+```
+
+Add further `--source` options if dependencies need other feeds. The CLI reads installed packages, not the feed;
+restore and bootstrap must use the same global packages folder (`NUGET_PACKAGES`, else `~/.nuget/packages`). If NuGet
+config redirects that folder, set `NUGET_PACKAGES` for both commands. Select an installed version explicitly with
+`--preset Preset.Package@1.0.0`, or use `--preset <folder>` for a folder containing `anarchy-preset.json` without a
+package restore. Keep feed credentials outside the preset.
+
 ## More help
 
 - [Adopting an existing solution](references/guides/adopting-existing-solution.md): change order and constraints.

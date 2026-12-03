@@ -66,7 +66,7 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
 | `anarchy-toolkit bootstrap <Name> --output <dir> [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo\|single-app] [--application-folder <name>] [--root-namespace <Ns>] [--namespace-prefix <Prefix>] [--preset <path\|id[@version]>] [layout options] [--save-preferences]` | Creates a layered solution in an empty or new directory, with unit, integration and end-to-end test projects unless `--no-tests`, and a mock server host with `--with-mock-server`. `monorepo` keeps shared `src/Library` and shares one `AppSettings` between applications unless `--isolated-app-settings`; `single-app` puts libraries under `src` and maps one application folder. Preference saving is opt-in. |
 | `anarchy-toolkit scaffold api\|job\|ui <Name> [--layout monorepo\|single-app] [--application-folder <name>] [layout options] [--save-preferences]` | Adds a REST API (`Runtime.Web`, plus `Runtime.Web.Swagger` unless `--no-swagger`), job (`Runtime`) or Blazor UI (`Runtime.Web.Ui`) using explicit, saved or default layout values. |
 | `anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]` | Adds a library to the effective folder or prefix layout, referencing the next lower layer when present. |
-| `anarchy-toolkit scaffold tests [unit\|integration\|endtoend] [--dry-run] [--save-preferences]` | Creates the shared test project for a kind, honoring `TestKindAliases`; no kind starts an interactive choice. |
+| `anarchy-toolkit scaffold tests [unit\|integration\|endtoend] [--for <src-project.csproj>] [--dry-run] [--save-preferences]` | Creates the shared test project for a kind, honoring `TestKindAliases`; with `--for`, adds the source reference and mirror folder to an existing test project. No kind starts an interactive choice. |
 | `anarchy-toolkit scaffold api <Name> [--swagger\|--no-swagger] [--swagger-theme\|--no-swagger-theme]` | Explicitly includes or leaves out Swagger, and enables or disables Swagger UI's theme, for the generated API; the defaults come from `scaffolding.swagger` and `scaffolding.swaggerTheme`. |
 | `anarchy-toolkit scaffold api\|ui <Name> [--container]` | APIs and UIs: a single `EntryPoint` running the local web host, or with `--container` the container host when `RUNTIME_HOST=container`; APIs also support `--lambda-api`. UIs sign in locally against a fake auth service; real authentication is yours to implement. |
 | `anarchy-toolkit scaffold job <Name> [--job-mode worker\|once] [--lambda-event] [--container]` | Selects a local worker (default) or one-shot job, optionally with a scheduled Lambda. `--container` makes the worker serve its health endpoints in process on `PORT` (default 3000), without systemd. Jobs register the heartbeat unless `workers.heartbeat` is `false`. |
@@ -74,13 +74,17 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
 | `anarchy-toolkit skills install [--output <dir>] [--preset <reference>]` | Installs these skills, and a preset's skills, into the solution's `.agents/skills`. |
 | `anarchy-toolkit boilerplate list\|show <path>\|diff [<path>...]` | Lists or prints the packaged Makefile, scripts and settings files, or diffs the solution's copies against them, without installing anything. |
 
+- Generated Lambda APIs use `AwsWebAppMultiTriggerEntryPointBase`; select the appropriate trigger-specific handler
+  (`RestApiHandlerAsync`, `HttpApiV2HandlerAsync` or `AlbHandlerAsync`) when deploying.
+- Generated worker jobs use `MonitoredWorkerBase` with correlation options from DI. A container job uses in-process
+  health, and `--save-preferences` records `workers.health = inProcess`; that saved value does not select future hosts.
 - Without arguments, `bootstrap` and `scaffold` start an interactive wizard; only use it in an interactive terminal,
   otherwise ask the user for the names and pass them.
 - The bootstrap wizard asks one application or several before layering mode, then, per API, whether to include Swagger
   and its theme, then shared or isolated settings (monorepo only), the test projects, a mock server and the skills. `--layout monorepo` selects the shared
-  `src/Library` baseline; `--layout single-app` maps one folder to the `Apps` layer. It defaults
-  to `App`; choose `Api`, `Job`, `Cli`, the solution name or another folder with `--application-folder`. Use
-  `--layering prefix` for name-prefix layout. For custom layouts, use explicit operation arguments or ask the
+  `src/Library` baseline; `--layout single-app` combines the application with the outermost layer. Its default name is
+  `WebApi`, `WebUi`, `Worker` or `Job` according to the application kind; choose another with `--application-folder`.
+  Use `--layering prefix` for name-prefix layout. For custom layouts, use explicit operation arguments or ask the
   user whether to save selected preferences (`--save-preferences`; interactive consent defaults to No). Without
   saving, generation remains usable and reports layout arguments needed by later commands. No preferences are saved
   automatically. `config show` labels saved values versus in-code defaults; `ShowAnarchyPreferences` also labels active

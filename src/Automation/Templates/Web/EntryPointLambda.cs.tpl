@@ -3,6 +3,14 @@ using Anarchy.Toolkit.Runtime.Web.Aws;
 {{Usings}}
 namespace {{Namespace}};
 
-/// <summary>API Gateway handler: <c>{{Namespace}}::{{Namespace}}.EntryPointLambda::FunctionHandlerAsync</c>.</summary>
-public sealed class EntryPointLambda : AwsWebAppEntryPointBase<{{Startup}}>
+/// <summary>
+/// Lambda handlers: <c>{{Namespace}}::{{Namespace}}.EntryPointLambda::RestApiHandlerAsync</c>,
+/// <c>{{Namespace}}::{{Namespace}}.EntryPointLambda::HttpApiV2HandlerAsync</c>, or
+/// <c>{{Namespace}}::{{Namespace}}.EntryPointLambda::AlbHandlerAsync</c>.
+/// </summary>
+/// <remarks>
+/// The Toolkit Lambda base builds the web host and runs the same Startup composition as the local entry point.
+/// Add application services and any required ICoreTelemetry/IAppSettings registrations in Startup, not in this handler.
+/// </remarks>
+public sealed class EntryPointLambda : AwsWebAppMultiTriggerEntryPointBase<{{Startup}}>
 {{{Body}}}

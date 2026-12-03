@@ -12,7 +12,7 @@ dotnet add package Anarchy.Toolkit.Runtime.Workers
 - `ResilientWorkerBase` gives every iteration a new correlation id and every attempt a new attempt id, through `CorrelationContext.BeginScope`: they reach every logging provider as scope properties and the current activity as tags. Work that carries its own ids (a consumed message) opens `BeginCorrelationScope(correlationId, attemptId)` around its processing.
 - Register the health worker with `AddServiceHealthCheckWorker(assembly)` to serve `/health/instance`, `/health/services` and `/health/status` from a self-hosted second host (the default), or serve them from the application's own host with `UseInProcessApplicationHealth(assembly, port)` (opt-in).
 - **Building blocks.** `AddApplicationHealthEndpoints(assembly)` registers the build metadata and calls `AddApplicationHealthCore()` (endpoint defaults, `ApplicationInformation`, `ApplicationHealthApi`); `AddServiceHealthCheckWorker` and `AddInProcessApplicationHealth` add the host on top. See [Composing Your Own Startup](https://anarchy-io.github.io/anarchy-toolkit/guides/composing-startup.html).
-- Worker bases built with the `IServiceProvider` constructors read `CorrelationIdOptions` from the container when no options are passed (explicit options still win; without a registration the defaults are used).
+- Only worker bases built with the `IServiceProvider` constructor overloads read `CorrelationIdOptions` from the container. Explicit options still win; without a registration these overloads use defaults. The legacy overloads do not read options from DI.
 - Register service checks with `AddHealthCheck<T>()` (scoped `IHealthCheck` services); the services endpoint returns HTTP 500 when a check fails with the default writer.
 
 ## When to use it

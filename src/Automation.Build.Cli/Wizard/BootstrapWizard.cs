@@ -139,19 +139,19 @@ public sealed class BootstrapWizard(IWizardPrompter prompter)
         });
 
         var selectedLayers = ParseLayers(layers);
-        return mode == LayeringMode.Prefix
-            // Prefix mode places applications by name in the Apps layer, so a single application still gets it.
-            ? new SolutionLayout(mode, singleApplication && !selectedLayers.Contains(SolutionLayout.AppsLayer, StringComparer.Ordinal)
-                ? [.. selectedLayers, SolutionLayout.AppsLayer]
-                : selectedLayers) { Root = preset.Root }
-            : preset with {
-                Mode = mode,
-                Layers = selectedLayers,
-                ApplicationFolders = singleApplication
-                    ? SolutionLayoutPresets.SingleApp(selectedLayers, applicationFolder!, preset.Root).ApplicationFolders
-                    : SolutionLayout.Kinds.Where(applicationKind => selectedLayers.Contains(SolutionLayout.LayerOf(applicationKind)))
-                        .ToDictionary(applicationKind => $"{preset.Root}/{SolutionLayout.AppsLayer}/{SolutionLayout.FolderOf(applicationKind)}", SolutionLayout.LayerOf)
-            };
+        if (mode == LayeringMode.Prefix)
+            return singleApplication
+                ? SolutionLayoutPresets.SingleAppPrefix(selectedLayers, applicationFolder!, preset.Root)
+                : new SolutionLayout(mode, selectedLayers) { Root = preset.Root };
+
+        return preset with {
+            Mode = mode,
+            Layers = selectedLayers,
+            ApplicationFolders = singleApplication
+                ? SolutionLayoutPresets.SingleApp(selectedLayers, applicationFolder!, preset.Root).ApplicationFolders
+                : SolutionLayout.Kinds.Where(applicationKind => selectedLayers.Contains(SolutionLayout.LayerOf(applicationKind)))
+                    .ToDictionary(applicationKind => $"{preset.Root}/{SolutionLayout.AppsLayer}/{SolutionLayout.FolderOf(applicationKind)}", SolutionLayout.LayerOf)
+        };
     }
 
     private static string[] ParseLayers(string answer) =>

@@ -7,6 +7,7 @@ internal static class PresetRendering
 {
     private const string ToolkitModuleLine = ".UseModule(new ModuleLibBootstrap<";
     private const string WorkersExtensions = "Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection";
+    private const string AwsBootstrapPackage = "Anarchy.Toolkit.Bootstrap.Aws";
     private const string AwsConfiguration = "Anarchy.Toolkit.Bootstrap.Aws.Extensions.Microsoft.Extensions.Configuration";
 
     /// <summary>
@@ -55,10 +56,12 @@ internal static class PresetRendering
         string.Concat(context.Extras.HostBuilderHooks.Lines.Select(line => $"{indent}{line.TrimEnd(';')};\n"));
 
     /// <summary>
-    /// Whether the application references <c>Bootstrap.Aws</c> (a Lambda entry point), so its entry points add the
-    /// Systems Manager Parameter Store.
+    /// Whether the application references <c>Bootstrap.Aws</c>, directly or through its Lambda hosting package, so
+    /// its entry points add the Systems Manager Parameter Store.
     /// </summary>
-    public static bool UsesParameterStore(ApplicationContext context) => context.App.ApiLambda || context.App.EventLambda;
+    public static bool UsesParameterStore(ApplicationContext context) =>
+        context.App.ApiLambda || context.App.EventLambda ||
+        context.ExtraPackages.Any(package => string.Equals(package.Id, AwsBootstrapPackage, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// The single <c>AddAwsSystemsManagerParameterStore</c> call of an entry point: the configured

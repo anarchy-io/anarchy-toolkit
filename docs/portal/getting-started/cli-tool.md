@@ -53,6 +53,30 @@ solution name), and `--preset` applies a company preset; see [Generated namespac
 and [Presets](../guides/automation-preferences.md#presets). For saved defaults and editor commands, see
 [Automation Preferences](../guides/automation-preferences.md).
 
+### Install a preset package
+
+In a throwaway directory outside the solution, create `PresetRestore.csproj`, substituting the package ID and version:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup><PackageReference Include="Preset.Package" Version="1.0.0" /></ItemGroup>
+</Project>
+```
+
+Restore against the feed, then bootstrap (replace the feed URL and package ID):
+
+```bash
+dotnet restore PresetRestore.csproj --source "<feed-url>"
+anarchy-toolkit bootstrap MyApp --output ./MyApp --preset Preset.Package
+```
+
+Add further `--source` options for dependency feeds if needed. The CLI reads installed packages, not the feed: restore
+and bootstrap must use the same global packages folder (`NUGET_PACKAGES`, else `~/.nuget/packages`). If NuGet config
+redirects that folder, set `NUGET_PACKAGES` for both commands. Pin the installed version with
+`--preset Preset.Package@1.0.0`, or use `--preset <folder>` for a folder containing `anarchy-preset.json` without a
+package restore. Keep feed credentials outside the preset.
+
 ### What you get
 
 ```mermaid
@@ -77,7 +101,7 @@ flowchart LR
 | Job | [`Runtime`](../packages/Runtime/README.md) | A job entry point (a local worker or a one-off run) and a service. |
 | UI | [`Runtime.Web.Ui`](../packages/Runtime.Web.Ui/README.md) | A Blazor UI with cookie-session login and a home page. |
 
-APIs, jobs and UIs all belong to the `Apps` layer. Only applications with an AWS Lambda entry point reference the AWS packages ([`Runtime.Web.Aws`](../packages/Runtime.Web.Aws/README.md) for an API, [`Runtime.Aws`](../packages/Runtime.Aws/README.md) for a job). Namespaces start with the solution name (e.g. `MyApp.Apps.Apis.Orders`), the solution-level files are listed in a `solution items` solution folder, and no `samples` folder is created. Package versions are managed centrally in `Directory.Packages.props`, and existing files are never overwritten.
+APIs, jobs and UIs all belong to the `Apps` layer. Lambda entry points add [`Runtime.Web.Aws`](../packages/Runtime.Web.Aws/README.md) for an API or [`Runtime.Aws`](../packages/Runtime.Aws/README.md) for a job; presets can add other packages, including AWS packages, to any application. Namespaces start with the solution name (e.g. `MyApp.Apps.Apis.Orders`), the solution-level files are listed in a `solution items` solution folder, and no `samples` folder is created. Package versions are managed centrally in `Directory.Packages.props`. Existing source and generated files are not overwritten; project references and package versions may be updated.
 
 ## Build and run
 
@@ -102,6 +126,8 @@ anarchy-toolkit scaffold job ClientSync
 anarchy-toolkit scaffold ui UserAdmin
 anarchy-toolkit scaffold library Reports --layer Infrastructure
 anarchy-toolkit scaffold tests unit
+# Or add a source reference and mirror folder to an existing test suite:
+anarchy-toolkit scaffold tests unit --for src/Library/Core/Core.csproj
 ```
 
 The tool places each application from explicit arguments, optional saved preferences and then the standard in-code folder baseline; a preferences file is not required and the tool does not infer a layout. Pass `--save-preferences` to persist selected choices. It adds the application to the solution and references the toolkit package it needs, following the solution's central package management.

@@ -83,7 +83,8 @@ of the pipeline. Pass `addToPipeline: false` and call `app.UseToolkitSwagger(...
 Both entry points run the same host steps: `ConfigureWebHostBuilder(builder)` (your hook), `ConfigureAppConfiguration`
 (your sources) and environment variables, `HostKind.Lambda`, the X-Ray trace id middleware (the block is
 `app.UseAmazonTraceId()`), `ModuleAwsRequestContext` and the startup. They flush buffered metrics after every
-invocation.
+invocation. See the [Lambda building blocks](../packages/Runtime.Web.Aws/README.md#building-blocks) for the ordered
+sequence.
 
 ### Worker health (Runtime.Workers)
 

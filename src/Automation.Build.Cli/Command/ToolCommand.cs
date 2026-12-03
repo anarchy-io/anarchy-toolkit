@@ -47,7 +47,7 @@ public sealed record ToolCommand(
     /// <summary>The named starting layout explicitly requested for bootstrap or scaffold.</summary>
     public SolutionLayoutPreset? LayoutPreset { get; init; }
 
-    /// <summary>The folder segment used by the single-app preset, defaulting to <c>App</c>.</summary>
+    /// <summary>The folder or project name used by the single-app preset.</summary>
     public string? ApplicationFolder { get; init; }
 
     /// <summary>The explicitly supplied layering fields, preserving omission separately from saved/default values.</summary>
@@ -64,6 +64,9 @@ public sealed record ToolCommand(
 
     /// <summary>The test kind supplied to <c>scaffold tests</c>; null requests an interactive selection.</summary>
     public string? TestKind { get; init; }
+
+    /// <summary>The source project to reference from a test project (<c>scaffold tests --for</c>).</summary>
+    public string? ForProject { get; init; }
 
     /// <summary>Whether scaffolding only previews the project without writing files or preferences.</summary>
     public bool DryRun { get; init; }

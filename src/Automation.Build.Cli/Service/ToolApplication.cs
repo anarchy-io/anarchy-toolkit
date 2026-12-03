@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Automation.Build.Cli.Command;
+using Anarchy.Toolkit.Automation.Build.Cli.Service.Exceptions;
 using Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Entity.Preset;
@@ -121,7 +122,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             {
                 presets = command.Presets.Select(reference => PresetCatalog.Load(reference, workingDirectory)).ToArray();
                 presetPreferences = AutomationPreferences.Parse("{}").WithEdits(PresetCatalog.Preferences(presets));
-                var overrides = LayoutOverrides(command, ApplicationKind.Api);
+                var overrides = LayoutOverrides(command, ApplicationKind.Api, presetPreferences.ResolveLayout());
                 layout = presetPreferences.ResolveLayout(overrides);
             }
             catch (Exception exception) when (exception is InvalidOperationException or JsonException or ArgumentException)
@@ -171,7 +172,8 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         {
             var (cliArguments, anarchyArguments) = LayeringSuggestions(plan.Layout);
             steps.Add(MakeAnarchyTarget(anarchyArguments));
-            steps.Add($"anarchy-toolkit scaffold api NewApi {cliArguments}");
+            var suggestedApiName = plan.Layout.SingleApplicationName(ApplicationKind.Api) ?? "NewApi";
+            steps.Add($"anarchy-toolkit scaffold api {suggestedApiName} {cliArguments}");
         }
         else steps.Add("make check_layering");
         steps.AddRange(plan.Applications.Where(app => app.IsWebHost).Select(app => $"dotnet run --project {plan.Layout.ProjectPath(app)}"));
@@ -263,7 +265,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
                 return Fail("--root-namespace must be a dotted C# namespace, such as Acme.Orders.");
             if (command.NamespacePrefix is { } prefix && !NameRules.IsValidNamespace(prefix))
                 return Fail("--namespace-prefix must be a dotted C# namespace, such as Acme.");
-            workspace = SolutionWorkspace.Load(root, LayoutOverrides(command, layoutKind), command.RootNamespace, command.NamespacePrefix);
+            workspace = SolutionWorkspace.Load(root, LayoutOverrides(command, layoutKind, preferences.ResolveLayout()), command.RootNamespace, command.NamespacePrefix);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException
                                               or JsonException)
@@ -305,6 +307,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
                 SetNested(selected, "scaffolding", "swagger", JsonValue.Create(explicitSwagger));
             if (command.SavePreferences && command.SwaggerThemeOverride is { } explicitTheme)
                 SetNested(selected, "scaffolding", "swaggerTheme", JsonValue.Create(explicitTheme));
+            SelectWorkerHealthPreference(selected, app, command.SavePreferences);
             if (wizard.SaveSwaggerPreferences)
             {
                 SetNested(selected, "scaffolding", "swagger", JsonValue.Create(app.Swagger));
@@ -328,7 +331,8 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         {
             var (cliArguments, anarchyArguments) = LayeringSuggestions(workspace.Layout);
             steps.Add(MakeAnarchyTarget(anarchyArguments));
-            steps.Add($"anarchy-toolkit scaffold api NewApi {cliArguments}");
+            if (!workspace.Layout.IsSingleApplication)
+                steps.Add($"anarchy-toolkit scaffold api NewApi {cliArguments}");
         }
         else steps.Add("make check_layering");
         if (app.IsWebHost) steps.Add($"dotnet run --project {path}");
@@ -385,15 +389,17 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         TestProjectPlan plan;
         try
         {
-            plan = TestProjectScaffolder.Plan(root, kind, BuildEngineParameters.Read(root), AutomationPreferences.Read(root));
+            plan = TestProjectScaffolder.Plan(root, kind, BuildEngineParameters.Read(root), AutomationPreferences.Read(root), command.ForProject);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or JsonException
+                                              or TestSuiteProjectNotFoundException or CommonTestProjectNotFoundException
+                                              or SourceProjectNotFoundException or InvalidSourceProjectExtensionException)
         {
             return Fail(exception.Message);
         }
 
         if (!TryRun(command.DryRun ? $"Previewing {plan.Kind} tests" : $"Adding {plan.ProjectName}",
-                progress => TestProjectScaffolder.Add(root, workspace.SolutionFile, plan, command.DryRun, versions, progress))) return 1;
+                progress => TestProjectScaffolder.Add(root, workspace.SolutionFile, plan, command.DryRun, versions, progress, workspace))) return 1;
         if (command.DryRun) return 0;
 
         if (command.SavePreferences && (command.LayoutPreset is not null || command.LayeringOverrides is { Count: > 0 }))
@@ -494,15 +500,22 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         AutomationPreferences.Read(root).WithLayering(selected).Save(root);
     }
 
-    private static void SaveSelectedPreferences(string root, JsonObject selected)
+    internal static void SelectWorkerHealthPreference(JsonObject selected, ApplicationSpec app, bool savePreferences)
+    {
+        if (savePreferences && app.Kind == ApplicationKind.Job && app.Container)
+            SetNested(selected, "workers", "health", JsonValue.Create("inProcess"));
+    }
+
+    internal static void SaveSelectedPreferences(string root, JsonObject selected)
     {
         var preferences = AutomationPreferences.Read(root);
         if (selected["layering"] is JsonObject layering)
             preferences = preferences.WithLayering(layering);
-        if (selected["scaffolding"] is JsonObject scaffolding)
+        foreach (var section in new[] { "scaffolding", "workers" })
         {
-            foreach (var (key, value) in scaffolding)
-                preferences = preferences.With("scaffolding." + key, value?.ToJsonString());
+            if (selected[section] is not JsonObject values) continue;
+            foreach (var (key, value) in values)
+                preferences = preferences.With(section + "." + key, value?.ToJsonString());
         }
         preferences.Save(root);
     }
@@ -513,22 +526,24 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         return LayoutsEqual(layout, baseline);
     }
 
-    private static JsonObject LayoutOverrides(ToolCommand command, ApplicationKind kind)
+    private static JsonObject LayoutOverrides(ToolCommand command, ApplicationKind kind, SolutionLayout savedLayout)
     {
         var overrides = command.LayeringOverrides is null
             ? new JsonObject()
             : (JsonObject)command.LayeringOverrides.DeepClone();
         if (command.LayoutPreset is not { } preset) return overrides;
-        if (command.ApplicationFolder is not null && overrides["mode"]?.GetValue<string>() == "prefix")
-            throw new InvalidOperationException("--application-folder only applies to folder layering.");
-
         if (NameRules.ReservedApplicationNameHelp(command.ApplicationFolder) is { } reserved)
             throw new InvalidOperationException(reserved);
 
         var root = overrides["root"]?.GetValue<string>() ?? SolutionLayout.DefaultRoot;
-        var folder = command.ApplicationFolder ?? command.Application?.Name
+        var folder = command.ApplicationFolder ?? command.Application?.Name ?? savedLayout.SingleApplicationName(kind)
                      ?? SolutionLayoutPresets.SingleAppName(kind, command.Application?.JobMode ?? JobExecutionMode.Worker);
-        var presetOverrides = AutomationPreferences.LayoutOverrides(SolutionLayoutPresets.Create(preset, kind, folder, root));
+        var mode = overrides["mode"]?.GetValue<string>() switch {
+            "folder" => LayeringMode.Folder,
+            "prefix" => LayeringMode.Prefix,
+            _ => savedLayout.Mode
+        };
+        var presetOverrides = AutomationPreferences.LayoutOverrides(SolutionLayoutPresets.Create(preset, kind, folder, root, mode));
         if (overrides["mode"]?.GetValue<string>() == "prefix")
         {
             presetOverrides.Remove("libraryRoot");
@@ -546,6 +561,11 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         };
         if (layout.Root != SolutionLayout.DefaultRoot) overrides["root"] = layout.Root;
         if (layout.IsPackages) overrides["packages"] = true;
+        if (layout.SingleApplication)
+        {
+            overrides["singleApplication"] = true;
+            overrides["applicationName"] = layout.SingleApplicationProjectName;
+        }
         if (layout.Mode == LayeringMode.Folder)
         {
             var baseline = new SolutionLayout(LayeringMode.Folder, layout.Layers) { Root = layout.Root };
@@ -557,7 +577,9 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
     }
 
     private static bool LayoutsEqual(SolutionLayout left, SolutionLayout right) =>
-        left.Mode == right.Mode && left.IsPackages == right.IsPackages && left.Layers.SequenceEqual(right.Layers, StringComparer.Ordinal) &&
+        left.Mode == right.Mode && left.IsPackages == right.IsPackages && left.SingleApplication == right.SingleApplication &&
+        string.Equals(left.SingleApplicationProjectName, right.SingleApplicationProjectName, StringComparison.Ordinal) &&
+        left.Layers.SequenceEqual(right.Layers, StringComparer.Ordinal) &&
         string.Equals(left.Root, right.Root, StringComparison.Ordinal) &&
         string.Equals(left.LibraryRoot, right.LibraryRoot, StringComparison.Ordinal) &&
         left.ApplicationFolders.Count == right.ApplicationFolders.Count &&
@@ -577,6 +599,10 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             var applicationFolders = JsonSerializer.Serialize(mappings);
             cli += $" --layering-library-root {ShellQuote(layout.LibraryRoot!)} --layering-application-folders {ShellQuote(applicationFolders)}";
             anarchy += $" --LayeringLibraryRoot {ShellQuote(layout.LibraryRoot!)} --LayeringApplicationFolders {ShellQuote(applicationFolders)}";
+        }
+        else if (layout.SingleApplication)
+        {
+            cli = $"--layout single-app --application-folder {ShellQuote(layout.SingleApplicationProjectName!)} {cli}";
         }
         return (cli, anarchy);
     }
@@ -599,7 +625,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException
-                                              or InvalidOperationException or System.ComponentModel.Win32Exception)
+                                              or InvalidOperationException or InvalidTestProjectFileException or System.ComponentModel.Win32Exception)
         {
             prompter.Error($"Failed: {exception.Message}");
             prompter.Error("If generation started, inspect the output before retrying.");

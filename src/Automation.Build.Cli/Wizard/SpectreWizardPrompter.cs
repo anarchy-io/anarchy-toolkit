@@ -52,7 +52,7 @@ public sealed class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompte
             ("anarchy-toolkit scaffold", "Guided addition of an API, job, UI or test project."),
             ("anarchy-toolkit scaffold api|job|ui <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] [layout options] [--save-preferences]", "Add an application without prompts; options apply to supported kinds."),
             ("anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]", "Add a library in a configured layer."),
-            ("anarchy-toolkit scaffold tests [unit|integration|endtoend] [layout options] [--dry-run] [--save-preferences]", "Add a test project; without a kind, choose interactively."),
+            ("anarchy-toolkit scaffold tests [unit|integration|endtoend] [--for <src-project.csproj>] [layout options] [--dry-run] [--save-preferences]", "Add a test project or extend a test suite with a source-project reference."),
             ("anarchy-toolkit config show|set <key> <json-value>|unset <key>|configure [--output <dir>]", "Show or edit optional solution preferences."),
             ("anarchy-toolkit skills install [--output <dir>]", "Install agent skills into the first configured destination."),
             ("anarchy-toolkit boilerplate list", "List packaged boilerplate files."),

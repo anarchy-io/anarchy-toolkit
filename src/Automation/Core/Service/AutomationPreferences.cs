@@ -70,7 +70,12 @@ public sealed class AutomationPreferences
             throw new InvalidOperationException($"{FileName}: layering: prefix mode cannot have libraryRoot or applicationFolders; a solution uses one layering mode.");
         var layers = values["layers"]?.Deserialize<string[]>() ?? SolutionLayout.DefaultLayers;
         var root = values["root"]?.GetValue<string>() ?? SolutionLayout.DefaultRoot;
-        var baseline = new SolutionLayout(mode, layers) { Root = root, IsPackages = values["packages"]?.GetValue<bool>() ?? false };
+        var baseline = new SolutionLayout(mode, layers) {
+            Root = root,
+            IsPackages = values["packages"]?.GetValue<bool>() ?? false,
+            SingleApplication = values["singleApplication"]?.GetValue<bool>() ?? false,
+            SingleApplicationProjectName = values["applicationName"]?.GetValue<string>()
+        };
         var layout = baseline with {
             LibraryRoot = values["libraryRoot"]?.GetValue<string>() ?? (mode == LayeringMode.Folder ? $"{root}/Library" : null),
             ApplicationFolders = values["applicationFolders"]?.Deserialize<Dictionary<string, string>>()
@@ -93,6 +98,11 @@ public sealed class AutomationPreferences
             ["root"] = layout.Root
         };
         if (layout.IsPackages) values["packages"] = true;
+        if (layout.SingleApplication)
+        {
+            values["singleApplication"] = true;
+            values["applicationName"] = layout.SingleApplicationProjectName;
+        }
         if (layout.Mode == LayeringMode.Folder)
         {
             values["libraryRoot"] = layout.LibraryRoot;
@@ -166,6 +176,8 @@ public sealed class AutomationPreferences
             values.Remove("libraryRoot");
             values.Remove("applicationFolders");
             values.Remove("packages");
+            values.Remove("singleApplication");
+            values.Remove("applicationName");
         }
         foreach (var (key, value) in overrides) values[key] = value?.DeepClone();
         return values;
