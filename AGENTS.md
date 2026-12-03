@@ -7,11 +7,21 @@ Ecosystem), delivered from this .NET 10 monorepo as independently published NuGe
 
 ## Rules
 
-- Never stage, revert or discard changes you did not make without asking: the working tree may hold the developer's own work in
-  progress.
-- Load the `anarchy-contribute` skill before committing: it has the checks, commit and history rules, version bumps
-  and the pull request description. @.github/CONTRIBUTING.md is the human version and wins on any disagreement.
-- Once all local changes are committed, write the pull request title and description, ready to paste.
+- Never stage, overwrite, move, revert or discard changes you did not make without asking: the working tree may hold
+  the developer's own tracked, untracked or ignored work. Stage explicit paths or owned hunks, never all changes.
+- Load `anarchy-contribute` for repository changes and before committing. @.github/CONTRIBUTING.md is authoritative
+  contribution policy and explicitly permits a different agent execution order from the human order.
+- For multi-item phases, read @.agents/skills/anarchy-phase-workflow/SKILL.md directly: this repository-local file is
+  authoritative for the phase workflow here, even if a same-name global skill is loaded. It is not distributed.
+  Repository guidance never overrides higher-priority harness constraints or the user's authorized scope.
+- Integrate the phase before the coordinator formats and validates once; subagents do not run checks, formatting,
+  commits or release commands. Safe provisional commits may precede validation so release notes can read history;
+  all final gates still apply. Do not disable hooks/checks, hide failures or claim deferred checks passed.
+- Coordinate one baseline-relative final version per package per branch, including dependent cascades. Reuse adequate
+  prior bumps, resolve overlapping roots before release commands, and never inflate a major to simplify coordination.
+  Follow CONTRIBUTING's supported-tooling limits; do not stack blind increments or hand-edit versions.
+- Once all owned changes are committed, write the pull request title and description, ready to paste; never include
+  unrelated user work merely to make the worktree clean.
 - Changing any public automation in-code default is a breaking change: require the appropriate major published-package
   version bump and dependent-package handling through the release tooling. Automation packages introduced or renamed
   on this branch remain at their initial `1.0.0`; document the breaking classification without bumping them.
@@ -25,10 +35,18 @@ Ecosystem), delivered from this .NET 10 monorepo as independently published NuGe
   Edit them there; they ship to users.
 - `anarchy-conventions`, `anarchy-adopt` and `anarchy` copy pages from `docs/` into their `references/` (conventions,
   decisions, onboarding guides): edit the docs, then run `make skills_docs_sync` (CI checks it).
-- `anarchy-contribute`: how to contribute to this repository.
+- `anarchy-contribute`: this repository's contribution, release, validation and commit rules.
+- `anarchy-phase-workflow`: repository-only agent coordination and execution order; keep it here, never in the
+  distributed boilerplate. Use the local file above rather than relying on a global skill installation.
 - `anarchy-monorepo`: this repository's own make targets (CLI from source, documentation site, API reference).
 
-Make targets name their skill with `#@`; `make skills_validate` (run in CI) checks that the skills list them.
+Make targets name their skill with `#@`; `make skills_sync` owns their generated command tables and
+`make skills_validate` (run in CI) checks them. Workflow-only skills need no generated table. Discovery can include
+ignored user-owned `.mk` target files as well as ignored local skills. These can pollute expected command coverage;
+running sync in that worktree can then contaminate distributed
+command tables. Never modify, move, delete or stage those user files, or regenerate tables from their unrelated
+targets to make validation pass. Report the local failure separately from any isolated clean-checkout result:
+an isolated pass does not mean the original worktree passed.
 
 ## Where code goes
 
@@ -42,7 +60,8 @@ Make targets name their skill with `#@`; `make skills_validate` (run in CI) chec
   and explicit editing/saving flows. No preference file is required; layering defaults to folder mode under
   `src/Library` with standard application directories and layers, and the toolkit never guesses a mode.
 - @docs/portal/packages/README.md: the package catalog; add new packages to it. Each package has its own `src/<Project>/README.md`
-  with a `## Releases` section. The copies under `docs/portal/packages/<Project>/` are generated and git-ignored.
+  linking to `RELEASE-NOTES.md`, whose `## Releases` entries are generated after the source commits exist. The copies
+  under `docs/portal/packages/<Project>/` are generated and git-ignored.
 - @samples/README.md: the sample applications; samples are not packed and are ignored by the layering check.
 - The distributed Makefile, scripts and skills live in `src/Automation/Boilerplate/`; this repository's @Makefile
   includes them in place.

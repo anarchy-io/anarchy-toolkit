@@ -177,7 +177,6 @@ public static class ApplicationTemplates
                 ApplicationKind.Ui => " and the Blazor components under `Template/`",
                 _ => " and the services only this job runs"
             },
-            ["ProjectPath"] = layout.ProjectPath(context.App),
             ["Links"] = kind switch {
                 ApplicationKind.Ui => $"- [Building UIs]({DocumentationUrl}guides/building-uis.html).\n",
                 ApplicationKind.Api => $"- [Endpoints]({DocumentationUrl}conventions/endpoints.html).\n",

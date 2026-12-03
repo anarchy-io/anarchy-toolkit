@@ -7,21 +7,21 @@ namespace Anarchy.Toolkit.Automation.Core.Service;
 /// Builds package release notes from the commits affecting each package.
 /// </summary>
 /// <remarks>
-/// Works with <see cref="ReleaseVersionTasks"/>: <see cref="Collect"/> gathers the commit subjects of a release range,
-/// <see cref="Plan"/> turns them into release-notes edits, and <see cref="AddEntry"/> edits a single document.
+/// Works with <see cref="ReleaseVersionTasks"/>: <see cref="Collect"/> gathers commit titles and bodies from a release
+/// range, <see cref="Plan"/> turns them into release-notes edits, and <see cref="AddEntry"/> edits a single document.
 /// </remarks>
 public static class ReleaseNotesTasks
 {
     /// <summary>
-    /// Collects the commit subjects for the packages affected by a Git range, including dependents, keyed by project
-    /// path. Each commit is attributed to the packages it affects compared to its first parent; release bump commits
-    /// are skipped.
+    /// Collects the commit titles and bodies for the packages affected by a Git range, including dependents, keyed by
+    /// project path. Each commit is attributed to the packages it affects compared to its first parent; release bump
+    /// commits are skipped. A returned message contains the title and, when present, the body separated by a newline.
     /// </summary>
     /// <param name="root">The repository root.</param>
     /// <param name="projects">The packable projects of the solution.</param>
     /// <param name="baseRef">The Git reference the range starts from (exclusive), e.g. the last release tag.</param>
     /// <param name="headRef">The Git reference the range ends at (inclusive).</param>
-    /// <returns>The distinct commit subjects, oldest first, keyed by project path (case-insensitive).</returns>
+    /// <returns>The distinct commit messages, oldest first, keyed by project path (case-insensitive).</returns>
     /// <exception cref="System.InvalidOperationException">
     /// Thrown when <paramref name="baseRef"/> is not an ancestor of <paramref name="headRef"/>, or Git fails.
     /// </exception>
@@ -35,22 +35,33 @@ public static class ReleaseNotesTasks
             .ToDictionary(p => p.Path, _ => new List<string>(), StringComparer.OrdinalIgnoreCase);
         if (affected.Count == 0) return new Dictionary<string, IReadOnlyList<string>>();
 
-        // NUL delimiters keep arbitrary commit subjects and paths separate. A merge is compared
+        // NUL delimiters keep commit metadata and full messages separate. A merge is compared
         // to its first parent; commits on merged branches are also included in the range.
-        var log = Git(root, "log", "--reverse", "--topo-order", "-z", "--format=%H%x00%P%x00%s", $"{baseline}..{head}");
+        var log = Git(root, "log", "--reverse", "--topo-order", "-z", "--format=%H%x00%P%x00%B", $"{baseline}..{head}");
         var fields = log.Length == 0 ? [] : log[..^1].Split('\0');
         if (fields.Length % 3 != 0) throw new InvalidOperationException("Could not parse Git commit history for release notes.");
         for (var i = 0; i < fields.Length; i += 3)
         {
             var commit = fields[i];
             var parent = fields[i + 1].Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-            var subject = fields[i + 2].Trim();
-            if (parent == null || subject.Length == 0 ||
-                subject.Equals("chore(release): Bump affected packages", StringComparison.OrdinalIgnoreCase)) continue;
+            var message = fields[i + 2].TrimEnd('\r', '\n');
+            var titleEnd = message.IndexOf('\n');
+            var title = (titleEnd < 0 ? message : message[..titleEnd]).TrimEnd('\r').Trim();
+            var body = "";
+            if (titleEnd >= 0)
+            {
+                body = message[(titleEnd + 1)..];
+                if (body.StartsWith("\r\n", StringComparison.Ordinal)) body = body[2..];
+                else if (body.StartsWith('\n') || body.StartsWith('\r')) body = body[1..];
+                body = body.TrimEnd('\r', '\n');
+            }
+            var releaseNote = body.Length == 0 ? title : $"{title}\n{body}";
+            if (parent == null || title.Length == 0 ||
+                title.Equals("chore(release): Bump affected packages", StringComparison.OrdinalIgnoreCase)) continue;
             var commitProjects = DetectAffectedProjects(root, projects, parent, commit);
             foreach (var project in commitProjects)
-                if (affected.TryGetValue(project.Path, out var messages) && !messages.Contains(subject, StringComparer.Ordinal))
-                    messages.Add(subject);
+                if (affected.TryGetValue(project.Path, out var messages) && !messages.Contains(releaseNote, StringComparer.Ordinal))
+                    messages.Add(releaseNote);
         }
         return affected.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)pair.Value, StringComparer.OrdinalIgnoreCase);
     }
@@ -61,7 +72,7 @@ public static class ReleaseNotesTasks
     /// project (created when <paramref name="read"/> returns null). Files that already list the version are left out.
     /// </summary>
     /// <param name="projects">The projects, with their current versions.</param>
-    /// <param name="messages">The commit subjects keyed by project path, as returned by <see cref="Collect"/>.</param>
+    /// <param name="messages">The commit messages keyed by project path, as returned by <see cref="Collect"/>.</param>
     /// <param name="read">Reads a release-notes file, or returns <see langword="null"/> when it does not exist.</param>
     /// <returns>The new release-notes contents, keyed by file path.</returns>
     /// <exception cref="System.InvalidOperationException">Thrown when <see cref="AddEntry"/> fails for a file.</exception>
@@ -86,7 +97,7 @@ public static class ReleaseNotesTasks
     /// </summary>
     /// <param name="readme">The document content.</param>
     /// <param name="version">The release version, used as the <c>###</c> heading.</param>
-    /// <param name="subjects">The commit subjects, listed as bullets (trimmed, single-line and deduplicated).</param>
+    /// <param name="subjects">The commit messages, listed as title bullets with optional Markdown body blockquotes (deduplicated).</param>
     /// <returns>The updated content, or <paramref name="readme"/> unchanged when the version is already listed.</returns>
     /// <exception cref="System.InvalidOperationException">
     /// Thrown when the document has more than one Releases section, or <paramref name="subjects"/> has no non-blank subject.
@@ -125,10 +136,21 @@ public static class ReleaseNotesTasks
                 versionFound = true;
         }
         if (versionFound) return readme;
-        var entries = subjects.Select(s => Regex.Replace(s.Trim(), @"[\r\n\x00-\x1f]+", " "))
+        var entries = subjects.Select(subject => {
+            var separator = subject.IndexOfAny(['\r', '\n']);
+            var title = Regex.Replace((separator < 0 ? subject : subject[..separator]).Trim(), @"[\x00-\x1f]+", " ").Trim();
+            if (title.Length == 0) return "";
+            var bodyStart = separator < 0 ? subject.Length : separator + 1;
+            if (separator >= 0 && subject[separator] == '\r' && bodyStart < subject.Length && subject[bodyStart] == '\n') bodyStart++;
+            var body = subject[bodyStart..].TrimEnd('\r', '\n');
+            if (string.IsNullOrWhiteSpace(body)) return "- " + title;
+            var quotedBody = string.Join(newline, Regex.Split(body, @"\r\n|\r|\n")
+                .Select(line => line.Length == 0 ? "  >" : "  > " + line));
+            return $"- {title}{newline}{quotedBody}";
+        })
             .Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToArray();
         if (entries.Length == 0) throw new InvalidOperationException($"No commit messages found for release {version}.");
-        var entry = $"### {version}{newline}{newline}" + string.Join(newline, entries.Select(s => "- " + s)) + newline;
+        var entry = $"### {version}{newline}{newline}" + string.Join(newline, entries) + newline;
         if (sectionStart < 0)
         {
             var separator = readme.Length == 0 ? "" : readme.EndsWith(newline, StringComparison.Ordinal) ? newline : newline + newline;

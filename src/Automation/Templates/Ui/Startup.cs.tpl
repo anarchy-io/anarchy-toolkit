@@ -12,6 +12,14 @@ using Anarchy.Toolkit.Runtime.Web.Ui.Extensions.Microsoft.AspNetCore.Routing;
 
 namespace {{Namespace}}.Composition;
 
+/// <summary>Composes the UI's Toolkit services and application services.</summary>
+/// <remarks>
+/// The generated ModuleLibBootstrap registers the validated AppSettings/IAppSettings and Toolkit telemetry as singletons.
+/// If you replace that module, keep the registrations your Toolkit services need: AddCoreTelemetry() supplies
+/// ICoreTelemetry and AppTelemetry; register IAppSettings as a singleton through ModuleAppSettingsBase or directly.
+/// For optional Serilog, add the Toolkit Serilog package and a sink package, import its DI extensions, then uncomment
+/// the example below. It adds a logging provider without changing Toolkit instrumentation.
+/// </remarks>
 public sealed class {{Startup}}(IWebHostEnvironment environment, IConfiguration configuration)
     : UiWebAppStartupBase<ModuleAppSettings, AppSettings>(environment, configuration)
 {
@@ -42,6 +50,8 @@ public sealed class {{Startup}}(IWebHostEnvironment environment, IConfiguration 
 
     protected override IServiceCollection ConfigureWebCustomServices(IServiceCollection services) =>
         base.ConfigureWebCustomServices(services)
+            // Optional Serilog: add using Anarchy.Toolkit.Infrastructure.Telemetry.Serilog.Extensions.Microsoft.Extensions.DependencyInjection;
+            // .AddSerilogTelemetry(logger => logger.WriteTo.Console())
             .UseModule(new ModuleLibBootstrap<ModuleAppSettings, AppSettings>(), Configuration, Environment);
 
     protected override void ConfigureUiEndpoints(IEndpointRouteBuilder endpoints)

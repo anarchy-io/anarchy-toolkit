@@ -59,7 +59,7 @@ anarchy-toolkit scaffold api Shop --layout single-app --application-folder Shop
 ```
 
 `single-app` puts the layer libraries under `src/` and adds the application as the final layer's only project, named after its folder and, by default, its type: `src/WebApi/WebApi.csproj`, `src/WebUi/WebUi.csproj` or `src/Worker/Worker.csproj`, or `src/Shop/Shop.csproj` with
-`--application-folder Shop`. `monorepo` keeps the standard shared `src/Library` and `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` layout.
+`--application-folder Shop`. With `--layering prefix`, the combined application is `src/Apps.Shop/Apps.Shop.csproj`; there is no separate `Library.Runtime` project. Add `--save-preferences` to retain the explicit prefix single-app layout for later commands. `monorepo` keeps the standard shared `src/Library` and `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` layout.
 `packages` creates a package monorepo like the toolkit itself: prefix layering saved as `layering.packages`, one package per layer (`src/Core/Core.csproj`, versioned
 with its `RELEASE-NOTES.md`), no applications, and the `IPackageHierarchyBuild` check. `--namespace-prefix Acme` puts the organization's name before every namespace and package ID
 (`Acme.Shop.Core`), and `anarchy-toolkit scaffold library Health --layer Core` adds `src/Core.Health`:

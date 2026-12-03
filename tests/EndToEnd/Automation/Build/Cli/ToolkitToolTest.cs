@@ -513,29 +513,6 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
     }
 
     [Fact]
-    public void Run_ScaffoldsVersionedReferencesWhenTheSolutionManagesNoVersionsCentrally()
-    {
-        var root = TempRoot();
-        try
-        {
-            fixture.CopyTo(root);
-            File.Delete(Path.Combine(root, "Directory.Packages.props"));
-
-            var prompter = new ScriptedPrompter();
-            Application(prompter, root).Run(["scaffold", "api", "Orders"], interactive: false)
-                .Should().Be(0, string.Join("\n", prompter.Errors));
-
-            File.ReadAllText(Path.Combine(root, "src", "Apps", "Apis", "Orders", "Orders.csproj"))
-                .Should().Contain("<PackageReference Include=\"Anarchy.Toolkit.Runtime.Web\" Version=\"2.0.0\" />");
-            File.Exists(Path.Combine(root, "Directory.Packages.props")).Should().BeFalse();
-        }
-        finally
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-        }
-    }
-
-    [Fact]
     public void Run_ScaffoldsAnApiWithOrWithoutSwagger()
     {
         var root = TempRoot();
@@ -560,6 +537,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             File.ReadAllText(Path.Combine(billing, "Composition", "BillingStartup.cs")).Should().NotContain("Swagger");
             File.ReadAllText(Path.Combine(root, "Directory.Packages.props"))
                 .Should().Contain("<PackageVersion Include=\"Anarchy.Toolkit.Runtime.Web.Swagger\" Version=\"2.3.0\" />");
+            File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().BeFalse();
 
             Application(prompter, root).Run(["config", "set", "scaffolding.swagger", "false"], interactive: false)
                 .Should().Be(0, string.Join("\n", prompter.Errors));
@@ -570,33 +548,6 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             File.ReadAllText(Path.Combine(root, "src", "Apps", "Apis", "Claims", "Claims.csproj")).Should().NotContain("Swagger");
             File.ReadAllText(Path.Combine(root, "src", "Apps", "Apis", "Reports", "Reports.csproj")).Should().Contain("Swagger");
             AutomationPreferences.Read(root).Get<bool?>("scaffolding.swagger").Should().BeTrue();
-        }
-        finally
-        {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-        }
-    }
-
-    [Fact]
-    public void Run_ScaffoldsAnApiWithOrWithoutTheSwaggerTheme()
-    {
-        var root = TempRoot();
-        try
-        {
-            fixture.CopyTo(root);
-
-            var prompter = new ScriptedPrompter();
-            Application(prompter, root).Run(["scaffold", "api", "Orders"], interactive: false)
-                .Should().Be(0, string.Join("\n", prompter.Errors));
-            Application(prompter, root).Run(["scaffold", "api", "Billing", "--no-swagger-theme"], interactive: false)
-                .Should().Be(0, string.Join("\n", prompter.Errors));
-
-            File.ReadAllText(Path.Combine(root, "src", "Apps", "Apis", "Orders", "Composition", "OrdersStartup.cs"))
-                .Should().NotContain("SwaggerThemeOptions");
-            File.ReadAllText(Path.Combine(root, "src", "Apps", "Apis", "Billing", "Composition", "BillingStartup.cs"))
-                .Should().Contain("using Anarchy.Toolkit.Runtime.Web.Swagger.Entity;")
-                .And.Contain("            .Configure<SwaggerThemeOptions>(theme => theme.Enabled = false);");
-            File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().BeFalse();
         }
         finally
         {

@@ -218,6 +218,8 @@ Use them in database integration tests, so the concrete repository reaches Postg
 
 REST API end-to-end tests should inherit from `RestApiTestCaseBase<TStartup, TAppSettings>`; the mock bearer token's issuer defaults to `AuthService.Host` from the test settings of `TAppSettings`. It supplies a hosted `HttpClient`, route helpers (`Get`, `Post`, `Put`, `Patch`), authorization-token setup, response parsing and status assertions, and tests the native ASP.NET Core pipeline (`TestEndpointNativeAsync(...)`, or `TestEndpointAsync(...)`).
 
+For an explicit DI graph check, derive from `DependencyInjectionTestCaseBase<TEntryPoint>` and pass its `WebApplicationFactory<TEntryPoint>`. Pass `validateDependencyInjection: true` to enable both scope and build validation for the test; the default leaves the factory's validation settings unchanged.
+
 APIs also deployed as AWS Lambda functions inherit from `AwsRestApiTestCaseBase<TStartup, TAppSettings>` (`Anarchy.Toolkit.Testing.Runtime.Web.Aws`) instead, which exercises both hosting models:
 
 - `TestEndpointNativeAsync(...)` tests the native ASP.NET Core pipeline,

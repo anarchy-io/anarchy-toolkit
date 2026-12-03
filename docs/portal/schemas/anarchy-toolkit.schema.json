@@ -75,6 +75,16 @@
           },
           "description": "Folder mode: defaults to standard app folders for configured layers."
         },
+        "singleApplication": {
+          "type": "boolean",
+          "default": false,
+          "description": "Prefix mode: explicitly marks a single-app layout; do not infer this from project names or layers. Requires applicationName and the Apps layer."
+        },
+        "applicationName": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "description": "The user-selected runtime/application project name for a prefix single-app layout."
+        },
         "packages": {
           "type": "boolean",
           "default": false,
@@ -453,7 +463,7 @@
             "inProcess"
           ],
           "default": "selfHost",
-          "description": "How generated workers serve their health endpoints: selfHost (a second host) or inProcess (the worker's own host). scaffold job --container writes inProcess."
+          "description": "Worker health hosting preference: selfHost (a second host) or inProcess (the worker's own host). scaffold job --container --save-preferences writes inProcess."
         },
         "heartbeat": {
           "type": "boolean",

@@ -44,7 +44,12 @@ effective baseline is folder mode under `src`: standard layers (`Core`, `Infrast
 `src/Apps/Ui` (all in the `Apps` layer). The effective layout is validated before use. The tool does not guess a mode from
 project names or folders. Select prefix mode explicitly when needed; folder-only defaults are suppressed for prefix
 mode. A single-application bootstrap can use `--layout single-app` (or explicitly set `libraryRoot: "src"` and one
-application-folder mapping) without changing the global baseline.
+application-folder mapping) without changing the global baseline. In prefix mode, the single-app intent is explicit:
+`singleApplication: true` and `applicationName: "Shop"` produce the outer `Apps.Shop` project and its project/namespace
+segment, with `Apps` as the outermost effective layer and no separate `Runtime` library. The toolkit never infers this layout from missing layers or
+project names. With `--save-preferences`, bootstrap saves the intent, name, and effective layers for later scaffolds and
+layering checks. Without it, no preferences file is created just for this choice; the suggested follow-up commands carry
+`--layout single-app`, the application name, and the effective prefix-layer arguments.
 
 Fallout parameters therefore remain the best way to make a one-command exception, while the root file is for a
 deliberate reusable preference. Normal build execution never creates or updates this file. Preferences have one
@@ -62,7 +67,7 @@ by operations that need them.
 
 | Section | Properties and purpose |
 |---|---|
-| `layering` | `mode`, `layers`, checked `root`, `libraryRoot`, and `applicationFolders`. Optional; effective omissions use the folder baseline above. Prefix mode does not inherit folder mappings. |
+| `layering` | `mode`, `layers`, checked `root`, `libraryRoot`, `applicationFolders`, and prefix single-app `singleApplication` plus `applicationName`. Optional; effective omissions use the folder baseline above. Prefix mode does not inherit folder mappings or infer single-app intent. |
 | `build` | `configuration`, production `sourceRoot`, `testsRoot`, `toolVerbosity`, `treatWarningsAsErrors`. `sourceRoot` is distinct from layering's checked root. |
 | `tests` | `commonProject` (the shared, non-executable test project every test project references; default `Common`, i.e. `tests/Common`), `kindAliases`, VSTest `filter`, and Microsoft.Testing.Platform `testingPlatformArguments`. The two runner filter syntaxes remain separate. |
 | `docker` | `composeFile`, `projectName`, startup `waitFor` list, `waitForHealthy`, readiness `timeout`, and `startTimeout`. |
@@ -77,7 +82,7 @@ by operations that need them.
 | `boilerplate` | Default `items` and `exclude` selection; an explicit install selection wins. |
 | `scaffolding` | `swagger` (whether generated APIs include Swagger through `Anarchy.Toolkit.Runtime.Web.Swagger`; default `true`), `swaggerTheme` (the default Swagger UI theme choice; default `true`), `appSettings` (`shared`: applications use one `AppSettings` in the Infrastructure library and one `ModuleAppSettings` with `appsettings*.json` in the Bootstrap library; `isolated`: each application has its own. Bootstrap shares by default when the layout has both libraries, `--isolated-app-settings` opts out; later scaffolds follow the solution, detected from its `Directory.Build.props` unless this key is saved), `rootNamespace` (the root of generated namespaces; default the solution name) and `namespacePrefix` (put before the root, e.g. `Acme`; default none). |
 | `aws` | `parameterStorePaths`: the Systems Manager Parameter Store paths loaded by generated entry points of applications that reference `Bootstrap.Aws` (the Lambda ones), in order, through one `AddAwsSystemsManagerParameterStore` call per entry point placed after the presets' host-builder lines and before the environment variables. Entries may contain `${env:NAME}`. Default: the path derived from the application name, as an optional source. |
-| `workers` | `heartbeat` (whether `scaffold job` registers `AddHeartbeat()`; default `true`) and `health` (`selfHost`, the default, or `inProcess`, which `scaffold job --container` uses). |
+| `workers` | `heartbeat` (whether `scaffold job` registers `AddHeartbeat()`; default `true`) and `health` (`selfHost`, the default, or `inProcess`). `scaffold job --container` uses in-process health and records `inProcess` only with `--save-preferences`; the saved value does not select a host for later scaffolds. |
 | `presets` | A top-level list, not a section: the presets bootstrap applied (folders relative to the solution, or package ids with an optional `@version`). Later scaffolds read their modules, host-builder lines and packages from it. |
 
 Collections replace rather than append. Explicit `false`, empty collections and supported empty strings can intentionally
@@ -167,6 +172,31 @@ is read from the NuGet global packages folder (`NUGET_PACKAGES`, else `~/.nuget/
 
 Bootstrap saves the preset references as the top-level `presets` preference with the preset's own preferences: they are
 the solution's deliberate choice, and later `scaffold` commands need them.
+
+### Install a preset package
+
+In a throwaway directory outside the solution, create `PresetRestore.csproj`, substituting the preset package ID and
+version:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup><PackageReference Include="Preset.Package" Version="1.0.0" /></ItemGroup>
+</Project>
+```
+
+Restore against the feed, then bootstrap into a new directory (replace the feed URL, ID and version as needed):
+
+```bash
+dotnet restore PresetRestore.csproj --source "<feed-url>"
+anarchy-toolkit bootstrap MyApp --output ./MyApp --preset Preset.Package
+```
+
+Add other `--source` options if dependencies need additional feeds. Restore and bootstrap must use the same global
+packages folder: `NUGET_PACKAGES`, if set, otherwise `~/.nuget/packages`. If NuGet config redirects the global packages
+folder, set `NUGET_PACKAGES` for both commands. Use `--preset Preset.Package@1.0.0` to select a specific installed
+version. Alternatively, use `--preset <folder>` for a folder containing `anarchy-preset.json`; no package restore is
+needed. Keep feed credentials in NuGet's credential configuration, not the preset.
 
 ## Saving during bootstrap or scaffolding
 

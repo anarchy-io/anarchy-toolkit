@@ -40,12 +40,12 @@ public class PresetRenderingTest
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void JobStartup_RegistersTheHeartbeatWhenEnabled(bool heartbeat)
+    public void JobStartup_RegistersHeartbeatWhenEnabledAndAlwaysReferencesWorkersForWorkerJobs(bool heartbeat)
     {
         var files = Render(new ApplicationSpec(ApplicationKind.Job, "Orders") { Heartbeat = heartbeat }, ScaffoldExtras.None);
 
         files[StartupFile(files)].Contains(".AddHeartbeat()", StringComparison.Ordinal).Should().Be(heartbeat);
-        files["Orders.csproj"].Contains(ApplicationSpec.WorkersPackageId, StringComparison.Ordinal).Should().Be(heartbeat);
+        files["Orders.csproj"].Contains(ApplicationSpec.WorkersPackageId, StringComparison.Ordinal).Should().BeTrue();
     }
 
     [Fact]

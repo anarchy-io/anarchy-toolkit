@@ -136,6 +136,25 @@ public class ToolkitPreferencesTest
         prompter.Errors.Should().Contain(message => message.Contains("invalid JSON"));
     }
 
+    [Theory]
+    [InlineData(ApplicationKind.Job, true, true, true)]
+    [InlineData(ApplicationKind.Job, true, false, false)]
+    [InlineData(ApplicationKind.Job, false, true, false)]
+    [InlineData(ApplicationKind.Api, true, true, false)]
+    public void ScaffoldContainerJob_OnlySavesHealthPreferenceWhenRequested(
+        ApplicationKind kind, bool container, bool save, bool expectHealth)
+    {
+        using var root = new TemporaryRoot();
+        root.File(AutomationPreferences.FileName, """{ "build": { "configuration": "Debug" } }""");
+        var selected = new JsonObject();
+        ToolApplication.SelectWorkerHealthPreference(selected, new ApplicationSpec(kind, "Example") { Container = container }, save);
+        if (selected.Count > 0) ToolApplication.SaveSelectedPreferences(root.Path, selected);
+
+        var preferences = AutomationPreferences.Read(root.Path);
+        preferences.Get<string>("workers.health").Should().Be(expectHealth ? "inProcess" : null);
+        preferences.Get<string>("build.configuration").Should().Be("Debug");
+    }
+
     private sealed class TemporaryRoot : IDisposable
     {
         public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "anarchy-cli-preferences-" + Guid.NewGuid().ToString("N"));

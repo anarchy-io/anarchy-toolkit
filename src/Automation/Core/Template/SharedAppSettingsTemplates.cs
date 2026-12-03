@@ -15,6 +15,11 @@ public static class SharedAppSettingsTemplates
     public const string AppSettingsPath = "Entity/Configuration/AppSettings.cs";
 
     /// <summary>
+    /// The additive shared settings file that enables the auth service capability after a web application is scaffolded.
+    /// </summary>
+    public const string AuthServiceAppSettingsPath = "Entity/Configuration/AppSettings.AuthService.cs";
+
+    /// <summary>
     /// The package the shared settings libraries reference.
     /// </summary>
     public const string PackageId = "Anarchy.Toolkit.Bootstrap";
@@ -27,8 +32,9 @@ public static class SharedAppSettingsTemplates
     public static IReadOnlyDictionary<string, string> Infrastructure(SharedAppSettings shared) => Infrastructure(shared, false);
 
     /// <summary>
-    /// The Infrastructure library's files; with <paramref name="withAuth"/> (a solution with an API, whose template
-    /// configures authorization), the shared <c>AppSettings</c> also implements <c>IAuthServiceAppSettings</c>.
+    /// The Infrastructure library's files; with <paramref name="withAuth"/> (a bootstrap plan containing an API or UI
+    /// that configures authorization), the shared <c>AppSettings</c> also implements
+    /// <c>IAuthServiceAppSettings</c>.
     /// </summary>
     /// <param name="shared">The libraries' root namespaces.</param>
     /// <param name="withAuth">Whether the settings carry the auth service.</param>
@@ -36,6 +42,14 @@ public static class SharedAppSettingsTemplates
     public static IReadOnlyDictionary<string, string> Infrastructure(SharedAppSettings shared, bool withAuth) => new Dictionary<string, string> {
         [AppSettingsPath] = TemplateFiles.Render(withAuth ? "Shared/AppSettings.Auth.cs" : "Shared/AppSettings.cs", Values(shared, infrastructure: true))
     };
+
+    /// <summary>
+    /// A partial settings declaration that adds the auth service capability without replacing the existing shared settings.
+    /// </summary>
+    /// <param name="shared">The libraries' root namespaces.</param>
+    /// <returns>The file content.</returns>
+    public static string AuthServiceAppSettings(SharedAppSettings shared) =>
+        TemplateFiles.Render("Shared/AppSettings.Auth.Partial.cs", Values(shared, infrastructure: true));
 
     private static Dictionary<string, string> Values(SharedAppSettings shared, bool infrastructure = false, bool bootstrap = false)
     {
@@ -54,7 +68,9 @@ public static class SharedAppSettingsTemplates
 
     /// <summary>
     /// The Bootstrap library's files; with <paramref name="withAuth"/>, <c>ModuleAppSettings</c> also registers the
-    /// settings as <c>IAuthServiceAppSettings</c> and <c>appsettings.json</c> has an <c>AuthService</c> section.
+    /// settings as <c>IAuthServiceAppSettings</c> and <c>appsettings.json</c> has an <c>AuthService</c> section. A later
+    /// API or UI scaffold adds the capability through a partial settings file when the shared files support it; conflicts
+    /// are reported without replacing existing files.
     /// </summary>
     /// <param name="shared">The libraries' root namespaces.</param>
     /// <param name="withAuth">Whether the settings carry the auth service.</param>

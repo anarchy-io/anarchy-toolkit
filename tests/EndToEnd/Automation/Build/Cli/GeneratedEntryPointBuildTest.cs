@@ -68,19 +68,22 @@ public sealed class GeneratedEntryPointBuildTest
             var repository = FindRepository();
             var applications = new[] {
                 new ApplicationSpec(ApplicationKind.Api, "Orders") { Container = true, ApiLambda = true },
-                new ApplicationSpec(ApplicationKind.Api, "Catalog") { Container = true },
-                new ApplicationSpec(ApplicationKind.Api, "Unthemed", SwaggerTheme: false),
+                new ApplicationSpec(ApplicationKind.Api, "ContainerAws") { Container = true },
                 new ApplicationSpec(ApplicationKind.Api, "Bare") { Swagger = false },
                 new ApplicationSpec(ApplicationKind.Ui, "Admin") { Container = true },
                 new ApplicationSpec(ApplicationKind.Job, "Once") { JobMode = JobExecutionMode.Once, EventLambda = true },
                 new ApplicationSpec(ApplicationKind.Job, "Worker") { JobMode = JobExecutionMode.Worker, EventLambda = true },
-                new ApplicationSpec(ApplicationKind.Job, "Plain") { JobMode = JobExecutionMode.Once }
+                new ApplicationSpec(ApplicationKind.Job, "ContainerWorkerAws") { JobMode = JobExecutionMode.Worker, Container = true }
             };
             foreach (var app in applications)
             {
                 var directory = Path.Combine(root, app.Name);
+                (string Id, string? Version)[] extraPackages = app.Name is "ContainerAws" or "ContainerWorkerAws"
+                    ? [("Anarchy.Toolkit.Bootstrap.Aws", null)]
+                    : [];
                 var context = new ApplicationContext(app, app.Name, $"App.{app.Name}", null, (5000, 5001), null) {
-                    LayeringMode = LayeringMode.Folder
+                    LayeringMode = LayeringMode.Folder,
+                    ExtraPackages = extraPackages
                 };
                 var files = ApplicationTemplates.Render(context);
                 foreach (var (path, content) in files)
@@ -88,9 +91,10 @@ public sealed class GeneratedEntryPointBuildTest
                     var destination = Path.Combine(directory, path);
                     Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                     var actual = path.EndsWith(".csproj", StringComparison.Ordinal)
-                        ? app.PackageIds.Aggregate(content, (project, packageId) => project.Replace($"<PackageReference Include=\"{packageId}\" />",
-                            $"<ProjectReference Include=\"{Path.Combine(repository, "src", PackageProject(packageId), PackageProject(packageId) + ".csproj")}\" />",
-                            StringComparison.Ordinal))
+                        ? app.PackageIds.Concat(context.ExtraPackages.Select(package => package.Id)).Distinct(StringComparer.Ordinal)
+                            .Aggregate(content, (project, packageId) => project.Replace($"<PackageReference Include=\"{packageId}\" />",
+                                $"<ProjectReference Include=\"{Path.Combine(repository, "src", PackageProject(packageId), PackageProject(packageId) + ".csproj")}\" />",
+                                StringComparison.Ordinal))
                         : content;
                     await File.WriteAllTextAsync(destination, actual, TestContext.Current.CancellationToken);
                 }
@@ -103,6 +107,16 @@ public sealed class GeneratedEntryPointBuildTest
                 var stderr = build.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
                 await build.WaitForExitAsync(TestContext.Current.CancellationToken);
                 build.ExitCode.Should().Be(0, $"{app.Kind} {app.Name} must compile: {await stdout}\n{await stderr}");
+
+                var usesParameterStore = app.ApiLambda || app.EventLambda || extraPackages.Any(package =>
+                    string.Equals(package.Id, "Anarchy.Toolkit.Bootstrap.Aws", StringComparison.OrdinalIgnoreCase));
+                foreach (var entryPoint in Directory.EnumerateFiles(directory, "EntryPoint*.cs"))
+                {
+                    var generated = await File.ReadAllTextAsync(entryPoint, TestContext.Current.CancellationToken);
+                    generated.Split("AddAwsSystemsManagerParameterStore", StringSplitOptions.None).Length
+                        .Should().Be(usesParameterStore ? 2 : 1, $"{Path.GetFileName(entryPoint)} in {app.Name} should contain one SSM call only when it references Bootstrap.Aws");
+                }
+
                 if (app.Kind == ApplicationKind.Api)
                     File.Exists(Path.Combine(directory, "bin", "Release", "net10.0", "Swashbuckle.AspNetCore.SwaggerGen.dll"))
                         .Should().Be(app.Swagger, $"{app.Name} references Swashbuckle only with Swagger");

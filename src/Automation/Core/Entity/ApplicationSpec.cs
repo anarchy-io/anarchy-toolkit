@@ -51,8 +51,8 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
     /// <summary>The package of the heartbeat and of the in-process worker health.</summary>
     public const string WorkersPackageId = "Anarchy.Toolkit.Runtime.Workers";
 
-    /// <summary>Whether the application references <see cref="WorkersPackageId"/>: a job with the heartbeat or a container job.</summary>
-    public bool UsesWorkers => Kind == ApplicationKind.Job && (Heartbeat || Container);
+    /// <summary>Whether the application references <see cref="WorkersPackageId"/>: every worker job, a job with the heartbeat, or a container job.</summary>
+    public bool UsesWorkers => Kind == ApplicationKind.Job && (JobMode == JobExecutionMode.Worker || Heartbeat || Container);
 
     /// <summary>How a job runs locally; defaults to a long-running worker.</summary>
     public JobExecutionMode JobMode { get; init; } = JobExecutionMode.Worker;

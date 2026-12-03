@@ -4,47 +4,70 @@ Thank you for contributing! For a bug report, include the expected and actual be
 
 ## Getting started
 
-Install the .NET 10 SDK (see `global.json` for the minimum version and roll-forward policy), Git, and Make. Clone the repository and restore/build the solution:
+Install the .NET 10 SDK (see `global.json` for the minimum version and roll-forward policy), Git, and Make. Clone the repository and build the solution:
 
 ```bash
-dotnet restore Anarchy.Toolkit.sln
-dotnet build Anarchy.Toolkit.sln -c Release
+dotnet build Anarchy.Toolkit.sln -c Release -p:TreatWarningsAsErrors=true
 ```
 
 Run `make help` for every target, with its parameters. Dependencies restore from nuget.org. See the [README](../README.md) for the Make and Anarchy commands. The [conventions](../docs/portal/conventions/README.md) are recommendations for applications built on the platform, but rules for contributions to this repository: [Contributing Conventions](../docs/portal/contributing/README.md) lists them with the rules that only apply here. Choices that shape the packages are recorded in [Values and Decisions](../docs/portal/decisions/README.md).
 
 ## Making a change
 
-1. Create a branch from the default branch and keep changes focused.
+1. Create a branch from `main` and keep changes focused.
 2. Follow the existing architecture and conventions. Add or update tests and documentation for changed behavior.
-3. Run the unit tests and relevant checks:
+3. Plan package versions for the whole branch, including transitive dependents, using [the release rules below](#publishing-packages-maintainers). Repository-only guidance changes do not need package bumps.
+4. Run the required [validation](#validation-and-generated-files), review the diff, and make focused commits. Release notes are generated **after** the implementation and versions have been committed; review and fold them into those commits, then validate the release against the same base.
+5. Open a pull request describing the change, why it is needed, and how it was tested. Link related issues and respond to review feedback.
 
-   ```bash
-   make test_unit
-   make lint
-   make check_layering
-   make check_package_hierarchy
-   make skills_validate   # when you changed make targets
-   ```
-
-   Each make target rebuilds the build project, so to run several checks at once pass the Anarchy targets to a single call instead: `dotnet run --project build/_build.csproj -- TestUnit Lint CheckLayering CheckPackageHierarchy`.
-
-   Unit tests use xUnit v3 and Microsoft.Testing.Platform. They live in `tests/Unit/`, with folders mirroring the corresponding `src/` projects; tests that drive real tools (Git, the .NET SDK) live in `tests/Integration/`, and those that run a user-facing entry point (the CLI, the packaged Makefile and scripts) in `tests/EndToEnd/`. The unit test command also runs on every pull request. Run additional tests relevant to your change when available.
-4. Open a pull request describing the change, why it is needed, and how it was tested. Link any related issues and respond to review feedback.
+This is the default human order. Coding agents use the explicit [agent order](#working-with-coding-agents) instead: they may defer checks and make provisional local commits before validation. Both orders require the same final quality, release and history gates. A provisional commit is not evidence that checks passed.
 
 NuGet dependencies are centrally managed in `Directory.Packages.props`. Review compatibility constraints in that file when updating packages; Dependabot proposes weekly grouped updates for NuGet and GitHub Actions.
 
-When you add or change a project reference between packages of the same layer, run `make check_package_hierarchy`; this monorepo-only check does not apply to adopter solutions. Whenever you add a project, a project reference or a package dependency, run `make dependency_map` and commit the regenerated `docs/portal/dependency-map.html` together with the change. Likewise, commit `.fallout/build.schema.json` when the build regenerates it after you add or change Fallout parameters.
+## Validation and generated files
 
-Make targets declare the agent skill that documents them with a `#@` comment. When you add or change one, update the written part of that skill (`src/Automation/Boilerplate/.agents/skills` for the distributed targets, `.agents/skills/anarchy-monorepo` for this repository's), then run `make skills_sync` to refresh its generated command table.
+Run Release with warnings as errors, lint verification, layering, package hierarchy and unit tests. Run integration, end-to-end and other checks relevant to the change or required by the active plan and CI. Unit tests use xUnit v3 and Microsoft.Testing.Platform: `tests/Unit/` mirrors the `src/` projects; tests driving real tools live in `tests/Integration/`, and tests of user-facing entry points in `tests/EndToEnd/`.
+
+For integrated agent work, start final validation with **`make lint_fix` directly**, rather than waiting for lint to fail. Do not hand-fix formatter-owned changes. Inspect the worktree first: the formatter operates across the solution and must not rewrite unrelated user work. If that cannot be guaranteed, use a clean isolated worktree containing only the intended commits, or ask before proceeding. Review the formatter's diff and stage only owned changes.
+
+Then use one build invocation for the common validation targets, sharing their restore/compile prerequisites:
+
+```bash
+dotnet run --project build/_build.csproj -- Lint CheckLayering CheckPackageHierarchy TestUnit --Configuration Release --TreatWarningsAsErrors true
+```
+
+`Compile`, reached through `TestUnit`, builds the solution in Release with warnings as errors, equivalent to the standalone build above; do not run both merely to repeat the same compilation. Append relevant targets such as `TestIntegration`, `TestEndToEnd`, `ValidateAgentSkills` and `ValidateLocalRelease` to the same invocation where applicable. Supply `--ReleaseBase <base-commit>` for release validation. Run each required gate once on the integrated final inputs, not once per package, item or commit. Keep a concise result summary and full failure diagnostics; never hide an exit status. CI's required checks remain mandatory.
+
+When a check fails, fix the cause and rerun the failing and affected checks, not the whole suite mechanically. `--skip Restore Compile` is only for a rerun with unchanged restore/build inputs and valid existing outputs; it is not permission to test stale binaries after source, project or generated-code changes. A focused unit rerun is `cd tests/Unit && dotnet run -c Release --no-build -- -class "*MyTest"` under the same condition. Changes after validation invalidate affected results. A history-only rewrite preserving the final tree does not invalidate build results.
+
+Keep generated artifacts with their inputs:
+
+- When projects, project references or package dependencies change, generate and commit `docs/portal/dependency-map.html` (`GenerateDependencyMap`, or `make dependency_map`). Check package hierarchy for same-layer references; any exception needs its reason in `build/PackageHierarchy.cs`. This hierarchy is monorepo-only, not an adopter requirement.
+- When Fallout parameters or targets change, include the regenerated `.fallout/build.schema.json`.
+- Make targets identify their owning skill with `#@`. Update that skill's hand-written guidance, then run `make skills_sync` and validate with `ValidateAgentSkills` in the final batch (or `make skills_validate`). Generated command tables are generator-owned; do not hand-edit them. Distributed targets use `src/Automation/Boilerplate/.agents/skills`; repository-only targets use the appropriate repository-local skill. Adding or changing skills alone also requires skill validation, but not command-table synchronization when command coverage is unchanged. Every skill needs a unique lowercase-letter/digit/single-hyphen name matching its directory (up to 64 characters) and a nonempty description (up to 1024 characters). A workflow-only skill with no owning targets needs no generated commands table.
+- Changes to copied conventions, decisions or bundled guides require `make skills_docs_sync`; review and commit the relevant generated references. Run generators after integration and before the final checks that consume their output, not once per task.
+
+`skills_validate` discovery can include ignored user-owned `.mk` target files (for example under `samples/cli-tool-test/current-ui`) as well as ignored skill files inside configured skill directories; Git's ignore rules are not a discovery exclusion. Unrelated targets can pollute expected command coverage, and running `skills_sync` in that worktree can then contaminate distributed command tables. Report the discovered paths and local failure; never rename, move, delete, rewrite or stage those user files, change ignores, reduce validation coverage or regenerate tables to include unrelated targets as a way to make the check green. A clean isolated checkout of the intended commits can distinguish a repository failure from local contamination. Report that isolated result separately: an isolated pass does not mean the original worktree passed.
 
 ## Working with coding agents
 
-Agents are welcome. [`AGENTS.md`](../AGENTS.md) and the skills in `.agents/skills` give them this guide as step-by-step instructions (`anarchy-contribute`), so you can ask an agent to prepare commits and a pull request description that follow it. You stay responsible for what you submit: review the agent's changes and history as you would your own.
+Agents follow [`AGENTS.md`](../AGENTS.md), the repository-local [`anarchy-contribute`](../.agents/skills/anarchy-contribute/SKILL.md) and [`anarchy-phase-workflow`](../.agents/skills/anarchy-phase-workflow/SKILL.md). This guide is authoritative for repository contribution policy; the local phase skill supplies the agent execution order, even when a same-name global skill exists. None overrides higher-priority harness constraints, the user's authorized scope or a prohibition on checks/commits. This workflow ships only in this repository, not in the distributed boilerplate.
+
+The coordinating agent uses this order:
+
+1. Inspect the initial worktree, index, history and versions. Record the fixed base commit (normally the merge base with `main`), the task scope, owned files, existing user changes and required checks. Never stage, overwrite, move, revert or discard work it did not make without permission. Use explicit paths, or owned hunks when a file contains mixed changes; never `git add -A` or `git commit -a`.
+2. Delegate independent tasks with non-overlapping file ownership where permitted and supported; integrate dependent tasks sequentially. Prefer the configured GitHub Copilot provider when available and permitted, allowing its automatic model selection when the harness has no override. Never require an unsupported model parameter, invent an ID or silently switch providers. Work serially or ask if a required provider is unavailable.
+3. Subagents implement only their assigned work and report changed files, risks, semantic impact and proposed tests. They do **not** run checks, formatting, commits, release commands or package bumps. The coordinator owns integration, shared generated/release files and final validation.
+4. Integrate the whole phase, tests and documentation. Collect package impacts in one release ledger and resolve overlapping cascades before version edits. Perform required generation once its inputs are ready. If a release command requires a clean committed head, make focused provisional commits of owned work, or use an isolated clean worktree; never stash, commit or discard user work to satisfy it.
+5. Apply the agreed release plan. Commit implementation and versions provisionally with the required scopes and boundaries. Then generate release notes from those commits, review the complete entries, and fold them into their owning commits. Do not generate notes from uncommitted implementation or expect an existing version entry to refresh itself.
+6. Run `make lint_fix` safely, review its diff, then run the single integrated validation batch and applicable release checks. Defer these checks until the phase is integrated rather than repeating them after each item or commit. Fix failures and rerun only invalidated checks with their needed prerequisites.
+7. Fold owned formatting, analyzer and review fixes into their originating branch commits. Preserve user changes and avoid rewriting others' commits. Verify the final history and tree, then provide a ready-to-paste PR title and description with the actual check outcomes. Do not push, publish or open the PR unless asked.
+
+The one-pass rule is about avoiding redundant successful runs, not skipping necessary checks or suppressing failures. Do not disable hooks, analyzers, tests, release checks or CI, add exclusions to conceal failures, or claim a deferred check passed. When the user requests implementation only, stop before forbidden checks or commits and clearly report what remains. You remain responsible for reviewing the agent's changes and history.
 
 ## Branches and commit messages
 
-Use scoped semantic commit titles in the form `type(scope): Description`, starting the description with an uppercase letter. Choose the type that best describes the change, such as `feat`, `fix`, `docs`, `test`, `build`, `ci`, `chore`, or `revert`, and use a scope that identifies the affected area. For example:
+Use scoped conventional commit titles: `type(scope): Description`, starting the description with an uppercase letter. Types include `feat`, `fix`, `docs`, `test`, `build`, `ci`, `chore`, `refactor` and `revert`; use `!` before the colon for a breaking change. Choose a scope identifying the affected project or area. For example:
 
 ```text
 feat(Automation.Build): Add configurable solution boilerplate
@@ -52,34 +75,42 @@ docs(contributing): Document commit conventions
 chore(release): Bump affected packages
 ```
 
-Keep the title plain text. The only formatting permitted in the title is apostrophes around the names of existing classes, objects, or files in the repository; do not use other formatting such as Markdown backticks or emphasis.
-
-Additional context is optional. When included, separate it from the title with an empty line. The details may use Markdown formatting and must not exceed two paragraphs.
+Keep titles plain text. Apostrophes around names of existing classes, objects or files are the only permitted formatting; do not use Markdown backticks or emphasis. An optional body follows an empty line, may use Markdown and must not exceed two paragraphs.
 
 Shape the history for review:
 
-- Commit at least once per project introduced and per layer touched, so each commit stays focused on one area and its scope is accurate.
-- Keep follow-up fixes to work that is still on the branch out of the history: fold them into the commit that introduced the code (`git commit --fixup=<commit>`, then `git rebase -i --autosquash <base>`). This includes formatting fixes from `make lint_fix` and analyzer fixes found by the Release build.
-- Fold version bumps into the commit of the change that needs them, once `make validate_release` passes (see [Publishing packages](#publishing-packages-maintainers)).
+- Commit at least once per project introduced and per layer touched, keeping each commit focused and accurately scoped.
+- Fold follow-up fixes to work still on the branch into the commit that introduced it. This includes formatting, analyzer and review fixes. Use `git commit --fixup=<commit>`, then `git rebase -i --autosquash <base-commit>` when the worktree/index are safe and the history is yours to rewrite; do not automatically stash user changes or rewrite shared history. If unsafe, report the pending fixup and ask.
+- Fold version and release-note changes into the appropriate implementation commits. Shared dependent-package bumps have one assigned owning commit; do not duplicate them across parallel tasks. Finalize only after the release plan and validation pass.
 
-Prefer a branch name prefixed with the semantic group most relevant to the commits in the pull request. Include the GitHub issue number when available, followed by a brief snake_case description. For example, a pull request containing `feat`, `chore`, and `docs` commits could use `feature/#123/brief_snake_case_description` when feature work is the main purpose. Without an issue number, omit that segment.
+Prefer `<group>/[#<issue>/]<snake_case_description>`, such as `feature/#123/agent_skills` or `fix/banner`. Omit the issue segment when unavailable.
 
 ## Publishing packages (maintainers)
 
 Every push to `main` runs the NuGet workflow; it can also be started manually to retry publication or, with an explicit baseline, reviewed head, bump and confirmation, create a release commit. Before enabling it, repository owners must configure the dedicated release GitHub App, its protected `release-publish` environment, NuGet trusted publishing and the separate `main` rulesets described in the [GitHub Package Publishing guide](../docs/portal/guides/github-package-publishing.md). The workflow uses OIDC to obtain a temporary NuGet API key; it does not use a long-lived `NUGET_API_KEY` secret. Protect `main` and require reviewed pull requests and passing checks; only the release App may bypass the review/check ruleset, never the force-push or deletion protections.
 
-Each project under `src/` has its own `<Version>`. Prepare a release with `make release_bump RELEASE_PROJECT=Core.Events RELEASE_BUMP=patch` (or `minor`/`major`); it also bumps transitive package dependents. Review and commit the project files. PR checks compare versions with the base commit and reject missing or insufficient dependent bumps. They do not detect source changes that need a bump. Changes to a package with an existing version will **not** be published: nuget.org versions are immutable and the publisher skips duplicates.
+Each project under `src/` has its own `<Version>`. Release policy is **one coordinated final version per package per branch**, relative to the recorded fixed base, not one increment per change or phase. Count bumps received through dependencies as existing bumps. Repository-only changes such as contribution guidance do not require a package release. PR release checks verify dependent propagation but do not decide whether a source change needs a release; contributors must classify that impact.
 
-When bumping versions:
+### Plan deterministic cascades before applying them
 
-- Never edit `<Version>` by hand; always use `make release_bump`, so dependents are bumped too.
-- Bump from the base branch's versions, and run the target once per change: it bumps from the current working versions, so repeated runs stack. When several changed projects depend on each other, bump the lowest one only if that already brings the others to the version they need, as dependents get the same kind of bump.
-- Keep a package that has never been published at its initial version (e.g. `1.0.0`), even if the target bumped it as a dependent.
-- Changing any public automation in-code default is a breaking change, even if the implementation is otherwise
-  additive. For already-published packages, use the appropriate major bump and the release tooling to handle dependent
-  packages. Automation packages introduced or renamed on this branch stay at their initial `1.0.0`; do not bump those
-  packages, but still document and classify the default change as breaking.
-- Add a release note under `## Releases` in the `RELEASE-NOTES.md` of each package changed on purpose. `make release_notes RELEASE_BASE=main` generates the missing ones from the subjects of the commits affecting each package, dependents included, for its current version. It only adds entries, leaving versions already listed untouched, so run it after the changes are committed and the versions bumped, then review the notes and fold them into the relevant commits.
-- Check the result with `make validate_release RELEASE_BASE=main` before committing.
+1. Record each directly changed package's baseline and current version, any earlier branch bump, publication status, required bump kind and reason. Use patch for fixes, minor for compatible features, major only for justified breaking changes. Propagate the required kind to every transitive package dependent; a dependent needs at least the strongest kind required by its own changes and all upstream cascades. Assign one owner for every resulting package/version and note.
+2. Reuse an existing branch bump that meets the full requirement. Do not bump it again for a later task or add an explicit dependent bump after a cascade already covered it. If the existing bump is insufficient, pause and agree a revised baseline-relative release plan rather than silently stacking increments or preserving an insufficient version.
+3. Prefer `make release_bump RELEASE_PROJECT=<Project> RELEASE_BUMP=patch|minor|major` for a single root whose cascade covers the plan. It increments **current** versions of that root and all transitive package dependents with the same kind. Review the full affected set, not just the named project. For disjoint cascades, process dependency-first with project-name tie breaking; record results in the ledger before the next call.
+4. For independently changed roots with overlapping dependent sets, plan the union first. If one root already covers the others at their required kind, invoke only that root. If all affected packages legitimately use a common kind, `make release_bump_changed RELEASE_BASE=<base-commit> RELEASE_BUMP=patch|minor|major` can process the committed changed roots and shared dependents together, avoiding duplicate increments. This command requires a clean working tree at the checked-out head and skips versions already greater than the base; check prior bumps for sufficiency before using it. Do not substitute an all-major union merely because some unrelated package needs a major.
+5. Mixed-severity overlapping roots, insufficient prior bumps or initial-version exemptions may not be expressible exactly by the current commands. The single-root target has no exclusion/deduplication option; sequential overlapping calls can increment a dependent twice. The changed-package target accepts only one kind and skips existing increases even if too small. **Stop before applying an unsafe sequence**: report affected packages, baseline/current/proposed versions and the limitation, then obtain a maintainer-approved plan (or separately authorized release-tooling improvement). A more conservative common bump requires explicit justification and approval; a major is never a coordination shortcut. Do not invent flags, hand-edit versions, reset another person's changes or silently accept redundant final increments.
 
-After merging, the workflow uses the Anarchy `Publish` target to pack all source projects, validate the batch, and push packages in dependency order. Every version not already on the feed is eligible, including on the first run. A failed push stops the remaining packages but cannot roll back those already pushed; fix the problem and rerun the workflow without release inputs, which skips versions already on nuget.org. Feed indexing can delay availability. See the [NuGet build guide](../docs/portal/guides/automation-builds.md#nuget-packages) for details.
+For example, if roots A and B both need minor bumps and share dependent C, do not call `release_bump` for A and then B: C would receive two minors. Use the supported committed-change union when its affected set and common minor kind are appropriate. If A instead needs a major and B only a patch, C requires a major, but B does not automatically require one; do not label a whole-branch major as the only solution.
+
+“Once per branch” describes the final release decision and avoidance of redundant increments, not an impossible guarantee of one physical file write: generators or an agreed correction may touch a file again. Coordinate and review those corrections against the original base; never rerun incrementing commands blindly. If later phases broaden scope, extend the ledger and reuse adequate versions instead of treating a new phase as a new release.
+
+Keep a never-published package at its initial version (for example `1.0.0`), including packages affected only as dependents. Automation packages introduced or renamed on this branch likewise remain at initial `1.0.0`. Identify these exemptions **before** running tooling: current commands can also bump them. If a cascade cannot preserve them, stop for a safe reviewed plan; do not generate a broad bump and then revert whole project files or manually edit XML.
+
+Changing any public automation in-code default is a breaking change, even if otherwise additive. For published packages, require the appropriate major bump and dependent handling. For initial-version exemptions, document the breaking classification without bumping the package. Do not omit the classification to satisfy a version constraint.
+
+### Commit, generate notes, validate
+
+- Commit the implementation and planned versions first (provisionally for agents). Use `make release_notes RELEASE_BASE=<base-commit>` to add a missing entry under `## Releases` in each affected package's `RELEASE-NOTES.md`, including dependents. Review the generated content for the current version and complete branch impact; the generator leaves existing entries untouched, so update owned release-note text when needed.
+- Fold release-note changes into the appropriate commits. The final validation includes `ValidateLocalRelease --ReleaseBase <base-commit>` in the shared build invocation, or `make validate_release RELEASE_BASE=<base-commit>` once. This validates current project versions; the notes generator reads committed history. Do not require release validation before every provisional commit and again after each note.
+- Fold remaining owned fixes safely, preserve the validated final tree, and report checks accurately. All final release gates must pass before submission; provisional commits do not bypass them.
+
+NuGet versions are immutable: changes with an already-published version will not be published because the publisher skips duplicates. After merging, the workflow uses the Anarchy `Publish` target to pack all source projects, validate the batch and push packages in dependency order. A failed push stops the remaining packages but cannot roll back those already pushed; fix the issue and rerun without release inputs to skip published versions. Feed indexing can delay availability. See the [NuGet build guide](../docs/portal/guides/automation-builds.md#nuget-packages).

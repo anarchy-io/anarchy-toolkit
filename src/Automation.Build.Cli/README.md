@@ -16,7 +16,7 @@ Without a command (or with `--help`), the tool shows its usage. Interactive help
 | Command | What it does |
 |---|---|
 | `anarchy-toolkit bootstrap` | Guided setup of a new solution. |
-| `anarchy-toolkit bootstrap <name> [--output <dir>] [--with-skills] [--layout monorepo\|single-app] [--application-folder <name>] [--root-namespace <Ns>] [--namespace-prefix <Prefix>] [--preset <path\|id[@version]>]... [layout options] [--save-preferences]` | Creates a solution without prompts, in an empty or new directory (default: the current one), optionally with agent skills and explicit preference saving. `monorepo` is the current baseline; `single-app` adds one application, `src/<folder>/<folder>.csproj`; `packages` creates a package monorepo (prefix layering, one package per layer, no applications). |
+| `anarchy-toolkit bootstrap <name> [--output <dir>] [--with-skills] [--layout monorepo\|single-app] [--application-folder <name>] [--root-namespace <Ns>] [--namespace-prefix <Prefix>] [--preset <path\|id[@version]>]... [layout options] [--save-preferences]` | Creates a solution without prompts, in an empty or new directory (default: the current one), optionally with agent skills and explicit preference saving. `monorepo` is the current baseline; `single-app` selects one application layout (`src/<folder>/<folder>.csproj` in folder mode or `Apps.<name>` in prefix mode); `packages` creates a package monorepo (prefix layering, one package per layer, no applications). |
 | `anarchy-toolkit scaffold` | Guided addition of an API, job, UI or test project to the current solution. |
 | `anarchy-toolkit scaffold api\|job\|ui <Name> [--layout monorepo\|single-app] [--application-folder <name>] [layout options] [--save-preferences]` | Adds one without prompts; a preset applies to this operation, and saving selected preferences is opt-in. |
 | `anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]` | Adds a library project in a configured layer, referencing the next lower project when present. |
@@ -55,7 +55,7 @@ It then shows the plan, including each web application's local ports, and asks f
 
 The default layers are `Core < Infrastructure < Bootstrap < Runtime < Apps`. APIs, jobs and UIs belong to the `Apps` layer, which has no library project: applications reference the `Runtime` library. The effective layout resolves explicit operation arguments, optional saved values in the root `.anarchy-toolkit.json`, then the in-code baseline: folder mode under `src/Library`, standard app folders and standard layers. The mode is never inferred and no preferences file is required. With `--save-preferences`, bootstrap or scaffold persists only deliberately selected preferences; interactive save consent defaults to No. See the [unified schema](https://anarchy-io.github.io/anarchy-toolkit/schemas/anarchy-toolkit.schema.json) and [preferences guide](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html).
 
-`--layout monorepo` selects that baseline. `--layout single-app` uses folder mode with `libraryRoot` equal to the checked root (`src` by default) and the layers `Core`, `Infrastructure`, `Bootstrap` and `Runtime`, with one application folder mapped to the final `Runtime` layer. The application is that layer's only project, named after its folder and by default after its type: `src/WebApi/WebApi.csproj`, `src/WebUi/WebUi.csproj` or `src/Worker/Worker.csproj`; pass `--application-folder` to choose another name (`App` is refused: macOS will not run an executable ending in `.App`). Its settings (`AppSettings`, `ModuleAppSettings`) and a UI's fake auth service go to the `Infrastructure` and `Bootstrap` libraries, and every library and test project gets a `README.md`. A single-app layout can also use prefix mode; in that mode the folder option does not apply. Explicit `--layering-root`, `--layering-layers`, `--layering-library-root`, and `--layering-application-folders` further customize either preset. In a monorepo every application kind belongs to the `Apps` layer; a single-app layout accepts one API, job or UI.
+`--layout monorepo` selects that baseline. `--layout single-app` uses folder mode with `libraryRoot` equal to the checked root (`src` by default) and the layers `Core`, `Infrastructure`, `Bootstrap` and `Runtime`, with one application folder mapped to the final `Runtime` layer. The application is that layer's only project, named after its folder and by default after its type: `src/WebApi/WebApi.csproj`, `src/WebUi/WebUi.csproj` or `src/Worker/Worker.csproj`; pass `--application-folder` to choose another name (`App` is refused: macOS will not run an executable ending in `.App`). Its settings (`AppSettings`, `ModuleAppSettings`) and a UI's fake auth service go to the `Infrastructure` and `Bootstrap` libraries, and every library and test project gets a `README.md`. A single-app layout can also use prefix mode: `--application-folder` supplies the runtime/application name, and the outer project is `Apps.<name>` with no separate `Library.Runtime` project. This single-app intent and name are explicit; use `--save-preferences` to persist them, otherwise follow the suggested commands with the layout arguments. Explicit `--layering-root`, `--layering-layers`, `--layering-library-root`, and `--layering-application-folders` further customize either preset. In a monorepo every application kind belongs to the `Apps` layer; a single-app layout accepts one API, job or UI.
 
 ### Applications
 
@@ -78,7 +78,7 @@ anarchy-toolkit scaffold job Processor --job-mode worker
 
 Jobs default to a long-running worker; `once` runs the service once and exits. The scheduled Lambda handler invokes the same scoped service and does not start the worker. Deploy it with the generated assembly/type/handler string; scheduling is configured in your cloud infrastructure. For SQS, adapt the handler to accept `SQSEvent`, configure Lambda JSON serialization and an event-source mapping, process each message in its own scope, and return `SQSBatchResponse` with individual failures when partial-batch reporting is enabled. `Anarchy.Toolkit.Infrastructure.Messaging.Aws` offers inbound-message mapping; no SQS dependency is added unless you choose it.
 
-Web containers use `RUNTIME_HOST=container` and `PORT` (default 3000), listen on all interfaces, and expose `/health/instance`. Their forwarded-header settings trust the upstream network; restrict access to trusted proxies or customize the configuration. The API Lambda targets API Gateway REST/HTTP API payload v1. Interactive-server Blazor needs persistent connections, so UI Lambda is not offered: deploy UIs to AWS EC2 or ECS, or Azure virtual machines or Azure Container Apps instead. Configure WebSockets and connection affinity or an appropriate shared backplane when scaling. `ASPNETCORE_ENVIRONMENT` and `DOTNET_ENVIRONMENT` control application configuration independently of `RUNTIME_HOST`; set them explicitly for local development and CI.
+Web containers use `RUNTIME_HOST=container` and `PORT` (default 3000), listen on all interfaces, and expose `/health/instance`. Their forwarded-header settings trust the upstream network; restrict access to trusted proxies or customize the configuration. The generated API Lambda uses the multi-trigger base: choose `RestApiHandlerAsync`, `HttpApiV2HandlerAsync` or `AlbHandlerAsync` for the deployment trigger. Existing deployments using `FunctionHandlerAsync` must update their handler when adopting the new template. Interactive-server Blazor needs persistent connections, so UI Lambda is not offered: deploy UIs to AWS EC2 or ECS, or Azure virtual machines or Azure Container Apps instead. Configure WebSockets and connection affinity or an appropriate shared backplane when scaling. `ASPNETCORE_ENVIRONMENT` and `DOTNET_ENVIRONMENT` control application configuration independently of `RUNTIME_HOST`; set them explicitly for local development and CI.
 
 ### Scaffold libraries and test suites
 
@@ -104,14 +104,18 @@ Run `anarchy-toolkit scaffold` anywhere inside a solution created by `bootstrap`
 
 It follows the solution's package management. When the nearest `Directory.Packages.props` above the new project enables central package management (in that file or in `Directory.Build.props`), the package version is added there as a `PackageVersion`, unless the package is already pinned, in which case the existing version is kept, and the project's reference is unversioned. Otherwise the reference carries the version.
 
+When an integration or end-to-end project is present, web scaffolds add an opt-in DI validation test and its references. Conflicting test files or incompatible test projects are reported instead of overwritten. Job-only shared settings omit the auth-service capability; later web scaffolds add it without replacing the existing settings when those settings support extension.
+
 Generated APIs include Swagger: they reference `Anarchy.Toolkit.Runtime.Web.Swagger` (pinned in `Directory.Packages.props` under central package management) and call `AddToolkitSwagger` in their startup. The `scaffolding.swagger` preference controls the default; `--no-swagger` (or `--swagger`) overrides it for one scaffold operation, and the wizard asks "Include Swagger?". With Swagger, generated APIs use the toolkit's default Swagger UI theme (see the [Runtime.Web.Swagger package README](../Runtime.Web.Swagger/README.md#swagger-ui-theme)). The `scaffolding.swaggerTheme` preference controls the default. `--swagger-theme` and `--no-swagger-theme` explicitly enable or disable it for one scaffold operation, overriding a saved choice; they cannot be combined with `--no-swagger`.
 
 `--root-namespace` and `--namespace-prefix` (on `bootstrap` and `scaffold`) set the root of the generated namespaces;
 they are saved as `scaffolding.rootNamespace` and `scaffolding.namespacePrefix` only with `--save-preferences`.
 `scaffold job --container` generates a worker that serves its health endpoints in process on `PORT` (default 3000),
 without systemd. Jobs register the heartbeat (`AddHeartbeat`, from `Anarchy.Toolkit.Runtime.Workers`) unless
-`workers.heartbeat` is `false`. Applications with a Lambda entry point load the Systems Manager Parameter Store with one
-call per entry point, from `aws.parameterStorePaths` (default: the path derived from the application name, optional).
+`workers.heartbeat` is `false`. Container jobs save `workers.health = inProcess` only when `--save-preferences` is supplied;
+the saved value does not select future hosts. Applications referencing `Bootstrap.Aws`, including container applications,
+load Systems Manager Parameter Store with one call per entry point, from `aws.parameterStorePaths` (default: the path derived
+from the application name, optional).
 
 ### Presets
 
@@ -120,6 +124,29 @@ NuGet sources (written into `nuget.config`'s managed block, never with credentia
 modules applied before the toolkit's, host-builder lines, the build host's packages, base type and components, files
 and skills. The references are saved as the top-level `presets` preference, so later `scaffold` commands apply the same
 modules, lines and packages. See [Presets](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html#presets).
+
+To install a preset package, create `PresetRestore.csproj` in a throwaway directory outside the solution, substituting
+its ID and version:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup><PackageReference Include="Preset.Package" Version="1.0.0" /></ItemGroup>
+</Project>
+```
+
+Restore it against the feed, then bootstrap (replace the feed URL and package ID):
+
+```bash
+dotnet restore PresetRestore.csproj --source "<feed-url>"
+anarchy-toolkit bootstrap MyApp --output ./MyApp --preset Preset.Package
+```
+
+Add further `--source` options for dependency feeds if needed. The CLI does not download packages; restore and bootstrap
+must use the same global packages folder (`NUGET_PACKAGES`, else `~/.nuget/packages`). If NuGet config redirects that
+folder, set `NUGET_PACKAGES` for both commands. Pin a version with `--preset Preset.Package@1.0.0`, or use
+`--preset <folder>` for a folder containing `anarchy-preset.json` without a package restore. Keep feed credentials outside
+the preset.
 
 ### Preference commands
 
@@ -171,3 +198,16 @@ This package brings these libraries, which its name does not announce:
 ## Releases
 
 See the [release notes](RELEASE-NOTES.md) for the complete release history.
+
+## Add tests for a source project
+
+Pass `--for` with a `.csproj` path under the solution's `src/` directory to add that project to a test kind:
+
+```bash
+anarchy-toolkit scaffold tests unit --for src/Infrastructure.Persistence/Infrastructure.Persistence.csproj
+```
+
+The command adds an idempotent project reference from `tests/Unit/Unit.csproj` to the source project, adds a reference to
+`tests/Common/Common.csproj` when needed, and creates the source project's mirror folder under `tests/Unit` (one folder
+per dot-separated project-name segment). If the test-kind project already exists, the command extends it in place and
+can be rerun safely; `--for` requires the test and common project files to exist and does not create project files.

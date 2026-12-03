@@ -37,6 +37,49 @@ public class ReleaseNotesTasksTest
     }
 
     [Fact]
+    public void Collect_GivenCommitBody_IncludesItAsReleaseNoteBlockquote()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "release-notes-body-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            void Git(params string[] args)
+            {
+                var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
+                foreach (var arg in args) start.ArgumentList.Add(arg);
+                using var process = Process.Start(start)!;
+                var output = process.StandardOutput.ReadToEnd();
+                var error = process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                process.ExitCode.Should().Be(0, output + error);
+            }
+            void Commit(string message)
+            {
+                Git("add", ".");
+                Git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", message);
+            }
+
+            Git("init", "-q");
+            var projectPath = Path.Combine(root, "src", "A", "A.csproj");
+            Directory.CreateDirectory(Path.GetDirectoryName(projectPath)!);
+            File.WriteAllText(projectPath, "<Project><Version>1.0.1</Version></Project>");
+            Commit("baseline");
+            File.WriteAllText(Path.Combine(root, "src", "A", "Feature.cs"), "// feature");
+            var body = "Adds support for the new workflow.\n\n- Handles lists.\n- Preserves details.\n\n```csharp\nvar enabled = true;\n```";
+            Commit($"feat: add feature\n\n{body}");
+
+            var projects = ReadProjects([projectPath], File.ReadAllText);
+            var messages = ReleaseNotesTasks.Collect(root, projects, "HEAD~1", "HEAD");
+            messages[projectPath].Should().Equal($"feat: add feature\n{body}");
+
+            var notesPath = Path.Combine(root, "src", "A", "RELEASE-NOTES.md");
+            var edits = ReleaseNotesTasks.Plan(projects, messages, _ => null);
+            edits[notesPath].Should().Be("## Releases\n\n### 1.0.1\n\n- feat: add feature\n  > Adds support for the new workflow.\n  >\n  > - Handles lists.\n  > - Preserves details.\n  >\n  > ```csharp\n  > var enabled = true;\n  > ```\n");
+        }
+        finally { TestDirectory.Delete(root); }
+    }
+
+    [Fact]
     public void Collect_AttributesCommitSubjectsToChangedProjectsAndDependents()
     {
         var root = Path.Combine(Path.GetTempPath(), "release-notes-test-" + Guid.NewGuid().ToString("N"));

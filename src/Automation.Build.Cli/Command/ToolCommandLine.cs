@@ -30,7 +30,7 @@ public static class ToolCommandLine
     /// <summary>Flag to enable the toolkit's Swagger UI theme for a scaffolded API.</summary>
     public const string SwaggerTheme = "--swagger-theme";
     /// <summary>Usage for application, library and test-project scaffolding.</summary>
-    public const string ScaffoldUsage = "anarchy-toolkit scaffold api|job|ui <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] | library <Name> --layer <Layer> | tests [unit|integration|endtoend] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--dry-run] [--save-preferences]";
+    public const string ScaffoldUsage = "anarchy-toolkit scaffold api|job|ui <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] | library <Name> --layer <Layer> | tests [unit|integration|endtoend] [--for <src-project.csproj>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--dry-run] [--save-preferences]";
     /// <summary>Usage for showing or editing preferences.</summary>
     public const string ConfigUsage = "anarchy-toolkit config show|set <section.property> <json-value>|unset <section.property>|configure [--output <solution-directory>]";
 
@@ -141,6 +141,7 @@ public static class ToolCommandLine
         ScaffoldTarget target;
         string? libraryName = null;
         string? testKind = null;
+        string? forProject = null;
         var index = 0;
         if (args[0] == "library")
         {
@@ -228,6 +229,9 @@ public static class ToolCommandLine
                 case "--layer" when target == ScaffoldTarget.Library && layer is null && HasValue(args, index):
                     layer = args[++index];
                     break;
+                case "--for" when target == ScaffoldTarget.Tests && forProject is null && HasValue(args, index):
+                    forProject = args[++index];
+                    break;
                 case "--dry-run" when target != ScaffoldTarget.Application && !dryRun:
                     dryRun = true;
                     break;
@@ -259,6 +263,7 @@ public static class ToolCommandLine
             LibraryName = libraryName,
             LibraryLayer = layer,
             TestKind = testKind,
+            ForProject = forProject,
             DryRun = dryRun,
             Layering = ParseLayeringMode(overrides["mode"]?.GetValue<string>()),
             LayoutPreset = preset,

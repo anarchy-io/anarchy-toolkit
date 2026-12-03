@@ -2,10 +2,12 @@ using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
+using Anarchy.Toolkit.Infrastructure.CorrelationId.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
 using Anarchy.Toolkit.Testing.Telemetry;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Worker;
 
@@ -135,6 +137,45 @@ public sealed class ResilientWorkerBaseTest : IDisposable
     }
 
     [Fact(Timeout = 5000)]
+    public async Task ExecuteAsync_WhenResolvedFromDI_UsesRegisteredNamesInLogScopeAndOutgoingHttp()
+    {
+        var options = new CorrelationIdOptions {
+            CorrelationIdHeaderName = "X-Worker-Correlation",
+            AttemptIdHeaderName = "X-Worker-Attempt",
+            CorrelationIdPropertyName = "worker.correlation",
+            AttemptIdPropertyName = "worker.attempt"
+        };
+        var handler = new CapturingHandler();
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var services = new ServiceCollection();
+        services.AddSingleton(_telemetry.Telemetry);
+        services.AddCorrelationId(options);
+        services.AddHttpClient("correlated")
+            .ConfigurePrimaryHttpMessageHandler(() => handler)
+            .AddCorrelationId();
+        services.AddSingleton<ProviderHttpFixture>(provider => new ProviderHttpFixture(
+            _telemetry.Telemetry, provider, provider.GetRequiredService<IHttpClientFactory>(), completed));
+        using var provider = services.BuildServiceProvider();
+        var sut = provider.GetRequiredService<ProviderHttpFixture>();
+
+        await sut.StartAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            await completed.Task.WaitAsync(TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            await sut.StopAsync(CancellationToken.None);
+        }
+
+        Assert.NotNull(handler.CorrelationId);
+        Assert.NotNull(handler.AttemptId);
+        Assert.Contains(_telemetry.Logs, log => log.Message.Contains("Working")
+                                                && Equals(log.Scopes.GetValueOrDefault("worker.correlation"), handler.CorrelationId)
+                                                && Equals(log.Scopes.GetValueOrDefault("worker.attempt"), handler.AttemptId));
+    }
+
+    [Fact(Timeout = 5000)]
     public async Task ExecuteAsync_WhenCancellationRequestedDuringWork_ExitsGracefullyWithoutRetrying()
     {
         var sut = CreateSut(ResilientWorkerFixture.PerformWorkResult.BlocksUntilCancelled);
@@ -216,5 +257,33 @@ public sealed class ResilientWorkerBaseTest : IDisposable
         public CorrelationIdOptions OptionsRegisteredInProvider => CorrelationIdOptions;
 
         protected override Task<bool> PerformWorkAsync(CancellationToken token) => Task.FromResult(false);
+    }
+
+    private sealed class ProviderHttpFixture(AppTelemetry telemetry, IServiceProvider serviceProvider,
+        IHttpClientFactory clients, TaskCompletionSource completed)
+        : ResilientWorkerBase(telemetry, serviceProvider, recurringIntervalInSeconds: 30, delayedIntervalInSeconds: 30)
+    {
+        protected override async Task<bool> PerformWorkAsync(CancellationToken token)
+        {
+            Telemetry.LogInformation(this.CalledFrom(), "Working");
+            using var client = clients.CreateClient("correlated");
+            using var response = await client.GetAsync("https://example.test/", token);
+            response.EnsureSuccessStatusCode();
+            completed.TrySetResult();
+            return false;
+        }
+    }
+
+    private sealed class CapturingHandler : HttpMessageHandler
+    {
+        public string? CorrelationId { get; private set; }
+        public string? AttemptId { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            CorrelationId = request.Headers.GetValues("X-Worker-Correlation").Single();
+            AttemptId = request.Headers.GetValues("X-Worker-Attempt").Single();
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }
     }
 }
