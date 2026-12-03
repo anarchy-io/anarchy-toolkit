@@ -4,7 +4,7 @@
     <AssemblyName>Anarchy.Toolkit.Runtime.Workers.Caching</AssemblyName>
     <PackageId>Anarchy.Toolkit.Runtime.Workers.Caching</PackageId>
     <RootNamespace>Anarchy.Toolkit.Runtime.Workers.Caching</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Description>Snapshot refresher worker: loads registered snapshots on an interval, in parallel and each with its own timeout, keeping the last good snapshot and reporting freshness through health checks.</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>
