@@ -62,6 +62,7 @@ public sealed class GeneratedLambdaEntryPointTest
                 {
                     public static int Calls { get; private set; }
                     public static void Configure(IWebHostBuilder builder) => Calls++;
+                    public static void Configure(WebApplicationBuilder builder) { }
                 }
                 """, Ct);
             await File.WriteAllTextAsync(Path.Combine(runner, "Runner.csproj"), $"""
