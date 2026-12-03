@@ -66,6 +66,7 @@ public class TargetGraphTest
                                                 TestEndToEnd|Compile|1|0|0
                                                 TestEndToEndWithMockServer|Compile|1|0|0
                                                 TestIntegration|Compile|1|0|0
+                                                TestIntegrationAndEndToEnd|Compile|1|0|0
                                                 TestIntegrationWithMockServer|Compile|1|0|0
                                                 TestUnit|Compile|1|0|0
                                                 UnsetAnarchyPreference||1|0|1
@@ -145,20 +146,27 @@ public class TargetGraphTest
         IEnumerable<string> Dependencies(string name) => targets.Single(t => t.Name == name)
             .ExecutionDependencies.Select(t => t.Name);
 
-        foreach (var target in new[] { "TestIntegration", "TestEndToEnd", "TestIntegrationWithMockServer", "TestEndToEndWithMockServer" })
+        foreach (var target in new[] { "TestIntegration", "TestEndToEnd", "TestIntegrationAndEndToEnd", "TestIntegrationWithMockServer", "TestEndToEndWithMockServer" })
             Dependencies(target).Should().BeEquivalentTo("Compile", "PrepareTestEnvironment");
 
         Dependencies("TestUnit").Should().Equal("Compile");
         Dependencies("DockerStart").Should().BeEmpty();
+        Dependencies("StartTestEnvironment").Should().BeEmpty();
+        Dependencies("WaitForTestEnvironment").Should().Equal("StartTestEnvironment");
+        IEnumerable<string> Order(string name) => targets.Single(t => t.Name == name).OrderDependencies.Select(t => t.Name);
+        Order("Restore").Should().Contain("StartTestEnvironment");
+        Order("CheckLayering").Should().Contain("StartTestEnvironment");
+        Order("WaitForTestEnvironment").Should().Contain(["Lint", "TestUnit"]);
+        Order("TestEndToEnd").Should().Contain("TestIntegration");
         if (withFlyway)
         {
-            Dependencies("PrepareTestEnvironment").Should().BeEquivalentTo("DockerStart", "FlywayMigrate");
-            Dependencies("FlywayMigrate").Should().Equal("DockerStart");
+            Dependencies("PrepareTestEnvironment").Should().BeEquivalentTo("WaitForTestEnvironment", "FlywayMigrate");
+            Dependencies("FlywayMigrate").Should().Equal("WaitForTestEnvironment");
             Dependencies("FlywayInfo").Should().BeEmpty();
         }
         else
         {
-            Dependencies("PrepareTestEnvironment").Should().Equal("DockerStart");
+            Dependencies("PrepareTestEnvironment").Should().Equal("WaitForTestEnvironment");
             targets.Select(t => t.Name).Should().NotContain(["FlywayMigrate", "FlywayInfo"]);
         }
     }
@@ -193,7 +201,7 @@ public class TargetGraphTest
         reachable.Should()
             .Contain("TestUnit")
             .And.NotContain([
-                "TestIntegration", "TestEndToEnd", "TestAll",
+                "TestIntegration", "TestEndToEnd", "TestIntegrationAndEndToEnd", "TestAll",
                 "TestIntegrationWithMockServer", "TestEndToEndWithMockServer", "PullRequest"
             ]);
     }

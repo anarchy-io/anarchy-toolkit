@@ -32,7 +32,7 @@ public interface IFlywayBuild : IFalloutBuild
     /// <summary>Applies pending migrations. Prepares Compose first only when the build opts into test preparation.</summary>
     Target FlywayMigrate => d => d
         .Description("Apply Flyway migrations in a one-shot container")
-        .TryDependsOn<ITestEnvironmentBuild>(x => x.DockerStart)
+        .TryDependsOn<ITestEnvironmentBuild>(x => x.WaitForTestEnvironment)
         .Executes(() => RunFlyway("migrate"));
 
     /// <summary>Reports migration status without starting the local Compose environment.</summary>

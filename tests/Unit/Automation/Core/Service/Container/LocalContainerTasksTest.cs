@@ -74,6 +74,30 @@ public class LocalContainerTasksTest : IDisposable
     }
 
     [Fact]
+    public async Task StartInBackground_RunsComposeUpWithoutWaitingUntilWaitFor()
+    {
+        _cli.Respond("docker compose version --short", 0, "2.29.1");
+        _cli.Respond("docker inspect --format {{.State.Running}} db", 0, "true");
+        var tasks = Tasks();
+
+        await tasks.StartInBackground(["--build"]);
+        _cli.Streamed.Should().Equal($"docker compose -f {ComposeFile} --project-name shop up --detach --quiet-pull --remove-orphans --build");
+        _output.ToString().Should().NotContain("db");
+
+        tasks.WaitFor(["db"], healthy: false);
+        _output.ToString().Should().Contain("db");
+    }
+
+    [Fact]
+    public async Task StartInBackground_FaultsWhenComposeFails()
+    {
+        _cli.Respond("docker compose version --short", 0, "2.29.1");
+        _cli.StreamExitCode = 3;
+
+        await FluentActions.Awaiting(() => Tasks().StartInBackground([])).Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
     public void Lifecycle_FailsWithoutTheComposeFileOrWhenComposeFails()
     {
         _cli.Respond("docker compose version --short", 0, "2.29.1");

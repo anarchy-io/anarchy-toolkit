@@ -67,17 +67,20 @@
         "SetAnarchyPreference",
         "ShowAnarchyPreferences",
         "ShowGitHooks",
+        "StartTestEnvironment",
         "SyncAgentSkills",
         "TestAll",
         "TestEndToEnd",
         "TestEndToEndWithMockServer",
         "TestIntegration",
+        "TestIntegrationAndEndToEnd",
         "TestIntegrationWithMockServer",
         "TestUnit",
         "UnsetAnarchyPreference",
         "UpgradeDependencies",
         "ValidateAgentSkills",
-        "ValidateLocalRelease"
+        "ValidateLocalRelease",
+        "WaitForTestEnvironment"
       ]
     },
     "Verbosity": {

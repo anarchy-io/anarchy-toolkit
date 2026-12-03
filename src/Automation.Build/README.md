@@ -55,7 +55,7 @@ The waits show a progress bar on interactive terminals and plain lines otherwise
 
 Implement `ITestEnvironmentBuild` instead of `IDockerBuild` on a build that uses `IStandardBuild` (including builds
 that get it through `INuGetBuild` or `IMockServerBuild`). Integration and end-to-end targets, including their mock-server
-variants, will then start Compose and wait for the services configured through `DockerStart`; unit tests will not.
+variants, will then start Compose and wait for the services configured through `DockerWaitFor`; unit tests will not.
 For example, set these preferences in `.anarchy-toolkit.json` and define a health check on the Compose service:
 
 ```json
@@ -65,6 +65,11 @@ For example, set these preferences in `.anarchy-toolkit.json` and define a healt
 Use the name that Docker can inspect (for example an explicit Compose `container_name`). Set `docker.timeout` and
 `docker.startTimeout` if the defaults are too short. `make test_integration` and `make test_end_to_end` prepare the
 environment automatically; `make prepare_test_environment` (`PrepareTestEnvironment`) does it without running tests.
+The environment starts in the background (`StartTestEnvironment`) before the solution restores, and the wait for its
+containers (`WaitForTestEnvironment`) runs after `Lint` and `TestUnit` when they are part of the run. `PullRequest` thus
+pulls images while it lints and runs the unit tests, then runs the integration tests, then the end-to-end tests.
+`TestIntegrationAndEndToEnd` runs both suites in parallel instead, for solutions whose suites share no state in the
+environment (their output interleaves); call it, or depend on it from your own target, to opt in.
 `make start` remains available for Compose alone. Nothing stops the environment or removes data after a test run.
 For host-run tests, publish the required ports and configure the tests to connect through those host ports.
 
@@ -78,7 +83,7 @@ tests. Neither component is required for builds that do not need this workflow.
 
 | Target | Make | What it does |
 |---|---|---|
-| `FlywayMigrate` | `flyway_migrate` | Applies pending migrations. Also starts and waits for Compose if `ITestEnvironmentBuild` is present. |
+| `FlywayMigrate` | `flyway_migrate` | Applies pending migrations. Also waits for Compose (`WaitForTestEnvironment`) if `ITestEnvironmentBuild` is present. |
 | `FlywayInfo` | `flyway_info` | Shows migration status without starting Compose. The database must already be reachable. |
 
 Configure the build parameters in `.fallout/parameters.json`, or pass them to Fallout for an individual run:
