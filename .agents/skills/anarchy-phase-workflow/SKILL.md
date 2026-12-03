@@ -69,10 +69,11 @@ or a promise that current tooling can write every file only once. Count dependen
 otherwise follow CONTRIBUTING's union/overlap procedure. Do not run a separate bump for a package already covered by
 that cascade. For disjoint cascades, use a stable dependency-first order with project-name tie breaking.
 
-The single-root target increments current versions, and the changed-package target accepts only one bump kind and
-skips existing increases. Neither is a general mixed-severity, per-package release planner. Overlapping roots,
-unpublished packages or an insufficient earlier bump may require a revised plan and explicit maintainer decision;
-never solve them by stacking commands, inflating a major, resetting other people's versions or hand-editing XML.
+For overlapping roots, `make release_bump RELEASE_PLAN='A=major,B=minor' RELEASE_BASE=<base-commit>` computes the
+strongest cascade per package against the baseline. It retains sufficient prior bumps and rejects insufficient ones.
+The caller must review publication status and supply `RELEASE_EXEMPT` only for confirmed never-published packages;
+`validate_release` does not yet recognize exemptions, so report any resulting blocker. Never solve a failed plan by
+stacking commands, inflating a major, resetting other people's versions or hand-editing XML.
 
 ## Output and generated-file safety
 
