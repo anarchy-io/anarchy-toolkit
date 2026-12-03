@@ -2,8 +2,8 @@ using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.Builds;
-using Anarchy.Toolkit.Automation.Helpers.DotNet;
 using Anarchy.Toolkit.Automation.Helpers.Files;
+using Anarchy.Toolkit.Automation.Helpers.Solutions;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -163,9 +163,9 @@ public static class SolutionScaffolder
 
         if (createSolution)
         {
-            DotNetCli.Run(root, "new", "sln", "--format", "sln", "--name", solutionName!);
-            DotNetCli.Run(root, "sln", solutionName + ".sln", "add", "--in-root", "build/_build.csproj");
-            if (createCore) DotNetCli.Run(root, "sln", solutionName + ".sln", "add", "src/Core/Core.csproj");
+            SolutionFiles.Create(root, solutionName!);
+            SolutionFiles.Add(root, solutionName + ".sln", ["build/_build.csproj"], inRoot: true);
+            if (createCore) SolutionFiles.Add(root, solutionName + ".sln", ["src/Core/Core.csproj"]);
             Directory.CreateDirectory(Path.GetDirectoryName(parametersPath)!);
             parameters!["Solution"] = solutionName + ".sln";
             File.WriteAllText(parametersPath, parameters.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");

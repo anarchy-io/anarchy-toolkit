@@ -3,7 +3,6 @@ using Anarchy.Toolkit.Automation.Core.Entity.Preset;
 using Anarchy.Toolkit.Automation.Core.Service.Preset;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
-using Anarchy.Toolkit.Automation.Helpers.DotNet;
 using Anarchy.Toolkit.Automation.Helpers.Files;
 using Anarchy.Toolkit.Automation.Helpers.Packages;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
@@ -275,8 +274,7 @@ public static class SolutionBootstrapper
         }
 
         report("Adding the projects to the solution");
-        DotNetCli.Run(root, [
-            "sln", plan.Name + ".sln", "add",
+        SolutionFiles.Add(root, plan.Name + ".sln", [
             .. layout.LibraryLayers.Select(layout.LibraryProjectPath),
             .. plan.Applications.Select(layout.ProjectPath),
             .. tests

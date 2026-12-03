@@ -2,8 +2,8 @@ using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
-using Anarchy.Toolkit.Automation.Helpers.DotNet;
 using Anarchy.Toolkit.Automation.Helpers.Files;
+using Anarchy.Toolkit.Automation.Helpers.Solutions;
 
 namespace Anarchy.Toolkit.Automation.Build.Cli.Service;
 
@@ -87,7 +87,7 @@ public static class LibraryProjectScaffolder
             ApplicationTemplates.LibraryReadme(plan.ProjectName, plan.Layer, workspace.Layout.Layers));
         if (packages) FileHelper.WriteNewText(Path.Combine(plan.Directory, "RELEASE-NOTES.md"), ApplicationTemplates.ReleaseNotes());
         report($"Adding it to {Path.GetFileName(workspace.SolutionFile)}");
-        DotNetCli.Run(workspace.Root, "sln", workspace.SolutionFile, "add", plan.RelativeProjectPath);
+        SolutionFiles.Add(workspace.Root, workspace.SolutionFile, [plan.RelativeProjectPath]);
     }
 }
 
