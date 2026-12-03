@@ -100,16 +100,14 @@ transitive dependents, prior branch bumps and owning commits. Repository-only co
 - Prefer deterministic cascades using `make release_bump RELEASE_PROJECT=<Project> RELEASE_BUMP=patch|minor|major`.
   A single root covering the full plan needs only one call. Disjoint cascades use dependency-first ordering with
   project-name tie breaking. Count dependent bumps; do not add a separate bump for a covered package.
-- Overlapping roots need a union plan, not parallel commands. When the full affected set legitimately uses one kind,
-  `make release_bump_changed RELEASE_BASE=<base-commit> RELEASE_BUMP=patch|minor|major` can handle committed changes
-  and shared dependents together. It requires a clean checked-out head and skips existing increases, so verify their
-  sufficiency first. Do not use a whole-branch major for an unrelated package's breaking change.
-- The single-root command increments current versions every time; the changed-package command has one bump kind and
-  skips prior increases even if too small. Mixed-severity overlaps, insufficient earlier bumps or exemptions may need
-  a maintainer-approved revised plan or separately authorized tooling improvement. Stop and report the limitation
-  before an unsafe sequence; do not invent exclusions/flags, hand-edit XML, blindly stack increments or reset user work.
-- Keep never-published packages at their initial version, including exempt dependent packages. Detect these before a
-  broad cascade; tooling may bump them too. Do not undo whole project files or manually edit versions afterward.
+- Overlapping roots need a union plan, not parallel commands. Use
+  `make release_bump RELEASE_PLAN='A=major,B=minor' RELEASE_BASE=<base-commit>` for a baseline-relative mixed-severity
+  cascade: each dependent gets the strongest applicable bump. The tool retains sufficient prior bumps and rejects
+  insufficient ones. Do not use a whole-branch major for an unrelated package's breaking change.
+- Keep never-published packages at their initial version, including exempt dependent packages. Verify publication
+  status yourself and pass reviewed project names via `RELEASE_EXEMPT`; the separate release validator does not yet
+  recognize exemptions, so report any resulting blocker. If a plan cannot be applied safely, stop for a revision;
+  do not hand-edit XML, blindly stack increments or reset user work.
 - “Once” means one justified final version relative to the branch base, not one increment per change and not a promise
   of one physical file write. Later phases reuse adequate bumps; any needed correction is coordinated and reviewed
   against the original base. The final validation must cover dependent propagation.
