@@ -126,6 +126,32 @@ public sealed class LocalContainerTasks(
         int timeout = DefaultTimeout, int startTimeout = DefaultStartTimeout)
     {
         RunCompose(["up", "--detach", "--quiet-pull", "--remove-orphans", .. extraArguments]);
+        WaitFor(waitFor, healthy, timeout, startTimeout);
+    }
+
+    /// <summary>
+    /// Pulls the images and starts the environment on a background thread, so other work can run while it comes up;
+    /// call <see cref="WaitFor"/> after awaiting the returned task.
+    /// </summary>
+    /// <param name="extraArguments">Extra <c>up</c> arguments.</param>
+    /// <returns>The start, faulted with an <see cref="System.InvalidOperationException"/> when the compose file is missing or Compose fails.</returns>
+    public Task StartInBackground(IEnumerable<string> extraArguments)
+    {
+        string[] arguments = ["up", "--detach", "--quiet-pull", "--remove-orphans", .. extraArguments];
+        return Task.Run(() => RunCompose(arguments));
+    }
+
+    /// <summary>
+    /// Waits for each of <paramref name="waitFor"/>: to be healthy if <paramref name="healthy"/> is set (see
+    /// <see cref="WaitForHealthy"/>), otherwise to be running within <paramref name="startTimeout"/> seconds.
+    /// </summary>
+    /// <exception cref="System.InvalidOperationException">Thrown when a container does not get ready in time.</exception>
+    /// <param name="waitFor">The containers to wait for.</param>
+    /// <param name="healthy">Whether to wait for health checks rather than only for the containers to run.</param>
+    /// <param name="timeout">The seconds to wait for each health check.</param>
+    /// <param name="startTimeout">The seconds to wait for each container to run.</param>
+    public void WaitFor(IReadOnlyCollection<string> waitFor, bool healthy, int timeout = DefaultTimeout, int startTimeout = DefaultStartTimeout)
+    {
         foreach (var container in waitFor)
         {
             if (healthy) WaitForHealthy(container, timeout, startTimeout);

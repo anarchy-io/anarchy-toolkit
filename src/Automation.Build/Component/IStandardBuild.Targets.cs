@@ -49,16 +49,31 @@ public partial interface IStandardBuild
         .Executes(() => RunTestsOfKind(TestKind.Integration));
 
     /// <summary>
-    /// Runs the <c>EndToEnd</c> test projects after compilation and any opted-in local environment preparation.
+    /// Runs the <c>EndToEnd</c> test projects after compilation and any opted-in local environment preparation, and after
+    /// <see cref="TestIntegration"/> when both are part of the run.
     /// </summary>
     Target TestEndToEnd => d => d
         .Description("Runs test projects: EndToEnd")
         .DependsOn(Compile)
+        .After(TestIntegration)
         .TryDependsOn<ITestEnvironmentBuild>(x => x.PrepareTestEnvironment)
         .Executes(() => RunTestsOfKind(TestKind.EndToEnd));
 
     /// <summary>
-    /// Runs <see cref="TestUnit"/>, <see cref="TestIntegration"/> and <see cref="TestEndToEnd"/>.
+    /// Runs the <c>Integration</c> and <c>EndToEnd</c> test projects in parallel after compilation and any opted-in
+    /// local environment preparation. Opt-in: the suites must not share state in the environment, and their output
+    /// interleaves. <see cref="TestAll"/> and <see cref="PullRequest"/> run them one after the other instead.
+    /// </summary>
+    Target TestIntegrationAndEndToEnd => d => d
+        .Description("Runs test projects: Integration and EndToEnd, in parallel")
+        .DependsOn(Compile)
+        .TryDependsOn<ITestEnvironmentBuild>(x => x.PrepareTestEnvironment)
+        .Executes(() => Parallel.Invoke(
+            () => RunTestsOfKind(TestKind.Integration),
+            () => RunTestsOfKind(TestKind.EndToEnd)));
+
+    /// <summary>
+    /// Runs <see cref="TestUnit"/>, <see cref="TestIntegration"/> and <see cref="TestEndToEnd"/>, in that order.
     /// </summary>
     Target TestAll => d => d
         .Description("Runs all solution tests")
