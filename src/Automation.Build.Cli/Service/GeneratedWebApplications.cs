@@ -57,8 +57,8 @@ internal static class GeneratedWebApplications
         {
             current = Path.Combine(current, segment);
             FileSystemInfo entry = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
-            if (entry.Exists && entry.LinkTarget is not null)
-                current = entry.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? current;
+            if (entry.Exists && entry.LinkTarget is not null && entry.ResolveLinkTarget(returnFinalTarget: true) is { } target)
+                current = ResolvePhysicalPath(target.FullName);
         }
         return Path.GetFullPath(current);
     }

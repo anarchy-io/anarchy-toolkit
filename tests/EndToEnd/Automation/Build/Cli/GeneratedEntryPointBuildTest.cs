@@ -3,6 +3,7 @@ using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Template;
 using AwesomeAssertions;
 using System.Diagnostics;
+using System.Xml.Linq;
 
 namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
 
@@ -63,6 +64,8 @@ public sealed class GeneratedEntryPointBuildTest
     public async Task GeneratedEntryPoints_CompileForEveryHostKind()
     {
         var root = Directory.CreateTempSubdirectory("anarchy-entrypoints-").FullName;
+        // macOS links /var to /private/var; MSBuild must use one spelling for transitive project references.
+        if (root.StartsWith("/var/", StringComparison.Ordinal)) root = "/private" + root;
         try
         {
             var repository = FindRepository();
@@ -75,12 +78,14 @@ public sealed class GeneratedEntryPointBuildTest
                 new ApplicationSpec(ApplicationKind.Job, "Worker") { JobMode = JobExecutionMode.Worker, EventLambda = true },
                 new ApplicationSpec(ApplicationKind.Job, "ContainerWorkerAws") { JobMode = JobExecutionMode.Worker, Container = true }
             };
+            var generatedApplications = new List<(ApplicationSpec App, bool UsesParameterStore)>();
             foreach (var app in applications)
             {
                 var directory = Path.Combine(root, app.Name);
-                (string Id, string? Version)[] extraPackages = app.Name is "ContainerAws" or "ContainerWorkerAws"
-                    ? [("Anarchy.Toolkit.Bootstrap.Aws", null)]
-                    : [];
+                (string Id, string? Version)[] extraPackages = [
+                    .. app.PackageIds.Skip(1).Where(id => id != ApplicationSpec.SwaggerPackageId).Select(id => (id, (string?)null)),
+                    .. app.Name is "ContainerAws" or "ContainerWorkerAws" ? [("Anarchy.Toolkit.Bootstrap.Aws", (string?)null)] : Array.Empty<(string, string?)>()
+                ];
                 var context = new ApplicationContext(app, app.Name, $"App.{app.Name}", null, (5000, 5001), null) {
                     LayeringMode = LayeringMode.Folder,
                     ExtraPackages = extraPackages
@@ -99,17 +104,29 @@ public sealed class GeneratedEntryPointBuildTest
                     await File.WriteAllTextAsync(destination, actual, TestContext.Current.CancellationToken);
                 }
 
-                var process = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var argument in new[] { "build", $"{app.Name}.csproj", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
-                    process.ArgumentList.Add(argument);
-                using var build = Process.Start(process) ?? throw new InvalidOperationException("Could not start dotnet build.");
-                var stdout = build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-                var stderr = build.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
-                await build.WaitForExitAsync(TestContext.Current.CancellationToken);
-                build.ExitCode.Should().Be(0, $"{app.Kind} {app.Name} must compile: {await stdout}\n{await stderr}");
-
                 var usesParameterStore = app.ApiLambda || app.EventLambda || extraPackages.Any(package =>
                     string.Equals(package.Id, "Anarchy.Toolkit.Bootstrap.Aws", StringComparison.OrdinalIgnoreCase));
+                generatedApplications.Add((app, usesParameterStore));
+            }
+
+            var solution = new XDocument(new XElement("Solution", applications.Select(app =>
+                new XElement("Project", new XAttribute("Path", $"{app.Name}/{app.Name}.csproj")))));
+            await File.WriteAllTextAsync(Path.Combine(root, "EntryPoints.slnx"), solution.ToString(), TestContext.Current.CancellationToken);
+
+            var process = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var argument in new[] { "build", "EntryPoints.slnx", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
+                process.ArgumentList.Add(argument);
+            using var build = Process.Start(process) ?? throw new InvalidOperationException("Could not start dotnet build.");
+            var stdout = build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+            var stderr = build.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+            await build.WaitForExitAsync(TestContext.Current.CancellationToken);
+            build.ExitCode.Should().Be(0, $"all generated entry points must compile: {await stdout}\n{await stderr}");
+
+            foreach (var (app, usesParameterStore) in generatedApplications)
+            {
+                var directory = Path.Combine(root, app.Name);
+                var output = Path.Combine(directory, "bin", "Release", "net10.0");
+                File.Exists(Path.Combine(output, $"App.{app.Name}.dll")).Should().BeTrue($"{app.Kind} {app.Name} must produce an assembly");
                 foreach (var entryPoint in Directory.EnumerateFiles(directory, "EntryPoint*.cs"))
                 {
                     var generated = await File.ReadAllTextAsync(entryPoint, TestContext.Current.CancellationToken);
@@ -118,7 +135,7 @@ public sealed class GeneratedEntryPointBuildTest
                 }
 
                 if (app.Kind == ApplicationKind.Api)
-                    File.Exists(Path.Combine(directory, "bin", "Release", "net10.0", "Swashbuckle.AspNetCore.SwaggerGen.dll"))
+                    File.Exists(Path.Combine(output, "Swashbuckle.AspNetCore.SwaggerGen.dll"))
                         .Should().Be(app.Swagger, $"{app.Name} references Swashbuckle only with Swagger");
             }
         }
