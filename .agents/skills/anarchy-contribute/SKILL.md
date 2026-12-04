@@ -5,16 +5,18 @@ description: "Contributing to the Anarchy Toolkit repository as an agent: integr
 
 # Contribute to Anarchy Toolkit
 
-`.github/CONTRIBUTING.md` is authoritative repository contribution policy. It explicitly gives agents a different
-execution order from humans while keeping the same final gates. Report any remaining disagreement rather than using
-it as a bypass. Higher-priority harness constraints and the user's authorized scope still apply.
+`.github/CONTRIBUTING.md` sets the repository's shared final contribution requirements. Agents may use the
+repository-local phase workflow's different execution order to limit context and avoid duplicated validation while
+meeting those same requirements. Report any actual disagreement rather than using it as a bypass. Higher-priority
+harness constraints and the user's authorized scope still apply.
 
 ## When to use
 
 - When changing this repository, especially published packages under `src/`.
 - Before committing or preparing a pull request.
-- For a multi-item phase, also read the repository-local `.agents/skills/anarchy-phase-workflow/SKILL.md` directly.
-  That local file, not a same-name global skill, defines the phase order here; neither skill is distributed boilerplate.
+- For every multi-phase or multi-step plan, also read and follow the repository-local
+  `.agents/skills/anarchy-phase-workflow/SKILL.md` directly by default. That local file, not a same-name global skill,
+  defines the agent order here; neither skill is distributed boilerplate.
 
 ## Ground rules
 
@@ -33,8 +35,10 @@ it as a bypass. Higher-priority harness constraints and the user's authorized sc
 
 ## Agent execution order
 
-1. Record scope, file ownership, required checks and a fixed base commit (normally the merge base with `main`). Inspect
-   earlier branch bumps and collect direct package impacts plus transitive dependents in one coordinator-owned ledger.
+1. Inspect the branch and, before any commit, create a branch from `main` if not already on an appropriate work branch;
+   never commit directly on `main`. Record scope, file ownership, required checks and a fixed base commit (normally the
+   merge base with `main`). Inspect earlier branch bumps and collect direct package impacts plus transitive dependents
+   in one coordinator-owned ledger.
 2. Implement and integrate the entire phase, including tests and documentation. Do not check after every item or
    commit. Perform necessary generation after the inputs are integrated, before checks consuming those artifacts.
 3. Plan versions using [CONTRIBUTING's cascade procedure](../../../.github/CONTRIBUTING.md#plan-deterministic-cascades-before-applying-them).
@@ -51,14 +55,18 @@ it as a bypass. Higher-priority harness constraints and the user's authorized sc
    failures and rerun only affected checks with their needed prerequisites. One successful pass over final inputs is
    the goal, not permission to skip a failed gate.
 7. Fold owned formatter, analyzer and review fixes into their originating commits safely. Changes after validation
-   require affected checks again; a history-only rewrite preserving the tree does not. Provide the PR text and actual
-   results after all owned changes are committed. Do not push, publish or open the PR unless asked.
+   require affected checks again; a history-only rewrite preserving the tree does not. Verify the final commits are
+   atomic, dependency-ordered and individually compilable as described below. Provide the PR text and actual results
+   after all owned changes are committed. Do not push, publish or open the PR unless asked.
 
 ## Final validation and generation
 
-- Run **`make lint_fix` directly**, not `make lint` first. Do not hand-fix formatter-owned changes. Inspect safety
-  before running a solution-wide formatter: if unrelated user work could be rewritten, use a clean isolated worktree
-  of the intended commits, or ask. Review the diff and stage only owned changes.
+- Run **`make lint_fix` directly**, not `make lint` first. Inspect safety before running a solution-wide formatter: if
+  unrelated user work could be rewritten, use a clean isolated worktree of the intended commits, or ask. Review its
+  output and diff, address files or diagnostics it could not fix automatically, and rerun the affected formatting check
+  when necessary. Stage only owned changes. A successful `lint_fix` covering the final inputs with no unresolved issues
+  satisfies the local formatting gate; do not run `make lint` or `Lint` again merely to duplicate it. Independently
+  required CI checks still apply.
 - Before adding end-to-end tests for `Anarchy.Toolkit.Automation*`, apply CONTRIBUTING's end-to-end cost rule:
   anything that spawns `dotnet` is reserved for broad scenarios (a generated solution builds, a host answers, a Make
   target reaches the build). Business rules, plans, templates, generated files, options and validation get unit tests
@@ -67,7 +75,7 @@ it as a bypass. Higher-priority harness constraints and the user's authorized sc
 - Use one shared build invocation:
 
   ```bash
-  dotnet run --project build/_build.csproj -- Lint CheckLayering CheckPackageHierarchy TestUnit --Configuration Release --TreatWarningsAsErrors true
+  dotnet run --project build/_build.csproj -- CheckLayering CheckPackageHierarchy TestUnit --Configuration Release --TreatWarningsAsErrors true
   ```
 
   `TestUnit` reaches `Compile`, so this includes the required Release warnings-as-errors build; do not also run a
@@ -119,13 +127,22 @@ transitive dependents, prior branch bumps and owning commits. Repository-only co
 
 ## Branch and commits
 
-- Branch from `main`: `<group>/[#<issue>/]<snake_case_description>`, e.g. `feature/#123/agent_skills` or `fix/banner`.
+- Work on a branch from `main`, never commit directly on `main`. Reuse an appropriate existing work branch; otherwise
+  create one before committing: `<group>/[#<issue>/]<snake_case_description>`, e.g. `feature/#123/agent_skills` or
+  `fix/banner`.
 - Commit titles: `type(scope): Description`, description starting uppercase; use `feat`, `fix`, `docs`, `test`, `build`,
   `ci`, `chore`, `refactor` or `revert`, with `!` before the colon for breaking changes. Plain text only: apostrophes
-  around existing class/object/file names are the only formatting. An optional body after a blank line may use
-  Markdown and must not exceed two paragraphs.
-- At least one focused commit per project introduced and per layer touched, accurately scoped. Assign a shared
-  dependent-package bump to one owning commit instead of duplicating it among subagents.
+  around existing class/object/file names are the only formatting. A body follows a blank line, may use Markdown and
+  must not exceed two paragraphs. Medium and large commits require a body explaining what and why, with relevant
+  tradeoffs or context. If the title alone cannot convey the purpose or consequences (e.g. a substantial behavior
+  change, multi-file implementation or non-obvious refactor), include one; when in doubt, include one. Small,
+  self-explanatory commits may omit it.
+- At least one focused, accurately scoped commit per project changed or introduced and per layer touched; keep tests,
+  documentation and supporting changes with their logical implementation where practical. Repository-only work still
+  needs focused commits. Assign a shared dependent-package bump to one owning commit instead of duplicating it.
+- Make commits atomic and order dependencies before consumers. Each commit must compile independently as a complete
+  tree at that point, not just after later commits. Verify the final commit sequence by building each affected commit or
+  obtaining equivalent evidence; avoid repeating unrelated full test suites. Report unverified commit compilation.
 - Fold same-branch fixes (including formatting, analyzer findings, notes and review feedback) into their originating
   commits using `git commit --fixup=<commit>` and `git rebase -i --autosquash <base-commit>` only when the index,
   worktree and ownership permit it. Do not automatically stash user changes or rewrite shared history. If unsafe,

@@ -11,9 +11,10 @@ Ecosystem), delivered from this .NET 10 monorepo as independently published NuGe
   the developer's own tracked, untracked or ignored work. Stage explicit paths or owned hunks, never all changes.
 - Load `anarchy-contribute` for repository changes and before committing. @.github/CONTRIBUTING.md is authoritative
   contribution policy and explicitly permits a different agent execution order from the human order.
-- For multi-item phases, read @.agents/skills/anarchy-phase-workflow/SKILL.md directly: this repository-local file is
-  authoritative for the phase workflow here, even if a same-name global skill is loaded. It is not distributed.
-  Repository guidance never overrides higher-priority harness constraints or the user's authorized scope.
+- For every multi-phase or multi-step plan, read @.agents/skills/anarchy-phase-workflow/SKILL.md directly and follow it
+  by default alongside `anarchy-contribute`: this repository-local file defines the agent execution order, even if a
+  same-name global skill is loaded. It is not distributed. Repository guidance never overrides higher-priority harness
+  constraints or the user's authorized scope.
 - Integrate the phase before the coordinator formats and validates once; subagents do not run checks, formatting,
   commits or release commands. Safe provisional commits may precede validation so release notes can read history;
   all final gates still apply. Do not disable hooks/checks, hide failures or claim deferred checks passed.
