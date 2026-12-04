@@ -13,7 +13,8 @@
   "packages": {
     "all": [
       { "id": "Anarchy.Toolkit.Infrastructure.Telemetry.StatsD", "version": "9.9.9" },
-      { "id": "Anarchy.Toolkit.Core.Health", "version": "9.9.9" }
+      { "id": "Anarchy.Toolkit.Core.Health", "version": "9.9.9" },
+      { "id": "Anarchy.Toolkit.Bootstrap.Aws", "version": "9.9.9" }
     ]
   },
   "modules": {
