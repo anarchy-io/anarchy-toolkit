@@ -59,6 +59,11 @@ it as a bypass. Higher-priority harness constraints and the user's authorized sc
 - Run **`make lint_fix` directly**, not `make lint` first. Do not hand-fix formatter-owned changes. Inspect safety
   before running a solution-wide formatter: if unrelated user work could be rewritten, use a clean isolated worktree
   of the intended commits, or ask. Review the diff and stage only owned changes.
+- Before adding end-to-end tests for `Anarchy.Toolkit.Automation*`, apply CONTRIBUTING's end-to-end cost rule:
+  anything that spawns `dotnet` is reserved for broad scenarios (a generated solution builds, a host answers, a Make
+  target reaches the build). Business rules, plans, templates, generated files, options and validation get unit tests
+  calling the CLI in process. Extend an existing end-to-end scenario rather than adding one, and justify any new
+  end-to-end coverage (with its measured cost) in the pull request description.
 - Use one shared build invocation:
 
   ```bash

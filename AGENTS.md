@@ -20,6 +20,9 @@ Ecosystem), delivered from this .NET 10 monorepo as independently published NuGe
 - Coordinate one baseline-relative final version per package per branch, including dependent cascades. Reuse adequate
   prior bumps, resolve overlapping roots before release commands, and never inflate a major to simplify coordination.
   Follow CONTRIBUTING's supported-tooling limits; do not stack blind increments or hand-edit versions.
+- Be critical about end-to-end tests for `Anarchy.Toolkit.Automation*`: spawning `dotnet` is expensive. Unit test
+  business rules in process; reserve end-to-end tests for broad scenarios, extending existing ones first (see
+  CONTRIBUTING).
 - Once all owned changes are committed, write the pull request title and description, ready to paste; never include
   unrelated user work merely to make the worktree clean.
 - Changing any public automation in-code default is a breaking change: require the appropriate major published-package
