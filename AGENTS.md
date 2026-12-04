@@ -45,11 +45,11 @@ Ecosystem), delivered from this .NET 10 monorepo as independently published NuGe
 - `anarchy-monorepo`: this repository's own make targets (CLI from source, documentation site, API reference).
 
 Make targets name their skill with `#@`; `make skills_sync` owns their generated command tables and
-`make skills_validate` (run in CI) checks them. Workflow-only skills need no generated table. Discovery can include
-ignored user-owned `.mk` target files as well as ignored local skills. These can pollute expected command coverage;
-running sync in that worktree can then contaminate distributed
-command tables. Never modify, move, delete or stage those user files, or regenerate tables from their unrelated
-targets to make validation pass. Report the local failure separately from any isolated clean-checkout result:
+`make skills_validate` (run in CI) checks them. Workflow-only skills need no generated table. Target discovery skips
+Git-ignored `.mk` files (untracked, non-ignored ones still count), but ignored local skills inside configured skill
+directories can still be discovered and pollute validation; running sync in that worktree can then contaminate
+distributed command tables. Never modify, move, delete or stage those user files, or regenerate tables from unrelated
+content to make validation pass. Report the local failure separately from any isolated clean-checkout result:
 an isolated pass does not mean the original worktree passed.
 
 ## Where code goes

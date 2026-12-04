@@ -74,13 +74,40 @@ public static partial class AgentSkillTasks
 
     /// <summary>
     /// Reads the documented targets of every <c>.mk</c> file under <paramref name="root"/>, skipping build outputs,
-    /// dependencies and symbolic links. A target declared in several files is read from the first, by path.
+    /// dependencies, symbolic links and files Git ignores. A target declared in several files is read from the first, by
+    /// path. Untracked files that are not ignored are read; when <paramref name="root"/> is not inside a Git repository,
+    /// or Git is unavailable, no file is skipped as ignored.
     /// </summary>
     /// <param name="root">The solution root.</param>
     /// <param name="prefix">The prefix of skills named by a bare <c>#@</c>; see <see cref="ToSkillName"/>.</param>
     /// <returns>The targets.</returns>
-    public static IReadOnlyList<AgentAction> ReadMakeTargets(string root, string prefix) =>
-        EnumerateFiles(Path.GetFullPath(root), "*.mk")
+    public static IReadOnlyList<AgentAction> ReadMakeTargets(string root, string prefix)
+    {
+        var fullRoot = Path.GetFullPath(root);
+        return ReadMakeTargetFiles(ExcludeIgnored(EnumerateFiles(fullRoot, "*.mk"), ReadIgnoredFiles(fullRoot, "*.mk")), prefix);
+    }
+
+    internal static IEnumerable<string> ExcludeIgnored(IEnumerable<string> files, IReadOnlySet<string>? ignored) =>
+        ignored is null ? files : files.Where(file => !ignored.Contains(Path.GetFullPath(file)));
+
+    internal static IReadOnlySet<string>? ReadIgnoredFiles(string root, string pattern)
+    {
+        string output;
+        try
+        {
+            output = ReleaseVersionTasks.Git(root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", pattern);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+        return output.Split('\0', StringSplitOptions.RemoveEmptyEntries)
+            .Select(path => Path.GetFullPath(path, root))
+            .ToHashSet(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+    }
+
+    private static IReadOnlyList<AgentAction> ReadMakeTargetFiles(IEnumerable<string> files, string prefix) =>
+        files
             .Order(StringComparer.Ordinal)
             .SelectMany(path => ParseMakeTargets(File.ReadAllText(path), Path.GetFileNameWithoutExtension(path), prefix))
             .DistinctBy(action => action.Name, StringComparer.Ordinal)
