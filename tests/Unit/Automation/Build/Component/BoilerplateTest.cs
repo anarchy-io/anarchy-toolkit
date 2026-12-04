@@ -1,3 +1,4 @@
+using Anarchy.Toolkit.Automation.Build.Component;
 using Anarchy.Toolkit.Automation.Build.Component.Tasks;
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
@@ -8,6 +9,15 @@ namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Component;
 
 public class BoilerplateTest
 {
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("all", false)]
+    [InlineData("scripts,skills", true)]
+    [InlineData(" Skills ", true)]
+    [InlineData("scripts/skills.sh", false)]
+    public void SelectsSkills_GivenItems_DetectsTheSkillsItem(string? items, bool expected) =>
+        IBoilerplateBuild.SelectsSkills(items).Should().Be(expected);
+
     [Fact]
     public void Create_GivenConflictingFile_LeavesExistingFilesUntouched()
     {
