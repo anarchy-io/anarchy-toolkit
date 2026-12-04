@@ -8,7 +8,8 @@ trim_trailing_whitespace = true
 charset = utf-8
 insert_final_newline = true
 end_of_line = lf
-indent_size = 4 # Standard for C#
+# Standard for C#
+indent_size = 4
 
 [Makefile]
 indent_style = tab
@@ -34,72 +35,46 @@ max_line_length = off
 # --- Indentation ---
 continuation_indent_size = 4
 
-# --- JetBrains SQL formatter options ---
-# IMPORTANT: JetBrains-specific keys (Rider / DataGrip)
+# --- JetBrains SQL formatter options (Rider / DataGrip) ---
+# Keys match the IntelliJ SQL code style settings (ij_sql_ followed by the setting name in lower case).
 
+# Commas: leading commas
+ij_sql_new_line_before_comma = true
 
-# --- Commas / wrapping ---
-ij_sql_place_comma_before_newline = true # QUERY_EL_COMMA = 1
-ij_sql_wrap_long_lines = true # QUERY_EL_LINE / SELECT_EL_LINE (approx)
+# SELECT
+ij_sql_select_use_as_word = true
+ij_sql_select_asterisk_regular = true
 
-# --- SELECT ---
-ij_sql_use_as = true # SELECT_USE_AS_WORD = 1
-ij_sql_select_asterisk_regular = true # SELECT_ASTERISK_REGULAR = true
-
-# --- FROM / JOIN ---
-ij_sql_new_line_before_from = true # FROM_WRAP_ON = true
-ij_sql_align_from_aliases = true # FROM_ALIGN_ALIASES = true
-
-# --- ORDER BY ---
-ij_sql_align_order_by_direction = true # ORDER_ALIGN_ASC_DESC = true
-
-# --- WITH ---
-ij_sql_align_with_as = true # WITH_ALIGN_AS = true
-
-# Use leading commas instead of trailing ones
-ij_sql_place_comma_before_newline = true
-
-# Do not realign columns aggressively (prevents massive diffs)
-ij_sql_align_multiline_columns = false
-ij_sql_align_multiline_parameters = false
-
-# Keep SELECT list stable
-ij_sql_keep_line_breaks = true
-ij_sql_keep_existing_line_breaks = true
-
-# Avoid collapsing expressions into single lines
-ij_sql_wrap_long_lines = true
-ij_sql_wrap_on_typing = false
-
-# Keywords: readable but stable
-ij_sql_keyword_case = lower
-ij_sql_identifier_case = preserve
-
-# JOIN / FROM / WHERE layout
+# FROM / JOIN / WHERE / GROUP BY / ORDER BY on new lines
 ij_sql_new_line_before_from = true
+ij_sql_new_line_before_join = true
 ij_sql_new_line_before_where = true
 ij_sql_new_line_before_group_by = true
 ij_sql_new_line_before_order_by = true
-ij_sql_new_line_before_join = true
+ij_sql_from_align_aliases = true
 
-# Logical operators on new lines
-ij_sql_new_line_before_and = true
-ij_sql_new_line_before_or = true
+# ORDER BY / WITH
+ij_sql_order_align_asc_desc = true
+ij_sql_with_align_as = true
 
-# Prevent formatter from “optimizing” your work
-ij_sql_smart_indent = false
+# Keywords lower case, identifiers as written
+ij_sql_keyword_case = lower
+ij_sql_identifier_case = original
 
 [*.cs]
+# ReSharper/Rider keys follow https://www.jetbrains.com/help/resharper/EditorConfig_Index.html. ReSharper also reads
+# the standard .NET keys (max_line_length, csharp_preferred_modifier_order, dotnet_sort_system_directives_first, ...),
+# so those are not repeated with a resharper_ prefix.
+
 ########################################
 # Line length / wrapping margin
 ########################################
 max_line_length = 120
-resharper_wrap_lines_right_margin = 120
 
 ########################################
 # Newline and brace placement
 ########################################
-csharp_new_line_before_open_brace = methods, object_collection, control_blocks, types
+csharp_new_line_before_open_brace = methods, control_blocks, types, object_collection_array_initializers
 csharp_new_line_before_else = true
 csharp_new_line_before_catch = true
 csharp_new_line_before_finally = true
@@ -107,13 +82,13 @@ csharp_new_line_before_members_in_object_initializers = true
 csharp_new_line_before_members_in_anonymous_types = true
 
 # Require braces always
-csharp_style_require_braces = always:error
+csharp_prefer_braces = true:error
 resharper_braces_for_ifelse = required
 resharper_braces_for_for = required
 resharper_braces_for_foreach = required
 resharper_braces_for_while = required
-resharper_braces_for_do = required
-resharper_remove_redundant_braces = false
+resharper_braces_for_dowhile = required
+resharper_braces_redundant = false
 
 ########################################
 # Spacing
@@ -125,21 +100,17 @@ csharp_space_between_method_call_parameter_list_parentheses = false
 csharp_space_between_method_declaration_empty_parameter_list_parentheses = false
 csharp_space_between_method_declaration_parameter_list_parentheses = false
 
-# Object/collection initializer braces spacing (Roslyn + Rider)
-csharp_space_between_braces = true
-resharper_space_within_object_initializer_braces = true
-resharper_space_within_collection_initializer_braces = true
-resharper_space_within_array_initializer_braces = true
+# Initializer braces spacing (Rider)
 resharper_space_within_single_line_array_initializer_braces = true
 resharper_space_within_empty_braces = false
-resharper_place_simple_anonymous_type_on_single_line = false
-resharper_place_simple_object_initializer_on_single_line = false
+resharper_place_simple_initializer_on_single_line = false
 
 # Extra Rider spacing
 resharper_space_before_semicolon = false
 resharper_space_after_cast = false
 resharper_space_within_parentheses = false
-resharper_space_within_square_brackets = false
+resharper_space_within_array_access_brackets = false
+resharper_space_within_array_rank_brackets = false
 resharper_space_before_colon_in_inheritance_clause = true
 resharper_space_after_colon_in_inheritance_clause = true
 
@@ -147,10 +118,8 @@ resharper_space_after_colon_in_inheritance_clause = true
 # Using directives
 ########################################
 dotnet_sort_system_directives_first = false
-resharper_place_using_directives_inside_namespace = false
-resharper_sort_usings = true
-resharper_blank_lines_before_usings = 0
-resharper_blank_lines_after_usings = 1
+csharp_using_directive_placement = outside_namespace:suggestion
+resharper_blank_lines_after_using_list = 1
 
 ########################################
 # Expression-bodied members
@@ -185,56 +154,147 @@ dotnet_style_qualification_for_event = false:suggestion
 ########################################
 # Modifier ordering
 ########################################
-resharper_order_modifiers = public, protected, internal, private, new, abstract, virtual, override, sealed, static, readonly, extern, unsafe, volatile, async
+csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async:suggestion
 
 ########################################
 # Wrapping and alignment
 ########################################
-resharper_wrap_parameters = chop_always
-resharper_wrap_arguments = chop_always
-resharper_wrap_extends_list = chop_always
+resharper_wrap_parameters_style = chop_always
+resharper_wrap_arguments_style = chop_always
+resharper_wrap_extends_list_style = chop_always
 resharper_wrap_array_initializer_style = chop_always
-resharper_wrap_object_initializer_style = chop_always
 resharper_wrap_before_binary_opsign = false
-resharper_wrap_after_binary_opsign = true
 resharper_wrap_before_ternary_opsigns = false
-resharper_wrap_after_ternary_opsigns = true
 resharper_wrap_chained_method_calls = chop_always
-resharper_wrap_anonymous_type_initializer_style = chop_always
-resharper_csharp_wrap_array_initializer_style = chop_always
-resharper_csharp_wrap_object_and_collection_initializer_style = chop_always
 resharper_wrap_object_and_collection_initializer_style = chop_always
 
 # Alignment
 resharper_align_multiline_binary_expressions_chain = true
 resharper_align_multiline_extends_list = true
-resharper_align_multiline_array_initializer = true
+resharper_align_multiline_array_and_object_initializer = true
 resharper_align_multiline_parameter = true
-resharper_align_multiline_arguments = true
+resharper_align_multiline_argument = true
 resharper_align_multiline_for_stmt = true
-resharper_align_multiline_invocation_chains = true
+resharper_align_multiline_calls_chain = true
 
 ########################################
 # Blank line rules
 ########################################
-resharper_blank_lines_before_control_statements = 1
+resharper_blank_lines_before_control_transfer_statements = 1
 resharper_blank_lines_after_control_transfer_statements = 1
-resharper_blank_lines_before_namespace = 0
 resharper_blank_lines_inside_namespace = 0
-resharper_blank_lines_before_members_in_type = 1
+resharper_blank_lines_around_invocable = 1
+resharper_blank_lines_around_property = 1
 resharper_blank_lines_after_multiline_statements = 1
-
-########################################
-# Misc Rider cleanup preferences
-########################################
-resharper_add_missing_parentheses = true
-resharper_add_missing_semicolon = true
-resharper_remove_redundant_semicolon = true
-resharper_remove_redundant_cast = true
-resharper_remove_redundant_base_qualifier = true
-resharper_remove_redundant_parentheses = true
-# <<< anarchy-toolkit <<<
 
 # Project-specific settings: sections below the managed block override it, for example
 # [*.cs]
 # dotnet_diagnostic.CA1000.severity = none
+
+# Switch sections may hold their statements without a { } block: csharp_prefer_braces and the resharper_braces_for_*
+# settings do not cover case sections, so keep it that way (do not add a braces rule for them).
+# Switches list every enum value, even those handled by the default section.
+resharper_redundant_enum_case_label_for_default_section_highlighting = none
+resharper_redundant_empty_switch_section_highlighting = none
+
+# Expression-bodied methods (such as a sample's one-line Main) are allowed: no suggestion to convert either way.
+csharp_style_expression_bodied_methods = false:silent
+resharper_arrange_method_or_operator_body_highlighting = none
+
+################################################################################
+# Sonar (SonarAnalyzer.CSharp, referenced from Directory.Build.props).
+################################################################################
+
+# `make lint_fix` runs `dotnet format --severity warn`, so every rule at warning
+# must have a code fix: rules dotnet format cannot fix stay visible in the IDE as
+# suggestions instead of failing `make lint`.
+dotnet_diagnostic.S1066.severity = suggestion # Mergeable "if" statements should be combined
+dotnet_diagnostic.S1075.severity = suggestion # URIs should not be hardcoded
+dotnet_diagnostic.S1104.severity = suggestion # Fields should not have public accessibility
+dotnet_diagnostic.S1116.severity = warning # Empty statements should be removed
+dotnet_diagnostic.S1117.severity = suggestion # Local variables should not shadow class fields or properties
+dotnet_diagnostic.S1118.severity = suggestion # Utility classes should not have public constructors
+dotnet_diagnostic.S112.severity = suggestion # General or reserved exceptions should never be thrown
+dotnet_diagnostic.S1133.severity = suggestion # Deprecated code should be removed
+dotnet_diagnostic.S1144.severity = suggestion # Unused private types or members should be removed
+dotnet_diagnostic.S1172.severity = suggestion # Unused method parameters should be removed
+dotnet_diagnostic.S1199.severity = suggestion # Nested code blocks should not be used
+dotnet_diagnostic.S1244.severity = suggestion # Floating point numbers should not be tested for equality
+dotnet_diagnostic.S127.severity = suggestion # "for" loop stop conditions should be invariant
+dotnet_diagnostic.S1481.severity = suggestion # Unused local variables should be removed
+dotnet_diagnostic.S1751.severity = suggestion # Loops with at most one iteration should be refactored
+dotnet_diagnostic.S1905.severity = suggestion # Redundant casts should not be used
+dotnet_diagnostic.S2077.severity = suggestion # SQL queries should not be dynamically formatted
+dotnet_diagnostic.S2094.severity = suggestion # Classes should not be empty
+dotnet_diagnostic.S2223.severity = suggestion # Non-constant static fields should not be visible
+dotnet_diagnostic.S2245.severity = suggestion # Pseudorandom number generators (PRNGs) should not be used in security contexts
+dotnet_diagnostic.S2325.severity = suggestion # Methods and properties that don't access instance data should be static
+dotnet_diagnostic.S2326.severity = suggestion # Unused type parameters should be removed
+dotnet_diagnostic.S2344.severity = suggestion # Enumeration type names should not have "Flags" or "Enum" suffixes
+dotnet_diagnostic.S2365.severity = suggestion # Properties should not make collection or array copies
+dotnet_diagnostic.S2629.severity = suggestion # Logging templates should be constant
+dotnet_diagnostic.S2699.severity = suggestion # Tests should include assertions
+dotnet_diagnostic.S2743.severity = suggestion # Static fields should not be used in generic types
+dotnet_diagnostic.S2930.severity = suggestion # "IDisposables" should be disposed
+dotnet_diagnostic.S2955.severity = suggestion # Generic parameters not constrained to reference types should not be compared to "null"
+dotnet_diagnostic.S3218.severity = suggestion # Inner class members should not shadow outer class "static" or type members
+dotnet_diagnostic.S3220.severity = suggestion # Method calls should not resolve ambiguously to overloads with "params"
+dotnet_diagnostic.S3241.severity = suggestion # Methods should not return values that are never used
+dotnet_diagnostic.S3260.severity = suggestion # Non-derived "private" classes and records should be "sealed"
+dotnet_diagnostic.S3267.severity = suggestion # Loops should be simplified with "LINQ" expressions
+dotnet_diagnostic.S3343.severity = suggestion # Caller information parameters should come at the end of the parameter list
+dotnet_diagnostic.S3358.severity = suggestion # Ternary operators should not be nested
+dotnet_diagnostic.S3458.severity = none # Empty "case" clauses that fall through to the "default" should be omitted
+dotnet_diagnostic.S3376.severity = suggestion # Attribute, EventArgs, and Exception type names should end with the type being extended
+dotnet_diagnostic.S3398.severity = suggestion # "private" methods called only by inner classes should be moved to those classes
+dotnet_diagnostic.S3442.severity = suggestion # "abstract" classes should not have "public" constructors
+dotnet_diagnostic.S3459.severity = suggestion # Unassigned members should be removed
+dotnet_diagnostic.S3875.severity = suggestion # "operator==" should not be overloaded on reference types
+dotnet_diagnostic.S3878.severity = suggestion # Arrays should not be created for params parameters
+dotnet_diagnostic.S3881.severity = suggestion # "IDisposable" should be implemented correctly
+dotnet_diagnostic.S3923.severity = suggestion # All branches in a conditional structure should not have exactly the same implementation
+dotnet_diagnostic.S3928.severity = suggestion # Parameter names used into ArgumentException constructors should match an existing one 
+dotnet_diagnostic.S4036.severity = suggestion # OS commands should not rely on PATH resolution
+dotnet_diagnostic.S4136.severity = suggestion # Method overloads should be grouped together
+dotnet_diagnostic.S4143.severity = suggestion # Collection elements should not be replaced unconditionally
+dotnet_diagnostic.S4507.severity = suggestion # Debugging features should not be enabled in production
+dotnet_diagnostic.S4790.severity = suggestion # Weak hashing algorithms should not be used
+dotnet_diagnostic.S5332.severity = suggestion # Clear-text protocols should not be used
+dotnet_diagnostic.S6444.severity = suggestion # Regular expressions should be executed with a timeout
+dotnet_diagnostic.S6562.severity = suggestion # Always set the "DateTimeKind" when creating new "DateTime" instances
+dotnet_diagnostic.S6580.severity = suggestion # Use a format provider when parsing date and time
+dotnet_diagnostic.S6608.severity = suggestion # Prefer indexing instead of "Enumerable" methods on types implementing "IList"
+dotnet_diagnostic.S6612.severity = suggestion # The lambda parameter should be used instead of capturing arguments in "ConcurrentDictionary" methods
+dotnet_diagnostic.S6966.severity = suggestion # Awaitable method should be used
+dotnet_diagnostic.S8949.severity = suggestion # The overload accepting a 'CancellationToken' should be used
+dotnet_diagnostic.S8969.severity = suggestion # Null-forgiving operators should not be redundant
+dotnet_diagnostic.S927.severity = suggestion # Parameter names should match base declaration and other partial definitions
+dotnet_diagnostic.S9415.severity = suggestion # Local functions should be marked "static" when they don't capture variables
+dotnet_diagnostic.S9422.severity = suggestion # Lock object fields should use "System.Threading.Lock" type
+# <<< anarchy-toolkit <<<
+
+# This is a library: public API is used by adopters, not by this solution, and types such as a Startup are only
+# passed as generic arguments. Do not report them as unused, never instantiated or narrowable.
+resharper_unused_type_global_highlighting = none
+resharper_unused_member_global_highlighting = none
+resharper_unused_member_hierarchy_global_highlighting = none
+resharper_unused_member_in_super_global_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none
+resharper_unused_method_return_value_global_highlighting = none
+resharper_unused_parameter_global_highlighting = none
+resharper_class_never_instantiated_global_highlighting = none
+resharper_class_with_virtual_members_never_inherited_global_highlighting = none
+resharper_virtual_member_never_overridden_global_highlighting = none
+resharper_member_can_be_private_global_highlighting = none
+resharper_member_can_be_protected_global_highlighting = none
+resharper_member_can_be_made_static_global_highlighting = none
+resharper_class_can_be_sealed_global_highlighting = none
+resharper_event_never_subscribed_to_global_highlighting = none
+resharper_event_never_invoked_global_highlighting = none
+resharper_auto_property_can_be_made_get_only_global_highlighting = none
+resharper_property_can_be_made_init_only_global_highlighting = none
+resharper_collection_never_queried_global_highlighting = none
+resharper_not_accessed_positional_property_global_highlighting = none
+resharper_return_type_can_be_enumerable_global_highlighting = none
+resharper_parameter_type_can_be_enumerable_global_highlighting = none
+resharper_introduce_optional_parameters_global_highlighting = none
