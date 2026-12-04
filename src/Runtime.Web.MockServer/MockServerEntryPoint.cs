@@ -34,8 +34,12 @@ public static class MockServerEntryPoint
 
         if (parsed.Errors.Count > 0)
         {
-            foreach (var error in parsed.Errors) console.Error(error);
-            Console.Error.WriteLine(MockServerArguments.Usage);
+            foreach (var error in parsed.Errors)
+            {
+                console.Error(error);
+            }
+
+            await Console.Error.WriteLineAsync(MockServerArguments.Usage);
             return 2;
         }
 

@@ -5,7 +5,8 @@ namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli.Fixture;
 /// <summary>The toolkit package versions the generated solutions reference before tests swap them for project references.</summary>
 public static class ToolkitSolutionFixture
 {
-    public static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string> {
+    public static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string>
+    {
         ["Anarchy.Toolkit.Automation.Build"] = "1.2.3",
         ["Anarchy.Toolkit.Runtime.Web"] = "2.0.0",
         ["Anarchy.Toolkit.Runtime.Web.Aws"] = "2.2.0",

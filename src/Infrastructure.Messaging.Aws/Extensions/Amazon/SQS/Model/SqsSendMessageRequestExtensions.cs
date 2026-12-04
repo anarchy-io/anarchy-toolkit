@@ -1,5 +1,6 @@
 using Amazon.SQS.Model;
 using Anarchy.Toolkit.Core.Helpers.Dates;
+using System.Globalization;
 
 namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Extensions.Amazon.SQS.Model;
 
@@ -53,7 +54,7 @@ public static class SqsSendMessageRequestExtensions
             request.MessageAttributes = attributes;
 
             if (!attributes.TryGetValue(NotGoodBeforeTimestamp, out var timestamp) ||
-                !DateTimeOffset.TryParse(timestamp.StringValue, out var timestampValue))
+                !DateTimeOffset.TryParse(timestamp.StringValue, CultureInfo.CurrentCulture, out var timestampValue))
             {
                 return;
             }

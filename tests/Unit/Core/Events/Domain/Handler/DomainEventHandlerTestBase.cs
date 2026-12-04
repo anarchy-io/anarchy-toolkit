@@ -61,9 +61,10 @@ public abstract class DomainEventHandlerTestBase<TDomainModelEntity> : TestCaseB
 
         _reflectionSupportedAggregateTypes.TryGetValue(typeAggregate, out var supportedEventTypes);
 
-        var typeEvent = validTypeEvent ?
-            supportedEventTypes is { Count: > 0 } ? supportedEventTypes.First() : DummyTypeEvent.Unknown.ToDescription() :
-            TestHelper.RandomId("unsupported_event");
+        var supportedEvent = supportedEventTypes is { Count: > 0 }
+            ? supportedEventTypes.First()
+            : DummyTypeEvent.Unknown.ToDescription();
+        var typeEvent = validTypeEvent ? supportedEvent : TestHelper.RandomId("unsupported_event");
 
         return new DomainEventEnvelope(
             typeAggregate,
@@ -92,7 +93,10 @@ public abstract class DomainEventHandlerTestBase<TDomainModelEntity> : TestCaseB
     [Fact]
     public void CanHandle_ReturnsFalse_WhenEventIsSupported_ButStateIsNotProvided_ToNonInitializer()
     {
-        if (_reflectionIsStateInitializer || _reflectionIsOptionalStateMutation) return;
+        if (_reflectionIsStateInitializer || _reflectionIsOptionalStateMutation)
+        {
+            return;
+        }
 
         Assert.False(Sut.CanHandleEvent(FixtureEvent(validTypeAggregate: true, validTypeEvent: true), default));
     }
@@ -100,7 +104,10 @@ public abstract class DomainEventHandlerTestBase<TDomainModelEntity> : TestCaseB
     [Fact]
     public void CanHandle_WhenEventIsSupported_ButStateIsProvided_ToInitializer()
     {
-        if (!_reflectionIsStateInitializer) return;
+        if (!_reflectionIsStateInitializer)
+        {
+            return;
+        }
 
         Assert.True(Sut.CanHandleEvent(FixtureEvent(validTypeAggregate: true, validTypeEvent: true),
             FixtureModelEntity()));
@@ -109,7 +116,10 @@ public abstract class DomainEventHandlerTestBase<TDomainModelEntity> : TestCaseB
     [Fact]
     public void CanHandle_ReturnsTrue_WhenEventIsSupported_ByNonStateInitializer()
     {
-        if (_reflectionIsStateInitializer) return;
+        if (_reflectionIsStateInitializer)
+        {
+            return;
+        }
 
         Assert.True(Sut.CanHandleEvent(FixtureEvent(validTypeAggregate: true, validTypeEvent: true),
             FixtureModelEntity()));
@@ -118,7 +128,10 @@ public abstract class DomainEventHandlerTestBase<TDomainModelEntity> : TestCaseB
     [Fact]
     public void CanHandle_ReturnsTrue_WhenEventIsSupported_ByStateInitializer()
     {
-        if (!_reflectionIsStateInitializer) return;
+        if (!_reflectionIsStateInitializer)
+        {
+            return;
+        }
 
         Assert.True(Sut.CanHandleEvent(FixtureEvent(validTypeAggregate: true, validTypeEvent: true), default));
     }
@@ -126,7 +139,10 @@ public abstract class DomainEventHandlerTestBase<TDomainModelEntity> : TestCaseB
     [Fact]
     public void CanHandle_ReturnsTrue_WhenEventIsSupported_ButStateIsNotProvided_ToOptionalStateMutationHandler()
     {
-        if (!_reflectionIsOptionalStateMutation) return;
+        if (!_reflectionIsOptionalStateMutation)
+        {
+            return;
+        }
 
         Assert.True(Sut.CanHandleEvent(FixtureEvent(validTypeAggregate: true, validTypeEvent: true), default));
     }
@@ -134,7 +150,10 @@ public abstract class DomainEventHandlerTestBase<TDomainModelEntity> : TestCaseB
     [Fact]
     public async Task HandleAsync_WhenEntityIsMissing_ThrowsException()
     {
-        if (_reflectionIsStateInitializer) return;
+        if (_reflectionIsStateInitializer)
+        {
+            return;
+        }
 
         if (_reflectionIsOptionalStateMutation)
         {

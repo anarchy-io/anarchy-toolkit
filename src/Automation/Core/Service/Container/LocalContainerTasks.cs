@@ -83,8 +83,14 @@ public sealed class LocalContainerTasks(
         _console.Write(grid);
         _console.WriteLine();
         _console.MarkupLine("[green]Currently running containers:[/]");
-        if (RunningContainerIds().Count == 0) _console.MarkupLine("  [red]None[/]");
-        else Require(_cli.Stream("docker", ["ps"]), "docker ps");
+        if (RunningContainerIds().Count == 0)
+        {
+            _console.MarkupLine("  [red]None[/]");
+        }
+        else
+        {
+            Require(_cli.Stream("docker", ["ps"]), "docker ps");
+        }
     }
 
     /// <summary>
@@ -154,8 +160,14 @@ public sealed class LocalContainerTasks(
     {
         foreach (var container in waitFor)
         {
-            if (healthy) WaitForHealthy(container, timeout, startTimeout);
-            else WaitForRunning(container, startTimeout);
+            if (healthy)
+            {
+                WaitForHealthy(container, timeout, startTimeout);
+            }
+            else
+            {
+                WaitForRunning(container, startTimeout);
+            }
         }
     }
 
@@ -202,7 +214,11 @@ public sealed class LocalContainerTasks(
             Inspect(container, "{{.State.Running}}") == "true" ? WaitState.Done : WaitState.Pending,
             seconds => $"[green]{Markup.Escape(container)} is running[/] after {seconds}s",
             () => $"Container '{container}' did not start within {timeout} seconds.");
-        if (ready is null) return;
+        if (ready is null)
+        {
+            return;
+        }
+
         Wait($"Waiting for [blue]{Markup.Escape(container)}[/] to be ready", timeout, () =>
             ready(container) ? WaitState.Done : WaitState.Pending,
             seconds => $"[green]{Markup.Escape(container)} is ready[/] after {seconds}s",
@@ -226,7 +242,8 @@ public sealed class LocalContainerTasks(
         string? status = null;
         Wait($"Waiting for [blue]{Markup.Escape(container)}[/] to become healthy", timeout, () => {
             status = Inspect(container, "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}");
-            return status switch {
+            return status switch
+            {
                 "healthy" => WaitState.Done,
                 "starting" => WaitState.Pending,
                 "unhealthy" => throw new InvalidOperationException($"Container '{container}' is unhealthy."),
@@ -243,7 +260,11 @@ public sealed class LocalContainerTasks(
     // Checks once a second, as a progress bar filling up towards the timeout.
     private void Wait(string description, int timeout, Func<WaitState> check, Func<int, string> done, Func<string> timedOut)
     {
-        if (timeout < 1) throw new ArgumentOutOfRangeException(nameof(timeout), timeout, "The timeout must be at least one second.");
+        if (timeout < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(timeout), timeout, "The timeout must be at least one second.");
+        }
+
         var succeeded = false;
         // Spectre renders no progress at all without an interactive terminal (CI, redirected output): print plain lines.
         if (!_console.Profile.Capabilities.Interactive)
@@ -256,7 +277,10 @@ public sealed class LocalContainerTasks(
                     _console.MarkupLine(done(second));
                     return;
                 }
-                if (second < timeout) _sleep(TimeSpan.FromSeconds(1));
+                if (second < timeout)
+                {
+                    _sleep(TimeSpan.FromSeconds(1));
+                }
             }
             throw new InvalidOperationException(timedOut());
         }
@@ -277,12 +301,18 @@ public sealed class LocalContainerTasks(
                         return;
                     }
                     task.Increment(1);
-                    if (second < timeout) _sleep(TimeSpan.FromSeconds(1));
+                    if (second < timeout)
+                    {
+                        _sleep(TimeSpan.FromSeconds(1));
+                    }
                 }
                 task.Description = $"[red]{description} timed out[/]";
                 task.StopTask();
             });
-        if (!succeeded) throw new InvalidOperationException(timedOut());
+        if (!succeeded)
+        {
+            throw new InvalidOperationException(timedOut());
+        }
     }
 
     private string? Inspect(string container, string format)
@@ -294,7 +324,11 @@ public sealed class LocalContainerTasks(
     private IReadOnlyList<string> RunningContainerIds()
     {
         var result = _cli.Capture("docker", ["ps", "-q"]);
-        if (result.ExitCode != 0) throw new InvalidOperationException($"docker ps failed: {result.Error.Trim()}");
+        if (result.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"docker ps failed: {result.Error.Trim()}");
+        }
+
         return result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
@@ -303,7 +337,11 @@ public sealed class LocalContainerTasks(
     private (string Executable, string[] Prefix, string Version) DetectCompose()
     {
         var v2 = _cli.Capture("docker", ["compose", "version", "--short"]);
-        if (v2.ExitCode == 0) return ("docker", ["compose"], v2.Output.Trim());
+        if (v2.ExitCode == 0)
+        {
+            return ("docker", ["compose"], v2.Output.Trim());
+        }
+
         var legacy = _cli.Capture("docker-compose", ["version", "--short"]);
         return ("docker-compose", [], legacy.ExitCode == 0 ? legacy.Output.Trim() : "unknown");
     }
@@ -312,7 +350,11 @@ public sealed class LocalContainerTasks(
 
     private void RunCompose(string[] arguments)
     {
-        if (!File.Exists(_composeFile)) throw new InvalidOperationException($"Compose file not found: {_composeFile}");
+        if (!File.Exists(_composeFile))
+        {
+            throw new InvalidOperationException($"Compose file not found: {_composeFile}");
+        }
+
         var (executable, prefix, _) = Compose;
         var environment = new Dictionary<string, string> { ["DOCKER_ROOT"] = Path.GetDirectoryName(_composeFile)! };
         Require(_cli.Stream(executable, [.. prefix, .. ComposeOptions, .. arguments], environment), $"{executable} {string.Join(" ", [.. prefix, arguments[0]])}");
@@ -322,6 +364,9 @@ public sealed class LocalContainerTasks(
 
     private static void Require(int exitCode, string command)
     {
-        if (exitCode != 0) throw new InvalidOperationException($"{command} failed with exit code {exitCode}.");
+        if (exitCode != 0)
+        {
+            throw new InvalidOperationException($"{command} failed with exit code {exitCode}.");
+        }
     }
 }

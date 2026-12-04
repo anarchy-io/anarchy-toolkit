@@ -149,9 +149,11 @@ public sealed class MockServerBuilder
     /// <param name="body">The body: a string as-is, anything else serialized as JSON.</param>
     /// <returns>This builder.</returns>
     public MockServerBuilder AddExpectation(string method, string path, int statusCode = 200, object? body = null) =>
-        AddExpectation(new MockExpectation {
+        AddExpectation(new MockExpectation
+        {
             HttpRequest = new MockRequestMatcher { Method = method, Path = path },
-            HttpResponse = new MockResponse {
+            HttpResponse = new MockResponse
+            {
                 StatusCode = statusCode,
                 Body = body is null ? null : System.Text.Json.JsonSerializer.SerializeToElement(body, MockServerJson.Options),
             },

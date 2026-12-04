@@ -15,13 +15,17 @@ public static class DotNetCli
     /// <param name="arguments">The <c>dotnet</c> arguments, e.g. <c>sln</c>, <c>Shop.sln</c>, <c>add</c>, a project path.</param>
     public static void Run(string workingDirectory, params string[] arguments)
     {
-        var start = new ProcessStartInfo("dotnet") {
+        var start = new ProcessStartInfo("dotnet")
+        {
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
 
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start dotnet.");
         var output = process.StandardOutput.ReadToEndAsync();
@@ -29,7 +33,9 @@ public static class DotNetCli
         process.WaitForExit();
 
         if (process.ExitCode != 0)
+        {
             throw new InvalidOperationException(
                 $"dotnet {string.Join(" ", arguments)} failed with exit code {process.ExitCode}.{Environment.NewLine}{output.Result}{error.Result}".TrimEnd());
+        }
     }
 }

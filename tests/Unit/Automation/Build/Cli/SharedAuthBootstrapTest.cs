@@ -16,7 +16,8 @@ public sealed class SharedAuthBootstrapTest
         var root = Directory.CreateTempSubdirectory("anarchy-auth-bootstrap-").FullName;
         try
         {
-            var plan = new SolutionPlan("Example", root, SolutionLayout.Default, [new ApplicationSpec(kind, "Orders")]) {
+            var plan = new SolutionPlan("Example", root, SolutionLayout.Default, [new ApplicationSpec(kind, "Orders")])
+            {
                 SharedAppSettings = true,
                 TestKinds = []
             };

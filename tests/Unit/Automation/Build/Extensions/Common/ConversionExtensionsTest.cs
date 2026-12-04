@@ -39,7 +39,7 @@ public class ConversionExtensionsTest
         var legacy = typeof(ConversionExtensions).Assembly.GetType("Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common.ConversionExtensions");
 
         legacy.Should().NotBeNull();
-        legacy!.IsDefined(typeof(ObsoleteAttribute), false).Should().BeTrue();
+        legacy.IsDefined(typeof(ObsoleteAttribute), false).Should().BeTrue();
         var method = legacy.GetMethod("As")!;
         method.IsDefined(typeof(ExtensionAttribute), false).Should().BeTrue();
         method.GetParameters().Select(parameter => parameter.ParameterType).Should().Equal(typeof(IFalloutBuild));

@@ -36,14 +36,16 @@ public class DbHealthReportBaseTest
     private sealed class WriterReport(IStoragePolicy<DbConnection> dbPolicy, AppTelemetry telemetry)
         : DbHealthReportBase<DbConnection, DummyDialect>(dbPolicy, telemetry, DataStorageInstanceType.Writer);
 
-    private DummyHealthReport Sut(DataStorageInstanceType instanceType, bool success = true)
+    private static DummyHealthReport Sut(DataStorageInstanceType instanceType, bool success = true)
     {
         var mockPolicy = new Mock<IStoragePolicy<DbConnection>>();
 
         if (!success)
+        {
             mockPolicy.Setup(x => x.ExecuteAsync(It.IsAny<StoragePolicyCallback<DbConnection, DateTime>>(),
                     It.IsAny<string?>(), It.IsAny<CancellationToken?>()))
                 .ThrowsAsync(new Exception("Mocked Behavior"));
+        }
 
         return new DummyHealthReport(mockPolicy.Object, AppTelemetry.Null, instanceType);
     }

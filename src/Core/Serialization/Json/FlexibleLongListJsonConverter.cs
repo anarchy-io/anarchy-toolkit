@@ -64,7 +64,8 @@ public sealed class FlexibleLongListJsonConverter : JsonConverter<List<long>>
                 return result;
             }
 
-            result.Add(reader.TokenType switch {
+            result.Add(reader.TokenType switch
+            {
                 JsonTokenType.Number => reader.GetInt64(),
                 JsonTokenType.String => long.Parse(reader.GetString()!),
                 _ => throw new UnexpectedJsonTokenException(reader.TokenType, typeToConvert)

@@ -139,7 +139,9 @@ public static partial class WebAppEntryPoint
         RunWebHost<TStartup>(args, localOptions, builder => {
             configureLocalWebHostBuilder?.Invoke(builder);
             if (configureAppConfiguration is not null)
+            {
                 builder.ConfigureAppConfiguration((context, configuration) => configureAppConfiguration(configuration, context.HostingEnvironment));
+            }
         });
     }
 

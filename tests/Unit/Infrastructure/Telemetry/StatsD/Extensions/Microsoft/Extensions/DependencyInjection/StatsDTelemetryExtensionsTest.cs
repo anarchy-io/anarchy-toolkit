@@ -50,7 +50,8 @@ public class StatsDTelemetryExtensionsTest
     {
         var client = new Mock<IDogStatsd>();
         var services = new ServiceCollection();
-        services.AddStatsDTelemetry(new StatsdConfig(), new StatsDTelemetryOptions {
+        services.AddStatsDTelemetry(new StatsdConfig(), new StatsDTelemetryOptions
+        {
             UseDistributions = true,
             DurationUnit = StatsDDurationUnit.Milliseconds
         });
@@ -83,7 +84,8 @@ public class StatsDTelemetryExtensionsTest
     [Fact]
     public void ModuleStatsDTelemetry_UsesCallerConfiguration()
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
             ["Metrics:Host"] = "example.invalid"
         }).Build();
         var services = new ServiceCollection();
@@ -104,7 +106,8 @@ public class StatsDTelemetryExtensionsTest
     {
         var client = new Mock<IDogStatsd>();
         var services = new ServiceCollection();
-        new ModuleStatsDTelemetry(_ => new StatsdConfig(), new StatsDTelemetryOptions {
+        new ModuleStatsDTelemetry(_ => new StatsdConfig(), new StatsDTelemetryOptions
+        {
             DurationUnit = StatsDDurationUnit.Milliseconds
         }).RegisterServices(services, new ConfigurationBuilder().Build(), Mock.Of<IHostEnvironment>());
         services.AddSingleton(client.Object);

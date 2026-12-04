@@ -29,7 +29,9 @@ public sealed class StartupUrlLoggerWorker(
     public Task StartAsync(CancellationToken cancellationToken)
     {
         if (!env.IsDevelopment())
+        {
             return Task.CompletedTask;
+        }
 
         lifetime.ApplicationStarted.Register(LogAddresses);
 

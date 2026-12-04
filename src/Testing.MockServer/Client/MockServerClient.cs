@@ -59,7 +59,11 @@ public sealed class MockServerClient : IDisposable
         var deadline = DateTime.UtcNow + timeout;
         while (!await IsHealthyAsync(cancellationToken))
         {
-            if (DateTime.UtcNow > deadline) throw new TimeoutException($"The mock server at {BaseAddress} did not become healthy within {timeout}.");
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new TimeoutException($"The mock server at {BaseAddress} did not become healthy within {timeout}.");
+            }
+
             await Task.Delay(100, cancellationToken);
         }
     }
@@ -73,8 +77,16 @@ public sealed class MockServerClient : IDisposable
         string? method = null, string? path = null, CancellationToken cancellationToken = default)
     {
         var query = new List<string>();
-        if (method is not null) query.Add($"method={Uri.EscapeDataString(method)}");
-        if (path is not null) query.Add($"path={Uri.EscapeDataString(path)}");
+        if (method is not null)
+        {
+            query.Add($"method={Uri.EscapeDataString(method)}");
+        }
+
+        if (path is not null)
+        {
+            query.Add($"path={Uri.EscapeDataString(path)}");
+        }
+
         var url = "/__mock/requests" + (query.Count > 0 ? "?" + string.Join('&', query) : "");
         return await _http.GetFromJsonAsync<List<RecordedRequest>>(url, MockServerJson.Options, cancellationToken) ?? [];
     }
@@ -121,9 +133,11 @@ public sealed class MockServerClient : IDisposable
     /// <param name="body">The body: a string as-is, anything else as JSON.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
     public Task AddExpectationAsync(string method, string path, int statusCode = 200, object? body = null, CancellationToken cancellationToken = default) =>
-        AddExpectationAsync(new MockExpectation {
+        AddExpectationAsync(new MockExpectation
+        {
             HttpRequest = new MockRequestMatcher { Method = method, Path = path },
-            HttpResponse = new MockResponse {
+            HttpResponse = new MockResponse
+            {
                 StatusCode = statusCode,
                 Body = body is null ? null : JsonSerializer.SerializeToElement(body, MockServerJson.Options),
             },
@@ -136,7 +150,9 @@ public sealed class MockServerClient : IDisposable
     {
         using var response = await _http.PutAsync("/__mock/expectations", new StringContent(json, Encoding.UTF8, "application/json"), cancellationToken);
         if (!response.IsSuccessStatusCode)
+        {
             throw new InvalidOperationException($"The mock server rejected the expectations: {await response.Content.ReadAsStringAsync(cancellationToken)}");
+        }
     }
 
     /// <summary>Removes runtime expectations, or only the one with <paramref name="id"/>.</summary>
@@ -158,6 +174,9 @@ public sealed class MockServerClient : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_ownsHttp) _http.Dispose();
+        if (_ownsHttp)
+        {
+            _http.Dispose();
+        }
     }
 }

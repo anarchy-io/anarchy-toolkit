@@ -16,8 +16,15 @@ public static class OrdersExample
     public static ServiceProvider BuildProvider(AppTelemetry? telemetry = null)
     {
         var services = new ServiceCollection();
-        if (telemetry is null) services.AddCoreTelemetry();
-        else services.AddSingleton(telemetry);
+        if (telemetry is null)
+        {
+            services.AddCoreTelemetry();
+        }
+        else
+        {
+            services.AddSingleton(telemetry);
+        }
+
         services.AddSingleton<InMemoryUnitOfWork>();
         services.AddSingleton<IUnitOfWork>(sp => sp.GetRequiredService<InMemoryUnitOfWork>());
         services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
@@ -36,7 +43,7 @@ public static class OrdersExample
         var useCase = provider.GetRequiredService<PlaceOrderUseCase>();
 
         var order = await useCase.ExecuteAsync(new PlaceOrderInput("ABC-1", 3));
-        output.WriteLine($"Placed {order.Id}: {order.Quantity} x {order.Sku}");
+        await output.WriteLineAsync($"Placed {order.Id}: {order.Quantity} x {order.Sku}");
 
         try
         {
@@ -44,7 +51,7 @@ public static class OrdersExample
         }
         catch (OutOfStockException exception)
         {
-            output.WriteLine($"Rejected, nothing was written: {exception.Message}");
+            await output.WriteLineAsync($"Rejected, nothing was written: {exception.Message}");
         }
     }
 }

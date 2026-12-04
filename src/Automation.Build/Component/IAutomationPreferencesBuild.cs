@@ -42,11 +42,31 @@ public interface IAutomationPreferencesBuild : IFalloutBuild
     SolutionLayout ResolveLayering()
     {
         var overrides = new JsonObject();
-        if (LayeringModeOverride is { } mode) overrides["mode"] = mode;
-        if (LayeringLayers is { } layers) overrides["layers"] = JsonSerializer.SerializeToNode(layers);
-        if (LayeringRoot is { } root) overrides["root"] = root;
-        if (LayeringLibraryRoot is { } library) overrides["libraryRoot"] = library;
-        if (LayeringApplicationFolders is { } folders) overrides["applicationFolders"] = JsonNode.Parse(folders);
+        if (LayeringModeOverride is { } mode)
+        {
+            overrides["mode"] = mode;
+        }
+
+        if (LayeringLayers is { } layers)
+        {
+            overrides["layers"] = JsonSerializer.SerializeToNode(layers);
+        }
+
+        if (LayeringRoot is { } root)
+        {
+            overrides["root"] = root;
+        }
+
+        if (LayeringLibraryRoot is { } library)
+        {
+            overrides["libraryRoot"] = library;
+        }
+
+        if (LayeringApplicationFolders is { } folders)
+        {
+            overrides["applicationFolders"] = JsonNode.Parse(folders);
+        }
+
         return Preferences.ResolveLayout(overrides);
     }
 
@@ -61,14 +81,36 @@ public interface IAutomationPreferencesBuild : IFalloutBuild
     Target ShowAnarchyPreferences => d => d.Description("Shows saved Anarchy overrides and fallback descriptions")
         .Executes(() => {
             var invocation = new Dictionary<string, (JsonNode? Value, string Source)>();
-            if (LayeringModeOverride is { } mode) invocation["layering.mode"] = (JsonValue.Create(mode), "Fallout parameter");
-            if (LayeringLayers is { } layers) invocation["layering.layers"] = (JsonSerializer.SerializeToNode(layers), "Fallout parameter");
-            if (LayeringRoot is { } root) invocation["layering.root"] = (JsonValue.Create(root), "Fallout parameter");
-            if (LayeringLibraryRoot is { } library) invocation["layering.libraryRoot"] = (JsonValue.Create(library), "Fallout parameter");
+            if (LayeringModeOverride is { } mode)
+            {
+                invocation["layering.mode"] = (JsonValue.Create(mode), "Fallout parameter");
+            }
+
+            if (LayeringLayers is { } layers)
+            {
+                invocation["layering.layers"] = (JsonSerializer.SerializeToNode(layers), "Fallout parameter");
+            }
+
+            if (LayeringRoot is { } root)
+            {
+                invocation["layering.root"] = (JsonValue.Create(root), "Fallout parameter");
+            }
+
+            if (LayeringLibraryRoot is { } library)
+            {
+                invocation["layering.libraryRoot"] = (JsonValue.Create(library), "Fallout parameter");
+            }
+
             if (LayeringApplicationFolders is { } folders)
+            {
                 invocation["layering.applicationFolders"] = (JsonNode.Parse(folders), "Fallout parameter");
+            }
+
             var description = Preferences.Describe(invocation, ResolveLayering());
-            if (Verbosity != Verbosity.Quiet) Console.WriteLine(description);
+            if (Verbosity != Verbosity.Quiet)
+            {
+                Console.WriteLine(description);
+            }
         });
     /// <summary>Explicitly saves a typed preference, retaining unrelated overrides.</summary>
     Target SetAnarchyPreference => d => d.Description("Saves one typed Anarchy preference")
@@ -82,11 +124,17 @@ public interface IAutomationPreferencesBuild : IFalloutBuild
     Target ConfigureAnarchyPreferences => d => d.Description("Interactively edits an optional Anarchy override")
         .Executes(() => {
             if (IsServerBuild || Console.IsInputRedirected)
+            {
                 throw new InvalidOperationException("Interactive input unavailable; use SetAnarchyPreference or UnsetAnarchyPreference.");
+            }
+
             var key = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("Preference").AddChoices(AutomationPreferences.Keys));
             var value = AnsiConsole.Ask<string>("JSON value (use config unset to restore a default):");
             var edited = Preferences.With(key, value);
             Console.WriteLine(edited.Describe());
-            if (AnsiConsole.Confirm("Save these overrides?", false)) edited.Save(RootDirectory);
+            if (AnsiConsole.Confirm("Save these overrides?", false))
+            {
+                edited.Save(RootDirectory);
+            }
         });
 }

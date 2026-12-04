@@ -89,7 +89,7 @@ public class HttpClientConfigurationTest
 
         var pending = client.GetAsync("orders", source.Token);
         await started.Task.WaitAsync(source.Token);
-        source.Cancel();
+        await source.CancelAsync();
 
         var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
         exception.CancellationToken.Should().Be(source.Token);
@@ -133,7 +133,7 @@ public class HttpClientConfigurationTest
 
         var pending = client.GetAsync("orders", source.Token);
         await started.Task.WaitAsync(TestContext.Current.CancellationToken);
-        source.Cancel();
+        await source.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
     }

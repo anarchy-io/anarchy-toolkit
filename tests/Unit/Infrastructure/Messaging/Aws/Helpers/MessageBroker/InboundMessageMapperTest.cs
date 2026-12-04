@@ -51,7 +51,8 @@ public class InboundMessageMapperTest : TestCaseBase
     {
         var groupId = TestHelper.RandomId("GroupId");
         var fixtureBody = TestHelper.RandomObject();
-        var fixtureSqsEvent = new SQSEvent {
+        var fixtureSqsEvent = new SQSEvent
+        {
             Records = [
                 SqsMessageFixture.WithUncompressedBody(fixtureBody, groupId),
                 SqsMessageFixture.WithZlibBody(fixtureBody, groupId),

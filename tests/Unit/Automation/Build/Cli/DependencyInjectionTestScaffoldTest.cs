@@ -17,7 +17,8 @@ public sealed class DependencyInjectionTestScaffoldTest
         var root = Directory.CreateTempSubdirectory("anarchy-di-bootstrap-").FullName;
         try
         {
-            var plan = new SolutionPlan("Shop", root, SolutionLayout.Default, Applications()) {
+            var plan = new SolutionPlan("Shop", root, SolutionLayout.Default, Applications())
+            {
                 TestKinds = ["Unit", "EndToEnd"],
                 SharedAppSettings = sharedSettings
             };
@@ -43,10 +44,20 @@ public sealed class DependencyInjectionTestScaffoldTest
             var prompter = new ScriptedPrompter();
             var tool = new ToolApplication(prompter, ToolkitSolutionFixture.Versions, root);
             tool.Run(["bootstrap", "Shop", "--output", root, "--no-tests"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
-            if (testsFirst) tool.Run(["scaffold", "tests", "integration"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
+            if (testsFirst)
+            {
+                tool.Run(["scaffold", "tests", "integration"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
+            }
+
             foreach (var (kind, name) in new[] { ("api", "Orders"), ("ui", "Admin"), ("job", "Worker") })
+            {
                 tool.Run(["scaffold", kind, name], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
-            if (!testsFirst) tool.Run(["scaffold", "tests", "integration"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
+            }
+
+            if (!testsFirst)
+            {
+                tool.Run(["scaffold", "tests", "integration"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
+            }
 
             AssertGeneratedTests(root, "Integration");
         }

@@ -9,7 +9,8 @@ public class LayeringTest
 {
     private static readonly SolutionLayout Monorepo = SolutionLayout.Default;
 
-    private static readonly SolutionLayout SingleApplication = new(LayeringMode.Folder, ["Core", "Infrastructure", "Bootstrap", "Runtime", "Apps"]) {
+    private static readonly SolutionLayout SingleApplication = new(LayeringMode.Folder, ["Core", "Infrastructure", "Bootstrap", "Runtime", "Apps"])
+    {
         LibraryRoot = "src",
         ApplicationFolders = new Dictionary<string, string> { ["src/App"] = "Apps" }
     };
@@ -136,13 +137,15 @@ public class LayeringTest
     {
         var layout = SolutionLayoutPresets.Create(preset, ApplicationKind.Api, "Shop", "code");
         if (mode == LayeringMode.Prefix)
+        {
             layout = layout with { Mode = mode, LibraryRoot = null, ApplicationFolders = new Dictionary<string, string>() };
+        }
 
         Func<string, string> libraryPath = mode == LayeringMode.Folder
             ? layout.LibraryProjectPath
             : layer => $"code/{layer}/{layer}.csproj";
-        var core = Located(layout, mode == LayeringMode.Folder ? "Core" : "Core", libraryPath("Core"));
-        var infrastructure = Located(layout, mode == LayeringMode.Folder ? "Infrastructure" : "Infrastructure", libraryPath("Infrastructure"), core.Name);
+        var core = Located(layout, "Core", libraryPath("Core"));
+        var infrastructure = Located(layout, "Infrastructure", libraryPath("Infrastructure"), core.Name);
         var configuration = Located(layout, "Bootstrap", libraryPath("Bootstrap"), infrastructure.Name);
         var runtime = Located(layout, "Runtime", libraryPath("Runtime"), configuration.Name);
         var appPath = mode == LayeringMode.Folder
@@ -265,7 +268,7 @@ public class LayeringTest
             .Select(path => LayeringTasks.GetLayer(Path.GetFileNameWithoutExtension(path), path, layout))
             .ToArray();
 
-        projects.Should().NotBeEmpty().And.OnlyContain(layer => layer == LayeringTasks.Testing || layout.Layers.Contains(layer!));
+        projects.Should().NotBeEmpty().And.OnlyContain(layer => layer == LayeringTasks.Testing || layout.Layers.Contains(layer));
         LayeringTasks.GetLayer("Automation.Build.Cli", "src/Automation.Build.Cli/Automation.Build.Cli.csproj", layout).Should().Be("Automation");
         LayeringTasks.GetLayer("_build", "build/_build.csproj", layout).Should().BeNull();
     }

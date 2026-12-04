@@ -4,7 +4,7 @@ using Spectre.Console;
 
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Service.Container;
 
-public class LocalContainerTasksTest : IDisposable
+public sealed class LocalContainerTasksTest : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "anarchy-containers-" + Guid.NewGuid());
     private readonly StringWriter _output = new();
@@ -23,7 +23,8 @@ public class LocalContainerTasksTest : IDisposable
         Console(AnsiSupport.No, InteractionSupport.No), _sleeps.Add);
 
     // Default enrichers detect CI (e.g. GitHub Actions) and override the ANSI and interactivity settings.
-    private IAnsiConsole Console(AnsiSupport ansi, InteractionSupport interactive) => AnsiConsole.Create(new AnsiConsoleSettings {
+    private IAnsiConsole Console(AnsiSupport ansi, InteractionSupport interactive) => AnsiConsole.Create(new AnsiConsoleSettings
+    {
         Out = new AnsiConsoleOutput(_output),
         Ansi = ansi,
         Interactive = interactive,
@@ -223,7 +224,11 @@ public class LocalContainerTasksTest : IDisposable
             IReadOnlyDictionary<string, string>? environment = null)
         {
             var command = string.Join(" ", [executable, .. arguments]);
-            if (!_responses.TryGetValue(command, out var queue) || queue.Count == 0) return (1, "", $"unexpected: {command}");
+            if (!_responses.TryGetValue(command, out var queue) || queue.Count == 0)
+            {
+                return (1, "", $"unexpected: {command}");
+            }
+
             var (exitCode, output) = queue.Count > 1 ? queue.Dequeue() : queue.Peek();
             return (exitCode, output, "");
         }
@@ -231,7 +236,11 @@ public class LocalContainerTasksTest : IDisposable
         public int Stream(string executable, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string>? environment = null)
         {
             Streamed.Add(string.Join(" ", [executable, .. arguments]));
-            if (executable != "docker" || arguments[0] == "compose") Environments.Add(environment);
+            if (executable != "docker" || arguments[0] == "compose")
+            {
+                Environments.Add(environment);
+            }
+
             return StreamExitCode;
         }
     }

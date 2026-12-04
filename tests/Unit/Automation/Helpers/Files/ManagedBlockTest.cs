@@ -131,7 +131,7 @@ public class ManagedBlockTest
         var merged = ManagedFiles.TryMerge("Makefile", existing, packaged);
 
         merged.Should().Be("include extra.mk\n# >>> anarchy-toolkit: managed >>>\nbuild:\n\tdotnet build\n# <<< anarchy-toolkit <<<\n\nmine:\n\techo mine\n");
-        ManagedFiles.TryMerge("Makefile", merged!, packaged).Should().BeSameAs(merged);
+        ManagedFiles.TryMerge("Makefile", merged, packaged).Should().BeSameAs(merged);
     }
 
     [Fact]

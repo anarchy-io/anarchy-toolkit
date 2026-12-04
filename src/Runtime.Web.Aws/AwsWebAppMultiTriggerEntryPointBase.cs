@@ -131,7 +131,9 @@ public abstract class AwsWebAppMultiTriggerEntryPointBase<T> where T : class, IW
         finally
         {
             if (function.Services is { } services)
+            {
                 await services.FlushMetricsAsync();
+            }
         }
     }
 

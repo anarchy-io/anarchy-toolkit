@@ -36,8 +36,10 @@ public class DefaultExceptionResponseMapper(ExceptionHandlingOptions options, IH
         var includeDetails = options.IncludeExceptionDetails ?? environment?.IsLocal() ?? true;
 
         if (options.UseProblemDetails)
+        {
             return new ExceptionResponse(statusCode, BuildProblemDetails(context, exception, statusCode, includeDetails),
                 ProblemJsonContentType);
+        }
 
         return includeDetails
             ? new ExceptionResponse(statusCode, new ExceptionReport(exception))
@@ -52,7 +54,8 @@ public class DefaultExceptionResponseMapper(ExceptionHandlingOptions options, IH
     {
         var baseException = exception is UnitOfWorkSessionException ? exception.GetBaseException() : exception;
 
-        return baseException switch {
+        return baseException switch
+        {
             InvalidOperationException or JsonException => StatusCodes.Status400BadRequest,
             _ => StatusCodes.Status500InternalServerError
         };
@@ -60,7 +63,8 @@ public class DefaultExceptionResponseMapper(ExceptionHandlingOptions options, IH
 
     private ProblemDetails BuildProblemDetails(HttpContext context, Exception exception, int statusCode, bool includeDetails)
     {
-        var problem = new ProblemDetails {
+        var problem = new ProblemDetails
+        {
             Status = statusCode,
             Title = ReasonPhrases.GetReasonPhrase(statusCode),
             Type = $"https://httpstatuses.io/{statusCode}",

@@ -43,7 +43,7 @@ public sealed class HeartbeatWorker : WorkerBase
         var caller = this.CalledFrom();
 
         _telemetry.Log(LogLevel.Information, caller, null, "My heart is still beating...");
-        _telemetry.IncrementCounter(caller, _metricSuffix, 1, [new("success", true)]);
+        _telemetry.IncrementCounter(caller, _metricSuffix, 1, new KeyValuePair<string, object?>("success", true));
 
         return Task.FromResult(true);
     }

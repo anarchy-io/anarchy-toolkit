@@ -16,7 +16,11 @@ internal static class BuildConsole
 
     private static readonly Lazy<IAnsiConsole> DefaultConsole = new(() => {
         var console = AnsiConsole.Create(new AnsiConsoleSettings());
-        if (Console.IsOutputRedirected) console.Profile.Width = Math.Max(console.Profile.Width, RedirectedWidth);
+        if (Console.IsOutputRedirected)
+        {
+            console.Profile.Width = Math.Max(console.Profile.Width, RedirectedWidth);
+        }
+
         return console;
     });
 
@@ -30,7 +34,11 @@ internal static class BuildConsole
     /// </summary>
     internal static void Section(string title, DotNetVerbosity? verbosity = null)
     {
-        if (DotNetVerbosity.quiet.Equals(verbosity)) return;
+        if (DotNetVerbosity.quiet.Equals(verbosity))
+        {
+            return;
+        }
+
         Out.WriteLine();
         Out.Write(new Rule($"[blue bold]{Markup.Escape(title)}[/]").LeftJustified());
         Out.WriteLine();
@@ -41,7 +49,11 @@ internal static class BuildConsole
     /// </summary>
     internal static void Skipped(string message, DotNetVerbosity? verbosity = null)
     {
-        if (DotNetVerbosity.quiet.Equals(verbosity)) return;
+        if (DotNetVerbosity.quiet.Equals(verbosity))
+        {
+            return;
+        }
+
         Out.WriteLine();
         Out.MarkupLine($"[yellow]{Markup.Escape(message)}[/]");
     }
@@ -51,7 +63,11 @@ internal static class BuildConsole
     /// </summary>
     internal static void Success(string message, DotNetVerbosity? verbosity = null)
     {
-        if (DotNetVerbosity.quiet.Equals(verbosity)) return;
+        if (DotNetVerbosity.quiet.Equals(verbosity))
+        {
+            return;
+        }
+
         Out.WriteLine();
         Out.MarkupLine($"[green]{Markup.Escape(message)}[/]");
     }
@@ -72,7 +88,11 @@ internal static class BuildConsole
     internal static Table Table(params string[] columns)
     {
         var table = new Table().RoundedBorder().BorderColor(Color.Grey);
-        foreach (var column in columns) table.AddColumn($"[bold]{Markup.Escape(column)}[/]");
+        foreach (var column in columns)
+        {
+            table.AddColumn($"[bold]{Markup.Escape(column)}[/]");
+        }
+
         return table;
     }
 
@@ -81,7 +101,11 @@ internal static class BuildConsole
     /// </summary>
     internal static void Write(Table table, DotNetVerbosity? verbosity = null)
     {
-        if (DotNetVerbosity.quiet.Equals(verbosity)) return;
+        if (DotNetVerbosity.quiet.Equals(verbosity))
+        {
+            return;
+        }
+
         Out.WriteLine();
         Out.Write(table);
     }

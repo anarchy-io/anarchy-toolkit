@@ -95,7 +95,7 @@ public abstract class DbRepositoryBase<TDbConnection>
                 }
             }
 
-            throw new EmbeddedSqlNotFoundException(sqlFileName, _namespaceAssemblies.Select(x => x.Namespace));
+            throw new EmbeddedSqlNotFoundException(key, _namespaceAssemblies.Select(x => x.Namespace));
         });
     }
 }

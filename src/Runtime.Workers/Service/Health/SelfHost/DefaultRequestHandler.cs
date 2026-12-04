@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Anarchy.Toolkit.Runtime.Workers.Service.Health.SelfHost;
 
-internal class DefaultRequestHandler
+internal static class DefaultRequestHandler
 {
     public static Task HandleRequestAsync(HttpContext context)
     {

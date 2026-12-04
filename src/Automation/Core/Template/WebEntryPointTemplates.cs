@@ -10,20 +10,26 @@ internal static class WebEntryPointTemplates
 {
     public static IReadOnlyDictionary<string, string> Render(ApplicationContext context)
     {
-        var files = new Dictionary<string, string> {
-            [EntryPointFile(context.App)] = TemplateFiles.Render("Web/EntryPoint.cs", new Dictionary<string, string> {
+        var files = new Dictionary<string, string>
+        {
+            [EntryPointFile(context.App)] = TemplateFiles.Render("Web/EntryPoint.cs", new Dictionary<string, string>
+            {
                 ["Namespace"] = context.Namespace,
                 ["Usings"] = PresetRendering.EntryPointUsings(context),
                 ["Run"] = Run(context, ApplicationTemplates.PortsOf(context))
             })
         };
         if (context.App.ApiLambda)
-            files["EntryPointLambda.cs"] = TemplateFiles.Render("Web/EntryPointLambda.cs", new Dictionary<string, string> {
+        {
+            files["EntryPointLambda.cs"] = TemplateFiles.Render("Web/EntryPointLambda.cs", new Dictionary<string, string>
+            {
                 ["Namespace"] = context.Namespace,
                 ["Usings"] = PresetRendering.EntryPointUsings(context),
                 ["Startup"] = context.StartupName,
                 ["Body"] = LambdaBody(context)
             });
+        }
+
         return files;
     }
 
@@ -41,7 +47,9 @@ internal static class WebEntryPointTemplates
         var hooks = PresetRendering.Hooks(context, "            ");
         var usesStore = PresetRendering.UsesParameterStore(context);
         if (hooks.Length == 0 && !usesStore)
+        {
             return $"WebAppEntryPoint.Run<{startup}>(args, {ports.Http}, {ports.Https})";
+        }
 
         var arguments = new List<string> { "args", $"new WebHostOptions {{ PortInsecure = {ports.Http}, PortSecure = {ports.Https} }}" };
         if (hooks.Length > 0)
@@ -50,8 +58,11 @@ internal static class WebEntryPointTemplates
             arguments.Add($"configureContainerWebApplicationBuilder: builder => {{\n{hooks}        }}");
         }
         if (usesStore)
+        {
             arguments.Add("configureAppConfiguration: (configuration, environment) =>\n            " +
                           PresetRendering.ParameterStoreCall(context, "configuration", "environment"));
+        }
+
         return $"WebAppEntryPoint.Run<{startup}>(\n        {string.Join(",\n        ", arguments)})";
     }
 

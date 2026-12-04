@@ -7,7 +7,8 @@ namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Template;
 
 public class PresetRenderingTest
 {
-    private static readonly ScaffoldExtras Extras = new() {
+    private static readonly ScaffoldExtras Extras = new()
+    {
         Modules = new PresetCode { Usings = ["Acme.Telemetry"], Lines = ["new ModuleAcmeTelemetry()"] },
         HostBuilderHooks = new PresetCode { Usings = ["Acme.Hosting"], Lines = ["AcmeEnvironments.Configure()"] },
         ParameterStorePaths = ["/acme/${env:STAGE}/orders"]
@@ -87,7 +88,8 @@ public class PresetRenderingTest
     }
 
     private static IReadOnlyDictionary<string, string> Render(ApplicationSpec app, ScaffoldExtras extras) =>
-        ApplicationTemplates.Render(new ApplicationContext(app, "Orders", "Orders", null, (5000, 5001), null) {
+        ApplicationTemplates.Render(new ApplicationContext(app, "Orders", "Orders", null, (5000, 5001), null)
+        {
             Extras = extras,
             ExtraPackages = app.PackageIds.Skip(1).Select(id => (id, (string?)null)).ToArray()
         });

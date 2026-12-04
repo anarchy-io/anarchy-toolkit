@@ -9,7 +9,8 @@ namespace Anarchy.Toolkit.Runtime.Web.Ui.Infrastructure.Http.Client.Exceptions;
 /// </summary>
 public class DownstreamHttpRequestException : HttpRequestException
 {
-    private static readonly JsonSerializerOptions IndentedJsonOptions = new() {
+    private static readonly JsonSerializerOptions IndentedJsonOptions = new()
+    {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
@@ -87,7 +88,10 @@ public class DownstreamHttpRequestException : HttpRequestException
 
     private static JsonElement? TryParseJson(string content)
     {
-        if (string.IsNullOrWhiteSpace(content)) return null;
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return null;
+        }
 
         try
         {
@@ -102,7 +106,10 @@ public class DownstreamHttpRequestException : HttpRequestException
 
     private static string? TryGetSummary(JsonElement json)
     {
-        if (json.ValueKind != JsonValueKind.Object) return null;
+        if (json.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
 
         foreach (var name in SummaryPropertyNames)
         {

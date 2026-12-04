@@ -37,7 +37,10 @@ public class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompter
     {
         Console.WriteLine();
         Console.Write(new Rule($"[bold cyan]{Markup.Escape(title)}[/]").LeftJustified());
-        if (description is not null) Console.MarkupLine($"[grey]{Markup.Escape(description)}[/]");
+        if (description is not null)
+        {
+            Console.MarkupLine($"[grey]{Markup.Escape(description)}[/]");
+        }
     }
 
     /// <inheritdoc/>
@@ -52,8 +55,16 @@ public class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompter
                 output.WriteLine(command.Usage);
                 output.WriteLine("  " + command.Description);
             }
-            foreach (var section in usage.Sections) output.WriteLine(section.Heading + ": " + section.Text);
-            if (usage.Note is not null) output.WriteLine(usage.Note);
+            foreach (var section in usage.Sections)
+            {
+                output.WriteLine(section.Heading + ": " + section.Text);
+            }
+
+            if (usage.Note is not null)
+            {
+                output.WriteLine(usage.Note);
+            }
+
             output.Flush();
             return;
         }
@@ -72,7 +83,11 @@ public class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompter
             Console.MarkupLine($"[bold yellow]{Markup.Escape(section.Heading)}[/]");
             Console.MarkupLine(Markup.Escape(section.Text));
         }
-        if (usage.Note is null) return;
+        if (usage.Note is null)
+        {
+            return;
+        }
+
         Console.WriteLine();
         Console.MarkupLine($"[grey]{Markup.Escape(usage.Note)}[/]");
     }
@@ -85,8 +100,14 @@ public class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompter
             .Validate(answer => validate(answer.Trim()) is { } error
                 ? ValidationResult.Error("[red]" + Markup.Escape(error) + "[/]")
                 : ValidationResult.Success());
-        if (defaultValue == "") textPrompt.AllowEmpty();
-        else if (defaultValue is not null) textPrompt.DefaultValue(defaultValue);
+        if (defaultValue == "")
+        {
+            textPrompt.AllowEmpty();
+        }
+        else if (defaultValue is not null)
+        {
+            textPrompt.DefaultValue(defaultValue);
+        }
 
         return Console.Prompt(textPrompt).Trim();
     }
@@ -126,7 +147,10 @@ public class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompter
         string? current = null;
         void Complete()
         {
-            if (current is not null) Console.MarkupLine($"[green]✓[/] {Markup.Escape(current)}");
+            if (current is not null)
+            {
+                Console.MarkupLine($"[green]✓[/] {Markup.Escape(current)}");
+            }
         }
 
         if (!Console.Profile.Capabilities.Interactive)
@@ -154,7 +178,10 @@ public class SpectreWizardPrompter(IAnsiConsole console) : IWizardPrompter
         Console.Write(new Panel(new Markup(string.Join("\n", steps.Select(step => "[blue]" + Markup.Escape(step) + "[/]"))))
             .Header($"[green]{Markup.Escape(title)}[/] - next steps")
             .Border(BoxBorder.Rounded));
-        if (note is not null) Console.MarkupLine($"[grey]{Markup.Escape(note)}[/]");
+        if (note is not null)
+        {
+            Console.MarkupLine($"[grey]{Markup.Escape(note)}[/]");
+        }
     }
 
     /// <inheritdoc/>

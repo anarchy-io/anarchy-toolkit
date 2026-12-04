@@ -25,7 +25,10 @@ public interface IWizardPrompter
     void ShowSection(string title, string? description = null)
     {
         Info(title);
-        if (description is not null) Info(description);
+        if (description is not null)
+        {
+            Info(description);
+        }
     }
 
     /// <summary>
@@ -40,8 +43,15 @@ public interface IWizardPrompter
             Info(command.Usage);
             Info("  " + command.Description);
         }
-        foreach (var section in usage.Sections) Info(section.Heading + ": " + section.Text);
-        if (usage.Note is not null) Info(usage.Note);
+        foreach (var section in usage.Sections)
+        {
+            Info(section.Heading + ": " + section.Text);
+        }
+
+        if (usage.Note is not null)
+        {
+            Info(usage.Note);
+        }
     }
 
     /// <summary>

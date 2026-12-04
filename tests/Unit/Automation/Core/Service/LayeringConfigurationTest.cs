@@ -20,7 +20,9 @@ public class LayeringConfigurationTest
     public void Parse_GivenNoLayeringOverrides_UsesTheInCodeFolderLayout()
     {
         foreach (var json in new[] { "{}", "{ \"layering\": {} }" })
+        {
             Parse(json).Should().BeEquivalentTo(SolutionLayout.Default);
+        }
     }
 
     [Fact]
@@ -31,7 +33,8 @@ public class LayeringConfigurationTest
         layout.Mode.Should().Be(LayeringMode.Folder);
         layout.Root.Should().Be("code");
         layout.LibraryRoot.Should().Be("code/Library");
-        layout.ApplicationFolders.Should().BeEquivalentTo(new Dictionary<string, string> {
+        layout.ApplicationFolders.Should().BeEquivalentTo(new Dictionary<string, string>
+        {
             ["code/Apps/Apis"] = "Apps",
             ["code/Apps/Jobs"] = "Apps",
             ["code/Apps/Ui"] = "Apps",
@@ -90,13 +93,16 @@ public class LayeringConfigurationTest
     {
         var prefix = new SolutionLayout(LayeringMode.Prefix, ["Core", "Web"]);
         var prefixSingle = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop", mode: LayeringMode.Prefix);
-        var single = new SolutionLayout(LayeringMode.Folder, ["Core", "Web"]) {
+        var single = new SolutionLayout(LayeringMode.Folder, ["Core", "Web"])
+        {
             LibraryRoot = "src",
             ApplicationFolders = new Dictionary<string, string> { ["src/App"] = "Web" }
         };
 
         foreach (var layout in new[] { SolutionLayout.Default, prefix, prefixSingle, single })
+        {
             Parse(LayeringConfiguration.ToJson(layout)).Should().BeEquivalentTo(layout);
+        }
 
         var json = JsonNode.Parse(LayeringConfiguration.ToJson(prefix))!.AsObject();
         json["$schema"]!.GetValue<string>().Should().Be(LayeringConfiguration.SchemaUrl);
@@ -217,7 +223,8 @@ public class LayeringConfigurationTest
         LayeringTasks.DefaultLayers.Should().Equal(SolutionLayout.DefaultLayers);
     }
 
-    private static bool ContainsRequired(JsonNode node) => node switch {
+    private static bool ContainsRequired(JsonNode node) => node switch
+    {
         JsonObject obj => obj.ContainsKey("required") || obj.Any(pair => ContainsRequired(pair.Value!)),
         JsonArray array => array.Any(item => item is not null && ContainsRequired(item)),
         _ => false

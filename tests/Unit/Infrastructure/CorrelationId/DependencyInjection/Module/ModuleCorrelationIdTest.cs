@@ -33,7 +33,8 @@ public class ModuleCorrelationIdTest
     public void RegisterServices_WithFactory_BindsOptionsFromConfiguration()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> {
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
                 ["CorrelationId:CorrelationIdHeaderName"] = "X-Correlation-Id",
                 ["CorrelationId:Behavior"] = nameof(CorrelationIdBehavior.ThrowIfMissing),
             })

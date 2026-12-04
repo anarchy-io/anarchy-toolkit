@@ -14,7 +14,7 @@ namespace Anarchy.Toolkit.Automation.Core.Service;
 /// show or apply them. Versions must be stable <c>major.minor.patch</c> versions. Git is run as a local process (see
 /// <see cref="Git"/>). <see cref="ReleaseNotesTasks"/> builds on the change detection of this class.
 /// </remarks>
-public static class ReleaseVersionTasks
+public static partial class ReleaseVersionTasks
 {
     /// <summary>
     /// A semantic version increment, ordered from smallest to largest.
@@ -49,15 +49,26 @@ public static class ReleaseVersionTasks
     public static IReadOnlyList<Project> ReadProjects(IEnumerable<string> paths, Func<string, string> read)
     {
         var files = paths.Select(Path.GetFullPath).Order(StringComparer.Ordinal).ToArray();
-        if (files.Length == 0) throw new InvalidOperationException("No projects selected for versioning.");
+        if (files.Length == 0)
+        {
+            throw new InvalidOperationException("No projects selected for versioning.");
+        }
+
         var selected = files.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (selected.Count != files.Length) throw new InvalidOperationException("Duplicate project paths selected for versioning.");
+        if (selected.Count != files.Length)
+        {
+            throw new InvalidOperationException("Duplicate project paths selected for versioning.");
+        }
+
         return files.Select(path => {
             var content = read(path);
             var xml = XDocument.Parse(content, LoadOptions.PreserveWhitespace);
             var versions = xml.Descendants().Where(e => e.Name.LocalName == "Version").ToArray();
             if (versions.Length != 1 || versions[0].AncestorsAndSelf().Any(e => e.Attribute("Condition") != null))
+            {
                 throw new InvalidOperationException($"{path} must have exactly one unconditional Version element.");
+            }
+
             var version = versions[0].Value.Trim();
             Parse(version);
             var references = xml.Descendants().Where(e => e.Name.LocalName == "ProjectReference")
@@ -65,7 +76,10 @@ public static class ReleaseVersionTasks
                 .Where(include => include != null)
                 .Select(include => {
                     if (include!.IndexOfAny(['$', '@', '*', '?', ';']) >= 0)
+                    {
                         throw new InvalidOperationException($"Unsupported project reference '{include}' in {path}.");
+                    }
+
                     return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, include.Replace('\\', Path.DirectorySeparatorChar)));
                 })
                 .Where(selected.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -83,7 +97,10 @@ public static class ReleaseVersionTasks
     public static IReadOnlyList<Project> Dependents(IReadOnlyCollection<Project> projects, IEnumerable<string> projectNames)
     {
         var nameList = projectNames.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (nameList.Length == 0) return [];
+        if (nameList.Length == 0)
+        {
+            return [];
+        }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var queue = new Queue<string>();
@@ -92,10 +109,14 @@ public static class ReleaseVersionTasks
         {
             var matches = projects.Where(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length != 1)
+            {
                 throw new InvalidOperationException($"Expected one project named '{name}', found {matches.Length}.");
+            }
 
             if (seen.Add(matches[0].Path))
+            {
                 queue.Enqueue(matches[0].Path);
+            }
         }
 
         while (queue.TryDequeue(out var dependency))
@@ -103,7 +124,9 @@ public static class ReleaseVersionTasks
             foreach (var project in projects.Where(p => p.References.Contains(dependency, StringComparer.OrdinalIgnoreCase)))
             {
                 if (seen.Add(project.Path))
+                {
                     queue.Enqueue(project.Path);
+                }
             }
         }
 
@@ -130,7 +153,8 @@ public static class ReleaseVersionTasks
     public static string Increment(string version, Bump bump)
     {
         var (major, minor, patch) = Parse(version);
-        return bump switch {
+        return bump switch
+        {
             Bump.Major => $"{checked(major + 1)}.0.0",
             Bump.Minor => $"{major}.{checked(minor + 1)}.0",
             Bump.Patch => $"{major}.{minor}.{checked(patch + 1)}",
@@ -153,9 +177,14 @@ public static class ReleaseVersionTasks
         foreach (var project in Dependents(projects, names))
         {
             var pattern = @"(<Version>\s*)" + Regex.Escape(project.Version) + @"(\s*</Version>)";
-            var matches = Regex.Matches(project.Content, pattern);
-            if (matches.Count != 1) throw new InvalidOperationException($"Cannot safely update Version in {project.Path}.");
-            var updated = Regex.Replace(project.Content, pattern, m => m.Groups[1].Value + Increment(project.Version, bump) + m.Groups[2].Value);
+            var matches = Regex.Matches(project.Content, pattern, RegexOptions.None, RegexTimeout);
+            if (matches.Count != 1)
+            {
+                throw new InvalidOperationException($"Cannot safely update Version in {project.Path}.");
+            }
+
+            var updated = Regex.Replace(project.Content, pattern,
+                m => m.Groups[1].Value + Increment(project.Version, bump) + m.Groups[2].Value, RegexOptions.None, RegexTimeout);
             result.Add(project.Path, updated);
         }
         return result;
@@ -186,7 +215,9 @@ public static class ReleaseVersionTasks
                 !Enum.TryParse<Bump>(parts[1].Trim(), true, out var bump) || !Enum.IsDefined(bump) ||
                 !string.Equals(parts[1].Trim(), bump.ToString(), StringComparison.OrdinalIgnoreCase) ||
                 !roots.TryAdd(parts[0].Trim(), bump))
+            {
                 throw new InvalidReleasePlanEntryException(raw);
+            }
         }
         return roots;
     }
@@ -198,10 +229,19 @@ public static class ReleaseVersionTasks
     public static IReadOnlySet<string> ParseReleaseExemptions(string? exemptions)
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (exemptions == null) return names;
+        if (exemptions == null)
+        {
+            return names;
+        }
+
         foreach (var raw in exemptions.Split(','))
+        {
             if (string.IsNullOrWhiteSpace(raw) || !names.Add(raw.Trim()))
+            {
                 throw new InvalidReleasePlanEntryException(raw);
+            }
+        }
+
         return names;
     }
 
@@ -220,15 +260,27 @@ public static class ReleaseVersionTasks
         IReadOnlyDictionary<string, Bump> roots, IReadOnlyDictionary<string, string> baseline,
         IReadOnlySet<string>? exemptions = null)
     {
-        if (roots.Count == 0) throw new InvalidReleasePlanEntryException("");
+        if (roots.Count == 0)
+        {
+            throw new InvalidReleasePlanEntryException("");
+        }
+
         var exempt = new HashSet<string>(exemptions ?? new HashSet<string>(), StringComparer.OrdinalIgnoreCase);
         var required = new Dictionary<string, Bump>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, bump) in roots.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            if (!Enum.IsDefined(bump)) throw new InvalidReleasePlanEntryException(name);
+            if (!Enum.IsDefined(bump))
+            {
+                throw new InvalidReleasePlanEntryException(name);
+            }
+
             foreach (var project in Dependents(projects, name))
+            {
                 if (!required.TryGetValue(project.Path, out var previous) || bump > previous)
+                {
                     required[project.Path] = bump;
+                }
+            }
         }
 
         foreach (var name in exempt.Order(StringComparer.Ordinal))
@@ -236,19 +288,35 @@ public static class ReleaseVersionTasks
             var matches = projects.Where(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length != 1 || !required.ContainsKey(matches[0].Path) ||
                 (baseline.TryGetValue(matches[0].Path, out var old) && Parse(old) != Parse(matches[0].Version)))
+            {
                 throw new InvalidReleasePlanExemptionException(name);
+            }
         }
 
         var versions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var project in projects.Where(p => required.ContainsKey(p.Path)).OrderBy(p => p.Name, StringComparer.Ordinal))
         {
-            if (exempt.Contains(project.Name)) continue;
-            if (!baseline.TryGetValue(project.Path, out var old)) throw new ReleasePlanBaselineMissingException(project.Name);
+            if (exempt.Contains(project.Name))
+            {
+                continue;
+            }
+
+            if (!baseline.TryGetValue(project.Path, out var old))
+            {
+                throw new ReleasePlanBaselineMissingException(project.Name);
+            }
+
             var minimum = Increment(old, required[project.Path]);
             var comparison = Parse(project.Version).CompareTo(Parse(old));
             if (comparison < 0 || (comparison > 0 && Parse(project.Version).CompareTo(Parse(minimum)) < 0))
+            {
                 throw new InsufficientReleasePlanVersionException(project.Name, old, project.Version, minimum);
-            if (comparison == 0) versions.Add(project.Path, minimum);
+            }
+
+            if (comparison == 0)
+            {
+                versions.Add(project.Path, minimum);
+            }
         }
 
         var updated = projects.Select(p => versions.TryGetValue(p.Path, out var version) ? p with { Version = version } : p).ToArray();
@@ -256,15 +324,22 @@ public static class ReleaseVersionTasks
             string.Equals(p.Path, pair.Key, StringComparison.OrdinalIgnoreCase)))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
         var errors = Validate(updated, checkedBaseline);
-        if (errors.Count > 0) throw new InconsistentReleasePlanException(errors);
+        if (errors.Count > 0)
+        {
+            throw new InconsistentReleasePlanException(errors);
+        }
 
         var edits = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var project in projects.Where(p => versions.ContainsKey(p.Path)).OrderBy(p => p.Name, StringComparer.Ordinal))
         {
             var pattern = @"(<Version>\s*)" + Regex.Escape(project.Version) + @"(\s*</Version>)";
-            if (Regex.Matches(project.Content, pattern).Count != 1)
+            if (Regex.Matches(project.Content, pattern, RegexOptions.None, RegexTimeout).Count != 1)
+            {
                 throw new UnsafeReleasePlanProjectException(project.Path);
-            edits.Add(project.Path, Regex.Replace(project.Content, pattern, m => m.Groups[1].Value + versions[project.Path] + m.Groups[2].Value));
+            }
+
+            edits.Add(project.Path, Regex.Replace(project.Content, pattern,
+                m => m.Groups[1].Value + versions[project.Path] + m.Groups[2].Value, RegexOptions.None, RegexTimeout));
         }
         return edits;
     }
@@ -290,8 +365,15 @@ public static class ReleaseVersionTasks
             if (baseline.TryGetValue(project.Path, out var old))
             {
                 var comparison = Parse(project.Version).CompareTo(Parse(old));
-                if (comparison < 0) throw new InvalidOperationException($"{project.Name}: version decreased from {old} to {project.Version}.");
-                if (comparison > 0) continue;
+                if (comparison < 0)
+                {
+                    throw new InvalidOperationException($"{project.Name}: version decreased from {old} to {project.Version}.");
+                }
+
+                if (comparison > 0)
+                {
+                    continue;
+                }
             }
             result.Add(project.Path, edits[project.Path]);
         }
@@ -312,20 +394,30 @@ public static class ReleaseVersionTasks
         var errors = new List<string>();
         foreach (var project in projects)
         {
-            if (!baseline.TryGetValue(project.Path, out var old)) continue; // New packages have no previous version.
+            if (!baseline.TryGetValue(project.Path, out var old))
+            {
+                continue; // New packages have no previous version.
+            }
+
             var before = Parse(old);
             var after = Parse(project.Version);
-            if (after.CompareTo(before) < 0) errors.Add($"{project.Name}: version decreased from {old} to {project.Version}.");
-            changes[project.Path] = after.CompareTo(before) <= 0 ? null
-                : after.Major != before.Major ? Bump.Major
-                : after.Minor != before.Minor ? Bump.Minor : Bump.Patch;
+            if (after.CompareTo(before) < 0)
+            {
+                errors.Add($"{project.Name}: version decreased from {old} to {project.Version}.");
+            }
+
+            changes[project.Path] = ClassifyChange(before, after);
         }
         foreach (var project in projects.Where(p => changes.TryGetValue(p.Path, out var b) && b != null))
         {
             var required = changes[project.Path]!.Value;
             foreach (var dependent in Dependents(projects, project.Name).Where(p => p.Path != project.Path))
+            {
                 if (changes.TryGetValue(dependent.Path, out var actual) && (actual == null || actual < required))
+                {
                     errors.Add($"{dependent.Name}: needs at least a {required.ToString().ToLowerInvariant()} bump because it depends on {project.Name}.");
+                }
+            }
         }
         return errors;
     }
@@ -343,14 +435,20 @@ public static class ReleaseVersionTasks
     public static IReadOnlyList<string> Validate(IReadOnlyCollection<Project> projects, IReadOnlyDictionary<string, string> baseline,
         IReadOnlySet<string>? exemptions)
     {
-        if (exemptions == null || exemptions.Count == 0) return Validate(projects, baseline);
+        if (exemptions == null || exemptions.Count == 0)
+        {
+            return Validate(projects, baseline);
+        }
+
         var exempt = new HashSet<string>(exemptions, StringComparer.OrdinalIgnoreCase);
         foreach (var name in exempt.Order(StringComparer.Ordinal))
         {
             var matches = projects.Where(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length != 1 ||
                 (baseline.TryGetValue(matches[0].Path, out var old) && Parse(old) != Parse(matches[0].Version)))
+            {
                 throw new InvalidReleasePlanExemptionException(name);
+            }
         }
         var checkedBaseline = baseline.Where(pair => !projects.Any(p => exempt.Contains(p.Name) &&
             string.Equals(p.Path, pair.Key, StringComparison.OrdinalIgnoreCase)))
@@ -376,8 +474,16 @@ public static class ReleaseVersionTasks
         foreach (var path in paths.Select(Path.GetFullPath))
         {
             var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
-            if (relative.StartsWith("../", StringComparison.Ordinal)) throw new InvalidOperationException($"Project is outside repository: {path}");
-            if (!tracked.Contains(relative)) continue;
+            if (relative.StartsWith("../", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"Project is outside repository: {path}");
+            }
+
+            if (!tracked.Contains(relative))
+            {
+                continue;
+            }
+
             var content = Git(root, "show", $"{commit}:{relative}");
             result.Add(path, ReadProjects([path], _ => content)[0].Version);
         }
@@ -394,7 +500,10 @@ public static class ReleaseVersionTasks
     public static string ResolveCommit(string root, string revision)
     {
         if (string.IsNullOrWhiteSpace(revision) || revision.All(c => c == '0'))
+        {
             throw new InvalidOperationException("A valid Git commit is required for release detection.");
+        }
+
         return Git(root, "rev-parse", "--verify", "--end-of-options", revision + "^{commit}").Trim();
     }
 
@@ -409,11 +518,17 @@ public static class ReleaseVersionTasks
     {
         var commit = ResolveCommit(root, head);
         if (commit != ResolveCommit(root, "HEAD"))
+        {
             throw new InvalidOperationException("Release head must be the checked-out HEAD; check out the requested commit first.");
+        }
+
         var changes = Git(root, "diff", "--name-only", "-z", commit, "--", "src", "Directory.Packages.props",
             "Directory.Build.props", "Directory.Build.targets", "global.json", "nuget.config", "scripts", "Makefile", ".gitignore", ".editorconfig");
         var untracked = Git(root, "ls-files", "--others", "--exclude-standard", "-z", "--", "src", "scripts");
-        if (changes.Length != 0 || untracked.Length != 0) throw new InvalidOperationException("Release source or build settings have uncommitted changes. Commit or stash them before generating a release.");
+        if (changes.Length != 0 || untracked.Length != 0)
+        {
+            throw new InvalidOperationException("Release source or build settings have uncommitted changes. Commit or stash them before generating a release.");
+        }
     }
 
     /// <summary>
@@ -461,16 +576,26 @@ public static class ReleaseVersionTasks
     public static IReadOnlyDictionary<string, string> ParsePackageVersions(string xmlContent)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (string.IsNullOrWhiteSpace(xmlContent)) return result;
+        if (string.IsNullOrWhiteSpace(xmlContent))
+        {
+            return result;
+        }
+
         var doc = XDocument.Parse(xmlContent);
         var packageVersions = doc.Descendants().Where(e => e.Name.LocalName == "PackageVersion");
         foreach (var elem in packageVersions)
         {
             var id = (string?)elem.Attribute("Include") ?? (string?)elem.Attribute("Update");
-            if (string.IsNullOrWhiteSpace(id)) throw new InvalidOperationException("Unsupported PackageVersion without an Include or Update.");
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                throw new InvalidOperationException("Unsupported PackageVersion without an Include or Update.");
+            }
+
             var version = (string?)elem.Attribute("Version") ?? elem.Elements().FirstOrDefault(e => e.Name.LocalName == "Version")?.Value;
             if (string.IsNullOrWhiteSpace(version) || !result.TryAdd(id.Trim(), version.Trim()))
+            {
                 throw new InvalidOperationException($"Unsupported or duplicate central package version for {id}.");
+            }
         }
         return result;
     }
@@ -514,19 +639,24 @@ public static class ReleaseVersionTasks
     public static IReadOnlySet<string> ReadConsumedPackagesFromAssets(string assetsJsonContent)
     {
         var packages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (string.IsNullOrWhiteSpace(assetsJsonContent)) throw new InvalidOperationException("Restored assets file is empty.");
+        if (string.IsNullOrWhiteSpace(assetsJsonContent))
+        {
+            throw new InvalidOperationException("Restored assets file is empty.");
+        }
+
         using var doc = JsonDocument.Parse(assetsJsonContent);
         if (!doc.RootElement.TryGetProperty("libraries", out var libraries) || libraries.ValueKind != JsonValueKind.Object)
-            throw new InvalidOperationException("Restored assets file has no libraries object.");
         {
-            foreach (var property in libraries.EnumerateObject())
+            throw new InvalidOperationException("Restored assets file has no libraries object.");
+        }
+
+        foreach (var property in libraries.EnumerateObject())
+        {
+            if (property.Value.TryGetProperty("type", out var type) && string.Equals(type.GetString(), "package", StringComparison.OrdinalIgnoreCase))
             {
-                if (property.Value.TryGetProperty("type", out var type) && string.Equals(type.GetString(), "package", StringComparison.OrdinalIgnoreCase))
-                {
-                    var slash = property.Name.IndexOf('/');
-                    var packageId = slash >= 0 ? property.Name.Substring(0, slash) : property.Name;
-                    packages.Add(packageId);
-                }
+                var slash = property.Name.IndexOf('/');
+                var packageId = slash >= 0 ? property.Name.Substring(0, slash) : property.Name;
+                packages.Add(packageId);
             }
         }
         return packages;
@@ -540,12 +670,19 @@ public static class ReleaseVersionTasks
     public static IReadOnlySet<string> ReadDirectPackageReferences(string projectContent)
     {
         var packages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (string.IsNullOrWhiteSpace(projectContent)) return packages;
+        if (string.IsNullOrWhiteSpace(projectContent))
+        {
+            return packages;
+        }
+
         var doc = XDocument.Parse(projectContent);
         foreach (var elem in doc.Descendants().Where(e => e.Name.LocalName == "PackageReference"))
         {
             var id = (string?)elem.Attribute("Include") ?? (string?)elem.Attribute("Update");
-            if (!string.IsNullOrWhiteSpace(id)) packages.Add(id.Trim());
+            if (!string.IsNullOrWhiteSpace(id))
+            {
+                packages.Add(id.Trim());
+            }
         }
         return packages;
     }
@@ -567,8 +704,16 @@ public static class ReleaseVersionTasks
             ? assetsJsonReader(project)
             : DefaultAssetsJsonReader(project);
 
-        if (assetsContent == null) throw new InvalidOperationException($"Missing restored assets for {project.Path}. Restore all selected projects before detecting dependency changes.");
-        foreach (var pkg in ReadConsumedPackagesFromAssets(assetsContent)) packages.Add(pkg);
+        if (assetsContent == null)
+        {
+            throw new InvalidOperationException($"Missing restored assets for {project.Path}. Restore all selected projects before detecting dependency changes.");
+        }
+
+        foreach (var pkg in ReadConsumedPackagesFromAssets(assetsContent))
+        {
+            packages.Add(pkg);
+        }
+
         return packages;
     }
 
@@ -669,7 +814,10 @@ public static class ReleaseVersionTasks
         foreach (var rawFile in changedFiles)
         {
             var file = rawFile.Replace('\\', '/').TrimStart('/');
-            if (IsIgnoredFile(file)) continue;
+            if (IsIgnoredFile(file))
+            {
+                continue;
+            }
 
             if (IsAffectAllFile(file))
             {
@@ -718,21 +866,36 @@ public static class ReleaseVersionTasks
                 .Where(e => e.Name.LocalName == "PackageVersion")
                 .Any(e => e.AncestorsAndSelf().Any(a => a.Attribute("Condition") != null) ||
                     e.Attribute("Remove") != null)))
+            {
                 return projects.OrderBy(p => p.Name, StringComparer.Ordinal).ToArray();
+            }
+
             var changedPackages = DetectPackageVersionChanges(baseProps, headProps);
 
             // Changes outside the version items, conditional declarations, and removed pins cannot
             // be evaluated safely from the head restore alone. Release conservatively in those cases.
             static string OtherSettings(string? xml)
             {
-                if (xml == null) return "";
+                if (xml == null)
+                {
+                    return "";
+                }
+
                 var document = XDocument.Parse(xml);
-                foreach (var item in document.Descendants().Where(e => e.Name.LocalName == "PackageVersion").ToArray()) item.Remove();
+                foreach (var item in document.Descendants().Where(e => e.Name.LocalName == "PackageVersion").ToArray())
+                {
+                    item.Remove();
+                }
+
                 return document.ToString(SaveOptions.DisableFormatting);
             }
             static Dictionary<string, string> PackageMetadata(string? xml)
             {
-                if (xml == null) return new(StringComparer.OrdinalIgnoreCase);
+                if (xml == null)
+                {
+                    return new(StringComparer.OrdinalIgnoreCase);
+                }
+
                 var document = XDocument.Parse(xml);
                 foreach (var item in document.Descendants().Where(e => e.Name.LocalName == "PackageVersion").ToArray())
                 {
@@ -749,7 +912,9 @@ public static class ReleaseVersionTasks
             var afterMetadata = PackageMetadata(headProps);
             if (OtherSettings(baseProps) != OtherSettings(headProps) || before.Keys.Except(after.Keys, StringComparer.OrdinalIgnoreCase).Any() ||
                 beforeMetadata.Keys.Intersect(afterMetadata.Keys, StringComparer.OrdinalIgnoreCase).Any(id => beforeMetadata[id] != afterMetadata[id]))
+            {
                 affectAll = true;
+            }
 
             if (changedPackages.Count > 0 && !affectAll)
             {
@@ -800,7 +965,10 @@ public static class ReleaseVersionTasks
             headFileReader,
             assetsJsonReader);
 
-        if (directlyAffected.Count == 0) return [];
+        if (directlyAffected.Count == 0)
+        {
+            return [];
+        }
 
         return Dependents(projects, directlyAffected.Select(p => p.Name));
     }
@@ -835,12 +1003,30 @@ public static class ReleaseVersionTasks
             assetsJsonReader);
     }
 
+    private static Bump? ClassifyChange((int Major, int Minor, int Patch) before, (int Major, int Minor, int Patch) after)
+    {
+        if (after.CompareTo(before) <= 0)
+        {
+            return null;
+        }
+
+        if (after.Major != before.Major)
+        {
+            return Bump.Major;
+        }
+
+        return after.Minor != before.Minor ? Bump.Minor : Bump.Patch;
+    }
+
     private static (int Major, int Minor, int Patch) Parse(string version)
     {
-        if (!Regex.IsMatch(version, @"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$") ||
+        if (!SemanticVersionPattern().IsMatch(version) ||
             !int.TryParse(version.Split('.')[0], out var major) || !int.TryParse(version.Split('.')[1], out var minor) ||
             !int.TryParse(version.Split('.')[2], out var patch))
+        {
             throw new InvalidOperationException($"Version '{version}' must be a stable semantic version (major.minor.patch).");
+        }
+
         return (major, minor, patch);
     }
 
@@ -854,14 +1040,27 @@ public static class ReleaseVersionTasks
     public static string Git(string root, params string[] args)
     {
         var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var arg in args) start.ArgumentList.Add(arg);
+        foreach (var arg in args)
+        {
+            start.ArgumentList.Add(arg);
+        }
+
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start git.");
         var outputTask = process.StandardOutput.ReadToEndAsync();
         var errorTask = process.StandardError.ReadToEndAsync();
         process.WaitForExit();
         var output = outputTask.GetAwaiter().GetResult();
         var error = errorTask.GetAwaiter().GetResult();
-        if (process.ExitCode != 0) throw new InvalidOperationException($"Git failed: {error.Trim()}");
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"Git failed: {error.Trim()}");
+        }
+
         return output;
     }
+
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(1);
+
+    [GeneratedRegex(@"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex SemanticVersionPattern();
 }

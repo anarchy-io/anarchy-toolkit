@@ -105,7 +105,9 @@ public class StandardBuildTest
                      inCode,
                      inSrc
                  })
+        {
             project.WriteAllText("<Project><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup></Project>");
+        }
 
         try
         {

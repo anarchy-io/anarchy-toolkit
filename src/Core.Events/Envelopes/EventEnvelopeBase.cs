@@ -64,7 +64,8 @@ public abstract class EventEnvelopeBase<TPayload>(
 
     /// <inheritdoc/>
     /// <remarks>String payloads passed to the constructor are exposed in their deserialized (JSON DOM) form.</remarks>
-    public object? Data { get; } = data switch {
+    public object? Data { get; } = data switch
+    {
         JValue { Type: JTokenType.Null } => null,
         string s => DeserializeData(s),
         _ => data
@@ -110,12 +111,20 @@ public abstract class EventEnvelopeBase<TPayload>(
     /// </example>
     public TCast CastData<TCast>()
     {
-        if (Data is null) throw new EmptyEnvelopePayloadParseException<TCast>();
+        if (Data is null)
+        {
+            throw new EmptyEnvelopePayloadParseException<TCast>();
+        }
 
         try
         {
-            return (Data is TCast typedData ? typedData : Data is JToken token ? token.ToObject<TCast>() : (TCast)Data) ??
-                   throw new EmptyEnvelopePayloadParseException<TCast>();
+            var data = Data switch
+            {
+                TCast typedData => typedData,
+                JToken token => token.ToObject<TCast>(),
+                _ => (TCast)Data,
+            };
+            return data ?? throw new EmptyEnvelopePayloadParseException<TCast>();
         }
         catch (Exception ex)
         {

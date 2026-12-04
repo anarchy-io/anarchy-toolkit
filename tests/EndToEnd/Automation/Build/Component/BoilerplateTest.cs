@@ -1,26 +1,32 @@
 using Anarchy.Toolkit.Automation.Build.Component.Tasks;
 using Anarchy.Toolkit.Automation.Core.Service;
 using AwesomeAssertions;
+using System.Text.RegularExpressions;
 
 namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Component;
 
-public class BoilerplateTest
+public partial class BoilerplateTest
 {
     [Fact]
     public void PackagedMakeTargets_DelegateConvertedCommandsAndKeepHookOptions()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         var root = Path.Combine(Path.GetTempPath(), "anarchy-make-" + Guid.NewGuid());
         try
         {
             Directory.CreateDirectory(root);
-            BoilerplateTasks.Create(root, null, new BoilerplateOptions {
+            BoilerplateTasks.Create(root, null, new BoilerplateOptions
+            {
                 Items = "Makefile,scripts"
             });
 
             var log = Path.Combine(root, "calls");
-            var environment = new Dictionary<string, string> {
+            var environment = new Dictionary<string, string>
+            {
                 ["MAKE_TEST_LOG"] = log,
                 ["ANARCHY_RELOAD_ENV"] = "false"
             };
@@ -166,20 +172,27 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
     [Fact]
     public void PackagedMakeHelp_ListsAndFiltersEveryGroupedTargetWithItsOptions()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         var root = Path.Combine(Path.GetTempPath(), "anarchy-make-help-" + Guid.NewGuid());
         try
         {
             Directory.CreateDirectory(root);
-            BoilerplateTasks.Create(root, null, new BoilerplateOptions {
+            BoilerplateTasks.Create(root, null, new BoilerplateOptions
+            {
                 Items = "Makefile,scripts"
             });
 
@@ -196,8 +209,8 @@ public class BoilerplateTest
                 result.ExitCode.Should()
                     .Be(0, result.Output + result.Error);
 
-                var output = System.Text.RegularExpressions.Regex.Replace(result.Output, "\\x1b\\[[0-9;]*m", "");
-                var targets = System.Text.RegularExpressions.Regex.Matches(output, @"(?m)^  (\S+)\s+")
+                var output = AnsiEscapeRegex().Replace(result.Output, "");
+                var targets = TargetRegex().Matches(output)
                     .Select(match => match.Groups[1].Value)
                     .ToArray();
 
@@ -246,26 +259,35 @@ public class BoilerplateTest
                     .Equal(name);
 
                 if (name is "anarchy" or "nuke")
+                {
                     help.Output.Should()
                         .Contain("TARGET");
+                }
             }
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
     [Fact]
     public void PackagedInstall_BootstrapsSdkBeforeInvokingFallout()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         var root = Path.Combine(Path.GetTempPath(), "anarchy-install-" + Guid.NewGuid());
         try
         {
             Directory.CreateDirectory(root);
-            BoilerplateTasks.Create(root, null, new BoilerplateOptions {
+            BoilerplateTasks.Create(root, null, new BoilerplateOptions
+            {
                 Items = "Makefile,scripts,global.json"
             });
 
@@ -275,7 +297,7 @@ public class BoilerplateTest
             Directory.CreateDirectory(home);
             Directory.CreateDirectory(bin);
 
-            void Executable(string path, string content)
+            static void Executable(string path, string content)
             {
                 File.WriteAllText(path, content);
                 File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -300,7 +322,8 @@ public class BoilerplateTest
 
                                                   """);
 
-            var environment = new Dictionary<string, string> {
+            var environment = new Dictionary<string, string>
+            {
                 ["HOME"] = home,
                 ["SHELL"] = "/bin/bash",
                 ["PATH"] = bin + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"),
@@ -328,7 +351,16 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
+
+    [GeneratedRegex("\\x1b\\[[0-9;]*m", RegexOptions.None, 1000)]
+    private static partial Regex AnsiEscapeRegex();
+
+    [GeneratedRegex(@"(?m)^  (\S+)\s+", RegexOptions.None, 1000)]
+    private static partial Regex TargetRegex();
 }

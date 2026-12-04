@@ -50,7 +50,7 @@ public sealed class CommonTestProjectReferenceTest
             var updated = File.ReadAllText(project);
             updated.Should().Contain("<!-- Keep this user-owned content. -->")
                 .And.Contain("<ProjectReference Include=\"..\\..\\src\\Apps.Shop\\Apps.Shop.csproj\" />");
-            File.ReadAllBytes(project).Take(3).Should().Equal(new byte[] { 0xEF, 0xBB, 0xBF });
+            File.ReadAllBytes(project).Take(3).Should().Equal(0xEF, 0xBB, 0xBF);
             CommonTestProjectReference.Ensure(project, target).Should().BeFalse();
             File.ReadAllText(project).Should().Be(updated);
         }

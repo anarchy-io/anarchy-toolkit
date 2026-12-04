@@ -15,8 +15,14 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
     /// <summary>Applies the write now, or when the transaction in the current flow commits.</summary>
     public void Enlist(Action write)
     {
-        if (_current.Value is { InTransaction: true } session) session.Pending.Add(write);
-        else write();
+        if (_current.Value is { InTransaction: true } session)
+        {
+            session.Pending.Add(write);
+        }
+        else
+        {
+            write();
+        }
     }
 
     public Task<TResult> RunInAdhocSessionAsync<TResult>(SessionCallback<TResult> callback,
@@ -40,7 +46,11 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
     public Task<TResult> RunInJoinedSessionAsync<TResult>(SessionCallback<TResult> callback,
                                                           CancellationToken? cancellationToken = null)
     {
-        if (_current.Value is not { InTransaction: true } parent) throw new NoActiveTransactionException();
+        if (_current.Value is not { InTransaction: true } parent)
+        {
+            throw new NoActiveTransactionException();
+        }
+
         return RunAsync(new Session(true, false, parent.Pending), callback, cancellationToken, commitOnSuccess: false);
     }
 
@@ -53,8 +63,16 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
     public Task BeginAsync(CancellationToken? cancellationToken = null)
     {
         var session = Active();
-        if (!session.Owns) throw new TransactionNotOwnedException();
-        if (session.InTransaction) throw new TransactionAlreadyActiveException();
+        if (!session.Owns)
+        {
+            throw new TransactionNotOwnedException();
+        }
+
+        if (session.InTransaction)
+        {
+            throw new TransactionAlreadyActiveException();
+        }
+
         session.InTransaction = true;
         return Task.CompletedTask;
     }
@@ -62,14 +80,26 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
     public Task CommitAsync(bool suppressNoActiveTransactionException = false, CancellationToken? cancellationToken = null)
     {
         var session = Active();
-        if (!session.Owns) throw new TransactionNotOwnedException();
+        if (!session.Owns)
+        {
+            throw new TransactionNotOwnedException();
+        }
+
         if (!session.InTransaction)
         {
-            if (suppressNoActiveTransactionException) return Task.CompletedTask;
+            if (suppressNoActiveTransactionException)
+            {
+                return Task.CompletedTask;
+            }
+
             throw new NoActiveTransactionException();
         }
 
-        foreach (var write in session.Pending) write();
+        foreach (var write in session.Pending)
+        {
+            write();
+        }
+
         session.Pending.Clear();
         session.InTransaction = false;
         return Task.CompletedTask;
@@ -79,10 +109,18 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
                               CancellationToken? cancellationToken = null)
     {
         var session = Active();
-        if (!session.Owns) throw new TransactionNotOwnedException();
+        if (!session.Owns)
+        {
+            throw new TransactionNotOwnedException();
+        }
+
         if (!session.InTransaction)
         {
-            if (suppressNoActiveTransactionException) return Task.CompletedTask;
+            if (suppressNoActiveTransactionException)
+            {
+                return Task.CompletedTask;
+            }
+
             throw new NoActiveTransactionException();
         }
 
@@ -96,7 +134,11 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
     private async Task<TResult> RunAsync<TResult>(Session session, SessionCallback<TResult> callback,
                                                   CancellationToken? cancellationToken, bool commitOnSuccess)
     {
-        if (_current.Value is { Owns: true } && session.Owns) throw new SessionAlreadyActiveException();
+        if (_current.Value is { Owns: true } && session.Owns)
+        {
+            throw new SessionAlreadyActiveException();
+        }
+
         cancellationToken?.ThrowIfCancellationRequested();
 
         var previous = _current.Value;
@@ -104,17 +146,29 @@ public sealed class InMemoryUnitOfWork : IUnitOfWork
         try
         {
             var result = await callback(cancellationToken);
-            if (commitOnSuccess && session.Owns) await CommitAsync(cancellationToken: cancellationToken);
+            if (commitOnSuccess && session.Owns)
+            {
+                await CommitAsync(cancellationToken: cancellationToken);
+            }
+
             return result;
         }
         catch (Exception exception)
         {
-            if (session.Owns && session.InTransaction) await RollbackAsync(exception);
+            if (session.Owns && session.InTransaction)
+            {
+                await RollbackAsync(exception, cancellationToken: cancellationToken);
+            }
+
             throw;
         }
         finally
         {
-            if (session.Owns && session.InTransaction) session.Pending.Clear();
+            if (session.Owns && session.InTransaction)
+            {
+                session.Pending.Clear();
+            }
+
             _current.Value = previous;
         }
     }

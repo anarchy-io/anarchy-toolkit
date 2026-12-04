@@ -60,7 +60,8 @@ public class MockServerArgumentsTest : TestCaseBase
     [Fact]
     public void Parse_ArgumentsOverrideEnvironment()
     {
-        var result = Parse(["-p", "7001", "-q"], new Dictionary<string, string> {
+        var result = Parse(["-p", "7001", "-q"], new Dictionary<string, string>
+        {
             ["MOCKSERVER_PORT"] = "7000",
             ["MOCKSERVER_VERBOSITY"] = "detailed",
             ["MOCKSERVER_EXPECTATIONS"] = "a;b",

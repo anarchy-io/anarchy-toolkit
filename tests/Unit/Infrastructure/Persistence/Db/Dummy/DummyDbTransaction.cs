@@ -21,21 +21,33 @@ public sealed class DummyDbTransaction(DummyDbConnection connection) : DbTransac
 
     public override void Commit()
     {
-        if (connection.CommitFailure is not null) throw connection.CommitFailure;
+        if (connection.CommitFailure is not null)
+        {
+            throw connection.CommitFailure;
+        }
+
         IsCommitted = true;
     }
 
     public override void Rollback()
     {
         RollbackCount++;
-        if (connection.RollbackFailure is not null) throw connection.RollbackFailure;
+        if (connection.RollbackFailure is not null)
+        {
+            throw connection.RollbackFailure;
+        }
+
         IsRolledBack = true;
     }
 
     protected override void Dispose(bool disposing)
     {
         IsDisposed = true;
-        if (disposing && connection.TransactionDisposeFailure is not null) throw connection.TransactionDisposeFailure;
+        if (disposing && connection.TransactionDisposeFailure is not null)
+        {
+            throw connection.TransactionDisposeFailure;
+        }
+
         base.Dispose(disposing);
     }
 }

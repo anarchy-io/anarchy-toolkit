@@ -41,7 +41,8 @@ public sealed class SpectreToolPrompter(IAnsiConsole console) : SpectreWizardPro
             new("anarchy-toolkit boilerplate diff [<path>...]", "Compare solution files with the packaged copies; exit 1 if different."),
             new("anarchy-toolkit [--help]", "Show this help.")
         ],
-        "Existing files are never overwritten. Preferences are saved only when requested. The .NET 10 SDK is required.") {
+        "Existing files are never overwritten. Preferences are saved only when requested. The .NET 10 SDK is required.")
+    {
         Sections = [
             new("Layout options", "--layout monorepo|single-app|packages, --application-folder <name>, --layering folder|prefix, --layering-layers <JSON array>, --layering-root <path>, --layering-library-root <path>, --layering-application-folders <JSON object>")
         ]
@@ -63,19 +64,41 @@ public sealed class SpectreToolPrompter(IAnsiConsole console) : SpectreWizardPro
         var table = NewProjectTable();
         table.AddRow("build", "build/_build.csproj", "", "", "");
         foreach (var layer in plan.Layout.LibraryLayers)
+        {
             table.AddRow(plan.Layout.IsPackages ? "package" : "library", Markup.Escape(plan.Layout.LibraryProjectPath(layer)), Markup.Escape(layer), "", "");
+        }
+
         var ports = plan.Ports;
         foreach (var app in plan.Applications)
+        {
             AddApplicationRow(table, plan.Layout, app, ports.TryGetValue(app, out var port) ? port : null);
+        }
+
         if (plan.TestKinds.Count > 0)
+        {
             table.AddRow("tests", Markup.Escape(SolutionPlan.TestProjectPath(plan.CommonTestProject)), "", "", "");
+        }
+
         foreach (var kind in plan.TestKinds)
+        {
             table.AddRow("tests", Markup.Escape(SolutionPlan.TestProjectPath(kind)), "", "", "");
+        }
+
         if (plan.MockServer)
+        {
             table.AddRow("mock server", Markup.Escape(SolutionPlan.TestProjectPath(Core.Template.TestTemplates.MockServerProject)), "", "", "");
+        }
+
         Console.Write(table);
-        if (plan.SharedAppSettings) Console.MarkupLine("[grey]With one AppSettings shared by every application[/]");
-        if (plan.AgentSkills) Console.MarkupLine("[grey]With the toolkit's agent skills in .agents/skills[/]");
+        if (plan.SharedAppSettings)
+        {
+            Console.MarkupLine("[grey]With one AppSettings shared by every application[/]");
+        }
+
+        if (plan.AgentSkills)
+        {
+            Console.MarkupLine("[grey]With the toolkit's agent skills in .agents/skills[/]");
+        }
     }
 
     /// <inheritdoc/>
@@ -91,11 +114,19 @@ public sealed class SpectreToolPrompter(IAnsiConsole console) : SpectreWizardPro
     private static Table NewProjectTable() => new Table().Border(TableBorder.Rounded).BorderColor(Color.Grey)
         .AddColumns("[bold cyan]Kind[/]", "[bold cyan]Project[/]", "[bold cyan]Layer[/]", "[bold cyan]Local URLs[/]", "[bold cyan]Entry points[/]");
 
-    private static void AddApplicationRow(Table table, SolutionLayout layout, ApplicationSpec app, (int Http, int Https)? port) =>
+    private static void AddApplicationRow(Table table, SolutionLayout layout, ApplicationSpec app, (int Http, int Https)? port)
+    {
+        var mode = app.Kind switch
+        {
+            ApplicationKind.Job => app.JobMode.ToString(),
+            ApplicationKind.Cli => "command line",
+            _ => "local"
+        };
         table.AddRow(
             Labels.Of(app.Kind),
             Markup.Escape(layout.ProjectPath(app)),
             layout.ApplicationLayer,
             port is { } p ? $"http://localhost:{p.Http}, https://localhost:{p.Https}" : "",
-            Markup.Escape(string.Join(", ", new[] { app.Kind == ApplicationKind.Job ? app.JobMode.ToString() : app.Kind == ApplicationKind.Cli ? "command line" : "local", app.Container ? "container" : null, app.ApiLambda ? "API Lambda" : null, app.EventLambda ? "scheduled Lambda" : null }.OfType<string>())));
+            Markup.Escape(string.Join(", ", new[] { mode, app.Container ? "container" : null, app.ApiLambda ? "API Lambda" : null, app.EventLambda ? "scheduled Lambda" : null }.OfType<string>())));
+    }
 }

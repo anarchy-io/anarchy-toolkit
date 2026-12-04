@@ -15,7 +15,10 @@ public sealed class ExpectationStore
     /// <summary>Every expectation, runtime ones first.</summary>
     public IReadOnlyList<MockExpectation> All {
         get {
-            lock (_lock) return [.. _runtime, .. _loaded];
+            lock (_lock)
+            {
+                return [.. _runtime, .. _loaded];
+            }
         }
     }
 
@@ -23,7 +26,10 @@ public sealed class ExpectationStore
     /// <param name="expectations">The new expectations.</param>
     public void ReplaceLoaded(IEnumerable<MockExpectation> expectations)
     {
-        lock (_lock) _loaded = expectations.ToList();
+        lock (_lock)
+        {
+            _loaded = expectations.ToList();
+        }
     }
 
     /// <summary>Adds expectations at runtime; they take precedence over loaded ones of the same priority.</summary>
@@ -34,7 +40,11 @@ public sealed class ExpectationStore
         {
             foreach (var expectation in expectations)
             {
-                if (expectation.Source == "code") expectation.Source = "runtime";
+                if (expectation.Source == "code")
+                {
+                    expectation.Source = "runtime";
+                }
+
                 _runtime.Insert(0, expectation);
             }
         }
@@ -45,7 +55,10 @@ public sealed class ExpectationStore
     /// <returns>How many were removed.</returns>
     public int ClearRuntime(string? id = null)
     {
-        lock (_lock) return id is null ? ClearAll() : _runtime.RemoveAll(e => e.Id == id);
+        lock (_lock)
+        {
+            return id is null ? ClearAll() : _runtime.RemoveAll(e => e.Id == id);
+        }
 
         int ClearAll()
         {
@@ -75,7 +88,11 @@ public sealed class ExpectationStore
                 .Select(c => c.Expectation)
                 .FirstOrDefault();
 
-            if (match?.Times is { Unlimited: false } times) times.RemainingTimes--;
+            if (match?.Times is { Unlimited: false } times)
+            {
+                times.RemainingTimes--;
+            }
+
             return match;
         }
     }

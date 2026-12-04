@@ -43,8 +43,10 @@ public static class TestTemplates
     /// <returns>The file contents.</returns>
     public static IReadOnlyDictionary<string, string> Common(string projectName, string rootNamespace,
         IEnumerable<(string Id, string? Version)> packages, IReadOnlyList<string> projectReferences, bool inheritBuildProperties) =>
-        new Dictionary<string, string> {
-            [$"{projectName}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec {
+        new Dictionary<string, string>
+        {
+            [$"{projectName}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec
+            {
                 InheritsBuildProperties = inheritBuildProperties,
                 RootNamespace = rootNamespace,
                 Properties = ["<IsPackable>false</IsPackable>", "<IsTestProject>false</IsTestProject>"],
@@ -75,8 +77,10 @@ public static class TestTemplates
     /// <param name="inheritBuildProperties">Whether <c>Directory.Build.props</c> sets the build properties.</param>
     /// <returns>The file contents, keyed by path relative to the project directory.</returns>
     public static IReadOnlyDictionary<string, string> TestProjectFiles(string kind, string projectName, string rootNamespace,
-        string? commonReference, IReadOnlyList<string> otherReferences, bool inheritBuildProperties) => new Dictionary<string, string> {
-            [$"{projectName}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec {
+        string? commonReference, IReadOnlyList<string> otherReferences, bool inheritBuildProperties) => new Dictionary<string, string>
+        {
+            [$"{projectName}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec
+            {
                 InheritsBuildProperties = inheritBuildProperties,
                 RootNamespace = rootNamespace,
                 ProjectReferences = [.. commonReference is null ? Array.Empty<string>() : [commonReference], .. otherReferences]
@@ -101,8 +105,10 @@ public static class TestTemplates
     /// <param name="inheritBuildProperties">Whether <c>Directory.Build.props</c> sets the build properties.</param>
     /// <returns>The file contents.</returns>
     public static IReadOnlyDictionary<string, string> MockServer(string rootNamespace, string? version, bool inheritBuildProperties) =>
-        new Dictionary<string, string> {
-            [$"{MockServerProject}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec {
+        new Dictionary<string, string>
+        {
+            [$"{MockServerProject}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec
+            {
                 Sdk = "Microsoft.NET.Sdk.Web",
                 InheritsBuildProperties = inheritBuildProperties,
                 Exe = true,

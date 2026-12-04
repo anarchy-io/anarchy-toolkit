@@ -51,13 +51,15 @@ public static class JsonExtensions
     public static string ToJson(this object value, IContractResolver? contractResolver = null,
                                 Formatting formatting = DefaultFormatting)
     {
-        var settings = new JsonSerializerSettings {
+        var settings = new JsonSerializerSettings
+        {
             ContractResolver = contractResolver ?? new DefaultContractResolver(),
             NullValueHandling = DefaultNullValueHandling,
             Formatting = formatting
         };
 
-        settings.Converters.Add(new IsoDateTimeConverter {
+        settings.Converters.Add(new IsoDateTimeConverter
+        {
             DateTimeFormat = DateHelper.GetIsoDateTimeFormat,
             DateTimeStyles = DefaultDateTimeStyles
         });

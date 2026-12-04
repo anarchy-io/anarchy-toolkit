@@ -58,7 +58,9 @@ public static class HttpResponseMessageExtensions
         public HttpResponseMessage EnsureSuccessStatusCode(Func<HttpStatusCode, Exception> errorFunc)
         {
             if (@this.IsSuccessStatusCode)
+            {
                 return @this;
+            }
 
             throw errorFunc(@this.StatusCode);
         }

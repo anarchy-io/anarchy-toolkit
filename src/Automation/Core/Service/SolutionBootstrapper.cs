@@ -47,7 +47,11 @@ public static class SolutionBootstrapper
     /// <returns>An error message, or <see langword="null"/>.</returns>
     public static string? ValidateRootDirectory(string? directory)
     {
-        if (string.IsNullOrWhiteSpace(directory)) return "Enter a directory.";
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            return "Enter a directory.";
+        }
+
         try
         {
             return FileHelper.IsMissingOrEmptyDirectory(Path.GetFullPath(directory))
@@ -71,27 +75,60 @@ public static class SolutionBootstrapper
     /// <returns>The first error message, or <see langword="null"/>.</returns>
     public static string? Validate(SolutionPlan plan)
     {
-        if (!NameRules.IsValidSolutionName(plan.Name)) return NameRules.SolutionNameHelp;
+        if (!NameRules.IsValidSolutionName(plan.Name))
+        {
+            return NameRules.SolutionNameHelp;
+        }
+
         if (plan.RootNamespace is not null && !NameRules.IsValidNamespace(plan.RootNamespace))
+        {
             return "The root namespace must be a dotted C# namespace, such as Acme.Orders.";
+        }
+
         if (plan.NamespacePrefix is not null && !NameRules.IsValidNamespace(plan.NamespacePrefix))
+        {
             return "The namespace prefix must be a dotted C# namespace, such as Acme.";
-        if (NameRules.ValidateLayers(plan.Layout.Layers) is { } layers) return layers;
-        if (LayeringConfiguration.Validate(plan.Layout) is [var layout, ..]) return $"Invalid layering configuration: {layout}.";
+        }
+
+        if (NameRules.ValidateLayers(plan.Layout.Layers) is { } layers)
+        {
+            return layers;
+        }
+
+        if (LayeringConfiguration.Validate(plan.Layout) is [var layout, ..])
+        {
+            return $"Invalid layering configuration: {layout}.";
+        }
+
         if (plan.TestKinds.FirstOrDefault(kind => !SolutionPlan.AllTestKinds.Contains(kind, StringComparer.Ordinal)) is { } test)
+        {
             return $"Unknown test kind '{test}': use {string.Join(", ", SolutionPlan.AllTestKinds)}.";
+        }
+
         if (!NameRules.IsValidSolutionName(plan.CommonTestProject) ||
             SolutionPlan.AllTestKinds.Append(TestTemplates.MockServerProject).Contains(plan.CommonTestProject, StringComparer.OrdinalIgnoreCase))
+        {
             return $"'{plan.CommonTestProject}' cannot name the common test project.";
+        }
+
         if (plan.SharedAppSettings && !plan.Layout.SupportsSharedAppSettings)
+        {
             return $"Shared settings need separate {SolutionLayout.InfrastructureLayer} and {SolutionLayout.BootstrapLayer} libraries.";
+        }
+
         if (plan.TestKinds.Count > 0 && plan.Layout.LibraryLayers.Count == 0 && plan.Applications.Count == 0)
+        {
             return "Test projects need at least one application or library project to reference from tests/Common.";
+        }
 
         var taken = plan.Layout.Layers.ToList();
         foreach (var app in plan.Applications)
         {
-            if (ApplicationScaffolder.Validate(plan.Layout, app, taken) is { } error) return error;
+            if (ApplicationScaffolder.Validate(plan.Layout, app, taken) is { } error)
+            {
+                return error;
+            }
+
             taken.Add(plan.Layout.ProjectName(app));
         }
         return ValidateRootDirectory(plan.RootDirectory);
@@ -106,20 +143,35 @@ public static class SolutionBootstrapper
     /// <exception cref="System.InvalidOperationException">Thrown when the plan is invalid (see <see cref="Validate"/>) or a <c>dotnet</c> command fails.</exception>
     public static void Create(SolutionPlan plan, ToolkitPackageVersions versions, Action<string>? progress = null)
     {
-        if (Validate(plan) is { } error) throw new InvalidOperationException(error);
+        if (Validate(plan) is { } error)
+        {
+            throw new InvalidOperationException(error);
+        }
+
         var report = progress ?? (_ => { });
         var root = Path.GetFullPath(plan.RootDirectory);
         var layout = plan.Layout;
         var hasTests = plan.TestKinds.Count > 0;
         var commonPackages = new List<string> { TestTemplates.TestingPackage };
-        if (plan.Applications.Any(app => app.IsWebHost)) commonPackages.Add(TestTemplates.TestingWebPackage);
-        if (plan.MockServer) commonPackages.Add(TestTemplates.TestingMockServerPackage);
+        if (plan.Applications.Any(app => app.IsWebHost))
+        {
+            commonPackages.Add(TestTemplates.TestingWebPackage);
+        }
+
+        if (plan.MockServer)
+        {
+            commonPackages.Add(TestTemplates.TestingMockServerPackage);
+        }
+
         var preferences = AutomationPreferences.Parse("{}").WithEdits(PresetCatalog.Preferences(plan.Presets));
         var extras = PresetCatalog.Extras(preferences, plan.Presets);
         var heartbeat = extras.Heartbeat;
         var presetBuild = PresetCatalog.Build(plan.Presets);
         if (layout.IsPackages)
+        {
             presetBuild = presetBuild with { Interfaces = [PackageHierarchyBuild, .. presetBuild.Interfaces.Where(type => type != PackageHierarchyBuild)] };
+        }
+
         var packageVersions = plan.Applications.Select(app => app with { Heartbeat = app.Kind == ApplicationKind.Job && heartbeat })
             .SelectMany(app => app.PackageIds).Append(ToolkitPackageVersions.AutomationBuild)
             .Concat(plan.SharedAppSettings ? [SharedAppSettingsTemplates.PackageId] : [])
@@ -129,7 +181,9 @@ public static class SolutionBootstrapper
         foreach (var package in plan.Applications.SelectMany(app => extras.PackagesFor(app.Kind))
                      .Concat(plan.SharedAppSettings && extras.Modules.Lines.Count > 0 ? LibraryPackages(extras) : [])
                      .Concat(presetBuild.Packages))
+        {
             packageVersions[package.Id] = package.Version;
+        }
 
         report("Creating the central package versions");
         FileHelper.WriteNewText(Path.Combine(root, CentralPackages.FileName), CentralPackages.Render(packageVersions));
@@ -138,7 +192,8 @@ public static class SolutionBootstrapper
         BuildHostScaffolder.Create(root, null, plan.Namespace, presetBuild);
 
         report("Installing the scaffold and creating the solution");
-        SolutionScaffolder.Create(root, plan.Name, new ScaffoldOptions {
+        SolutionScaffolder.Create(root, plan.Name, new ScaffoldOptions
+        {
             Items = plan.AgentSkills ? "all,skills" : null,
             Exclude = string.Join(',', MakeTargetFiles.Excluded(layout.IsPackages).Prepend("core,samples"))
         });
@@ -147,18 +202,32 @@ public static class SolutionBootstrapper
             report($"Applying the presets {string.Join(", ", plan.Presets.Select(preset => preset.Id))}");
             var nugetConfig = FileHelper.ExistingEntryPath(root, "nuget.config");
             if (File.Exists(nugetConfig))
+            {
                 File.WriteAllText(nugetConfig, NuGetConfigSources.Add(File.ReadAllText(nugetConfig), plan.Presets.SelectMany(preset => preset.Sources)));
+            }
+
             PresetCatalog.CopyFiles(root, plan.Presets, report);
             var saved = AutomationPreferences.Read(root).WithEdits(PresetCatalog.Preferences(plan.Presets));
             saved = saved.WithPresets(plan.PresetReferences);
             saved.Save(root);
-            if (plan.AgentSkills) PresetCatalog.InstallSkills(Path.Combine(root, AgentSkillTasks.DefaultDirectory), plan.Presets, report);
+            if (plan.AgentSkills)
+            {
+                PresetCatalog.InstallSkills(Path.Combine(root, AgentSkillTasks.DefaultDirectory), plan.Presets, report);
+            }
         }
         if (plan.SavePreferences && (plan.RootNamespace is not null || plan.NamespacePrefix is not null))
         {
             var edits = new Dictionary<string, string?>();
-            if (plan.RootNamespace is not null) edits[SolutionNamespace.RootPreference] = JsonValue.Create(plan.RootNamespace).ToJsonString();
-            if (plan.NamespacePrefix is not null) edits[SolutionNamespace.PrefixPreference] = JsonValue.Create(plan.NamespacePrefix).ToJsonString();
+            if (plan.RootNamespace is not null)
+            {
+                edits[SolutionNamespace.RootPreference] = JsonValue.Create(plan.RootNamespace).ToJsonString();
+            }
+
+            if (plan.NamespacePrefix is not null)
+            {
+                edits[SolutionNamespace.PrefixPreference] = JsonValue.Create(plan.NamespacePrefix).ToJsonString();
+            }
+
             AutomationPreferences.Read(root).WithEdits(edits).Save(root);
         }
         report($"Creating the {string.Join(", ", layout.LibraryLayers)} libraries");
@@ -169,34 +238,34 @@ public static class SolutionBootstrapper
         var withAuth = RequiresAuthService(plan);
         var composeInLibrary = shared is not null && extras.Modules.Lines.Count > 0;
         if (composeInLibrary)
+        {
             extras = extras with { ModulesInLibrary = true, LibraryCompositionNamespace = $"{shared!.BootstrapNamespace}.DependencyInjection" };
+        }
+
         string? lower = null;
         foreach (var layer in layout.LibraryLayers)
         {
             var path = Path.Combine(root, layout.LibraryProjectPath(layer));
             var directory = Path.GetDirectoryName(path)!;
             var reference = lower is null ? null : Path.GetRelativePath(directory, lower).Replace('\\', '/');
-            var files = shared is null ? null : layer switch {
-                SolutionLayout.InfrastructureLayer => SharedAppSettingsTemplates.Infrastructure(shared, withAuth),
-                SolutionLayout.BootstrapLayer => composeInLibrary
-                    ? new Dictionary<string, string>(SharedAppSettingsTemplates.Bootstrap(shared, withAuth)) {
-                        [ApplicationScaffolder.LibraryCompositionPath] = SharedAppSettingsTemplates.LibraryComposition(shared, extras.Modules)
-                    }
-                    : SharedAppSettingsTemplates.Bootstrap(shared, withAuth),
-                _ => null
-            };
+            var files = shared is null ? null : SharedLibraryFiles(shared, layer, withAuth, composeInLibrary, extras);
             var libraryPackages = files is null
                 ? null
-                : new List<(string, string?)> { (SharedAppSettingsTemplates.PackageId, null) }
-                    .Concat(layer == SolutionLayout.BootstrapLayer && composeInLibrary ? LibraryPackages(extras).Select(package => (package.Id, (string?)null)) : [])
-                    .ToArray();
+                : SharedLibraryPackages(layer == SolutionLayout.BootstrapLayer && composeInLibrary, extras);
             FileHelper.WriteNewText(path, ApplicationTemplates.Library(reference, layout.LibraryNamespace(layer, plan.Namespace), libraryPackages,
                 layout.IsPackages ? ApplicationTemplates.InitialPackageVersion : null, inheritBuildProperties: true));
             FileHelper.WriteNewText(Path.Combine(directory, "README.md"),
                 ApplicationTemplates.LibraryReadme(Path.GetFileNameWithoutExtension(path), layer, layout.Layers));
-            if (layout.IsPackages) FileHelper.WriteNewText(Path.Combine(directory, "RELEASE-NOTES.md"), ApplicationTemplates.ReleaseNotes());
+            if (layout.IsPackages)
+            {
+                FileHelper.WriteNewText(Path.Combine(directory, "RELEASE-NOTES.md"), ApplicationTemplates.ReleaseNotes());
+            }
+
             foreach (var (file, content) in files ?? new Dictionary<string, string>())
+            {
                 FileHelper.WriteNewText(Path.Combine(directory, file), content);
+            }
+
             lower = path;
         }
 
@@ -211,9 +280,11 @@ public static class SolutionBootstrapper
             report("Sharing the settings through Directory.Build.props and .anarchy-toolkit.json");
             InsertIntoDirectoryBuildProps(root, SharedAppSettingsTemplates.DirectoryBuildProps(layout));
             if (plan.SavePreferences)
+            {
                 AutomationPreferences.Read(root)
                     .With(ApplicationScaffolder.SharedSettingsPreference, $"\"{ApplicationScaffolder.SharedSettingsValue}\"")
                     .Save(root);
+            }
         }
 
         var ports = plan.Ports;
@@ -237,7 +308,10 @@ public static class SolutionBootstrapper
                 : new[] { Path.GetRelativePath(Path.Combine(root, "tests", plan.CommonTestProject), Path.Combine(root, mainProject)).Replace('\\', '/') };
             foreach (var (file, content) in TestTemplates.Common(plan.CommonTestProject, SolutionLayout.Namespace(plan.Namespace, $"tests/{plan.CommonTestProject}"),
                          commonPackages.Select(id => (id, (string?)null)), projectReferences, inheritBuildProperties: true))
+            {
                 FileHelper.WriteNewText(Path.Combine(root, "tests", plan.CommonTestProject, file), content);
+            }
+
             tests.Add(common);
             foreach (var kind in plan.TestKinds.Distinct(StringComparer.Ordinal))
             {
@@ -249,7 +323,10 @@ public static class SolutionBootstrapper
                     : [];
                 foreach (var (file, content) in TestTemplates.TestProjectFiles(kind, kind, SolutionLayout.Namespace(plan.Namespace, $"tests/{kind}"),
                              $"../{plan.CommonTestProject}/{plan.CommonTestProject}.csproj", others, inheritBuildProperties: true))
+                {
                     FileHelper.WriteNewText(Path.Combine(root, "tests", kind, file), content);
+                }
+
                 tests.Add(test);
             }
 
@@ -259,7 +336,9 @@ public static class SolutionBootstrapper
                 var testDirectory = $"tests/{diKind}";
                 var testProject = Path.Combine(root, SolutionPlan.TestProjectPath(diKind));
                 foreach (var app in plan.Applications.Where(app => app.IsWebHost))
+                {
                     DependencyInjectionTestProject.Ensure(root, testDirectory, testProject, layout, app, plan.Namespace, versions);
+                }
             }
         }
         if (plan.MockServer)
@@ -269,7 +348,10 @@ public static class SolutionBootstrapper
             MakeTargetFiles.Ensure(root, [MakeTargetFiles.MockServer]);
             foreach (var (file, content) in TestTemplates.MockServer(SolutionLayout.Namespace(plan.Namespace, $"tests/{TestTemplates.MockServerProject}"), null,
                          inheritBuildProperties: true))
+            {
                 FileHelper.WriteNewText(Path.Combine(root, "tests", TestTemplates.MockServerProject, file), content);
+            }
+
             tests.Add(mockServer);
         }
 
@@ -300,15 +382,57 @@ public static class SolutionBootstrapper
     internal static string? MainProjectPath(SolutionLayout layout, IReadOnlyList<ApplicationSpec> applications)
     {
         if (layout.IsSingleApplication && applications.FirstOrDefault() is { } application)
+        {
             return layout.ProjectPath(application);
+        }
+
         if (layout.LibraryLayers.LastOrDefault() is { } outermostLibrary)
+        {
             return layout.LibraryProjectPath(outermostLibrary);
+        }
+
         return applications.FirstOrDefault() is { } fallback ? layout.ProjectPath(fallback) : null;
     }
 
-    internal static string? SelectDependencyInjectionTestKind(IReadOnlyCollection<string> testKinds) =>
-        testKinds.Contains("Integration", StringComparer.Ordinal) ? "Integration"
-            : testKinds.Contains("EndToEnd", StringComparer.Ordinal) ? "EndToEnd" : null;
+    internal static string? SelectDependencyInjectionTestKind(IReadOnlyCollection<string> testKinds)
+    {
+        if (testKinds.Contains("Integration", StringComparer.Ordinal))
+        {
+            return "Integration";
+        }
+
+        return testKinds.Contains("EndToEnd", StringComparer.Ordinal) ? "EndToEnd" : null;
+    }
+
+    private static IReadOnlyDictionary<string, string>? SharedLibraryFiles(SharedAppSettings shared, string layer, bool withAuth,
+        bool composeInLibrary, ScaffoldExtras extras)
+    {
+        switch (layer)
+        {
+            case SolutionLayout.InfrastructureLayer:
+                return SharedAppSettingsTemplates.Infrastructure(shared, withAuth);
+            case SolutionLayout.BootstrapLayer when composeInLibrary:
+                return new Dictionary<string, string>(SharedAppSettingsTemplates.Bootstrap(shared, withAuth))
+                {
+                    [ApplicationScaffolder.LibraryCompositionPath] = SharedAppSettingsTemplates.LibraryComposition(shared, extras.Modules)
+                };
+            case SolutionLayout.BootstrapLayer:
+                return SharedAppSettingsTemplates.Bootstrap(shared, withAuth);
+            default:
+                return null;
+        }
+    }
+
+    private static (string, string?)[] SharedLibraryPackages(bool withLibraryPackages, ScaffoldExtras extras)
+    {
+        var packages = new List<(string, string?)> { (SharedAppSettingsTemplates.PackageId, null) };
+        if (withLibraryPackages)
+        {
+            packages.AddRange(LibraryPackages(extras).Select(package => (package.Id, (string?)null)));
+        }
+
+        return packages.ToArray();
+    }
 
     private static void InsertIntoDirectoryBuildProps(string root, string block)
     {

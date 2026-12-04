@@ -25,7 +25,8 @@ public sealed record RolledBackUowTransactionLocalEvent : UowTransactionLocalEve
         StorageConnectionEnvelopeBase<TDbConnection> connectionEnvelope, string? eventSource = null, Exception? reason = null)
         where TDbConnection : DbConnection
     {
-        return new RolledBackUowTransactionLocalEvent {
+        return new RolledBackUowTransactionLocalEvent
+        {
             EventSource = eventSource,
             ConnectionInstanceType = connectionEnvelope.InstanceType,
             ConnectionId = connectionEnvelope.ConnectionId,

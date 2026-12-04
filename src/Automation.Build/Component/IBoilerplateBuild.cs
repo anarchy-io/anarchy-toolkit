@@ -65,18 +65,25 @@ public interface IBoilerplateBuild : IAutomationPreferencesBuild
     Target SetupBoilerplate => d => d
         .Description("Creates an Anarchy-style starter solution, scripts and Makefile")
         .Executes(() => {
-            BoilerplateTasks.Create(RootDirectory, BoilerplateSolutionName, new BoilerplateOptions {
+            BoilerplateTasks.Create(RootDirectory, BoilerplateSolutionName, new BoilerplateOptions
+            {
                 Items = BoilerplateItems,
                 Exclude = BoilerplateExclude,
                 AppendExisting = AppendExisting || ApendExisting,
                 SkillDirectories = AgentSkillsDirectories,
                 DryRun = BoilerplateDryRun
             });
-            if (BoilerplateDryRun) return;
+            if (BoilerplateDryRun)
+            {
+                return;
+            }
+
             BuildHostScaffolder.CreateReadme(RootDirectory);
             if (SelectsSkills(BoilerplateItems))
+            {
                 SolutionGuideFiles.WriteIfMissing(RootDirectory, BoilerplateSolutionName,
                     AgentSkillsDirectories.FirstOrDefault() ?? AgentSkillTasks.DefaultDirectory, message => Serilog.Log.Information("{Message}", message));
+            }
         });
 
     /// <summary>Whether boilerplate items select the agent skills (an explicit <c>skills</c> item).</summary>

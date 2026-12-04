@@ -21,7 +21,9 @@ public static class JwtBearerEventsBuilder
     {
         var events = Build();
         if (configure is null)
+        {
             return events;
+        }
 
         var custom = new JwtBearerEvents();
         configure(custom);
@@ -41,7 +43,8 @@ public static class JwtBearerEventsBuilder
     /// <returns>The configured events.</returns>
     public static JwtBearerEvents Build()
     {
-        return new JwtBearerEvents {
+        return new JwtBearerEvents
+        {
             OnTokenValidated = context => {
                 context
                     .HttpContext

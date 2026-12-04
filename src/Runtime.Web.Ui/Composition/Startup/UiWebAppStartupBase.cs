@@ -123,7 +123,10 @@ public abstract class UiWebAppStartupBase<TAppSettingsDiModule, TAppSettings>(
                 endpoints.MapToolkitUi();
                 ConfigureUiEndpoints(endpoints);
                 // On .NET 10 the Blazor script (_framework/blazor.web.js) is only served by the static assets endpoints.
-                if (MapsStaticAssets) endpoints.MapToolkitUiStaticAssets();
+                if (MapsStaticAssets)
+                {
+                    endpoints.MapToolkitUiStaticAssets();
+                }
             });
 
         if (LogsStartupInformation && app.ApplicationServices.GetService<AppTelemetry>() is not null)
@@ -156,7 +159,11 @@ public abstract class UiWebAppStartupBase<TAppSettingsDiModule, TAppSettings>(
     /// <param name="caller">The call site attributed to the log entry.</param>
     protected void LogStartupInformation(IApplicationBuilder app, CallSite caller)
     {
-        if (_startupInformationRegistered) return;
+        if (_startupInformationRegistered)
+        {
+            return;
+        }
+
         _startupInformationRegistered = true;
 
         var telemetry = app.ApplicationServices.GetRequiredService<AppTelemetry>();

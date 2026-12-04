@@ -7,7 +7,8 @@ public static class EntryPointLocal
 {
     public static async Task<int> Main(string[] args)
     {
-        var examples = new Dictionary<string, Func<TextWriter, Task>>(StringComparer.OrdinalIgnoreCase) {
+        var examples = new Dictionary<string, Func<TextWriter, Task>>(StringComparer.OrdinalIgnoreCase)
+        {
             ["default"] = DefaultProviderExample.RunAsync,
             ["serilog"] = SerilogConsumerSinkExample.RunAsync,
             ["swap"] = ProviderSwapExample.RunAsync,

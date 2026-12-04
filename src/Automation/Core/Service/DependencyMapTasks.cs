@@ -42,9 +42,20 @@ public static class DependencyMapTasks
     public static string? GetDefaultGroup(string projectName, string relativePath, IReadOnlyList<string> layers)
     {
         var path = relativePath.Replace('\\', '/');
-        if (path.StartsWith("build/", StringComparison.OrdinalIgnoreCase)) return null;
-        if (path.StartsWith("tests/", StringComparison.OrdinalIgnoreCase)) return "Tests";
-        if (path.StartsWith("samples/", StringComparison.OrdinalIgnoreCase)) return "Samples";
+        if (path.StartsWith("build/", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (path.StartsWith("tests/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Tests";
+        }
+
+        if (path.StartsWith("samples/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Samples";
+        }
 
         var prefix = LayeringTasks.PrefixOf(projectName);
 
@@ -65,9 +76,20 @@ public static class DependencyMapTasks
     {
         ArgumentNullException.ThrowIfNull(layout);
         var path = relativePath.Replace('\\', '/');
-        if (path.StartsWith("build/", StringComparison.OrdinalIgnoreCase)) return null;
-        if (path.StartsWith("tests/", StringComparison.OrdinalIgnoreCase)) return "Tests";
-        if (path.StartsWith("samples/", StringComparison.OrdinalIgnoreCase)) return "Samples";
+        if (path.StartsWith("build/", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (path.StartsWith("tests/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Tests";
+        }
+
+        if (path.StartsWith("samples/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Samples";
+        }
 
         var layer = LayeringTasks.GetLayer(projectName, relativePath, layout);
 
@@ -631,7 +653,10 @@ public static class DependencyMapTasks
 
         HashSet<string> Reach(string project)
         {
-            if (reachable.TryGetValue(project, out var known)) return known;
+            if (reachable.TryGetValue(project, out var known))
+            {
+                return known;
+            }
 
             var result = reachable[project] = [];
             foreach (var target in targets.GetValueOrDefault(project, []))

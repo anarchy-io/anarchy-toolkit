@@ -83,7 +83,8 @@ public class UiWebAppStartupBaseTest
 
     private static WebApplication Build(string applicationName, TestUiOptions options, InMemoryLoggerProvider? logs = null)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
             ApplicationName = applicationName,
             EnvironmentName = "Testing",
         });
@@ -127,13 +128,19 @@ public class UiWebAppStartupBaseTest
 
         protected override void ConfigureUiEndpoints(IEndpointRouteBuilder endpoints)
         {
-            if (options.MapsStaticAssetsItself) endpoints.MapStaticAssets();
+            if (options.MapsStaticAssetsItself)
+            {
+                endpoints.MapStaticAssets();
+            }
         }
 
         public override void Configure(IApplicationBuilder app)
         {
             base.Configure(app);
-            if (options.CallsLogStartupInformationAgain) LogStartupInformation(app, this.CalledFrom());
+            if (options.CallsLogStartupInformationAgain)
+            {
+                LogStartupInformation(app, this.CalledFrom());
+            }
         }
     }
 }

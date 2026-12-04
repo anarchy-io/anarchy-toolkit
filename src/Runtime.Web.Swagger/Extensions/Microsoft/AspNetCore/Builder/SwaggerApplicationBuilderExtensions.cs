@@ -77,7 +77,10 @@ public static class SwaggerApplicationBuilderExtensions
                 c.SwaggerEndpoint($"{Uri.EscapeDataString(options.DocumentName)}/swagger.json", "Default");
                 c.DocumentTitle = $"{titlePrefix} {apiName}";
                 c.RoutePrefix = "swagger";
-                if (theme.Enabled) c.ApplySwaggerTheme(theme, baseUri);
+                if (theme.Enabled)
+                {
+                    c.ApplySwaggerTheme(theme, baseUri);
+                }
             });
         }
 
@@ -94,7 +97,8 @@ public static class SwaggerApplicationBuilderExtensions
                 ? new PhysicalFileProvider(root)
                 : null;
 
-            return app.UseStaticFiles(new StaticFileOptions {
+            return app.UseStaticFiles(new StaticFileOptions
+            {
                 FileProvider = webRoot is null ? embedded : new CompositeFileProvider(webRoot, embedded)
             });
         }
@@ -104,7 +108,10 @@ public static class SwaggerApplicationBuilderExtensions
         public IApplicationBuilder UseToolkitSwaggerRootRedirect()
         {
             return app.Use((context, next) => {
-                if (!HttpMethods.IsGet(context.Request.Method) || context.Request.Path != "/") return next(context);
+                if (!HttpMethods.IsGet(context.Request.Method) || context.Request.Path != "/")
+                {
+                    return next(context);
+                }
 
                 context.Response.Redirect("swagger");
                 return Task.CompletedTask;
@@ -115,8 +122,16 @@ public static class SwaggerApplicationBuilderExtensions
     private static void ApplySwaggerTheme(this SwaggerUIOptions options, SwaggerThemeOptions theme, string baseUri)
     {
         options.InjectStylesheet(ResolveThemeAsset(theme.ColorsStylesheet, baseUri));
-        if (theme.Stylesheet is { } stylesheet) options.InjectStylesheet(ResolveThemeAsset(stylesheet, baseUri));
-        if (theme.Script is { } script) options.InjectJavascript(ResolveThemeAsset(script, baseUri));
+        if (theme.Stylesheet is { } stylesheet)
+        {
+            options.InjectStylesheet(ResolveThemeAsset(stylesheet, baseUri));
+        }
+
+        if (theme.Script is { } script)
+        {
+            options.InjectJavascript(ResolveThemeAsset(script, baseUri));
+        }
+
         if (theme.Logo is { } logo)
         {
             var dark = theme.DarkLogo is { } darkLogo ? $"--swagger-theme-logo-dark: url('{ResolveThemeAsset(darkLogo, baseUri)}');" : string.Empty;

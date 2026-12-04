@@ -10,7 +10,8 @@ public class SpectreToolPrompterTest
     public void ShowHelp_GivenRedirectedOutput_WritesPlainUnwrappedCommands()
     {
         var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings {
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
             Out = new AnsiConsoleOutput(output),
             Ansi = AnsiSupport.Yes,
             Interactive = InteractionSupport.No,
@@ -33,7 +34,8 @@ public class SpectreToolPrompterTest
     public void ShowHelp_GivenInteractiveOutput_UsesColorAndSpacing()
     {
         var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings {
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
             Out = new AnsiConsoleOutput(output),
             Ansi = AnsiSupport.Yes,
             ColorSystem = ColorSystemSupport.Standard,

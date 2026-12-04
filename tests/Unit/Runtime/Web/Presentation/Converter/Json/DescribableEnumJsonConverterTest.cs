@@ -7,7 +7,7 @@ namespace Anarchy.Toolkit.Tests.Unit.Runtime.Web.Presentation.Converter.Json;
 
 public class DescribableEnumJsonConverterTest
 {
-    private enum TestEnum
+    private enum TestKind
     {
         [Description("first_value")] First = 1,
 
@@ -19,9 +19,9 @@ public class DescribableEnumJsonConverterTest
 
     private sealed class TestModel
     {
-        public TestEnum Value { get; init; }
+        public TestKind Value { get; init; }
 
-        public TestEnum? NullableValue { get; init; }
+        public TestKind? NullableValue { get; init; }
     }
 
     private static JsonSerializerOptions CreateOptions()
@@ -37,7 +37,7 @@ public class DescribableEnumJsonConverterTest
     public void Serialize_NonNullableEnum_WithDescription_WritesDescription()
     {
         // Arrange
-        var model = new TestModel { Value = TestEnum.First };
+        var model = new TestModel { Value = TestKind.First };
         var options = CreateOptions();
 
         // Act
@@ -51,7 +51,7 @@ public class DescribableEnumJsonConverterTest
     public void Serialize_NonNullableEnum_WithoutDescription_FallsBackToName()
     {
         // Arrange
-        var model = new TestModel { Value = TestEnum.Third };
+        var model = new TestModel { Value = TestKind.Third };
         var options = CreateOptions();
 
         // Act
@@ -79,7 +79,7 @@ public class DescribableEnumJsonConverterTest
     public void Serialize_NullableEnum_WithDescription_WritesDescription()
     {
         // Arrange
-        var model = new TestModel { NullableValue = TestEnum.Second };
+        var model = new TestModel { NullableValue = TestKind.Second };
         var options = CreateOptions();
 
         // Act
@@ -101,7 +101,7 @@ public class DescribableEnumJsonConverterTest
 
         // Assert
         model.Should().NotBeNull();
-        model!.Value.Should().Be(TestEnum.Second);
+        model.Value.Should().Be(TestKind.Second);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public class DescribableEnumJsonConverterTest
 
         // Assert
         model.Should().NotBeNull();
-        model!.NullableValue.Should().Be(TestEnum.First);
+        model.NullableValue.Should().Be(TestKind.First);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public class DescribableEnumJsonConverterTest
         // Assert
         act.Should()
             .Throw<JsonException>()
-            .WithMessage("\"does_not_exist\" is not a valid TestEnum value.*");
+            .WithMessage("\"does_not_exist\" is not a valid TestKind value.*");
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class DescribableEnumJsonConverterTest
         // Assert
         act.Should()
             .Throw<JsonException>()
-            .WithMessage("\"does_not_exist\" is not a valid TestEnum value.*");
+            .WithMessage("\"does_not_exist\" is not a valid TestKind value.*");
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class DescribableEnumJsonConverterTest
         // Assert
         act.Should()
             .Throw<JsonException>()
-            .WithMessage("Cannot convert a null or empty JSON value to TestEnum.*");
+            .WithMessage("Cannot convert a null or empty JSON value to TestKind.*");
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class DescribableEnumJsonConverterTest
 
         // Assert
         model.Should().NotBeNull();
-        model!.NullableValue.Should().BeNull();
+        model.NullableValue.Should().BeNull();
     }
 
     [Fact]
@@ -195,6 +195,6 @@ public class DescribableEnumJsonConverterTest
         // Assert
         act.Should()
             .Throw<JsonException>()
-            .WithMessage("Unexpected token Number when parsing TestEnum.*");
+            .WithMessage("Unexpected token Number when parsing TestKind.*");
     }
 }

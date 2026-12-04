@@ -89,7 +89,8 @@ public partial class ReleaseVersionTasksTest
     public void ReadProjects_ResolvesReferencesAndRejectsAmbiguousVersion()
     {
         var paths = new[] { Path.GetFullPath("Core/Core.csproj"), Path.GetFullPath("Web/Web.csproj") };
-        var contents = new Dictionary<string, string> {
+        var contents = new Dictionary<string, string>
+        {
             [paths[0]] = "<Project><PropertyGroup><Version>1.0.0</Version></PropertyGroup></Project>",
             [paths[1]] = "<Project><Version>1.0.0</Version><ItemGroup><ProjectReference Include=\"..\\Core\\Core.csproj\" /></ItemGroup></Project>"
         };
@@ -151,7 +152,7 @@ public partial class ReleaseVersionTasksTest
         var projects = new[] { a, b, c };
         const string oldProps = "<Project><ItemGroup><PackageVersion Include='Indirect' Version='1.0.0'/><PackageVersion Include='Unused' Version='1.0.0'/></ItemGroup></Project>";
         const string newProps = "<Project><ItemGroup><PackageVersion Include='Indirect' Version='2.0.0'/><PackageVersion Include='Unused' Version='1.0.0'/></ItemGroup></Project>";
-        string Assets(Project p) => p.Name == "A" ? "{\"libraries\":{\"Indirect/2.0.0\":{\"type\":\"package\"}}}" : "{\"libraries\":{}}";
+        static string Assets(Project p) => p.Name == "A" ? "{\"libraries\":{\"Indirect/2.0.0\":{\"type\":\"package\"}}}" : "{\"libraries\":{}}";
         DetectAffectedProjects(root, projects, ["Directory.Packages.props"], _ => oldProps, _ => newProps, Assets)
             .Select(p => p.Name).Should().Equal("A", "B");
         DetectAffectedProjects(root, projects, ["Directory.Packages.props"], _ => oldProps,

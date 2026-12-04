@@ -19,7 +19,11 @@ public static class ProjectPackageReferences
     {
         var original = File.ReadAllText(projectPath);
         var text = original.ReplaceLineEndings("\n");
-        if (text.Contains($"Include=\"{packageId}\"", StringComparison.OrdinalIgnoreCase)) return false;
+        if (text.Contains($"Include=\"{packageId}\"", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         var reference = "    " + Core.Template.ApplicationTemplates.PackageReference(packageId, version) + "\n";
         var group = text.IndexOf(Group, StringComparison.Ordinal);
         if (group >= 0)

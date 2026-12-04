@@ -115,7 +115,7 @@ public sealed class DomainEventProcessorBaseTest : IDisposable
     {
         public readonly List<DummyStateEntity> StoredEntities = [];
 
-        protected override Task<Dictionary<string, DummyStateEntity>> HydrateStateEntitiesAsync(string[] entityIds,
+        protected override Task<Dictionary<string, DummyStateEntity>> HydrateStateEntitiesAsync(string[] aggregateIds,
             CancellationToken? cancellationToken = null)
         {
             var result = new Dictionary<string, DummyStateEntity>();
@@ -125,7 +125,7 @@ public sealed class DomainEventProcessorBaseTest : IDisposable
                 return Task.FromResult(result);
             }
 
-            foreach (var entityId in entityIds)
+            foreach (var entityId in aggregateIds)
             {
                 result[entityId] = new DummyStateEntityFixture().Build(new { AggregateId = entityId });
             }

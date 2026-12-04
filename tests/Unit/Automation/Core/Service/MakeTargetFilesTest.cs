@@ -22,7 +22,11 @@ public class MakeTargetFilesTest
         var files = BoilerplateCatalog.List().Where(path => path.StartsWith(MakeTargetFiles.Folder + "/", StringComparison.Ordinal)).ToArray();
 
         files.Should().HaveCount(MakeTargetFiles.Optional.Count + 7);
-        foreach (var file in files) makefile.Should().Contain($"include $(SCRIPTS_DIR)/make/targets/{Path.GetFileName(file)}\n");
+        foreach (var file in files)
+        {
+            makefile.Should().Contain($"include $(SCRIPTS_DIR)/make/targets/{Path.GetFileName(file)}\n");
+        }
+
         MakeTargetFiles.Optional.Should().OnlyContain(file => files.Contains($"{MakeTargetFiles.Folder}/{file}"));
     }
 

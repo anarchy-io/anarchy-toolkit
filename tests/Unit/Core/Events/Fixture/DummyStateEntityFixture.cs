@@ -8,7 +8,8 @@ public class DummyStateEntityFixture : EntityFixtureBase<DummyStateEntity>
 {
     protected override DummyStateEntity BuildDefaultFixture()
     {
-        return new DummyStateEntity {
+        return new DummyStateEntity
+        {
             Id = TestHelper.RandomId<long>(),
             AggregateId = TestHelper.RandomId("Test.AggregateId"),
             Status = TestHelper.RandomId("Test.Status")

@@ -39,7 +39,8 @@ public sealed class HeartbeatServiceCollectionExtensionsTest
             .Build();
 
         using var provider = CreateServices(configuration)
-            .AddHeartbeat(config => new HeartbeatOptions {
+            .AddHeartbeat(config => new HeartbeatOptions
+            {
                 Interval = TimeSpan.FromSeconds(config.GetValue<int>("Beat:Seconds")),
                 MetricSuffix = "alive",
             })

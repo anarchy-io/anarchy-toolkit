@@ -28,7 +28,10 @@ public sealed class CorrelationIdHandler(CorrelationIdOptions options) : Delegat
         {
             addedCorrelation = AddHeader(request, correlationHeaderName, correlationId);
             if (options.OutgoingAttemptId == OutgoingAttemptIdBehavior.NewPerCall)
+            {
                 attemptId = Guid.NewGuid().ToString();
+            }
+
             addedAttempt = AddHeader(request, attemptHeaderName, attemptId);
 
             return await base.SendAsync(request, cancellationToken);
@@ -36,16 +39,23 @@ public sealed class CorrelationIdHandler(CorrelationIdOptions options) : Delegat
         finally
         {
             if (addedCorrelation)
+            {
                 request.Headers.Remove(correlationHeaderName);
+            }
+
             if (addedAttempt)
+            {
                 request.Headers.Remove(attemptHeaderName);
+            }
         }
     }
 
     private static bool AddHeader(HttpRequestMessage request, string headerName, string? value)
     {
         if (string.IsNullOrWhiteSpace(value) || request.Headers.Contains(headerName))
+        {
             return false;
+        }
 
         request.Headers.Add(headerName, value);
         return true;

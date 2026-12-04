@@ -23,7 +23,11 @@ public static class KafkaServiceCollectionExtensions
     /// <exception cref="KafkaNullArgumentException"><paramref name="config"/> is null.</exception>
     public static IServiceCollection AddKafkaMessageBroker(this IServiceCollection services, ProducerConfig config)
     {
-        if (config is null) throw new KafkaNullArgumentException(nameof(config));
+        if (config is null)
+        {
+            throw new KafkaNullArgumentException(nameof(config));
+        }
+
         services.TryAddSingleton<IProducer<string, string>>(_ => new ProducerBuilder<string, string>(config).Build());
         services.TryAddSingleton(sp => new KafkaMessageBrokerPublisher(
             sp.GetRequiredService<IProducer<string, string>>(), sp.GetRequiredService<AppTelemetry>(),

@@ -11,7 +11,7 @@ namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli;
 /// The generated files of the plug-and-play acceptance solution, with and without a preset. The end-to-end
 /// <c>PresetAcceptanceTest</c> builds and runs the preset solution.
 /// </summary>
-public sealed class PresetScaffoldTest
+public sealed partial class PresetScaffoldTest
 {
     private const string Layers = """["Core","Infrastructure","Bootstrap","Apps"]""";
     private const string PresetPaths = "[\"/sample/${env:SAMPLE_STAGE}/orders\", \"/sample/shared\"]";
@@ -36,7 +36,10 @@ public sealed class PresetScaffoldTest
             application.Run(["scaffold", "job", "Reports", "--container"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
 
             foreach (var library in new[] { "Core", "Infrastructure", "Bootstrap" })
+            {
                 File.Exists(Path.Combine(root, "src", "Library", library, $"{library}.csproj")).Should().BeTrue(library);
+            }
+
             Directory.Exists(Path.Combine(root, "src", "Library", "Runtime")).Should().BeFalse();
             AutomationPreferences.Read(root).Get<string[]>("layering.layers").Should().Equal("Core", "Infrastructure", "Bootstrap", "Apps");
 
@@ -50,7 +53,7 @@ public sealed class PresetScaffoldTest
             File.Exists(Path.Combine(api, "EntryPointLambda.cs")).Should().BeFalse();
 
             var lambda = File.ReadAllText(Path.Combine(lambdaApi, "EntryPointLambda.cs"));
-            Regex.Count(lambda, "AddAwsSystemsManagerParameterStore\\(").Should().Be(1, "one Systems Manager call per entry point");
+            ParameterStoreCallRegex().Count(lambda).Should().Be(1, "one Systems Manager call per entry point");
             if (!withPreset)
             {
                 lambda.Should().Contain("optional: true");
@@ -61,7 +64,7 @@ public sealed class PresetScaffoldTest
             foreach (var entryPoint in new[] { Path.Combine(api, "EntryPoint.cs"), Path.Combine(lambdaApi, "EntryPointLambda.cs"), Path.Combine(job, "EntryPoint.cs") })
             {
                 var text = File.ReadAllText(entryPoint);
-                Regex.Count(text, "AddAwsSystemsManagerParameterStore\\(").Should().Be(1, entryPoint);
+                ParameterStoreCallRegex().Count(text).Should().Be(1, entryPoint);
                 text.Should().Contain(PresetPaths, entryPoint).And.Contain("SAMPLE_PRESET_HOOK", entryPoint);
             }
             File.ReadAllText(Path.Combine(root, "nuget.config")).Should().Contain("https://nuget.sample.test/v3/index.json");
@@ -69,7 +72,10 @@ public sealed class PresetScaffoldTest
             var startups = Directory.EnumerateFiles(Path.Combine(root, "src", "Apps"), "*Startup.cs", SearchOption.AllDirectories).ToArray();
             startups.Should().HaveCount(3);
             foreach (var startup in startups)
+            {
                 File.ReadAllText(startup).Should().Contain(".UseModule<ModuleLibraryComposition>(Configuration, Environment)", startup);
+            }
+
             File.ReadAllText(startups.Single(startup => startup.StartsWith(job, StringComparison.Ordinal))).Should().Contain(".AddHeartbeat()");
         }
         finally
@@ -80,4 +86,7 @@ public sealed class PresetScaffoldTest
 
     private static string PresetDirectory([CallerFilePath] string path = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", "..", "..", "..", "EndToEnd", "Automation", "Build", "Cli", "Presets", "Sample"));
+
+    [GeneratedRegex("AddAwsSystemsManagerParameterStore\\(", RegexOptions.None, 1000)]
+    private static partial Regex ParameterStoreCallRegex();
 }

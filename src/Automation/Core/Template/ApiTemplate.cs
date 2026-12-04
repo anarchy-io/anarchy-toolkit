@@ -15,17 +15,21 @@ internal static class ApiTemplate
     {
         var app = context.App;
         var scope = ApplicationTemplates.Kebab(app.Name);
-        var swaggerUsings = (app.Swagger, app.SwaggerTheme) switch {
+        var swaggerUsings = (app.Swagger, app.SwaggerTheme) switch
+        {
             (false, _) => string.Empty,
             (true, true) => "\nusing Anarchy.Toolkit.Runtime.Web.Swagger.Extensions.Microsoft.Extensions.DependencyInjection;",
             (true, false) => "\nusing Anarchy.Toolkit.Runtime.Web.Swagger.Entity;" +
                              "\nusing Anarchy.Toolkit.Runtime.Web.Swagger.Extensions.Microsoft.Extensions.DependencyInjection;"
         };
-        var swagger = !app.Swagger
-            ? string.Empty
-            : "\n            .AddToolkitSwagger(ApiName, AppSettings, Environment)" +
-              (app.SwaggerTheme ? string.Empty : "\n            .Configure<SwaggerThemeOptions>(theme => theme.Enabled = false)");
-        var values = new Dictionary<string, string> {
+        var swagger = string.Empty;
+        if (app.Swagger)
+        {
+            var theme = app.SwaggerTheme ? string.Empty : "\n            .Configure<SwaggerThemeOptions>(theme => theme.Enabled = false)";
+            swagger = "\n            .AddToolkitSwagger(ApiName, AppSettings, Environment)" + theme;
+        }
+        var values = new Dictionary<string, string>
+        {
             ["Namespace"] = context.Namespace,
             ["SettingsNamespace"] = context.SettingsNamespace,
             ["ModuleNamespace"] = context.ModuleNamespace
@@ -33,7 +37,8 @@ internal static class ApiTemplate
         var single = context.Libraries is not null;
         var files = new ScaffoldFiles();
         files.Add(null, $"{context.ProjectName}.csproj", ApplicationTemplates.Project("Microsoft.NET.Sdk.Web", context, exe: true));
-        files.Add(null, $"Composition/{context.StartupName}.cs", TemplateFiles.Render("Api/Startup.cs", new Dictionary<string, string> {
+        files.Add(null, $"Composition/{context.StartupName}.cs", TemplateFiles.Render("Api/Startup.cs", new Dictionary<string, string>
+        {
             ["Namespace"] = context.Namespace,
             ["SettingsNamespace"] = context.SettingsNamespace,
             ["ModuleNamespace"] = context.ModuleNamespace,
@@ -50,7 +55,11 @@ internal static class ApiTemplate
             TemplateFiles.Render("Api/AppSettings.cs", Pick(values, "SettingsNamespace")));
         files.Add(null, "Presentation/Controller/PingController.cs", TemplateFiles.Render("Api/PingController.cs", Pick(values, "Namespace")));
         files.Add(null, "appsettings.json", TemplateFiles.Render("Api/appsettings.json", new Dictionary<string, string> { ["Scope"] = scope }));
-        foreach (var (path, content) in WebEntryPointTemplates.Render(context)) files.Add(null, path, content);
+        foreach (var (path, content) in WebEntryPointTemplates.Render(context))
+        {
+            files.Add(null, path, content);
+        }
+
         return files;
     }
 

@@ -47,7 +47,11 @@ public static class PresetCatalog
         PresetManifest? manifest;
         try { manifest = JsonSerializer.Deserialize<PresetManifest>(File.ReadAllText(path), Options); }
         catch (JsonException exception) { throw new InvalidPresetException(path, exception.Message, exception); }
-        if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id)) throw new InvalidPresetException(path, "it has no id.");
+        if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id))
+        {
+            throw new InvalidPresetException(path, "it has no id.");
+        }
+
         return manifest with { Directory = directory };
     }
 
@@ -64,9 +68,16 @@ public static class PresetCatalog
     {
         var edits = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (var preset in presets)
+        {
             foreach (var (section, values) in preset.Preferences ?? [])
+            {
                 foreach (var (key, value) in values as JsonObject ?? [])
+                {
                     edits[$"{section}.{key}"] = value?.ToJsonString();
+                }
+            }
+        }
+
         return edits;
     }
 
@@ -81,7 +92,8 @@ public static class PresetCatalog
         var packages = presets.SelectMany(preset => preset.Packages)
             .GroupBy(pair => pair.Key.ToLowerInvariant())
             .ToDictionary(group => group.Key, group => (IReadOnlyList<PresetPackage>)group.SelectMany(pair => pair.Value).ToArray());
-        return new ScaffoldExtras {
+        return new ScaffoldExtras
+        {
             Modules = Combine(presets.Select(preset => preset.Modules)),
             HostBuilderHooks = Combine(presets.Select(preset => preset.HostBuilderHooks)),
             ParameterStorePaths = preferences.Get<string[]>(ParameterStorePathsPreference),
@@ -101,7 +113,8 @@ public static class PresetCatalog
     public static PresetBuild Build(IEnumerable<PresetManifest> presets)
     {
         var builds = presets.Select(preset => preset.Build).ToArray();
-        return new PresetBuild {
+        return new PresetBuild
+        {
             Packages = builds.SelectMany(build => build.Packages).DistinctBy(package => package.Id, StringComparer.OrdinalIgnoreCase).ToArray(),
             BaseType = builds.LastOrDefault(build => build.BaseType is not null)?.BaseType,
             Interfaces = builds.SelectMany(build => build.Interfaces).Distinct(StringComparer.Ordinal).ToArray(),
@@ -116,17 +129,22 @@ public static class PresetCatalog
     public static void CopyFiles(string root, IEnumerable<PresetManifest> presets, Action<string>? log = null)
     {
         foreach (var preset in presets)
+        {
             foreach (var file in preset.Boilerplate)
             {
                 var source = Path.GetFullPath(Path.Combine(preset.Directory, file.Source));
                 var target = Path.GetFullPath(Path.Combine(root, file.Target));
                 if (!target.StartsWith(Path.GetFullPath(root), StringComparison.Ordinal))
+                {
                     throw new InvalidPresetException(Path.Combine(preset.Directory, PresetManifest.FileName), $"{file.Target} is outside the solution.");
+                }
+
                 if (File.Exists(target)) { log?.Invoke($"Keep: {file.Target}"); continue; }
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 File.Copy(source, target);
                 log?.Invoke($"Create: {file.Target} (from {preset.Id})");
             }
+        }
     }
 
     /// <summary>
@@ -141,7 +159,11 @@ public static class PresetCatalog
         foreach (var preset in presets.Where(preset => preset.Skills is not null))
         {
             var source = Path.Combine(preset.Directory, preset.Skills!);
-            if (!Directory.Exists(source)) continue;
+            if (!Directory.Exists(source))
+            {
+                continue;
+            }
+
             foreach (var skill in Directory.EnumerateDirectories(source))
             {
                 var target = Path.Combine(skillsDirectory, Path.GetFileName(skill));
@@ -160,30 +182,46 @@ public static class PresetCatalog
     private static string? Locate(string reference, string baseDirectory, string? packagesRoot)
     {
         var candidate = Path.GetFullPath(reference, baseDirectory);
-        if (File.Exists(candidate) && Path.GetFileName(candidate) == PresetManifest.FileName) return Path.GetDirectoryName(candidate);
-        if (File.Exists(Path.Combine(candidate, PresetManifest.FileName))) return candidate;
+        if (File.Exists(candidate) && Path.GetFileName(candidate) == PresetManifest.FileName)
+        {
+            return Path.GetDirectoryName(candidate);
+        }
+
+        if (File.Exists(Path.Combine(candidate, PresetManifest.FileName)))
+        {
+            return candidate;
+        }
 
         var (id, version) = reference.Split('@', 2) is [var name, var pinned] ? (name, pinned) : (reference, null);
         var packages = packagesRoot ?? (Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } configured
             ? configured
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages"));
         var package = Path.Combine(packages, id.ToLowerInvariant());
-        if (!Directory.Exists(package)) return null;
+        if (!Directory.Exists(package))
+        {
+            return null;
+        }
+
         var versionDirectory = version is not null
             ? Path.Combine(package, version.ToLowerInvariant())
             : Directory.EnumerateDirectories(package).OrderBy(path => ParseVersion(Path.GetFileName(path))).LastOrDefault();
-        if (versionDirectory is null) return null;
+        if (versionDirectory is null)
+        {
+            return null;
+        }
+
         return new[] { versionDirectory, Path.Combine(versionDirectory, "preset") }
             .FirstOrDefault(path => File.Exists(Path.Combine(path, PresetManifest.FileName)));
     }
 
     private static Version ParseVersion(string value) =>
-        Version.TryParse(value.Split('-', '+')[0], out var version) ? version : new Version(0, 0);
+        Version.TryParse(value.Split(['-', '+'])[0], out var version) ? version : new Version(0, 0);
 
     private static PresetCode Combine(IEnumerable<PresetCode> parts)
     {
         var all = parts.ToArray();
-        return new PresetCode {
+        return new PresetCode
+        {
             Usings = all.SelectMany(part => part.Usings).Distinct(StringComparer.Ordinal).ToArray(),
             Lines = all.SelectMany(part => part.Lines).ToArray()
         };

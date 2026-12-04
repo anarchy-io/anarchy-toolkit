@@ -25,7 +25,8 @@ public static class CompressionHelper
     /// <exception cref="DecoderFallbackException">The decompressed bytes are not valid UTF-8.</exception>
     public static string DecompressToUtf8(Stream input, CompressionType compressionType)
     {
-        return compressionType switch {
+        return compressionType switch
+        {
             CompressionType.Gzip => DecompressUtf8With(
                 stream => new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true),
                 input),
@@ -48,7 +49,8 @@ public static class CompressionHelper
                                           CompressionLevel level = CompressionLevel.Fastest)
     {
         var bytes = StrictUtf8.GetBytes(text);
-        return compressionType switch {
+        return compressionType switch
+        {
             CompressionType.Gzip => CompressWith(ms => new GZipStream(ms, level, leaveOpen: true), bytes),
             CompressionType.Zlib => CompressWith(ms => new ZLibStream(ms, level, leaveOpen: true), bytes),
             _ => bytes

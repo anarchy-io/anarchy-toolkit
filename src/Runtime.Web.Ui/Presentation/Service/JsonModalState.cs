@@ -127,12 +127,16 @@ public class JsonModalState
                 return null;
             }
 
-            foreach (var property in root.EnumerateObject()
-                         .Where(property => property.Name.Equals("ID", StringComparison.OrdinalIgnoreCase)))
+            var id = root.EnumerateObject()
+                .Where(property => property.Name.Equals("ID", StringComparison.OrdinalIgnoreCase))
+                .Select(property => (JsonElement?)property.Value)
+                .FirstOrDefault();
+            if (id is { } value)
             {
-                return property.Value.ValueKind switch {
-                    JsonValueKind.String => property.Value.GetString(),
-                    JsonValueKind.Number => property.Value.GetRawText(),
+                return value.ValueKind switch
+                {
+                    JsonValueKind.String => value.GetString(),
+                    JsonValueKind.Number => value.GetRawText(),
                     _ => null
                 };
             }

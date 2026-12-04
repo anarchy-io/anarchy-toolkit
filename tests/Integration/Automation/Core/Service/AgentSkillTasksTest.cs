@@ -16,7 +16,11 @@ public class AgentSkillTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 process.WaitForExit();
                 process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());

@@ -15,7 +15,9 @@ internal static class StructuredCloudEventJson
         foreach (var (attribute, _) in cloudEvent.GetPopulatedAttributes())
         {
             if (attribute.IsExtension && CloudEventEnvelopeMapper.IsReservedName(attribute.Name, cloudEvent.SpecVersion))
+            {
                 throw new InvalidCloudEventMappingException(attribute.Name);
+            }
         }
 
         try
@@ -35,7 +37,11 @@ internal static class StructuredCloudEventJson
         {
             using var reader = new JsonTextReader(new StringReader(body)) { DateParseHandling = DateParseHandling.None };
             var json = JObject.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
-            if (reader.Read()) throw new InvalidCloudEventMappingException("body");
+            if (reader.Read())
+            {
+                throw new InvalidCloudEventMappingException("body");
+            }
+
             var extensions = GetTypedExtensions(json);
             return new StructuredJsonFormatter().ConvertFromJObject(json, extensions);
         }
@@ -50,18 +56,27 @@ internal static class StructuredCloudEventJson
     {
         if (json["specversion"] is not JValue { Type: JTokenType.String, Value: string versionId } ||
             CloudEventsSpecVersion.FromVersionId(versionId) is not { } version)
+        {
             yield break; // Let the SDK report an absent or unsupported version.
+        }
 
         foreach (var property in json.Properties())
         {
-            if (CloudEventEnvelopeMapper.IsReservedName(property.Name, version)) continue;
+            if (CloudEventEnvelopeMapper.IsReservedName(property.Name, version))
+            {
+                continue;
+            }
 
-            var type = property.Value.Type switch {
+            var type = property.Value.Type switch
+            {
                 JTokenType.Boolean => CloudEventAttributeType.Boolean,
                 JTokenType.Integer => CloudEventAttributeType.Integer,
                 _ => null
             };
-            if (type is not null) yield return CloudEventAttribute.CreateExtension(property.Name, type);
+            if (type is not null)
+            {
+                yield return CloudEventAttribute.CreateExtension(property.Name, type);
+            }
         }
     }
 

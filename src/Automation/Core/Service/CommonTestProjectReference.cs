@@ -22,12 +22,16 @@ internal static class CommonTestProjectReference
         var testsRoot = configuredRoot.Replace('\\', '/').TrimEnd('/');
         if (string.IsNullOrWhiteSpace(testsRoot) || Path.IsPathRooted(configuredRoot) ||
             testsRoot.Contains(':') || testsRoot.Split('/').Any(segment => segment is ".." or "."))
+        {
             throw new InvalidTestRootException(configuredRoot);
+        }
 
         var commonName = preferences.Get<string>("tests.commonProject") ?? SolutionPlan.DefaultCommonTestProject;
         if (!NameRules.IsValidSolutionName(commonName) ||
             SolutionPlan.AllTestKinds.Append(TestTemplates.MockServerProject).Contains(commonName, StringComparer.OrdinalIgnoreCase))
+        {
             throw new InvalidCommonTestProjectNameException(commonName);
+        }
 
         var relativeProject = Path.Combine(testsRoot.Replace('/', Path.DirectorySeparatorChar), commonName, commonName + ".csproj");
         var project = Path.GetFullPath(relativeProject, root);
@@ -49,7 +53,10 @@ internal static class CommonTestProjectReference
         project = Path.GetFullPath(project);
         targetProject = Path.GetFullPath(targetProject);
         var (text, document, encoding, preamble) = ReadProject(project, targetProject);
-        if (HasUnconditionalReference(document, project, targetProject)) return false;
+        if (HasUnconditionalReference(document, project, targetProject))
+        {
+            return false;
+        }
 
         var relativeTarget = Path.GetRelativePath(Path.GetDirectoryName(project)!, targetProject).Replace('/', '\\');
         var escapedTarget = SecurityElement.Escape(relativeTarget) ?? relativeTarget;
@@ -75,10 +82,17 @@ internal static class CommonTestProjectReference
             var bytes = File.ReadAllBytes(project);
             var (encoding, preamble) = DetectEncoding(bytes);
             var text = encoding.GetString(bytes, preamble.Length, bytes.Length - preamble.Length);
-            if (PathsEqual(project, targetProject)) throw new UnsafeTestProjectException(project);
+            if (PathsEqual(project, targetProject))
+            {
+                throw new UnsafeTestProjectException(project);
+            }
+
             var document = XDocument.Parse(text, LoadOptions.PreserveWhitespace);
             if (document.Root?.Name.LocalName != "Project" || !text.Contains("</Project>", StringComparison.Ordinal))
+            {
                 throw new UnsafeTestProjectException(project);
+            }
+
             _ = Path.GetFullPath(targetProject);
             return (text, document, encoding, preamble);
         }
@@ -94,11 +108,31 @@ internal static class CommonTestProjectReference
 
     private static (Encoding Encoding, byte[] Preamble) DetectEncoding(byte[] bytes)
     {
-        if (bytes.AsSpan().StartsWith(new byte[] { 0x00, 0x00, 0xFE, 0xFF })) return (new UTF32Encoding(true, false), [0x00, 0x00, 0xFE, 0xFF]);
-        if (bytes.AsSpan().StartsWith(new byte[] { 0xFF, 0xFE, 0x00, 0x00 })) return (new UTF32Encoding(false, false), [0xFF, 0xFE, 0x00, 0x00]);
-        if (bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF })) return (new UTF8Encoding(false), [0xEF, 0xBB, 0xBF]);
-        if (bytes.AsSpan().StartsWith(new byte[] { 0xFE, 0xFF })) return (new UnicodeEncoding(true, false), [0xFE, 0xFF]);
-        if (bytes.AsSpan().StartsWith(new byte[] { 0xFF, 0xFE })) return (new UnicodeEncoding(false, false), [0xFF, 0xFE]);
+        if (bytes.AsSpan().StartsWith(new byte[] { 0x00, 0x00, 0xFE, 0xFF }))
+        {
+            return (new UTF32Encoding(true, false), [0x00, 0x00, 0xFE, 0xFF]);
+        }
+
+        if (bytes.AsSpan().StartsWith(new byte[] { 0xFF, 0xFE, 0x00, 0x00 }))
+        {
+            return (new UTF32Encoding(false, false), [0xFF, 0xFE, 0x00, 0x00]);
+        }
+
+        if (bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }))
+        {
+            return (new UTF8Encoding(false), [0xEF, 0xBB, 0xBF]);
+        }
+
+        if (bytes.AsSpan().StartsWith(new byte[] { 0xFE, 0xFF }))
+        {
+            return (new UnicodeEncoding(true, false), [0xFE, 0xFF]);
+        }
+
+        if (bytes.AsSpan().StartsWith(new byte[] { 0xFF, 0xFE }))
+        {
+            return (new UnicodeEncoding(false, false), [0xFF, 0xFE]);
+        }
+
         return (new UTF8Encoding(false), []);
     }
 
@@ -119,11 +153,17 @@ internal static class CommonTestProjectReference
             var include = (string?)reference.Attribute("Include");
             if (reference.AncestorsAndSelf().Any(element => element.Attribute("Condition") is not null) ||
                 string.IsNullOrEmpty(include) || include.Contains('$') || include.Contains('*'))
+            {
                 continue;
+            }
+
             try
             {
                 var referencedProject = Path.GetFullPath(include.Replace('\\', Path.DirectorySeparatorChar), directory);
-                if (PathsEqual(referencedProject, targetProject)) return true;
+                if (PathsEqual(referencedProject, targetProject))
+                {
+                    return true;
+                }
             }
             catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
             {
@@ -139,7 +179,9 @@ internal static class CommonTestProjectReference
         var physicalProject = ResolvePhysicalPath(project);
         var relative = Path.GetRelativePath(physicalRoot, physicalProject);
         if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))
+        {
             throw new UnsafeCommonTestProjectException(project);
+        }
     }
 
     private static string ResolvePhysicalPath(string path)
@@ -151,7 +193,9 @@ internal static class CommonTestProjectReference
             current = Path.Combine(current, segment);
             FileSystemInfo entry = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
             if (entry.Exists && entry.LinkTarget is not null)
+            {
                 current = entry.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? current;
+            }
         }
         return Path.GetFullPath(current);
     }

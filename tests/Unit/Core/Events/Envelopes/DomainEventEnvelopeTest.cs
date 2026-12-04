@@ -123,6 +123,6 @@ public class DomainEventEnvelopeTest() : GenericEventEnvelopeTest(
         clone.Should().BeEquivalentTo(sut, options => options.Excluding(x => x.Data));
         clone.CastData<string>().Should().Be("ready");
         roundTrip.Should().BeEquivalentTo(sut, options => options.Excluding(x => x.Data));
-        roundTrip!.CastData<string>().Should().Be("ready");
+        roundTrip.CastData<string>().Should().Be("ready");
     }
 }

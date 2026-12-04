@@ -19,6 +19,8 @@ public sealed class MetricTimer(IMetricRecorder metrics, string name, KeyValuePa
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 0)
+        {
             metrics.RecordDuration(name, Elapsed, tags);
+        }
     }
 }

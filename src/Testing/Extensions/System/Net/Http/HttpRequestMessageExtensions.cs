@@ -33,7 +33,8 @@ public static class HttpRequestMessageExtensions
         /// <returns>A new <see cref="HttpRequestMessage"/>.</returns>
         public HttpRequestMessage Clone(string? content)
         {
-            var httpRequestMessage = new HttpRequestMessage(request.Method, request.RequestUri) {
+            var httpRequestMessage = new HttpRequestMessage(request.Method, request.RequestUri)
+            {
                 Version = request.Version
             };
 

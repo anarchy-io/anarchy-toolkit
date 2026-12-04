@@ -19,7 +19,9 @@ public class BuildCliPackagingTest
         {
             var packagePath = (string?)item.Attribute("PackagePath") ?? "";
             if (packagePath.EndsWith('/'))
+            {
                 packagePath.Should().NotContain("RecursiveDir", "NuGet already appends %(RecursiveDir) to a folder path");
+            }
         }
     }
 

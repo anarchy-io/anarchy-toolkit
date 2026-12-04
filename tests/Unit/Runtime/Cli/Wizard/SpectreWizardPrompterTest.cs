@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Cli.Wizard;
 
-public class SpectreWizardPrompterTest
+public partial class SpectreWizardPrompterTest
 {
     private enum Choice
     {
@@ -68,17 +68,19 @@ public class SpectreWizardPrompterTest
             progress("Two");
         });
 
-        Regex.Replace(output.ToString(), "\u001b\\[[0-9;]*m", "")
+        AnsiEscapeRegex().Replace(output.ToString(), "")
             .Should().Contain("✓ One").And.Contain("✓ Two");
     }
 
     private static CliUsage Usage() =>
-        new("my-tool commands", [new CliCommandUsage("my-tool greet [<name>]", "Say [hello].")], "Done.") {
+        new("my-tool commands", [new CliCommandUsage("my-tool greet [<name>]", "Say [hello].")], "Done.")
+        {
             Sections = [new CliUsageSection("Options", "--quiet")]
         };
 
     private static IAnsiConsole CreateConsole(StringWriter output, InteractionSupport interactive) =>
-        AnsiConsole.Create(new AnsiConsoleSettings {
+        AnsiConsole.Create(new AnsiConsoleSettings
+        {
             Out = new AnsiConsoleOutput(output),
             Ansi = AnsiSupport.Yes,
             ColorSystem = ColorSystemSupport.Standard,
@@ -88,7 +90,8 @@ public class SpectreWizardPrompterTest
 
     private static SpectreWizardPrompter CreatePrompter(params ConsoleKey[] keys)
     {
-        var real = AnsiConsole.Create(new AnsiConsoleSettings {
+        var real = AnsiConsole.Create(new AnsiConsoleSettings
+        {
             Out = new AnsiConsoleOutput(new StringWriter()),
             Ansi = AnsiSupport.Yes,
             Interactive = InteractionSupport.Yes,
@@ -109,4 +112,7 @@ public class SpectreWizardPrompterTest
         console.Setup(value => value.WriteAnsi(It.IsAny<Action<AnsiWriter>>())).Callback<Action<AnsiWriter>>(real.WriteAnsi);
         return new SpectreWizardPrompter(console.Object);
     }
+
+    [GeneratedRegex("\u001b\\[[0-9;]*m", RegexOptions.None, 1000)]
+    private static partial Regex AnsiEscapeRegex();
 }

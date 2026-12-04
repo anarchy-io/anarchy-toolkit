@@ -37,7 +37,10 @@ public sealed class InMemoryLoggerProvider : ILoggerProvider, ISupportExternalSc
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
                                 Func<TState, Exception?, string> formatter)
         {
-            if (!IsEnabled(logLevel)) return;
+            if (!IsEnabled(logLevel))
+            {
+                return;
+            }
 
             var properties = new Dictionary<string, object?>(StringComparer.Ordinal);
             string? template = null;
@@ -45,16 +48,26 @@ public sealed class InMemoryLoggerProvider : ILoggerProvider, ISupportExternalSc
             {
                 foreach (var (key, value) in values)
                 {
-                    if (key == "{OriginalFormat}") template = value as string;
-                    else properties[key] = value;
+                    if (key == "{OriginalFormat}")
+                    {
+                        template = value as string;
+                    }
+                    else
+                    {
+                        properties[key] = value;
+                    }
                 }
             }
 
             var scopes = new Dictionary<string, object?>(StringComparer.Ordinal);
             provider._scopes.ForEachScope((scope, target) => {
                 if (scope is IEnumerable<KeyValuePair<string, object?>> scopeValues)
+                {
                     foreach (var (key, value) in scopeValues)
+                    {
                         target[key] = value;
+                    }
+                }
             }, scopes);
 
             provider._logs.Enqueue(new RecordedLog(category, logLevel, eventId, formatter(state, exception), template,

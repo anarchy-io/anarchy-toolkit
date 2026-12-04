@@ -14,13 +14,21 @@ public static class RecordedRequestsFile
     /// <returns>The requests.</returns>
     public static IReadOnlyList<RecordedRequest> Read(string path)
     {
-        if (!File.Exists(path)) return [];
+        if (!File.Exists(path))
+        {
+            return [];
+        }
+
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var reader = new StreamReader(stream);
         var requests = new List<RecordedRequest>();
         while (reader.ReadLine() is { } line)
         {
-            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+
             requests.Add(JsonSerializer.Deserialize<RecordedRequest>(line, MockServerJson.Options)!);
         }
         return requests;

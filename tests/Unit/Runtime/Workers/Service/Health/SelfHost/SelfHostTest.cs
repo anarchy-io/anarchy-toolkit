@@ -11,7 +11,7 @@ using System.Net.Mime;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Health.SelfHost;
 
-public class SelfHostTest : IDisposable
+public sealed class SelfHostTest : IDisposable
 {
     private async Task AssertUrlResponseAsync(
         string url,

@@ -15,7 +15,7 @@ namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
 /// answers its health endpoint with no edits. Toolkit packages are compiled from the checked-out sources. The generated
 /// files themselves are covered by the unit <c>PresetScaffoldTest</c>.
 /// </summary>
-public sealed class PresetAcceptanceTest
+public sealed partial class PresetAcceptanceTest
 {
     private const string Stage = "acceptance";
     private static readonly string[] ParameterStorePaths = [$"/sample/{Stage}/orders", "/sample/shared"];
@@ -49,10 +49,13 @@ public sealed class PresetAcceptanceTest
             var runner = await WriteLambdaRunnerAsync(root, repository, "Acme.Orders.Apps.Apis.Payments",
                 Path.Combine(root, "src", "Apps", "Apis", "Payments", "Payments.csproj"));
             foreach (var project in new[] { Path.Combine(api, "Orders.csproj"), "src/Apps/Jobs/Reports/Reports.csproj", runner })
+            {
                 await RunAsync(root, "dotnet", "build", project, "-c", "Release", "-p:TreatWarningsAsErrors=true");
+            }
 
             // A remote environment, so every host adds its Systems Manager sources, served by the fake endpoint.
-            var environment = new Dictionary<string, string> {
+            var environment = new Dictionary<string, string>
+            {
                 ["DOTNET_ENVIRONMENT"] = "Testing",
                 ["ASPNETCORE_ENVIRONMENT"] = "Testing",
                 ["SAMPLE_STAGE"] = Stage,
@@ -106,7 +109,9 @@ public sealed class PresetAcceptanceTest
             var job = Directory.EnumerateFiles(Path.Combine(root, "src"), "Reports.csproj", SearchOption.AllDirectories).Single();
             var apiPort = await UseFreePortsAsync(Path.Combine(Path.GetDirectoryName(api)!, "EntryPoint.cs"));
             foreach (var project in new[] { api, job })
+            {
                 await RunAsync(root, "dotnet", "build", project, "-c", "Release", "-p:TreatWarningsAsErrors=true");
+            }
 
             var local = new Dictionary<string, string> { ["DOTNET_ENVIRONMENT"] = "Development", ["ASPNETCORE_ENVIRONMENT"] = "Development" };
             (await ProbeAsync(Path.GetDirectoryName(api)!, "Orders.csproj", apiPort, local)).GetProperty("status").GetString().Should().Be("healthy");
@@ -132,8 +137,7 @@ public sealed class PresetAcceptanceTest
     {
         foreach (var project in projects)
         {
-            var content = Regex.Replace(await File.ReadAllTextAsync(project, Ct),
-                "<PackageReference Include=\"Anarchy\\.Toolkit\\.([^\"]+)\" />",
+            var content = PackageReferenceRegex().Replace(await File.ReadAllTextAsync(project, Ct),
                 match => $"<ProjectReference Include=\"{Path.Combine(repository, "src", match.Groups[1].Value, match.Groups[1].Value + ".csproj")}\" />");
             await File.WriteAllTextAsync(project, content, Ct);
         }
@@ -144,7 +148,7 @@ public sealed class PresetAcceptanceTest
     {
         var port = FreePort();
         var text = await File.ReadAllTextAsync(entryPoint, Ct);
-        var ports = Regex.Match(text, "(\\d{4,5}), (?:PortSecure = )?(\\d{4,5})");
+        var ports = PortsRegex().Match(text);
         await File.WriteAllTextAsync(entryPoint, text.Replace(ports.Groups[1].Value, port.ToString(), StringComparison.Ordinal)
             .Replace(ports.Groups[2].Value, FreePort().ToString(), StringComparison.Ordinal), Ct);
         return port;
@@ -188,14 +192,22 @@ public sealed class PresetAcceptanceTest
     private static async Task<JsonElement> RunLambdaAsync(string runner, IReadOnlyDictionary<string, string> environment)
     {
         var start = new ProcessStartInfo("dotnet") { WorkingDirectory = runner, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "run", "--project", "Runner.csproj", "-c", "Release", "--no-build" }) start.ArgumentList.Add(argument);
-        foreach (var (name, value) in environment) start.Environment[name] = value;
+        foreach (var argument in new[] { "run", "--project", "Runner.csproj", "-c", "Release", "--no-build" })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in environment)
+        {
+            start.Environment[name] = value;
+        }
+
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the Lambda runner.");
         var output = process.StandardOutput.ReadToEndAsync(Ct);
         var errors = process.StandardError.ReadToEndAsync(Ct);
         await process.WaitForExitAsync(Ct);
         process.ExitCode.Should().Be(0, $"{await output}\n{await errors}");
-        var body = (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Last();
+        var body = (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[^1];
         using var document = JsonDocument.Parse(body);
         return document.RootElement.Clone();
     }
@@ -203,14 +215,23 @@ public sealed class PresetAcceptanceTest
     private static async Task<JsonElement> ProbeAsync(string directory, string project, int port, IReadOnlyDictionary<string, string> environment)
     {
         var start = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "run", "--project", project, "-c", "Release", "--no-build" }) start.ArgumentList.Add(argument);
-        foreach (var (name, value) in environment) start.Environment[name] = value;
+        foreach (var argument in new[] { "run", "--project", project, "-c", "Release", "--no-build" })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in environment)
+        {
+            start.Environment[name] = value;
+        }
+
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {project}.");
         var output = process.StandardOutput.ReadToEndAsync(Ct);
         var errors = process.StandardError.ReadToEndAsync(Ct);
         try
         {
-            using var client = new HttpClient(new HttpClientHandler {
+            using var client = new HttpClient(new HttpClientHandler
+            {
                 ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
             });
             var deadline = DateTime.UtcNow.AddMinutes(2);
@@ -236,7 +257,11 @@ public sealed class PresetAcceptanceTest
         }
         finally
         {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
             await process.WaitForExitAsync(Ct);
         }
     }
@@ -245,7 +270,11 @@ public sealed class PresetAcceptanceTest
     {
         using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
         var start = new ProcessStartInfo(command) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {command}.");
         var output = process.StandardOutput.ReadToEndAsync(Ct);
         var errors = process.StandardError.ReadToEndAsync(Ct);
@@ -263,7 +292,13 @@ public sealed class PresetAcceptanceTest
     private static string FindRepository()
     {
         for (var directory = new DirectoryInfo(Directory.GetCurrentDirectory()); directory is not null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, "Anarchy.Toolkit.sln"))) return directory.FullName;
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Anarchy.Toolkit.sln")))
+            {
+                return directory.FullName;
+            }
+        }
+
         throw new InvalidOperationException("The toolkit solution was not found.");
     }
 
@@ -303,7 +338,12 @@ public sealed class PresetAcceptanceTest
 
                 using (var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8))
                 using (var document = JsonDocument.Parse(await reader.ReadToEndAsync()))
-                    if (document.RootElement.TryGetProperty("Path", out var path)) _paths.Enqueue(path.GetString()!);
+                {
+                    if (document.RootElement.TryGetProperty("Path", out var path))
+                    {
+                        _paths.Enqueue(path.GetString()!);
+                    }
+                }
 
                 var body = Encoding.UTF8.GetBytes("""{"Parameters":[]}""");
                 context.Response.ContentType = "application/x-amz-json-1.1";
@@ -313,4 +353,10 @@ public sealed class PresetAcceptanceTest
             }
         }
     }
+
+    [GeneratedRegex("<PackageReference Include=\"Anarchy\\.Toolkit\\.([^\"]+)\" />", RegexOptions.None, 1000)]
+    private static partial Regex PackageReferenceRegex();
+
+    [GeneratedRegex("(\\d{4,5}), (?:PortSecure = )?(\\d{4,5})", RegexOptions.None, 1000)]
+    private static partial Regex PortsRegex();
 }

@@ -50,10 +50,15 @@ public sealed class EnvironmentValueSet : Enumeration
     {
         if (ReferenceEquals(a, null)
             && ReferenceEquals(b, null))
+        {
             return true;
+        }
+
         if (ReferenceEquals(a, null)
             || ReferenceEquals(b, null))
+        {
             return false;
+        }
 
         return a.Equals(b);
     }
@@ -74,7 +79,11 @@ public sealed class EnvironmentValueSet : Enumeration
     /// <returns><see langword="true"/> if the values are equal; otherwise <see langword="false"/>.</returns>
     public override bool Equals(object? obj)
     {
-        if (ReferenceEquals(null, obj)) return false;
+        if (ReferenceEquals(null, obj))
+        {
+            return false;
+        }
+
         return ReferenceEquals(this, obj)
                || obj.GetType() == GetType() && Equals((EnvironmentValueSet)obj);
     }

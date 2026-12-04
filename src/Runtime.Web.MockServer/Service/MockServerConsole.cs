@@ -23,7 +23,8 @@ public sealed class MockServerConsole
     {
         Verbosity = options.Verbosity;
         Log = log ?? new MockServerLog(options.LogBuffer);
-        _console = console ?? AnsiConsole.Create(new AnsiConsoleSettings {
+        _console = console ?? AnsiConsole.Create(new AnsiConsoleSettings
+        {
             Out = new AnsiConsoleOutput(Console.Out),
             ColorSystem = options.NoColor ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect,
         });
@@ -62,21 +63,41 @@ public sealed class MockServerConsole
             grid.AddRow("[grey]Listening on[/]", $"[bold link]{Esc(url)}[/]");
             grid.AddRow("[grey]Expectations[/]", $"[white]{total}[/] ({load.Files.Count} file(s){(codeExpectations > 0 ? $", {codeExpectations} in code" : "")}){(options.WatchExpectations ? " [grey]· watching[/]" : "")}");
             foreach (var (file, count) in load.Files)
+            {
                 grid.AddRow("", $"[grey]{Esc(MockServerJson.DisplayPath(file))}[/] [white]{count}[/]");
+            }
+
             grid.AddRow("[grey]Middlewares[/]", middlewares.ToString());
             grid.AddRow("[grey]Recording to[/]", recordFile is null ? "[grey]memory only[/]" : Esc(recordFile));
             grid.AddRow("[grey]Unmatched →[/]", options.UnmatchedStatusCode.ToString());
-            if (options.KillTimeout is { } timeout) grid.AddRow("[grey]Stops after[/]", $"{timeout.TotalSeconds:0}s");
+            if (options.KillTimeout is { } timeout)
+            {
+                grid.AddRow("[grey]Stops after[/]", $"{timeout.TotalSeconds:0}s");
+            }
+
             grid.AddRow("[grey]Control API[/]", $"{Esc(url)}/__mock");
-            if (uiUrl is not null) grid.AddRow("[grey]UI[/]", $"[bold link]{Esc(uiUrl)}[/]");
+            if (uiUrl is not null)
+            {
+                grid.AddRow("[grey]UI[/]", $"[bold link]{Esc(uiUrl)}[/]");
+            }
+
             grid.AddRow("[grey]Verbosity[/]", Verbosity.ToString().ToLowerInvariant());
 
             lock (_lock)
+            {
                 _console.Write(new Panel(grid).Header("[bold green] Anarchy Mock Server [/]").Border(BoxBorder.Rounded).BorderColor(Color.Green));
+            }
         }
 
-        foreach (var (source, error) in load.Errors) Warning($"{source}: {error}");
-        foreach (var (source, warning) in load.Warnings) Warning($"{source}: {warning}");
+        foreach (var (source, error) in load.Errors)
+        {
+            Warning($"{source}: {error}");
+        }
+
+        foreach (var (source, warning) in load.Warnings)
+        {
+            Warning($"{source}: {warning}");
+        }
     }
 
     /// <summary>Writes the machine-readable ready line, whatever the verbosity.</summary>
@@ -96,32 +117,49 @@ public sealed class MockServerConsole
     {
         var unmatched = record.MatchedExpectation is null && !control;
         if (!control)
-            Log.Write(new MockServerLogEntry {
+        {
+            Log.Write(new MockServerLogEntry
+            {
                 Timestamp = record.Timestamp,
                 Level = unmatched ? MockServerLogLevel.Warning : MockServerLogLevel.Request,
                 Message = $"{record.Method} {record.Path}{record.QueryString} {record.StatusCode} {record.DurationMs:0}ms "
                     + (unmatched ? "no expectation matched" : $"← {record.MatchedExpectation}"),
                 Request = record,
             });
-        var level = control ? MockServerVerbosity.Diagnostic : unmatched ? MockServerVerbosity.Minimal : MockServerVerbosity.Normal;
-        if (!IsEnabled(level)) return;
+        }
 
-        var status = record.StatusCode switch {
+        var level = (control, unmatched) switch
+        {
+            (true, _) => MockServerVerbosity.Diagnostic,
+            (false, true) => MockServerVerbosity.Minimal,
+            (false, false) => MockServerVerbosity.Normal,
+        };
+        if (!IsEnabled(level))
+        {
+            return;
+        }
+
+        var status = record.StatusCode switch
+        {
             >= 500 => "red",
             >= 400 => "yellow",
             >= 300 => "cyan",
             _ => "green",
         };
-        var method = record.Method.ToUpperInvariant() switch {
+        var method = record.Method.ToUpperInvariant() switch
+        {
             "GET" => "blue",
             "POST" => "green",
             "PUT" or "PATCH" => "yellow",
             "DELETE" => "red",
             _ => "magenta",
         };
-        var answer = control ? "[grey]control[/]"
-            : unmatched ? "[yellow]no expectation matched[/]"
-            : $"[grey]← {Esc(record.MatchedExpectation!)}[/]";
+        var answer = (control, unmatched) switch
+        {
+            (true, _) => "[grey]control[/]",
+            (false, true) => "[yellow]no expectation matched[/]",
+            (false, false) => $"[grey]← {Esc(record.MatchedExpectation!)}[/]",
+        };
 
         var lines = new List<string> {
             $"[grey]{record.Timestamp:HH:mm:ss.fff}[/] [bold {method}]{Esc(record.Method),-6}[/] {Esc(record.Path + record.QueryString)} [bold {status}]{record.StatusCode}[/] [grey]{record.DurationMs:0}ms[/] {answer}",
@@ -129,14 +167,28 @@ public sealed class MockServerConsole
 
         if (IsEnabled(MockServerVerbosity.Detailed) && !control)
         {
-            foreach (var (name, values) in record.Headers) lines.Add($"    [grey]{Esc(name)}:[/] {Esc(string.Join(", ", values))}");
-            if (!string.IsNullOrEmpty(record.Body)) lines.Add($"    [grey]body:[/] {Esc(Truncate(record.Body))}");
+            foreach (var (name, values) in record.Headers)
+            {
+                lines.Add($"    [grey]{Esc(name)}:[/] {Esc(string.Join(", ", values))}");
+            }
+
+            if (!string.IsNullOrEmpty(record.Body))
+            {
+                lines.Add($"    [grey]body:[/] {Esc(Truncate(record.Body))}");
+            }
         }
         if (IsEnabled(MockServerVerbosity.Diagnostic) && !string.IsNullOrEmpty(responseBody))
+        {
             lines.Add($"    [grey]response:[/] {Esc(Truncate(responseBody))}");
+        }
 
         lock (_lock)
-            foreach (var line in lines) _console.MarkupLine(line);
+        {
+            foreach (var line in lines)
+            {
+                _console.MarkupLine(line);
+            }
+        }
     }
 
     /// <summary>Writes an informational message (normal and above).</summary>
@@ -144,7 +196,10 @@ public sealed class MockServerConsole
     public void Info(string message)
     {
         Log.Write(MockServerLogLevel.Information, message);
-        if (IsEnabled(MockServerVerbosity.Normal)) Write($"[blue]ℹ[/] {Esc(message)}");
+        if (IsEnabled(MockServerVerbosity.Normal))
+        {
+            Write($"[blue]ℹ[/] {Esc(message)}");
+        }
     }
 
     /// <summary>Writes a warning (minimal and above).</summary>
@@ -152,7 +207,10 @@ public sealed class MockServerConsole
     public void Warning(string message)
     {
         Log.Write(MockServerLogLevel.Warning, message);
-        if (IsEnabled(MockServerVerbosity.Minimal)) Write($"[yellow]⚠ {Esc(message)}[/]");
+        if (IsEnabled(MockServerVerbosity.Minimal))
+        {
+            Write($"[yellow]⚠ {Esc(message)}[/]");
+        }
     }
 
     /// <summary>Writes an error (always).</summary>
@@ -165,7 +223,10 @@ public sealed class MockServerConsole
 
     private void Write(string markup)
     {
-        lock (_lock) _console.MarkupLine(markup);
+        lock (_lock)
+        {
+            _console.MarkupLine(markup);
+        }
     }
 
     private static string Esc(string text) => Markup.Escape(text);

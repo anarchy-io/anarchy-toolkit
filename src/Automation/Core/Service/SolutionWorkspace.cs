@@ -43,7 +43,9 @@ public sealed partial record SolutionWorkspace(
         {
             if (File.Exists(BuildEngineParameters.PathOf(current.FullName)) &&
                 BuildEngineParameters.GetString(BuildEngineParameters.Read(current.FullName), "Solution") is not null)
+            {
                 return current.FullName;
+            }
         }
         return null;
     }
@@ -103,7 +105,8 @@ public sealed partial record SolutionWorkspace(
                 : [LocalPorts.First, LocalPorts.First + 1])
             .ToHashSet();
 
-        return new SolutionWorkspace(root, Path.Combine(root, solution), layout, projects, ports) {
+        return new SolutionWorkspace(root, Path.Combine(root, solution), layout, projects, ports)
+        {
             Namespace = SolutionNamespace.Of(root, Path.GetFileNameWithoutExtension(solution), rootNamespace, namespacePrefix)
         };
     }

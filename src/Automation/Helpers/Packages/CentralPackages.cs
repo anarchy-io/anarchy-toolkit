@@ -21,7 +21,8 @@ public static class CentralPackages
     /// <param name="versions">The versions, keyed by package ID.</param>
     /// <returns>The content of a <c>Directory.Packages.props</c>.</returns>
     public static string Render(IReadOnlyDictionary<string, string> versions) =>
-        Core.Template.TemplateFiles.Render("Solution/Directory.Packages.props", new Dictionary<string, string> {
+        Core.Template.TemplateFiles.Render("Solution/Directory.Packages.props", new Dictionary<string, string>
+        {
             ["PackageVersions"] = string.Concat(versions.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(pair => $"    <PackageVersion Include=\"{pair.Key}\" Version=\"{pair.Value}\" />\n"))
         });
@@ -38,11 +39,25 @@ public static class CentralPackages
     {
         for (var current = new DirectoryInfo(Path.GetFullPath(directory)); current is not null; current = current.Parent)
         {
-            if (!current.Exists) continue;
+            if (!current.Exists)
+            {
+                continue;
+            }
+
             var props = FileHelper.ExistingEntryPath(current.FullName, FileName);
-            if (!File.Exists(props)) continue;
+            if (!File.Exists(props))
+            {
+                continue;
+            }
+
             var buildProps = FindUpwards(current.FullName, "Directory.Build.props");
-            return IsEnabled(props) ?? (buildProps is null ? null : IsEnabled(buildProps)) ?? false ? props : null;
+            var enabled = IsEnabled(props);
+            if (enabled is null && buildProps is not null)
+            {
+                enabled = IsEnabled(buildProps);
+            }
+
+            return enabled ?? false ? props : null;
         }
         return null;
     }
@@ -62,7 +77,9 @@ public static class CentralPackages
         var ns = root.Name.Namespace;
         var versions = root.Descendants(ns + "PackageVersion").ToList();
         if (versions.Any(element => string.Equals((string?)element.Attribute("Include"), packageId, StringComparison.OrdinalIgnoreCase)))
+        {
             return;
+        }
 
         var entry = new XElement(ns + "PackageVersion", new XAttribute("Include", packageId), new XAttribute("Version", version));
         if (versions.LastOrDefault() is { } last)
@@ -71,17 +88,30 @@ public static class CentralPackages
             var next = versions.FirstOrDefault(element =>
                 string.Compare((string?)element.Attribute("Include"), packageId, StringComparison.OrdinalIgnoreCase) > 0);
             var indent = last.PreviousNode is XText text ? text.Value : "\n    ";
-            if (next is not null) next.AddBeforeSelf(entry, new XText(indent));
-            else last.AddAfterSelf(new XText(indent), entry);
+            if (next is not null)
+            {
+                next.AddBeforeSelf(entry, new XText(indent));
+            }
+            else
+            {
+                last.AddAfterSelf(new XText(indent), entry);
+            }
         }
         else
         {
             var group = new XElement(ns + "ItemGroup", new XText("\n    "), entry, new XText("\n  "));
-            if (root.LastNode is XText closing) closing.AddBeforeSelf(new XText("\n  "), group);
-            else root.Add(new XText("\n  "), group, new XText("\n"));
+            if (root.LastNode is XText closing)
+            {
+                closing.AddBeforeSelf(new XText("\n  "), group);
+            }
+            else
+            {
+                root.Add(new XText("\n  "), group, new XText("\n"));
+            }
         }
 
-        using var writer = System.Xml.XmlWriter.Create(propsPath, new System.Xml.XmlWriterSettings {
+        using var writer = System.Xml.XmlWriter.Create(propsPath, new System.Xml.XmlWriterSettings
+        {
             OmitXmlDeclaration = document.Declaration is null,
             Encoding = new System.Text.UTF8Encoding(false)
         });
@@ -107,7 +137,10 @@ public static class CentralPackages
         for (var current = new DirectoryInfo(directory); current is not null; current = current.Parent)
         {
             var path = FileHelper.ExistingEntryPath(current.FullName, name);
-            if (File.Exists(path)) return path;
+            if (File.Exists(path))
+            {
+                return path;
+            }
         }
         return null;
     }

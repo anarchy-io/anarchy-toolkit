@@ -17,7 +17,8 @@ public static class StockMiddleware
         if (mock.Expectation is null && mock.Request.Method == HttpMethods.Get && segments is ["stock", var sku])
         {
             mock.AnsweredBy = "stock middleware";
-            await context.Response.WriteAsJsonAsync(new { sku, available = sku.EndsWith("-0") ? 0 : sku.Length });
+            await context.Response.WriteAsJsonAsync(new { sku, available = sku.EndsWith("-0") ? 0 : sku.Length },
+                context.RequestAborted);
             return;
         }
 

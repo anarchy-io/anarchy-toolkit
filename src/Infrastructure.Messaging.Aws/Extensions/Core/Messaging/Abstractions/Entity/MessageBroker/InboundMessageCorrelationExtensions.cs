@@ -39,7 +39,8 @@ public static class InboundMessageCorrelationExtensions
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var options = new CorrelationIdOptions {
+        var options = new CorrelationIdOptions
+        {
             CorrelationIdAttributeName = correlationIdAttributeName,
             AttemptIdAttributeName = attemptIdAttributeName,
             CorrelationIdPropertyName = correlationIdAttributeName,

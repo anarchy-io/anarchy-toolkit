@@ -28,14 +28,14 @@ public class ProjectExtensionsTest
         var legacy = typeof(Anarchy.Toolkit.Automation.Build.Extensions.Solutions.ProjectExtensions).Assembly.GetType("Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Solutions.ProjectExtensions");
 
         legacy.Should().NotBeNull();
-        legacy!.IsDefined(typeof(ObsoleteAttribute), false).Should().BeTrue();
+        legacy.IsDefined(typeof(ObsoleteAttribute), false).Should().BeTrue();
         var contains = legacy.GetMethod("ContainsPackageReferenceToAny", [typeof(Project), typeof(IEnumerable<string>)]);
         contains.Should().NotBeNull();
-        contains!.IsDefined(typeof(ExtensionAttribute), false).Should().BeTrue();
+        contains.IsDefined(typeof(ExtensionAttribute), false).Should().BeTrue();
         contains.ReturnType.Should().Be(typeof(bool));
         var toInfos = legacy.GetMethod("ToProjectInfos", [typeof(Solution), typeof(Func<Project, string>)]);
         toInfos.Should().NotBeNull();
-        toInfos!.IsDefined(typeof(ExtensionAttribute), false).Should().BeTrue();
+        toInfos.IsDefined(typeof(ExtensionAttribute), false).Should().BeTrue();
         toInfos.ReturnType.Should().Be(typeof(IReadOnlyDictionary<SolutionProjectInfo, Project>));
     }
 }

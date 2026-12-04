@@ -148,7 +148,8 @@ public static class TestHelper
     /// <returns>A new host environment.</returns>
     public static IHostEnvironment TestHostEnvironment()
     {
-        return new HostingEnvironment {
+        return new HostingEnvironment
+        {
             EnvironmentName = Environments.Development,
             ApplicationName = "Test",
             ContentRootPath = AppContext.BaseDirectory
@@ -196,7 +197,9 @@ public static class TestHelper
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
 
         if (prop is null)
+        {
             throw new PropertyNotFoundException(typeof(T), propertyName);
+        }
 
         prop.SetValue(target, newValue);
     }
@@ -217,7 +220,9 @@ public static class TestHelper
             .ToArray();
 
         if (values.Length == 0)
+        {
             throw new NoEnumValuesAvailableException(typeof(TEnum));
+        }
 
         return values[RandomNumberGenerator.Next(values.Length)];
     }

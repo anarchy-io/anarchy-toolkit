@@ -42,7 +42,8 @@ public class AwsWebAppMultiTriggerEntryPointBaseTest
     public async Task Handler_RoundTripsAGraphQlStylePost(LambdaTrigger trigger)
     {
         var entryPoint = new EntryPoint();
-        var request = new HttpRequestMessage(HttpMethod.Post, "/graphql?op=orders") {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/graphql?op=orders")
+        {
             Content = new StringContent("{\"query\":\"{ orders { id } }\"}", Encoding.UTF8, "application/json")
         };
 
@@ -162,7 +163,10 @@ public class AwsWebAppMultiTriggerEntryPointBaseTest
 
         private void Received()
         {
-            if (Text.Contains("\"item\":1", StringComparison.Ordinal)) FirstItemReceived.TrySetResult();
+            if (Text.Contains("\"item\":1", StringComparison.Ordinal))
+            {
+                FirstItemReceived.TrySetResult();
+            }
         }
 
         protected override void Dispose(bool disposing)

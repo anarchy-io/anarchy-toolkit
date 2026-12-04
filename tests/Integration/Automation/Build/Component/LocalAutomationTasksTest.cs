@@ -153,7 +153,10 @@ public class LocalAutomationTasksTest
     [Fact]
     public void DependencyUpgrade_RequiresExplicitPermissionWhenNoninteractive()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         using var repo = new TestRepository();
         var log = Path.Combine(repo.Root, "calls");
@@ -264,7 +267,10 @@ public class LocalAutomationTasksTest
     [Fact]
     public void DependencyUpgrade_UpdatesPinsBeforeUpgradeAndFailsWhenRestoreFails()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         using var repo = new TestRepository();
         static string Quote(string value) => "'" + value.Replace("'", "'\\''", StringComparison.Ordinal) + "'";

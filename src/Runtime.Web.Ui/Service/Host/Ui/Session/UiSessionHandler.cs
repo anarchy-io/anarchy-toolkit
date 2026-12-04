@@ -80,7 +80,8 @@ public class UiSessionHandler(
         await context.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             principal,
-            new AuthenticationProperties {
+            new AuthenticationProperties
+            {
                 IsPersistent = false,
                 ExpiresUtc = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn)
             });

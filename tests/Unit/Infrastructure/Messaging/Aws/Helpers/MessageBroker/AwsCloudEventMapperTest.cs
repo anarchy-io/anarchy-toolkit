@@ -14,6 +14,7 @@ using AwesomeAssertions;
 using CloudNative.CloudEvents;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using System.Globalization;
 using System.Net.Mime;
 
 namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Messaging.Aws.Helpers.MessageBroker;
@@ -40,7 +41,10 @@ public class AwsCloudEventMapperTest : TestCaseBase
         result.Message.Source.Should().Be("arn:aws:sqs:eu-west-1:123456789012:orders.fifo");
         result.Message.PartitionKey.Should().Be("order-42");
         foreach (var attribute in metadata.Attributes)
+        {
             result.Message.Attributes[attribute.Key].Should().Be(attribute.Value);
+        }
+
         request.MessageAttributes[AwsCloudEventMapper.ContentTypeAttribute].DataType.Should().Be("String");
         new ContentType(result.Message.Attributes[AwsCloudEventMapper.ContentTypeAttribute]).MediaType
             .Should().Be("application/cloudevents+json");
@@ -53,7 +57,8 @@ public class AwsCloudEventMapperTest : TestCaseBase
     {
         var request = AwsCloudEventMapper.ToSqsRequest(Event(), Metadata("orders.fifo"),
             new SqsAwsPublisherRequestBuilder(Options));
-        var received = new Message {
+        var received = new Message
+        {
             MessageId = "sdk-id",
             ReceiptHandle = "sdk-receipt",
             Body = request.MessageBody,
@@ -98,7 +103,8 @@ public class AwsCloudEventMapperTest : TestCaseBase
     {
         var metadata = Metadata("orders.fifo");
         var request = AwsCloudEventMapper.ToSnsRequest(Event(), metadata, new SnsAwsPublisherRequestBuilder(Options));
-        var notification = new JObject {
+        var notification = new JObject
+        {
             ["Type"] = "Notification",
             ["MessageId"] = "sns-assigned-id",
             ["TopicArn"] = request.TopicArn,
@@ -106,13 +112,15 @@ public class AwsCloudEventMapperTest : TestCaseBase
             ["MessageAttributes"] = new JObject(request.MessageAttributes.Select(pair =>
                 new JProperty(pair.Key, new JObject { ["Type"] = pair.Value.DataType, ["Value"] = pair.Value.StringValue })))
         };
-        var record = new SQSEvent.SQSMessage {
+        var record = new SQSEvent.SQSMessage
+        {
             MessageId = "sqs-assigned-id",
             ReceiptHandle = "receipt",
             EventSourceArn = "queue-arn",
             Body = notification.ToString(),
             Attributes = new Dictionary<string, string> { ["MessageGroupId"] = "order-42" },
-            MessageAttributes = new Dictionary<string, SQSEvent.MessageAttribute> {
+            MessageAttributes = new Dictionary<string, SQSEvent.MessageAttribute>
+            {
                 ["Source"] = new() { DataType = "String", StringValue = "queue-source" }
             }
         };
@@ -126,7 +134,10 @@ public class AwsCloudEventMapperTest : TestCaseBase
         result.Notification.TopicArn.Should().Be(request.TopicArn);
         result.Notification.Message.Should().Be(request.Message);
         foreach (var attribute in metadata.Attributes)
+        {
             result.Notification.Attributes[attribute.Key].Should().Be(attribute.Value);
+        }
+
         request.MessageAttributes[AwsCloudEventMapper.ContentTypeAttribute].DataType.Should().Be("String");
         new ContentType(result.Notification.Attributes[AwsCloudEventMapper.ContentTypeAttribute]).MediaType
             .Should().Be("application/cloudevents+json");
@@ -159,7 +170,8 @@ public class AwsCloudEventMapperTest : TestCaseBase
         var received = LambdaRecord(request);
         received.Body = "compressed";
         received.MessageAttributes["CompressionType"] = new SQSEvent.MessageAttribute { DataType = "String", StringValue = "gzip" };
-        received.MessageAttributes["CompressionData"] = new SQSEvent.MessageAttribute {
+        received.MessageAttributes["CompressionData"] = new SQSEvent.MessageAttribute
+        {
             DataType = "Binary",
             BinaryValue = new MemoryStream(CompressionHelper.CompressFromUtf8(JsonConvert.SerializeObject(request.MessageBody), CompressionType.Gzip))
         };
@@ -176,18 +188,21 @@ public class AwsCloudEventMapperTest : TestCaseBase
         var request = AwsCloudEventMapper.ToSnsRequest(Event(), Metadata("orders.fifo"),
             new SnsAwsPublisherRequestBuilder(Options));
         var compressed = CompressionHelper.CompressFromUtf8(JsonConvert.SerializeObject(request.Message), CompressionType.Gzip);
-        var notification = new JObject {
+        var notification = new JObject
+        {
             ["Type"] = "Notification",
             ["MessageId"] = "sns-id",
             ["TopicArn"] = request.TopicArn,
             ["Message"] = "compressed",
-            ["MessageAttributes"] = new JObject {
+            ["MessageAttributes"] = new JObject
+            {
                 ["CompressionType"] = new JObject { ["Type"] = "String", ["Value"] = "gzip" },
                 ["CompressionData"] = new JObject { ["Type"] = "Binary", ["Value"] = Convert.ToBase64String(compressed) },
                 ["CorrelationId"] = new JObject { ["Type"] = "String", ["Value"] = "correlation-1" }
             }
         };
-        var received = new Message {
+        var received = new Message
+        {
             MessageId = "sqs-id",
             ReceiptHandle = "receipt",
             Body = notification.ToString(),
@@ -206,7 +221,8 @@ public class AwsCloudEventMapperTest : TestCaseBase
     [Fact]
     public void Requests_WhenContentTypeCollides_OverwriteReservedKeyWithoutMutatingMetadata()
     {
-        var attributes = new Dictionary<string, string> {
+        var attributes = new Dictionary<string, string>
+        {
             ["ContentType"] = "text/plain",
             ["contenttype"] = "independent",
             ["CorrelationId"] = "correlation-1"
@@ -269,19 +285,21 @@ public class AwsCloudEventMapperTest : TestCaseBase
         act.Should().Throw<InvalidFormatException>();
     }
 
-    private static CloudEvent Event() => new(CloudEventsSpecVersion.V1_0) {
+    private static CloudEvent Event() => new(CloudEventsSpecVersion.V1_0)
+    {
         Id = "event-123",
         Source = new Uri("/ordering", UriKind.Relative),
         Type = "order-created",
         Subject = "order-42",
-        Time = DateTimeOffset.Parse("2026-01-02T03:04:05Z"),
+        Time = DateTimeOffset.Parse("2026-01-02T03:04:05Z", CultureInfo.InvariantCulture),
         DataContentType = "application/json",
         Data = new JObject { ["total"] = 10 },
         ["anarchyaggregatetype"] = "order"
     };
 
     private static OutboundMessage Metadata(string destination) => new("outbound-1", destination, "placeholder",
-        "order-42", "dedup-1", new Dictionary<string, string> {
+        "order-42", "dedup-1", new Dictionary<string, string>
+        {
             ["Source"] = "ordering",
             ["TypeAggregate"] = "order",
             ["AggregateId"] = "order-42",
@@ -289,14 +307,16 @@ public class AwsCloudEventMapperTest : TestCaseBase
             ["CorrelationId"] = "correlation-1"
         });
 
-    private static SQSEvent.SQSMessage LambdaRecord(SendMessageRequest request) => new() {
+    private static SQSEvent.SQSMessage LambdaRecord(SendMessageRequest request) => new()
+    {
         MessageId = "sqs-assigned-id",
         ReceiptHandle = "receipt",
         EventSourceArn = "arn:aws:sqs:eu-west-1:123456789012:orders.fifo",
         Body = request.MessageBody,
         Attributes = new Dictionary<string, string> { ["MessageGroupId"] = request.MessageGroupId },
         MessageAttributes = request.MessageAttributes.ToDictionary(pair => pair.Key,
-            pair => new SQSEvent.MessageAttribute {
+            pair => new SQSEvent.MessageAttribute
+            {
                 DataType = pair.Value.DataType,
                 StringValue = pair.Value.StringValue,
                 BinaryValue = pair.Value.BinaryValue
@@ -309,7 +329,7 @@ public class AwsCloudEventMapperTest : TestCaseBase
         cloudEvent.Source!.OriginalString.Should().Be("/ordering");
         cloudEvent.Type.Should().Be("order-created");
         cloudEvent.Subject.Should().Be("order-42");
-        cloudEvent.Time.Should().Be(DateTimeOffset.Parse("2026-01-02T03:04:05Z"));
+        cloudEvent.Time.Should().Be(DateTimeOffset.Parse("2026-01-02T03:04:05Z", CultureInfo.InvariantCulture));
         cloudEvent["anarchyaggregatetype"].Should().Be("order");
         ((JObject)cloudEvent.Data!)["total"]!.Value<int>().Should().Be(10);
     }

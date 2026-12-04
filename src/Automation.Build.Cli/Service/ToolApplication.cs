@@ -43,7 +43,8 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Service;
 public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersions versions, string workingDirectory, TextWriter? output = null)
 {
     private const string ReviewSettings = "Review each application's settings (auth service URLs, client IDs) before running it.";
-    private static readonly JsonDocumentOptions PreferenceJsonOptions = new() {
+    private static readonly JsonDocumentOptions PreferenceJsonOptions = new()
+    {
         CommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
         AllowDuplicateProperties = false
@@ -72,9 +73,16 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
     public int Run(IReadOnlyList<string> args, bool interactive)
     {
         var command = ToolCommandLine.Parse(args);
-        if (command.Mode == ToolMode.Boilerplate) return Boilerplate(command);
+        if (command.Mode == ToolMode.Boilerplate)
+        {
+            return Boilerplate(command);
+        }
+
         if (command.Mode != ToolMode.Invalid && !(command.Mode == ToolMode.Config && command.ConfigAction == "show"))
+        {
             prompter.ShowBanner();
+        }
+
         if (command.Mode == ToolMode.Help)
         {
             prompter.ShowHelp();
@@ -91,13 +99,17 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             return CliExitCode.Failure;
         }
 
-        if (command.Mode == ToolMode.Config) return Configure(command);
+        if (command.Mode == ToolMode.Config)
+        {
+            return Configure(command);
+        }
 
         var root = SolutionWorkspace.FindRoot(workingDirectory);
-        return command.Mode switch {
+        return command.Mode switch
+        {
             ToolMode.Bootstrap => Bootstrap(command),
-            ToolMode.Skills => InstallSkills(command.OutputDirectory is { } output
-                ? Path.GetFullPath(output, workingDirectory)
+            ToolMode.Skills => InstallSkills(command.OutputDirectory is { } outputDirectory
+                ? Path.GetFullPath(outputDirectory, workingDirectory)
                 : root ?? workingDirectory, command.Presets),
             _ when root is null => Fail("No Anarchy solution (.fallout/parameters.json with a Solution) found here or above; run 'anarchy-toolkit bootstrap' first."),
             _ => Scaffold(root, command)
@@ -111,7 +123,10 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         if (command.SolutionName is null)
         {
             plan = new BootstrapWizard(prompter).Run();
-            if (plan is null) return Cancelled();
+            if (plan is null)
+            {
+                return Cancelled();
+            }
         }
         else if (NameRules.IsValidSolutionName(command.SolutionName))
         {
@@ -130,7 +145,8 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             {
                 return Fail(exception.Message);
             }
-            plan = new SolutionPlan(command.SolutionName, rootDirectory, layout, command.Application is { } cliApplication ? [cliApplication] : []) {
+            plan = new SolutionPlan(command.SolutionName, rootDirectory, layout, command.Application is { } cliApplication ? [cliApplication] : [])
+            {
                 AgentSkills = command.AgentSkills,
                 TestKinds = command.TestProjects ? SolutionPlan.AllTestKinds : [],
                 MockServer = command.MockServer,
@@ -147,17 +163,29 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             return Fail(NameRules.SolutionNameHelp);
         }
 
-        if (SolutionBootstrapper.Validate(plan) is { } invalid) return Fail(invalid);
-        if (!TryRun($"Creating {plan.Name}", progress => SolutionBootstrapper.Create(plan, versions, progress))) return CliExitCode.Failure;
+        if (SolutionBootstrapper.Validate(plan) is { } invalid)
+        {
+            return Fail(invalid);
+        }
+
+        if (!TryRun($"Creating {plan.Name}", progress => SolutionBootstrapper.Create(plan, versions, progress)))
+        {
+            return CliExitCode.Failure;
+        }
 
         try
         {
             if (interactiveWizard && plan.SavePreferences)
+            {
                 SaveLayoutPreferences(plan.RootDirectory, InteractiveLayoutOverrides(plan.Layout));
+            }
             else if (command.SavePreferences && (command.LayoutPreset is not null || command.LayeringOverrides is { Count: > 0 }))
+            {
                 SaveLayoutPreferences(plan.RootDirectory, command.LayoutPreset is not null
                     ? AutomationPreferences.LayoutOverrides(plan.Layout)
                     : command.LayeringOverrides!);
+            }
+
             SolutionItems.Add(plan.RootDirectory, plan.Name + ".sln", [AutomationPreferences.FileName]);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
@@ -176,7 +204,11 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             var suggestedApiName = plan.Layout.SingleApplicationName(ApplicationKind.Api) ?? "NewApi";
             steps.Add($"anarchy-toolkit scaffold api {suggestedApiName} {cliArguments}");
         }
-        else steps.Add("make check_layering");
+        else
+        {
+            steps.Add("make check_layering");
+        }
+
         steps.AddRange(plan.Applications.Where(app => app.IsWebHost).Select(app => $"dotnet run --project {plan.Layout.ProjectPath(app)}"));
         steps.AddRange(plan.Applications.Where(app => app.Kind == ApplicationKind.Cli).Select(app => $"dotnet run --project {plan.Layout.ProjectPath(app)} -- --help"));
         steps.Add("anarchy-toolkit scaffold    # add more APIs, jobs, UIs or CLIs later");
@@ -192,11 +224,18 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             switch (command.BoilerplateAction)
             {
                 case "list":
-                    foreach (var path in BoilerplateCatalog.List()) writer.WriteLine(path);
+                    foreach (var path in BoilerplateCatalog.List())
+                    {
+                        writer.WriteLine(path);
+                    }
+
                     return CliExitCode.Success;
                 case "show":
                     if (BoilerplateCatalog.Read(command.Paths[0]) is not { } text)
+                    {
                         return Fail($"No packaged boilerplate file '{command.Paths[0]}'; 'anarchy-toolkit boilerplate list' lists them.");
+                    }
+
                     writer.Write(text);
                     return CliExitCode.Success;
                 default:
@@ -204,8 +243,14 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
                     var comparisons = BoilerplateCatalog.Compare(root, command.Paths);
                     foreach (var file in comparisons)
                     {
-                        if (file.Status == BoilerplateCatalog.FileStatus.Different) writer.Write(file.Diff);
-                        else writer.WriteLine($"{(file.Status == BoilerplateCatalog.FileStatus.Missing ? "missing" : "identical")}: {file.Path}");
+                        if (file.Status == BoilerplateCatalog.FileStatus.Different)
+                        {
+                            writer.Write(file.Diff);
+                        }
+                        else
+                        {
+                            writer.WriteLine($"{(file.Status == BoilerplateCatalog.FileStatus.Missing ? "missing" : "identical")}: {file.Path}");
+                        }
                     }
                     return comparisons.Any(file => file.Status != BoilerplateCatalog.FileStatus.Identical) ? CliExitCode.Failure : CliExitCode.Success;
             }
@@ -218,7 +263,11 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
 
     private int InstallSkills(string root, IReadOnlyList<string> presetReferences)
     {
-        if (!Directory.Exists(root)) return Fail($"{root} does not exist.");
+        if (!Directory.Exists(root))
+        {
+            return Fail($"{root} does not exist.");
+        }
+
         string[] directories;
         try
         {
@@ -233,10 +282,15 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             SolutionScaffolder.Create(root, null, new ScaffoldOptions { Items = "skills", SkillDirectories = directories, Log = progress });
             var presets = presetReferences.Select(reference => PresetCatalog.Load(reference, workingDirectory)).ToArray();
             if (presets.Length > 0 && directories.Length > 0)
+            {
                 PresetCatalog.InstallSkills(Path.Combine(root, directories[0]), presets, progress);
+            }
+
             SolutionGuideFiles.WriteIfMissing(root, null, directories.FirstOrDefault() ?? AgentSkillTasks.DefaultDirectory, progress);
         }))
+        {
             return CliExitCode.Failure;
+        }
 
         var destination = directories.FirstOrDefault() ?? "(no destination configured)";
         var customDirectories = !directories.SequenceEqual([AgentSkillTasks.DefaultDirectory], StringComparer.Ordinal);
@@ -265,9 +319,15 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             preferences = AutomationPreferences.Read(root);
             var layoutKind = command.Application?.Kind ?? ApplicationKind.Api;
             if (command.RootNamespace is { } rootNamespace && !NameRules.IsValidNamespace(rootNamespace))
+            {
                 return Fail("--root-namespace must be a dotted C# namespace, such as Acme.Orders.");
+            }
+
             if (command.NamespacePrefix is { } prefix && !NameRules.IsValidNamespace(prefix))
+            {
                 return Fail("--namespace-prefix must be a dotted C# namespace, such as Acme.");
+            }
+
             workspace = SolutionWorkspace.Load(root, LayoutOverrides(command, layoutKind, preferences.ResolveLayout()), command.RootNamespace, command.NamespacePrefix);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException
@@ -277,44 +337,79 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         }
 
         if (command.ScaffoldTarget == ScaffoldTarget.Library)
+        {
             return ScaffoldLibrary(root, workspace, preferences, command);
+        }
+
         if (command.ScaffoldTarget == ScaffoldTarget.Tests)
+        {
             return ScaffoldTests(root, workspace, command);
+        }
 
         var defaultSwagger = preferences.Get<bool?>("scaffolding.swagger") ?? true;
         var defaultSwaggerTheme = preferences.Get<bool?>("scaffolding.swaggerTheme") ?? true;
         var wizard = new ScaffoldWizard(prompter);
         var app = command.Application is null
             ? wizard.Run(workspace, defaultSwaggerTheme, defaultSwagger)
-            : command.Application with {
+            : command.Application with
+            {
                 Swagger = command.SwaggerOverride ?? defaultSwagger,
                 SwaggerTheme = command.SwaggerThemeOverride ?? defaultSwaggerTheme
             };
-        if (app is null) return Cancelled();
-        if (ApplicationScaffolder.Validate(workspace.Layout, app, workspace.ProjectNames) is { } invalid) return Fail(invalid);
-        if (!TryRun($"Adding {app.Name}", progress => ApplicationScaffolder.Add(workspace, app, versions, progress))) return CliExitCode.Failure;
+        if (app is null)
+        {
+            return Cancelled();
+        }
+
+        if (ApplicationScaffolder.Validate(workspace.Layout, app, workspace.ProjectNames) is { } invalid)
+        {
+            return Fail(invalid);
+        }
+
+        if (!TryRun($"Adding {app.Name}", progress => ApplicationScaffolder.Add(workspace, app, versions, progress)))
+        {
+            return CliExitCode.Failure;
+        }
 
         var layoutPreferencesSaved = false;
         if (command.SavePreferences || wizard.SaveSwaggerPreferences)
         {
             var selected = new JsonObject();
             if (command.SavePreferences && (command.LayoutPreset is not null || command.LayeringOverrides is { Count: > 0 }))
+            {
                 selected["layering"] = command.LayoutPreset is not null
                     ? AutomationPreferences.LayoutOverrides(workspace.Layout)
                     : command.LayeringOverrides!.DeepClone();
+            }
+
             if (command.SavePreferences && command.RootNamespace is { } savedRoot)
+            {
                 SetNested(selected, "scaffolding", "rootNamespace", JsonValue.Create(savedRoot));
+            }
+
             if (command.SavePreferences && command.NamespacePrefix is { } savedPrefix)
+            {
                 SetNested(selected, "scaffolding", "namespacePrefix", JsonValue.Create(savedPrefix));
+            }
+
             if (command.SavePreferences && command.SwaggerOverride is { } explicitSwagger)
+            {
                 SetNested(selected, "scaffolding", "swagger", JsonValue.Create(explicitSwagger));
+            }
+
             if (command.SavePreferences && command.SwaggerThemeOverride is { } explicitTheme)
+            {
                 SetNested(selected, "scaffolding", "swaggerTheme", JsonValue.Create(explicitTheme));
+            }
+
             SelectWorkerHealthPreference(selected, app, command.SavePreferences);
             if (wizard.SaveSwaggerPreferences)
             {
                 SetNested(selected, "scaffolding", "swagger", JsonValue.Create(app.Swagger));
-                if (app.Swagger) SetNested(selected, "scaffolding", "swaggerTheme", JsonValue.Create(app.SwaggerTheme));
+                if (app.Swagger)
+                {
+                    SetNested(selected, "scaffolding", "swaggerTheme", JsonValue.Create(app.SwaggerTheme));
+                }
             }
             if (selected.Count > 0)
             {
@@ -335,11 +430,24 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             var (cliArguments, anarchyArguments) = LayeringSuggestions(workspace.Layout);
             steps.Add(MakeAnarchyTarget(anarchyArguments));
             if (!workspace.Layout.IsSingleApplication)
+            {
                 steps.Add($"anarchy-toolkit scaffold api NewApi {cliArguments}");
+            }
         }
-        else steps.Add("make check_layering");
-        if (app.IsWebHost) steps.Add($"dotnet run --project {path}");
-        else if (app.Kind == ApplicationKind.Cli) steps.Add($"dotnet run --project {path} -- --help");
+        else
+        {
+            steps.Add("make check_layering");
+        }
+
+        if (app.IsWebHost)
+        {
+            steps.Add($"dotnet run --project {path}");
+        }
+        else if (app.Kind == ApplicationKind.Cli)
+        {
+            steps.Add($"dotnet run --project {path} -- --help");
+        }
+
         prompter.ShowNextSteps($"{path} is ready", steps, ReviewSettings);
         return CliExitCode.Success;
     }
@@ -354,8 +462,15 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         }
 
         if (!TryRun(command.DryRun ? $"Previewing {plan.ProjectName}" : $"Adding {plan.ProjectName}",
-                progress => LibraryProjectScaffolder.Add(workspace, plan, command.DryRun, progress))) return CliExitCode.Failure;
-        if (command.DryRun) return CliExitCode.Success;
+                progress => LibraryProjectScaffolder.Add(workspace, plan, command.DryRun, progress)))
+        {
+            return CliExitCode.Failure;
+        }
+
+        if (command.DryRun)
+        {
+            return CliExitCode.Success;
+        }
 
         if (command.SavePreferences && (command.LayoutPreset is not null || command.LayeringOverrides is { Count: > 0 }))
         {
@@ -381,7 +496,11 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             steps.Add(MakeAnarchyTarget(anarchyArguments));
             steps.Add($"anarchy-toolkit scaffold library NewLibrary --layer {ShellQuote(command.LibraryLayer!)} {cliArguments}");
         }
-        else steps.Add("make check_layering");
+        else
+        {
+            steps.Add("make check_layering");
+        }
+
         prompter.ShowNextSteps($"{path} is ready", steps, null);
         return CliExitCode.Success;
     }
@@ -389,7 +508,11 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
     private int ScaffoldTests(string root, SolutionWorkspace workspace, ToolCommand command)
     {
         var kind = command.TestKind ?? prompter.SelectOne("Which test kind should be added?", TestProjectScaffolder.Kinds, value => value);
-        if (command.TestKind is null && !prompter.Confirm($"Add the {kind} test project?", true)) return Cancelled();
+        if (command.TestKind is null && !prompter.Confirm($"Add the {kind} test project?", true))
+        {
+            return Cancelled();
+        }
+
         TestProjectPlan plan;
         try
         {
@@ -403,8 +526,15 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         }
 
         if (!TryRun(command.DryRun ? $"Previewing {plan.Kind} tests" : $"Adding {plan.ProjectName}",
-                progress => TestProjectScaffolder.Add(root, workspace.SolutionFile, plan, command.DryRun, versions, progress, workspace))) return CliExitCode.Failure;
-        if (command.DryRun) return CliExitCode.Success;
+                progress => TestProjectScaffolder.Add(root, workspace.SolutionFile, plan, command.DryRun, versions, progress, workspace)))
+        {
+            return CliExitCode.Failure;
+        }
+
+        if (command.DryRun)
+        {
+            return CliExitCode.Success;
+        }
 
         if (command.SavePreferences && (command.LayoutPreset is not null || command.LayeringOverrides is { Count: > 0 }))
         {
@@ -420,7 +550,8 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             }
         }
 
-        var testTarget = plan.Kind switch {
+        var testTarget = plan.Kind switch
+        {
             "Unit" => "test_unit",
             "Integration" => "test_integration",
             _ => "test_end_to_end"
@@ -434,8 +565,15 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         var root = command.OutputDirectory is { } outputDirectory
             ? Path.GetFullPath(outputDirectory, workingDirectory)
             : SolutionWorkspace.FindRoot(workingDirectory);
-        if (root is null) return Fail("No Anarchy solution found here or above. Pass --output <solution-directory> to choose the preferences root.");
-        if (!Directory.Exists(root)) return Fail($"{root} does not exist.");
+        if (root is null)
+        {
+            return Fail("No Anarchy solution found here or above. Pass --output <solution-directory> to choose the preferences root.");
+        }
+
+        if (!Directory.Exists(root))
+        {
+            return Fail($"{root} does not exist.");
+        }
 
         try
         {
@@ -479,7 +617,11 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         foreach (var key in selected)
         {
             var value = prompter.Ask($"JSON value for {key} (or 'unset')", null, answer => {
-                if (answer.Equals("unset", StringComparison.OrdinalIgnoreCase)) return null;
+                if (answer.Equals("unset", StringComparison.OrdinalIgnoreCase))
+                {
+                    return null;
+                }
+
                 try { JsonNode.Parse(answer, documentOptions: PreferenceJsonOptions); return null; }
                 catch (JsonException exception) { return exception.Message; }
             });
@@ -507,19 +649,30 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
     internal static void SelectWorkerHealthPreference(JsonObject selected, ApplicationSpec app, bool savePreferences)
     {
         if (savePreferences && app.Kind == ApplicationKind.Job && app.Container)
+        {
             SetNested(selected, "workers", "health", JsonValue.Create("inProcess"));
+        }
     }
 
     internal static void SaveSelectedPreferences(string root, JsonObject selected)
     {
         var preferences = AutomationPreferences.Read(root);
         if (selected["layering"] is JsonObject layering)
+        {
             preferences = preferences.WithLayering(layering);
+        }
+
         foreach (var section in new[] { "scaffolding", "workers" })
         {
-            if (selected[section] is not JsonObject values) continue;
+            if (selected[section] is not JsonObject values)
+            {
+                continue;
+            }
+
             foreach (var (key, value) in values)
+            {
                 preferences = preferences.With(section + "." + key, value?.ToJsonString());
+            }
         }
         preferences.Save(root);
     }
@@ -535,14 +688,21 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         var overrides = command.LayeringOverrides is null
             ? new JsonObject()
             : (JsonObject)command.LayeringOverrides.DeepClone();
-        if (command.LayoutPreset is not { } preset) return overrides;
+        if (command.LayoutPreset is not { } preset)
+        {
+            return overrides;
+        }
+
         if (NameRules.ReservedApplicationNameHelp(command.ApplicationFolder) is { } reserved)
+        {
             throw new InvalidOperationException(reserved);
+        }
 
         var root = overrides["root"]?.GetValue<string>() ?? SolutionLayout.DefaultRoot;
         var folder = command.ApplicationFolder ?? command.Application?.Name ?? savedLayout.SingleApplicationName(kind)
                      ?? SolutionLayoutPresets.SingleAppName(kind, command.Application?.JobMode ?? JobExecutionMode.Worker);
-        var mode = overrides["mode"]?.GetValue<string>() switch {
+        var mode = overrides["mode"]?.GetValue<string>() switch
+        {
             "folder" => LayeringMode.Folder,
             "prefix" => LayeringMode.Prefix,
             _ => savedLayout.Mode
@@ -553,18 +713,31 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             presetOverrides.Remove("libraryRoot");
             presetOverrides.Remove("applicationFolders");
         }
-        foreach (var (key, value) in overrides) presetOverrides[key] = value?.DeepClone();
+        foreach (var (key, value) in overrides)
+        {
+            presetOverrides[key] = value?.DeepClone();
+        }
+
         return presetOverrides;
     }
 
     private static JsonObject InteractiveLayoutOverrides(SolutionLayout layout)
     {
-        var overrides = new JsonObject {
+        var overrides = new JsonObject
+        {
             ["mode"] = layout.Mode == LayeringMode.Folder ? "folder" : "prefix",
             ["layers"] = JsonSerializer.SerializeToNode(layout.Layers)
         };
-        if (layout.Root != SolutionLayout.DefaultRoot) overrides["root"] = layout.Root;
-        if (layout.IsPackages) overrides["packages"] = true;
+        if (layout.Root != SolutionLayout.DefaultRoot)
+        {
+            overrides["root"] = layout.Root;
+        }
+
+        if (layout.IsPackages)
+        {
+            overrides["packages"] = true;
+        }
+
         if (layout.SingleApplication)
         {
             overrides["singleApplication"] = true;
@@ -573,9 +746,15 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         if (layout.Mode == LayeringMode.Folder)
         {
             var baseline = new SolutionLayout(LayeringMode.Folder, layout.Layers) { Root = layout.Root };
-            if (layout.LibraryRoot != baseline.LibraryRoot) overrides["libraryRoot"] = layout.LibraryRoot;
+            if (layout.LibraryRoot != baseline.LibraryRoot)
+            {
+                overrides["libraryRoot"] = layout.LibraryRoot;
+            }
+
             if (!LayoutsEqual(layout, baseline))
+            {
                 overrides["applicationFolders"] = JsonSerializer.SerializeToNode(layout.ApplicationFolders);
+            }
         }
         return overrides;
     }
@@ -617,7 +796,11 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
 
     private static void SetNested(JsonObject target, string section, string property, JsonNode? value)
     {
-        if (target[section] is not JsonObject nested) target[section] = nested = new JsonObject();
+        if (target[section] is not JsonObject nested)
+        {
+            target[section] = nested = new JsonObject();
+        }
+
         nested[property] = value;
     }
 
@@ -653,7 +836,11 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
     private static string PresetReference(string reference, string workingDirectory, string solutionRoot)
     {
         var path = Path.GetFullPath(reference, workingDirectory);
-        if (!Directory.Exists(path) && !File.Exists(path)) return reference;
+        if (!Directory.Exists(path) && !File.Exists(path))
+        {
+            return reference;
+        }
+
         return Path.GetRelativePath(solutionRoot, path).Replace('\\', '/');
     }
 }

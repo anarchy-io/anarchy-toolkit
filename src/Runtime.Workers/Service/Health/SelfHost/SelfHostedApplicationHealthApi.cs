@@ -120,7 +120,9 @@ public class SelfHostedApplicationHealthApi : IDisposable
     private void ThrowIfAlreadyStarted()
     {
         if (_host is not null)
+        {
             throw new HealthApiAlreadyStartedException();
+        }
     }
 
     /// <summary>
@@ -136,8 +138,18 @@ public class SelfHostedApplicationHealthApi : IDisposable
     /// </summary>
     public void Dispose()
     {
-        Stop();
+        Dispose(true);
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases the resources held by this instance.</summary>
+    /// <param name="disposing"><see langword="true"/> when called from <see cref="Dispose()"/>.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Stop();
+        }
     }
 
     private readonly HealthApiWebHostBuilder _builder;

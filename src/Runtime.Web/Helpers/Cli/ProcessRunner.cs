@@ -23,7 +23,8 @@ public static class ProcessRunner
         IEnumerable<string> arguments,
         CancellationToken cancellationToken = default)
     {
-        var startInfo = new ProcessStartInfo {
+        var startInfo = new ProcessStartInfo
+        {
             FileName = fileName,
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -32,7 +33,9 @@ public static class ProcessRunner
         };
 
         foreach (var argument in arguments)
+        {
             startInfo.ArgumentList.Add(argument);
+        }
 
         using var process = Process.Start(startInfo)
                             ?? throw new ProcessStartException(fileName);

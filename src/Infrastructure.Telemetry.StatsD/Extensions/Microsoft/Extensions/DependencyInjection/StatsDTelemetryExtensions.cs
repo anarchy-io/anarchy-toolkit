@@ -41,7 +41,9 @@ public static class StatsDTelemetryExtensions
             error = exception;
             logger.LogWarning(exception, "DogStatsD client reported an error");
         }))
+        {
             return client;
+        }
 
         client.Dispose();
         throw new InvalidOperationException("Could not configure the DogStatsD client.", error);

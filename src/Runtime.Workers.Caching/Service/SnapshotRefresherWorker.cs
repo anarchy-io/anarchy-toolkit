@@ -40,7 +40,9 @@ internal sealed class SnapshotRefresherWorker : ResilientWorkerBase
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
         if (_options.PreloadOnStart)
+        {
             await RunDueJobsAsync(cancellationToken);
+        }
 
         await base.StartAsync(cancellationToken);
     }

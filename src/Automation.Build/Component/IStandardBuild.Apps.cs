@@ -33,7 +33,7 @@ public partial interface IStandardBuild
             {
                 Log.Warning("No app specified. Pass --AppName <name> to run one of these apps:");
                 LogRunnableApps();
-                throw new Exception("Missing required --AppName parameter.");
+                throw new InvalidOperationException("Missing required --AppName parameter.");
             }
 
             var appProject = ResolveRunnableProjectOrFail(AppName);
@@ -58,14 +58,14 @@ public partial interface IStandardBuild
             {
                 Log.Warning("No apps specified. Pass --AppNames <name1,name2,...> to run multiple apps");
                 LogRunnableApps();
-                throw new Exception("Missing required --AppNames parameter.");
+                throw new InvalidOperationException("Missing required --AppNames parameter.");
             }
 
             var appNames = ParseAppNames(AppNames);
 
             if (appNames.Count == 0)
             {
-                throw new Exception("No valid app names were provided.");
+                throw new InvalidOperationException("No valid app names were provided.");
             }
 
             var appProjects = ResolveRunnableProjectsOrFail(appNames);
@@ -74,7 +74,11 @@ public partial interface IStandardBuild
 
             void StopAll()
             {
-                if (stopping) return;
+                if (stopping)
+                {
+                    return;
+                }
+
                 stopping = true;
 
                 Log.Information("Stopping all running apps...");
@@ -84,7 +88,9 @@ public partial interface IStandardBuild
                     try
                     {
                         if (!process.HasExited)
+                        {
                             process.Kill();
+                        }
                     }
                     catch
                     {
@@ -115,11 +121,15 @@ public partial interface IStandardBuild
             try
             {
                 foreach (var process in processes)
+                {
                     process.WaitForExit();
+                }
 
                 var failed = processes.Where(p => p.ExitCode != 0).ToArray();
                 if (failed.Length != 0)
-                    throw new Exception($"One or more apps exited with a non-zero exit code: {failed.Length}");
+                {
+                    throw new InvalidOperationException($"One or more apps exited with a non-zero exit code: {failed.Length}");
+                }
             }
             finally
             {

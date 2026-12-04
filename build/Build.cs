@@ -13,8 +13,7 @@ namespace Anarchy.Toolkit.Build;
 /// </summary>
 [ShutdownDotNetAfterServerBuild]
 [DotNetVerbosityMapping]
-internal sealed partial class Build : AnarchyBuild, INuGetBuild, IDependencyMapBuild, ILayeringBuild,
-                                      IDependencyUpgradeBuild, IGitHooksBuild, ITestEnvironmentBuild, IMockServerBuild,
+internal sealed partial class Build : AnarchyBuild, INuGetBuild, IDependencyMapBuild, IDependencyUpgradeBuild, IGitHooksBuild, ITestEnvironmentBuild, IMockServerBuild,
                                       IApiReferenceBuild, IAgentSkillsBuild, IPackageHierarchyBuild
 {
     /// <summary>The toolkit ships packages only; nothing is deployed.</summary>

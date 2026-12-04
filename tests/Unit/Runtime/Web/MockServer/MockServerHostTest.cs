@@ -31,9 +31,10 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
                 "httpResponse": { "statusCode": 410, "headers": { "X-Gone": ["yes"] }, "body": "gone" } },
               { "id": "once", "httpRequest": { "path": "/once" }, "httpResponse": { "statusCode": 204 }, "times": { "remainingTimes": 1 } }
             ]
-            """);
+            """, Ct);
 
-        var options = new MockServerOptions {
+        var options = new MockServerOptions
+        {
             Port = 0,
             Verbosity = MockServerVerbosity.Quiet,
             RecordFile = Path.Combine(_directory, "requests.jsonl"),
@@ -49,14 +50,23 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
                     return;
                 }
                 if (context.Request.Headers.ContainsKey("X-Replace"))
+                {
                     context.GetMockServer().Expectation = new MockExpectation { Id = "replacement", HttpRequest = new MockRequestMatcher { Path = "/replaced" }, HttpResponse = new MockResponse { StatusCode = 202 } };
+                }
+
                 if (context.Request.Headers.ContainsKey("X-Match-All"))
+                {
                     context.GetMockServer().Expectation = new MockExpectation { Id = "fallback", HttpResponse = new MockResponse { StatusCode = 404 } };
+                }
+
                 await next(context);
-                if (context.Request.Headers.ContainsKey("X-Clear-Label")) context.GetMockServer().AnsweredBy = null;
+                if (context.Request.Headers.ContainsKey("X-Clear-Label"))
+                {
+                    context.GetMockServer().AnsweredBy = null;
+                }
             }, "fail middleware")
             .UseMiddleware<PassThroughMiddleware>()
-            .AddExpectation("POST", "/code", 201, new { created = true }));
+            .AddExpectation("POST", "/code", 201, new { created = true }), Ct);
         _client = new HttpClient { BaseAddress = _host.BaseAddress };
     }
 
@@ -139,9 +149,9 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
 
         logs.Should().Contain(e => e.Level == MockServerLogLevel.Request && e.Request!.Path == "/orders/1");
         logs.Should().Contain(e => e.Level == MockServerLogLevel.Warning && e.Message.Contains("/nothing"));
-        logs!.Select(e => e.Sequence).Should().BeInAscendingOrder();
+        logs.Select(e => e.Sequence).Should().BeInAscendingOrder();
 
-        var after = await _client.GetFromJsonAsync<List<MockServerLogEntry>>($"/__mock/logs?after={logs![^1].Sequence}", Ct);
+        var after = await _client.GetFromJsonAsync<List<MockServerLogEntry>>($"/__mock/logs?after={logs[^1].Sequence}", Ct);
         after.Should().NotContain(e => e.Request != null && e.Request.Path == "/orders/1");
     }
 
@@ -225,7 +235,8 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
     [Fact]
     public async Task Unmatched_AndDumpRespectRecordLimitAndReset()
     {
-        await using var host = await MockServerHost.StartAsync(new MockServerOptions {
+        await using var host = await MockServerHost.StartAsync(new MockServerOptions
+        {
             Port = 0,
             RecordLimit = 2,
             Verbosity = MockServerVerbosity.Quiet,

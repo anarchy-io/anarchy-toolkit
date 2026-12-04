@@ -21,7 +21,11 @@ public static class OtlpExportExample
             .AddOtlpExporter((exporter, reader) => {
                 exporter.Endpoint = endpoint;
                 exporter.Protocol = OtlpExportProtocol.HttpProtobuf;
-                if (handler is not null) exporter.HttpClientFactory = () => new HttpClient(handler, disposeHandler: false);
+                if (handler is not null)
+                {
+                    exporter.HttpClientFactory = () => new HttpClient(handler, disposeHandler: false);
+                }
+
                 reader.TemporalityPreference = MetricReaderTemporalityPreference.Delta;
             })
             .Build();

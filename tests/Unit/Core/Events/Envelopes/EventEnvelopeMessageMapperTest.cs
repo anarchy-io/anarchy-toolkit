@@ -39,7 +39,8 @@ public class EventEnvelopeMessageMapperTest
     [Fact]
     public void ToEnvelope_OnRoundTrip_PreservesEventMetadataButNotBrokerMetadata()
     {
-        var attributes = new Dictionary<string, string> {
+        var attributes = new Dictionary<string, string>
+        {
             ["Type"] = "envelope-metadata",
             ["type"] = "different-casing",
             ["correlationid"] = "event-correlation"
@@ -47,7 +48,8 @@ public class EventEnvelopeMessageMapperTest
         var envelope = new PersistedDomainEvent(42L, "order", "order-1", "order-created", data: "\"ready\"",
             customAttributes: attributes);
         var outbound = EventEnvelopeMessageMapper.ToOutboundMessage(envelope, "order-feed", "publication-1",
-            partitionKey: "customer-1", attributes: new Dictionary<string, string> {
+            partitionKey: "customer-1", attributes: new Dictionary<string, string>
+            {
                 ["Type"] = "message-metadata",
                 ["correlationid"] = "message-correlation",
                 ["Source"] = "publisher-label"
@@ -57,7 +59,8 @@ public class EventEnvelopeMessageMapperTest
 
         var roundTrip = EventEnvelopeMessageMapper.ToEnvelope<PersistedDomainEvent>(inbound);
 
-        outbound.Attributes.Should().BeEquivalentTo(new Dictionary<string, string> {
+        outbound.Attributes.Should().BeEquivalentTo(new Dictionary<string, string>
+        {
             ["AggregateType"] = "order",
             ["Subject"] = "order-1",
             ["Type"] = "order-created",
@@ -87,7 +90,8 @@ public class EventEnvelopeMessageMapperTest
     public void ToEnvelope_WithAttributesButWithoutAnEventBody_DoesNotFabricateAnEnvelope()
     {
         var inbound = new InboundMessage("id", "reference", "null", "orders",
-            attributes: new Dictionary<string, string> {
+            attributes: new Dictionary<string, string>
+            {
                 ["AggregateType"] = "order",
                 ["Subject"] = "order-1",
                 ["Type"] = "order-created"

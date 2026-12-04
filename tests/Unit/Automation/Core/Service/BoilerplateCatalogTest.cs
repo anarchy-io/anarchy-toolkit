@@ -57,7 +57,10 @@ public class BoilerplateCatalogTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -89,7 +92,10 @@ public class BoilerplateCatalogTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -104,7 +110,8 @@ public class BoilerplateCatalogTest
             File.WriteAllText(Path.Combine(root, ".gitignore"), "mine/\n");
             var messages = new List<string>();
 
-            SolutionScaffolder.Create(root, null, new ScaffoldOptions {
+            SolutionScaffolder.Create(root, null, new ScaffoldOptions
+            {
                 Items = "Makefile,scripts/console,.gitignore",
                 AppendExisting = true,
                 DryRun = true,
@@ -119,7 +126,10 @@ public class BoilerplateCatalogTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 

@@ -17,7 +17,8 @@ public static class ExceptionExtensions
     {
         try
         {
-            return ex switch {
+            return ex switch
+            {
                 not null when !string.IsNullOrWhiteSpace(ex.GetType().FullName) => $"{ex.GetType().FullName}",
                 not null when !string.IsNullOrWhiteSpace(ex.Source) => ex.Source,
                 _ => null

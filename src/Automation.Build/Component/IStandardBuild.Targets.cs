@@ -117,7 +117,9 @@ public partial interface IStandardBuild
     {
         DotNet("format " + LintFlags() + options, RootDirectory);
         if (File.Exists(RootDirectory / "build" / "_build.csproj"))
+        {
             DotNet("format build/_build.csproj " + LintFlags() + options, RootDirectory);
+        }
     }
 
     /// <summary>
@@ -127,7 +129,10 @@ public partial interface IStandardBuild
     string LintFlags()
     {
         var result = new List<string> { "--severity", "warn", "--verbosity", ToolVerbosity.ToString() };
-        if (IsRestored) result.Add("--no-restore");
+        if (IsRestored)
+        {
+            result.Add("--no-restore");
+        }
 
         return result.Join(" ");
     }

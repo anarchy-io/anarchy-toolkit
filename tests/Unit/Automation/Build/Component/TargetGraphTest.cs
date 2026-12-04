@@ -147,7 +147,9 @@ public class TargetGraphTest
             .ExecutionDependencies.Select(t => t.Name);
 
         foreach (var target in new[] { "TestIntegration", "TestEndToEnd", "TestIntegrationAndEndToEnd", "TestIntegrationWithMockServer", "TestEndToEndWithMockServer" })
+        {
             Dependencies(target).Should().BeEquivalentTo("Compile", "PrepareTestEnvironment");
+        }
 
         Dependencies("TestUnit").Should().Equal("Compile");
         Dependencies("DockerStart").Should().BeEmpty();
@@ -177,10 +179,14 @@ public class TargetGraphTest
         var targets = CreateTargets(new StandaloneFlywayTestBuild());
 
         foreach (var target in new[] { "FlywayMigrate", "FlywayInfo" })
+        {
             targets.Single(t => t.Name == target).ExecutionDependencies.Should().BeEmpty();
+        }
 
         foreach (var target in new[] { "TestUnit", "TestIntegration", "TestEndToEnd" })
+        {
             targets.Single(t => t.Name == target).ExecutionDependencies.Select(t => t.Name).Should().Equal("Compile");
+        }
     }
 
     [Theory]
@@ -194,9 +200,15 @@ public class TargetGraphTest
         var reachable = new HashSet<string>();
         var pending = new Stack<ExecutableTarget>([Targets.Value.Single(t => t.Name == name)]);
         while (pending.TryPop(out var target))
+        {
             foreach (var dependency in target.ExecutionDependencies.Concat(target.Triggers))
+            {
                 if (reachable.Add(dependency.Name))
+                {
                     pending.Push(dependency);
+                }
+            }
+        }
 
         reachable.Should()
             .Contain("TestUnit")
@@ -400,7 +412,8 @@ public class TargetGraphTest
             """{ "layering": { "mode": "folder", "libraryRoot": "src/Library", "layers": ["Core", "Web"], "applicationFolders": {} } }""");
 
         ((ILayeringBuild)build).Layering.Should()
-            .BeEquivalentTo(new SolutionLayout(LayeringMode.Folder, ["Core", "Web"]) {
+            .BeEquivalentTo(new SolutionLayout(LayeringMode.Folder, ["Core", "Web"])
+            {
                 ApplicationFolders = new Dictionary<string, string>()
             });
 
@@ -433,7 +446,8 @@ public class TargetGraphTest
     [Fact]
     public void QuietBuildVerbosity_SuppressesInformationalTargetOutputAndToolOutput()
     {
-        var build = new TestBuild {
+        var build = new TestBuild
+        {
             IsCiBuild = true
         };
 
@@ -510,10 +524,12 @@ public class TargetGraphTest
         build.LayeringApplicationFolders = "{ \"source/Api\": \"Web\" }";
 
         layering.Layering.Should()
-            .BeEquivalentTo(new SolutionLayout(LayeringMode.Folder, ["Core", "Web"]) {
+            .BeEquivalentTo(new SolutionLayout(LayeringMode.Folder, ["Core", "Web"])
+            {
                 Root = "source",
                 LibraryRoot = "source/Libraries",
-                ApplicationFolders = new Dictionary<string, string> {
+                ApplicationFolders = new Dictionary<string, string>
+                {
                     ["source/Api"] = "Web"
                 }
             });
@@ -673,7 +689,8 @@ public class TargetGraphTest
     [Fact]
     public void ExplicitBuildMembers_PreserveFalseEmptyAndZeroOverrides()
     {
-        var build = new TestBuild {
+        var build = new TestBuild
+        {
             DockerWaitFor = [],
             DockerWaitForHealthy = false,
             DockerTimeout = 0,
@@ -725,7 +742,8 @@ public class TargetGraphTest
                      "C:/outside"
                  })
         {
-            var build = new SkillPreferencesBuild(root.Path) {
+            var build = new SkillPreferencesBuild(root.Path)
+            {
                 AgentSkillsDirectories = [directory]
             };
 
@@ -775,7 +793,8 @@ public class TargetGraphTest
     [Fact]
     public void UpgradeDependencies_RejectsInvalidLockBeforeStartingAnyTool()
     {
-        var build = new TestBuild {
+        var build = new TestBuild
+        {
             DependencyVersionLock = "invalid"
         };
 
@@ -809,11 +828,13 @@ public class TargetGraphTest
                      "ValidateLocalRelease",
                      "Publish"
                  })
+        {
             Requirements(name)
                 .Should()
                 .ContainSingle()
                 .Which.Should()
                 .BeNull();
+        }
 
         build.ReleaseProject = "Core";
         build.ReleaseBump = "patch";
@@ -831,11 +852,13 @@ public class TargetGraphTest
                      "GenerateReleaseNotes",
                      "ValidateLocalRelease"
                  })
+        {
             Requirements(name)
                 .Should()
                 .ContainSingle()
                 .Which.Should()
                 .Be("main");
+        }
 
         Requirements("Publish")
             .Should()
@@ -855,11 +878,6 @@ public class TargetGraphTest
 
         return (IReadOnlyCollection<ExecutableTarget>)create.Invoke(null,
             [build, Array.Empty<Expression<Func<T, Target>>>()])!;
-    }
-
-    private sealed class DefaultTestBuild : FalloutBuild, IDefaultBuild
-    {
-        public IReadOnlyCollection<Artifact> Artifacts => [];
     }
 
     private sealed class AnarchyComponentTestBuild : AnarchyBuild, IDefaultBuild
@@ -905,7 +923,7 @@ public class TargetGraphTest
 
     private class TestBuild : FalloutBuild, IContainerBuild, INuGetBuild, ILayeringBuild,
                               IDependencyMapBuild, IBoilerplateBuild, IDependencyUpgradeBuild, IGitHooksBuild,
-                              IDockerBuild, IMockServerBuild, IFalloutBuild
+                              IDockerBuild, IMockServerBuild
     {
         Verbosity IFalloutBuild.Verbosity => Verbosity.Quiet;
         public AbsolutePath TestRoot { get; set; } = AbsolutePath.Create(Directory.GetCurrentDirectory());

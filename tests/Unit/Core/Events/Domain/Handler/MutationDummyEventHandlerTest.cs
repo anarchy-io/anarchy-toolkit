@@ -10,12 +10,13 @@ namespace Anarchy.Toolkit.Tests.Unit.Core.Events.Domain.Handler;
 public class MutationDummyEventHandlerTest : DomainEventHandlerTestBase<DummyStateEntity>
 {
     internal class MutationDummyEventHandler()
-        : StateMutationDomainEventHandlerBase<DummyStateEntity>(new() {
+        : StateMutationDomainEventHandlerBase<DummyStateEntity>(new()
+        {
             [DummyTypeAggregate.Unknown.ToDescription()] = [TestHelper.RandomEnum([DummyTypeEvent.Unknown]).ToDescription()]
         })
     {
         protected override Task<DummyStateEntity> HandleAsync(DummyStateEntity modelEntity,
-                                                              DomainEventEnvelope _,
+                                                              DomainEventEnvelope domainEvent,
                                                               CancellationToken? cancellationToken = null)
         {
             return Task.FromResult(modelEntity);

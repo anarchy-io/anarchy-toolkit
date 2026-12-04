@@ -35,7 +35,8 @@ public class DbAsyncRetryPolicyBuilder<TDbConnection, TDialect>(DbResilienceOpti
         var caller = this.CalledFrom();
 
         return new ResiliencePipelineBuilder()
-            .AddRetry(new RetryStrategyOptions {
+            .AddRetry(new RetryStrategyOptions
+            {
                 MaxRetryAttempts = options.RetryCount,
                 ShouldHandle = new PredicateBuilder().Handle<Exception>(IsTransient),
                 DelayGenerator = args => new ValueTask<TimeSpan?>(RetryDelay(options, args.AttemptNumber)),

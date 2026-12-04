@@ -29,7 +29,8 @@ public class SnsAwsPublisherRequestBuilderTest : TestCaseBase
             message: body,
             partitionKey: null,
             deduplicationId: TestHelper.RandomId(),
-            attributes: new Dictionary<string, string> {
+            attributes: new Dictionary<string, string>
+            {
                 ["Foo"] = "Bar"
             });
 
@@ -108,7 +109,8 @@ public class SnsAwsPublisherRequestBuilderTest : TestCaseBase
             message: largeBody,
             partitionKey: null,
             deduplicationId: TestHelper.RandomId(),
-            attributes: new Dictionary<string, string> {
+            attributes: new Dictionary<string, string>
+            {
                 ["Existing"] = "Attr"
             });
 

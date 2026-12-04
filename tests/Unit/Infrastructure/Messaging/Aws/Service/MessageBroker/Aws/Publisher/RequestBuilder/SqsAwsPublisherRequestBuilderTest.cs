@@ -145,7 +145,8 @@ public class SqsAwsPublisherRequestBuilderTest : TestCaseBase
             message: "{\"foo\":\"bar\"}",
             partitionKey: null,
             deduplicationId: TestHelper.RandomId(),
-            attributes: new Dictionary<string, string> {
+            attributes: new Dictionary<string, string>
+            {
                 [NotGoodBeforeTimestamp] = target.ToString("O")
             });
 

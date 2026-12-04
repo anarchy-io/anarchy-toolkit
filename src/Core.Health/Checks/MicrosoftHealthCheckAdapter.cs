@@ -30,7 +30,8 @@ public sealed class MicrosoftHealthCheckAdapter(string name,
     public async Task<HealthCheckOutcome> RunAsync(CancellationToken? cancellationToken = null)
     {
         var token = cancellationToken ?? CancellationToken.None;
-        var context = new MicrosoftHealthChecks.HealthCheckContext {
+        var context = new MicrosoftHealthChecks.HealthCheckContext
+        {
             Registration = new MicrosoftHealthChecks.HealthCheckRegistration(_name, _check,
                 MicrosoftHealthChecks.HealthStatus.Unhealthy, null, timeout)
         };

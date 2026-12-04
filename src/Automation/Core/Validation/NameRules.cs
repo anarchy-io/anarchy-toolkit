@@ -52,11 +52,21 @@ public static partial class NameRules
     /// <returns>The first error message, or <see langword="null"/>.</returns>
     public static string? ValidateLayers(IReadOnlyCollection<string> layers)
     {
-        if (layers.Count == 0) return "Enter at least one layer.";
+        if (layers.Count == 0)
+        {
+            return "Enter at least one layer.";
+        }
+
         if (layers.FirstOrDefault(layer => !IsValidApplicationName(layer)) is { } invalid)
+        {
             return $"'{invalid}': layer names must start with a letter and contain only letters and digits.";
+        }
+
         if (layers.FirstOrDefault(layer => layer is "Testing" or "Library") is { } reserved)
+        {
             return $"'{reserved}' is reserved and cannot be a layer.";
+        }
+
         return layers.GroupBy(layer => layer, StringComparer.OrdinalIgnoreCase).FirstOrDefault(g => g.Count() > 1) is { } duplicate
             ? $"Layer {duplicate.Key} is listed more than once."
             : null;

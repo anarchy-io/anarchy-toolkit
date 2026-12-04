@@ -39,13 +39,21 @@ public static class MockServerBuilderExtensions
 
             return server
                 .ConfigureWebApplication(web => {
-                    if (!server.Options.Ui) return;
+                    if (!server.Options.Ui)
+                    {
+                        return;
+                    }
+
                     web.WebHost.UseToolkitUiStaticWebAssetsManifest(web.Environment.ApplicationName, PackageAssemblyName);
                     web.Services.AddSingleton(context);
                     web.Services.AddToolkitUi(ui => ui.UseRouting(new UiRoutingOptions { PathBase = path }));
                 })
                 .ExtendPipeline((host, app) => {
-                    if (!server.Options.Ui) return;
+                    if (!server.Options.Ui)
+                    {
+                        return;
+                    }
+
                     context.Host = host;
                     // The branch keeps the UI's endpoints out of the global route table, so they never match mock requests.
                     app.MapToolkitUiBranch<App>(path, ui => ui.FallbackStaticWebAssets = [PackageAssemblyName]);

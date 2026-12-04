@@ -32,7 +32,6 @@ internal class HealthApiWebHostBuilder
     {
         _configureAction(app);
 
-        var requestHandler = new DefaultRequestHandler();
         app.Run(DefaultRequestHandler.HandleRequestAsync);
     }
 

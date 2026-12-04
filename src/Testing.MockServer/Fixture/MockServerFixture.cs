@@ -45,7 +45,10 @@ public class MockServerFixture : IAsyncLifetime
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(service);
         if (service is "." or ".." || service.Contains('/') || service.Contains('\\'))
+        {
             throw new ArgumentException("The service must be a single path segment.", nameof(service));
+        }
+
         return $"{BaseAddress.ToString().TrimEnd('/')}/{Uri.EscapeDataString(service)}/";
     }
 
@@ -86,15 +89,25 @@ public class MockServerFixture : IAsyncLifetime
     internal static void ResolveExpectationPaths(List<string> paths, string baseDirectory)
     {
         for (var i = 0; i < paths.Count; i++)
+        {
             if (!Path.IsPathRooted(paths[i]))
+            {
                 paths[i] = Path.Combine(baseDirectory, paths[i]);
+            }
+        }
     }
 
     /// <inheritdoc/>
     public virtual async ValueTask DisposeAsync()
     {
         GC.SuppressFinalize(this);
-        if (_process is not null) await _process.DisposeAsync();
-        else Client?.Dispose();
+        if (_process is not null)
+        {
+            await _process.DisposeAsync();
+        }
+        else
+        {
+            Client?.Dispose();
+        }
     }
 }

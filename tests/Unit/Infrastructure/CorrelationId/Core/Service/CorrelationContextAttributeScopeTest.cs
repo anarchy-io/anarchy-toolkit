@@ -21,12 +21,14 @@ public class CorrelationContextAttributeScopeTest
     [Fact]
     public void BeginScopeFromAttributes_ReadsThePrimaryNameBeforeAliases()
     {
-        var options = new CorrelationIdOptions {
+        var options = new CorrelationIdOptions
+        {
             CorrelationIdAttributeName = "corr",
             CorrelationIdAttributeAliases = ["Acme-CorrelationId"],
             AttemptIdAttributeName = "attempt"
         };
-        var attributes = new Dictionary<string, string> {
+        var attributes = new Dictionary<string, string>
+        {
             ["corr"] = "primary",
             ["Acme-CorrelationId"] = "alias",
             ["attempt"] = "attempt-1"
@@ -49,11 +51,13 @@ public class CorrelationContextAttributeScopeTest
     [Fact]
     public void BeginScopeFromAttributes_UsesTheFirstNonEmptyAlias()
     {
-        var options = new CorrelationIdOptions {
+        var options = new CorrelationIdOptions
+        {
             CorrelationIdAttributeAliases = ["first", "second"],
             AttemptIdAttributeAliases = ["attempt-alias"]
         };
-        var attributes = new Dictionary<string, string> {
+        var attributes = new Dictionary<string, string>
+        {
             ["CorrelationId"] = "",
             ["first"] = "",
             ["second"] = "from-second",

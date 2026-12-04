@@ -109,7 +109,8 @@ public static partial class WebAppEntryPoint
         var resolved = options ?? new ContainerWebHostOptions();
         var port = resolved.Port ?? ResolveContainerPort();
 
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
             Args = args,
             ContentRootPath = AppContext.BaseDirectory
         });

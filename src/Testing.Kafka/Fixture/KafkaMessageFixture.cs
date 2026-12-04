@@ -11,8 +11,13 @@ public static class KafkaMessageFixture
     /// <summary>Creates a record at the supplied partition and offset.</summary>
     public static ConsumeResult<string, string> FromOutbound(OutboundMessage message, int partition = 0, long offset = 0)
     {
-        if (message is null) throw new KafkaNullArgumentException(nameof(message));
-        return new ConsumeResult<string, string> {
+        if (message is null)
+        {
+            throw new KafkaNullArgumentException(nameof(message));
+        }
+
+        return new ConsumeResult<string, string>
+        {
             Topic = message.Destination,
             Partition = new Partition(partition),
             Offset = new Offset(offset),

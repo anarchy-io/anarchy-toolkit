@@ -36,8 +36,16 @@ internal sealed class ScriptedPrompter(params object[] answers) : IToolPrompter
         while (true)
         {
             var answer = (string)_answers.Dequeue();
-            if (answer.Length == 0 && defaultValue is not null) answer = defaultValue;
-            if (validate(answer) is not { } error) return answer;
+            if (answer.Length == 0 && defaultValue is not null)
+            {
+                answer = defaultValue;
+            }
+
+            if (validate(answer) is not { } error)
+            {
+                return answer;
+            }
+
             ValidationErrors.Add(error);
         }
     }
@@ -51,7 +59,11 @@ internal sealed class ScriptedPrompter(params object[] answers) : IToolPrompter
     public T SelectOne<T>(string title, IReadOnlyList<T> choices, Func<T, string> label) where T : notnull
     {
         var answer = (T)_answers.Dequeue();
-        if (!choices.Contains(answer)) throw new InvalidOperationException($"{answer} was not offered.");
+        if (!choices.Contains(answer))
+        {
+            throw new InvalidOperationException($"{answer} was not offered.");
+        }
+
         return answer;
     }
 

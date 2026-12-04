@@ -8,7 +8,7 @@ namespace Anarchy.Toolkit.Infrastructure.Http.Repository.Http;
 /// </summary>
 /// <remarks>
 /// Intended for repositories registered with a scoped (or transient) lifetime: the client is created in the
-/// constructor and disposed in <see cref="Dispose"/>, which the DI container calls when the scope ends. Do not register
+/// constructor and disposed in <see cref="Dispose()"/>, which the DI container calls when the scope ends. Do not register
 /// derived types as singletons.
 /// </remarks>
 /// <param name="telemetry">The application telemetry used to monitor requests.</param>
@@ -37,8 +37,18 @@ public abstract class ScopedHttpRepositoryBase(
     /// </summary>
     public void Dispose()
     {
-        _client.Dispose();
+        Dispose(true);
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases the resources held by this instance.</summary>
+    /// <param name="disposing"><see langword="true"/> when called from <see cref="Dispose()"/>.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _client.Dispose();
+        }
     }
 
     /// <inheritdoc/>
@@ -58,7 +68,7 @@ public abstract class ScopedHttpRepositoryBase(
     }
 
     /// <summary>
-    /// Does nothing; the shared client is disposed in <see cref="Dispose"/>.
+    /// Does nothing; the shared client is disposed in <see cref="Dispose()"/>.
     /// </summary>
     /// <param name="client">The client that was used for the request.</param>
     protected override void ReleaseClient(HttpClient client)

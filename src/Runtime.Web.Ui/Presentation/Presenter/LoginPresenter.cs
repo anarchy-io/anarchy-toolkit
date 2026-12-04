@@ -43,7 +43,8 @@ public class LoginPresenter(
     /// <param name="errorValue">The error code, or <see langword="null"/>.</param>
     public void SetErrorFromQueryParameter(string? errorValue)
     {
-        ErrorMessage = errorValue switch {
+        ErrorMessage = errorValue switch
+        {
             UiLoginErrors.InvalidCredentials => "Client ID and client secret are required.",
             UiLoginErrors.AuthFailed =>
                 "Authentication failed. Check credentials and selected environment, then try again.",

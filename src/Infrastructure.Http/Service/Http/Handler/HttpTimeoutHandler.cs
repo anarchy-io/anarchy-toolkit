@@ -29,7 +29,8 @@ public class HttpTimeoutHandler : DelegatingHandler
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested &&
                                                           exception.InnerException is TimeoutException)
         {
-            return new HttpResponseMessage {
+            return new HttpResponseMessage
+            {
                 StatusCode = HttpStatusCode.GatewayTimeout,
                 Content = new ByteArrayContent(Encoding.UTF8.GetBytes("{}"))
             };

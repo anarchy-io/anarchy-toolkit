@@ -29,8 +29,11 @@ public static class RecordedRequestAssertions
         var all = requests.ToList();
         var matching = Filter(all, method, path, predicate);
         if (times is { } expected ? matching.Count != expected : matching.Count == 0)
+        {
             Fail($"Expected the mock server to have received {method} {path} {(times is null ? "at least once" : $"{times} time(s)")}"
                         + $"{(predicate is null ? "" : " matching the predicate")}, but it was received {matching.Count} time(s).{Describe(all)}");
+        }
+
         return matching;
     }
 
@@ -44,7 +47,10 @@ public static class RecordedRequestAssertions
     {
         var all = requests.ToList();
         var matching = Filter(all, method, path, predicate);
-        if (matching.Count > 0) Fail($"Expected the mock server not to have received {method} {path}, but it was received {matching.Count} time(s).{Describe(all)}");
+        if (matching.Count > 0)
+        {
+            Fail($"Expected the mock server not to have received {method} {path}, but it was received {matching.Count} time(s).{Describe(all)}");
+        }
     }
 
     /// <summary>Asserts no received request went unanswered by an expectation or middleware.</summary>
@@ -52,7 +58,10 @@ public static class RecordedRequestAssertions
     public static void ShouldAllHaveBeenMatched(this IEnumerable<RecordedRequest> requests)
     {
         var unmatched = requests.Where(r => r.IsUnmatched).ToList();
-        if (unmatched.Count > 0) Fail($"Expected every request to match an expectation, but {unmatched.Count} did not.{Describe(unmatched)}");
+        if (unmatched.Count > 0)
+        {
+            Fail($"Expected every request to match an expectation, but {unmatched.Count} did not.{Describe(unmatched)}");
+        }
     }
 
     /// <summary>
@@ -63,7 +72,10 @@ public static class RecordedRequestAssertions
     public static void ShouldHaveNoUnmatchedRequests(this IEnumerable<RecordedRequest> requests)
     {
         var unmatched = requests.Where(r => r.IsUnmatched).ToList();
-        if (unmatched.Count > 0) Fail($"Expected no unmatched requests, but {unmatched.Count} had no matching expectation or only a match-all one.{Describe(unmatched)}");
+        if (unmatched.Count > 0)
+        {
+            Fail($"Expected no unmatched requests, but {unmatched.Count} had no matching expectation or only a match-all one.{Describe(unmatched)}");
+        }
     }
 
     /// <summary>Asserts as <see cref="ShouldHaveNoUnmatchedRequests"/> on the requests the server retained.</summary>
@@ -72,7 +84,10 @@ public static class RecordedRequestAssertions
     public static async Task AssertNoUnmatchedRequestsAsync(this MockServerClient client, CancellationToken cancellationToken = default)
     {
         var unmatched = await client.GetUnmatchedRequestsAsync(cancellationToken);
-        if (unmatched.Count > 0) Fail($"Expected no unmatched requests, but {unmatched.Count} had no matching expectation or only a match-all one.{Describe(unmatched)}");
+        if (unmatched.Count > 0)
+        {
+            Fail($"Expected no unmatched requests, but {unmatched.Count} had no matching expectation or only a match-all one.{Describe(unmatched)}");
+        }
     }
 
     /// <summary>
@@ -89,7 +104,10 @@ public static class RecordedRequestAssertions
         var all = requests.ToList();
         var matching = all.Where(r => string.Equals(r.MatchedExpectationId, expectationId, StringComparison.Ordinal)).ToList();
         if (times is { } expected ? matching.Count != expected : matching.Count == 0)
+        {
             Fail($"Expected expectation {expectationId} to have answered {(times is null ? "at least once" : $"{times} time(s)")}, but it answered {matching.Count} time(s).{Describe(all)}");
+        }
+
         return matching;
     }
 
@@ -162,11 +180,22 @@ public static class RecordedRequestAssertions
 
     private static string Describe(IReadOnlyCollection<RecordedRequest> requests)
     {
-        if (requests.Count == 0) return " No requests were received.";
+        if (requests.Count == 0)
+        {
+            return " No requests were received.";
+        }
+
         var text = new StringBuilder("\nReceived:");
         foreach (var r in requests.TakeLast(20))
+        {
             text.Append($"\n  #{r.Sequence} {r.Method} {r.Path}{r.QueryString} → {r.StatusCode} ({r.MatchedExpectation ?? "unmatched"})");
-        if (requests.Count > 20) text.Append($"\n  … and {requests.Count - 20} earlier");
+        }
+
+        if (requests.Count > 20)
+        {
+            text.Append($"\n  … and {requests.Count - 20} earlier");
+        }
+
         return text.ToString();
     }
 }

@@ -14,7 +14,8 @@ namespace Anarchy.Toolkit.Samples.Testing.Ui;
 /// </summary>
 public class SamplesUiTest(WebApplicationFactory<SampleUiStartup> factory) : IClassFixture<WebApplicationFactory<SampleUiStartup>>
 {
-    private readonly HttpClient _client = factory.CreateClient(new WebApplicationFactoryClientOptions {
+    private readonly HttpClient _client = factory.CreateClient(new WebApplicationFactoryClientOptions
+    {
         AllowAutoRedirect = false,
         BaseAddress = new Uri("https://localhost"),
     });
@@ -75,7 +76,8 @@ public class SamplesUiTest(WebApplicationFactory<SampleUiStartup> factory) : ICl
     }
 
     private Task<HttpResponseMessage> RequestTokenAsync(string clientId, string clientSecret) =>
-        _client.PostAsync("stub/auth/connect/token", new FormUrlEncodedContent(new Dictionary<string, string> {
+        _client.PostAsync("stub/auth/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
             ["grant_type"] = "client_credentials",
             ["client_id"] = clientId,
             ["client_secret"] = clientSecret,

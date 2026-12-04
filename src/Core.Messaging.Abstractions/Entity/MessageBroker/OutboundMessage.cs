@@ -102,16 +102,24 @@ public sealed record OutboundMessage : IEntity
         IReadOnlyDictionary<string, string>? attributes = null)
     {
         if (string.IsNullOrWhiteSpace(id))
+        {
             throw new EmptyArgumentException(nameof(id));
+        }
 
         if (string.IsNullOrWhiteSpace(destination))
+        {
             throw new EmptyArgumentException(nameof(destination));
+        }
 
         if (string.IsNullOrWhiteSpace(message))
+        {
             throw new EmptyArgumentException(nameof(message));
+        }
 
         if (deduplicationId is not null && string.IsNullOrWhiteSpace(deduplicationId))
+        {
             throw new EmptyArgumentException(nameof(deduplicationId));
+        }
 
         Id = id;
         Destination = destination;

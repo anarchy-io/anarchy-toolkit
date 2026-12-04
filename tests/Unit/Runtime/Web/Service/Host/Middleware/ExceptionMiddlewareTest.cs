@@ -8,7 +8,7 @@ using System.Text.Json;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Web.Service.Host.Middleware;
 
-public class ExceptionMiddlewareTest : IDisposable
+public sealed class ExceptionMiddlewareTest : IDisposable
 {
     private readonly ExceptionMiddleware _sut;
     private readonly Mock<RequestDelegate> _mockNext;

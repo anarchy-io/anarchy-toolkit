@@ -18,7 +18,11 @@ public static class SolutionFiles
     public static string Create(string root, string name)
     {
         var path = Path.Combine(root, name + ".sln");
-        if (File.Exists(path)) throw new IOException($"The solution '{path}' already exists.");
+        if (File.Exists(path))
+        {
+            throw new IOException($"The solution '{path}' already exists.");
+        }
+
         var solution = new SolutionModel();
         solution.VisualStudioProperties.OpenWith = "Visual Studio Version 17";
         solution.VisualStudioProperties.Version = new Version("17.0.31903.59");
@@ -55,8 +59,18 @@ public static class SolutionFiles
         {
             // Rules on a solution with only implicit configurations (a minimal .slnx) are dropped when saving; the
             // implicit defaults are made explicit in the model, and the writer still omits them from the file.
-            if (solution.BuildTypes.Count == 0) foreach (var buildType in new[] { "Debug", "Release" }) solution.AddBuildType(buildType);
-            if (solution.Platforms.Count == 0) solution.AddPlatform("Any CPU");
+            if (solution.BuildTypes.Count == 0)
+            {
+                foreach (var buildType in new[] { "Debug", "Release" })
+                {
+                    solution.AddBuildType(buildType);
+                }
+            }
+
+            if (solution.Platforms.Count == 0)
+            {
+                solution.AddPlatform("Any CPU");
+            }
         }
         foreach (var project in projects)
         {
@@ -64,10 +78,16 @@ public static class SolutionFiles
             var native = Path.GetRelativePath(directory, Path.GetFullPath(project, root));
             var relative = native.Replace('\\', '/');
             if (solution.SolutionProjects.Any(existing => string.Equals(existing.FilePath.Replace('\\', '/'), relative, StringComparison.OrdinalIgnoreCase)))
+            {
                 continue;
+            }
+
             var added = solution.AddProject(native, null, inRoot ? null : Folder(solution, relative));
             // Empty build type and platform apply the rule to every solution configuration.
-            if (!includeInBuild) added.AddProjectConfigurationRule(new ConfigurationRule(BuildDimension.Build, "", "", "false"));
+            if (!includeInBuild)
+            {
+                added.AddProjectConfigurationRule(new ConfigurationRule(BuildDimension.Build, "", "", "false"));
+            }
         }
         Save(path, solution);
     }
@@ -76,8 +96,15 @@ public static class SolutionFiles
     {
         var segments = project.Split('/')[..^1].Where(segment => segment is not ("" or "." or "..")).ToList();
         if (segments.Count > 0 && string.Equals(segments[^1], Path.GetFileNameWithoutExtension(project), StringComparison.OrdinalIgnoreCase))
+        {
             segments.RemoveAt(segments.Count - 1);
-        if (segments.Count == 0) return null;
+        }
+
+        if (segments.Count == 0)
+        {
+            return null;
+        }
+
         var folder = "/" + string.Join('/', segments) + "/";
         return solution.FindFolder(folder) ?? solution.AddFolder(folder);
     }

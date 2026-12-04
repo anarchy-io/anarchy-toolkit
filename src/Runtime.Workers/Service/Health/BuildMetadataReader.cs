@@ -5,14 +5,15 @@ using System.Text.Json;
 
 namespace Anarchy.Toolkit.Runtime.Workers.Service.Health;
 
-internal class BuildMetadataReader
+internal static class BuildMetadataReader
 {
     private const string MetadataFileName = "build.meta.json";
     private const string MetadataDirectoryName = "Properties";
     private const string MetadataNotFoundMessage = MetadataFileName + " not found";
 
     private static readonly BuildMetadata EmptyBuildMetadata =
-        new() {
+        new()
+        {
             BuildMachine = MetadataNotFoundMessage,
             BuildNumber = MetadataNotFoundMessage,
             BuiltBy = MetadataNotFoundMessage,

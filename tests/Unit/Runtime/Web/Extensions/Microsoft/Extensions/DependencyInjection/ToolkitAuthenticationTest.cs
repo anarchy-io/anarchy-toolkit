@@ -96,7 +96,7 @@ public sealed class ToolkitAuthenticationTest : IDisposable
 
         var schemes = app.Services.GetRequiredService<global::Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>();
         (await schemes.GetSchemeAsync("Partner")).Should().NotBeNull();
-        (await GetAsync(app, SignedToken("any"), "Partner")).Should().Be(HttpStatusCode.OK);
+        (await GetAsync(app, SignedToken("any"))).Should().Be(HttpStatusCode.OK);
     }
 
     private async Task<WebApplication> StartAsync(string environment, Action<ToolkitJwtOptions>? configure = null)
@@ -131,7 +131,7 @@ public sealed class ToolkitAuthenticationTest : IDisposable
         return options.SchemeName;
     }
 
-    private static async Task<HttpStatusCode> GetAsync(WebApplication app, string token, string? _ = null)
+    private static async Task<HttpStatusCode> GetAsync(WebApplication app, string token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/me");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -150,7 +150,8 @@ public sealed class ToolkitAuthenticationTest : IDisposable
 
     private sealed class TestSettings : IAuthServiceAppSettings
     {
-        public AuthServiceSettings AuthService { get; init; } = new() {
+        public AuthServiceSettings AuthService { get; init; } = new()
+        {
             Host = new Uri("https://auth.test/"),
             ClientId = "client",
             ClientSecretName = "secret"

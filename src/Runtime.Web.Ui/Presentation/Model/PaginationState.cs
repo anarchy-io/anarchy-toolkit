@@ -82,7 +82,10 @@ public sealed class PaginationState(int pageSize = 10)
     /// <param name="selectedPageSize">The new page size.</param>
     public void SetPageSize(int selectedPageSize)
     {
-        if (selectedPageSize <= 0) return;
+        if (selectedPageSize <= 0)
+        {
+            return;
+        }
 
         PageSize = selectedPageSize;
         _currentPage = 1;

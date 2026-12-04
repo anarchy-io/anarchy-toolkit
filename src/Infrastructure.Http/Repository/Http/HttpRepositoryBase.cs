@@ -137,7 +137,10 @@ public abstract class HttpRepositoryBase(AppTelemetry telemetry, IHttpClientFact
 
     private static HttpRequestMessage AddCustomHeaders(HttpRequestMessage request, IEnumerable<HttpHeader>? httpHeaders = null)
     {
-        if (httpHeaders == null) return request;
+        if (httpHeaders == null)
+        {
+            return request;
+        }
 
         foreach (var httpHeader in httpHeaders)
         {

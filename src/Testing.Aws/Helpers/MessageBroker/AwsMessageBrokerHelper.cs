@@ -32,7 +32,7 @@ namespace Anarchy.Toolkit.Testing.Aws.Helpers.MessageBroker;
 /// var response = await broker.ReceiveMessagesAsync("orders-consumer.fifo", waitTimeSeconds: 5);
 /// </code>
 /// </example>
-public class AwsMessageBrokerHelper : IDisposable
+public partial class AwsMessageBrokerHelper : IDisposable
 {
     private const string FifoSuffix = ".fifo";
 
@@ -61,7 +61,8 @@ public class AwsMessageBrokerHelper : IDisposable
         ClientSns = new AmazonSimpleNotificationServiceClient(new BasicAWSCredentials(
             appSettings.Aws.AccessKey,
             appSettings.Aws.SecretKey
-        ), new AmazonSimpleNotificationServiceConfig {
+        ), new AmazonSimpleNotificationServiceConfig
+        {
             ServiceURL = appSettings.Aws.EndpointSns,
             AuthenticationRegion = appSettings.Aws.RegionName
         });
@@ -69,7 +70,8 @@ public class AwsMessageBrokerHelper : IDisposable
         ClientSqs = new AmazonSQSClient(new BasicAWSCredentials(
             appSettings.Aws.AccessKey,
             appSettings.Aws.SecretKey
-        ), new AmazonSQSConfig {
+        ), new AmazonSQSConfig
+        {
             ServiceURL = appSettings.Aws.EndpointSns,
             AuthenticationRegion = appSettings.Aws.RegionName
         });
@@ -80,19 +82,35 @@ public class AwsMessageBrokerHelper : IDisposable
     {
         var callSite = new CallSite(nameof(AwsMessageBrokerHelper), methodName);
         if (context is Exception exception)
+        {
             _telemetry.Log(level, callSite, exception, "{Message}", message);
+        }
         else if (context is not null)
+        {
             _telemetry.Log(level, callSite, null, "{Message} {@Context}", message, context);
+        }
         else
+        {
             _telemetry.Log(level, callSite, null, "{Message}", message);
+        }
     }
 
     /// <summary>Disposes the SNS and SQS clients.</summary>
     public void Dispose()
     {
-        ClientSns.Dispose();
-        ClientSqs.Dispose();
+        Dispose(true);
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases the resources held by this instance.</summary>
+    /// <param name="disposing"><see langword="true"/> when called from <see cref="Dispose()"/>.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            ClientSns.Dispose();
+            ClientSqs.Dispose();
+        }
     }
 
     /// <summary>
@@ -237,7 +255,8 @@ public class AwsMessageBrokerHelper : IDisposable
 
             // Ensure SNS message attributes become real SQS message attributes
             await ClientSns.SetSubscriptionAttributesAsync(
-                new SetSubscriptionAttributesRequest {
+                new SetSubscriptionAttributesRequest
+                {
                     SubscriptionArn = subscriptionArn,
                     AttributeName = "RawMessageDelivery",
                     AttributeValue = "true"
@@ -284,7 +303,8 @@ public class AwsMessageBrokerHelper : IDisposable
 
         try
         {
-            var request = new CreateQueueRequest {
+            var request = new CreateQueueRequest
+            {
                 QueueName = sanitizedQueueName,
                 Attributes = new Dictionary<string, string> { { "VisibilityTimeout", "0" } }
             };
@@ -432,7 +452,8 @@ public class AwsMessageBrokerHelper : IDisposable
         {
             var queueUrl = await GetQueueUrlAsync(queueName, cancellationToken);
 
-            var request = new ReceiveMessageRequest {
+            var request = new ReceiveMessageRequest
+            {
                 QueueUrl = queueUrl,
                 MaxNumberOfMessages = 10,
                 MessageAttributeNames = ["All"],
@@ -470,7 +491,8 @@ public class AwsMessageBrokerHelper : IDisposable
             var isFifoQueue = IsFifo(queueName);
 
             var entries = messages
-                .Select((message, index) => new SendMessageBatchRequestEntry {
+                .Select((message, index) => new SendMessageBatchRequestEntry
+                {
                     Id = (index + 1).ToString(),
                     MessageBody = message.ToJson(),
                     MessageGroupId = isFifoQueue ? (partitionKey ?? "default") : null,
@@ -509,9 +531,13 @@ public class AwsMessageBrokerHelper : IDisposable
         try
         {
             if (await QueueExistsAsync(queueName, cancellationToken))
+            {
                 await PurgeQueueAsync(queueName, cancellationToken);
+            }
             else
+            {
                 await CreateQueueAsync(queueName, cancellationToken: cancellationToken);
+            }
         }
         catch (Exception ex)
         {
@@ -539,14 +565,19 @@ public class AwsMessageBrokerHelper : IDisposable
     private static string SanitizeResourceName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
+        {
             throw new EmptyArgumentException(nameof(name));
+        }
 
         var isFifo = IsFifo(name);
         var baseName = isFifo ? name[..^FifoSuffix.Length] : name;
 
         // Allow only alphanumerics, underscores and dashes; everything else becomes '-'.
-        var sanitizedBase = Regex.Replace(baseName, "[^A-Za-z0-9_-]", "-");
+        var sanitizedBase = InvalidResourceNameCharacterRegex().Replace(baseName, "-");
 
         return isFifo ? sanitizedBase + FifoSuffix : sanitizedBase;
     }
+
+    [GeneratedRegex("[^A-Za-z0-9_-]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex InvalidResourceNameCharacterRegex();
 }

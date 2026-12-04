@@ -9,9 +9,13 @@ public class PlatformInfoRunnerTest
     [Fact]
     public async Task GetHostCpuArchitectureAsync_OnWindows_UsesOperatingSystemArchitecture()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
-        var expected = RuntimeInformation.OSArchitecture switch {
+        var expected = RuntimeInformation.OSArchitecture switch
+        {
             Architecture.X64 => "x86_64",
             Architecture.Arm64 => "arm64",
             var other => other.ToString().ToLowerInvariant(),

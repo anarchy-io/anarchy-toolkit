@@ -30,7 +30,11 @@ public sealed record ConsoleBannerOptions
     /// <param name="console">The console to write to.</param>
     public void Write(IAnsiConsole console)
     {
-        if (Hide || Console.IsOutputRedirected) return;
+        if (Hide || Console.IsOutputRedirected)
+        {
+            return;
+        }
+
         var writer = console.Profile.Out.Writer;
         writer.Write(Banner.Render(console.Profile.Width, color: console.Profile.Capabilities.Ansi));
         writer.Flush();

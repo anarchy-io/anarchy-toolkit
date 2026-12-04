@@ -38,7 +38,7 @@ public abstract class OptionalStateMutationDomainEventHandlerBase<TDomainModelEn
                                                                TDomainModelEntity? modelEntity,
                                                                CancellationToken? cancellationToken = null)
     {
-        return modelEntity == null
+        return modelEntity is null
             ? throw new NoStateFoundForOptionalEventHandlerException()
             : await HandleAsync(modelEntity, domainEvent, cancellationToken);
     }

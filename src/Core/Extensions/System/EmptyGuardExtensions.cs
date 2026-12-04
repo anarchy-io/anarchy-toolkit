@@ -55,6 +55,8 @@ public static class EmptyGuardExtensions
     public static void CheckTrue(this bool thisBoolean, string paramName = "", string? message = null)
     {
         if (!thisBoolean)
+        {
             throw new ArgumentCheckException(paramName, message);
+        }
     }
 }

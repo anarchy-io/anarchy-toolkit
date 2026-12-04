@@ -16,7 +16,11 @@ public class ReleaseVersionTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 process.WaitForExit();
                 process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
@@ -50,7 +54,11 @@ public class ReleaseVersionTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 var output = process.StandardOutput.ReadToEnd();
                 var error = process.StandardError.ReadToEnd();
@@ -64,7 +72,7 @@ public class ReleaseVersionTasksTest
             Git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "base");
             Git("mv", "src/A/old file.cs", "src/A/new file.cs");
             Git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "head");
-            GetChangedFiles(root, "HEAD~1", "HEAD").Should().BeEquivalentTo(["src/A/old file.cs", "src/A/new file.cs"]);
+            GetChangedFiles(root, "HEAD~1", "HEAD").Should().BeEquivalentTo("src/A/old file.cs", "src/A/new file.cs");
             ((Action)(() => GetChangedFiles(root, "0000000000000000000000000000000000000000", "HEAD"))).Should().Throw<InvalidOperationException>();
             VerifyWorkingTree(root, "HEAD");
             File.WriteAllText(Path.Combine(root, "src/A/new file.cs"), "dirty");
@@ -83,7 +91,11 @@ public class ReleaseVersionTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 var output = process.StandardOutput.ReadToEnd();
                 var error = process.StandardError.ReadToEnd();
@@ -91,7 +103,11 @@ public class ReleaseVersionTasksTest
                 process.ExitCode.Should().Be(0, output + error);
             }
             Git("init", "-q");
-            foreach (var name in new[] { "A", "B", "C" }) Directory.CreateDirectory(Path.Combine(root, "src", name));
+            foreach (var name in new[] { "A", "B", "C" })
+            {
+                Directory.CreateDirectory(Path.Combine(root, "src", name));
+            }
+
             var a = Path.Combine(root, "src/A/A.csproj");
             var b = Path.Combine(root, "src/B/B.csproj");
             var c = Path.Combine(root, "src/C/C.csproj");
@@ -107,7 +123,11 @@ public class ReleaseVersionTasksTest
             var affected = DetectAffectedProjects(root, projects, "HEAD~1", "HEAD");
             var baseline = ReadBaseline(root, [a, b, c], "HEAD~1");
             var edits = PlanChanges(projects, affected.Select(p => p.Name), Bump.Patch, baseline);
-            foreach (var (path, content) in edits) File.WriteAllText(path, content);
+            foreach (var (path, content) in edits)
+            {
+                File.WriteAllText(path, content);
+            }
+
             File.ReadAllText(a).Should().Contain("1.0.1");
             File.ReadAllText(b).Should().Contain("2.0.1");
             File.ReadAllText(c).Should().Contain("3.0.0");

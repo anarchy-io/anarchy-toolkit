@@ -18,7 +18,8 @@ public static class PlatformInfoRunner
         if (OperatingSystem.IsWindows())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(RuntimeInformation.OSArchitecture switch {
+            return Task.FromResult(RuntimeInformation.OSArchitecture switch
+            {
                 Architecture.X64 => "x86_64",
                 Architecture.Arm64 => "arm64",
                 var architecture => architecture.ToString().ToLowerInvariant(),

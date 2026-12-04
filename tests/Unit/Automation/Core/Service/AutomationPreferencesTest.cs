@@ -44,7 +44,8 @@ public class AutomationPreferencesTest
             { "build": { "configuration": "Debug" } }
             """);
         var layout = new SolutionLayout(LayeringMode.Prefix, ["Core", "Web"]);
-        var description = JsonNode.Parse(preferences.Describe(new Dictionary<string, (JsonNode? Value, string Source)> {
+        var description = JsonNode.Parse(preferences.Describe(new Dictionary<string, (JsonNode? Value, string Source)>
+        {
             ["layering.mode"] = (JsonValue.Create("prefix"), "Fallout parameter")
         }, layout))!;
 
@@ -141,7 +142,8 @@ public class AutomationPreferencesTest
             }
             """);
 
-        var edited = preferences.WithLayering(new JsonObject {
+        var edited = preferences.WithLayering(new JsonObject
+        {
             ["mode"] = "prefix",
             ["layers"] = new JsonArray("Core", "Web", "Automation")
         });
@@ -214,7 +216,8 @@ public class AutomationPreferencesTest
             { "layering": { "layers": ["Domain", "Presentation"], "applicationFolders": { "src/App": "Presentation" } } }
             """);
 
-        var edited = preferences.WithEdits(new Dictionary<string, string?> {
+        var edited = preferences.WithEdits(new Dictionary<string, string?>
+        {
             ["layering.layers"] = null,
             ["layering.applicationFolders"] = null
         });
@@ -301,10 +304,19 @@ public class AutomationPreferencesTest
     private static void AddDefaults(JsonNode schema, string prefix, JsonObject result)
     {
         if (schema["default"] is { } defaultValue)
+        {
             result[prefix] = defaultValue.DeepClone();
-        if (schema["properties"] is not JsonObject properties) return;
+        }
+
+        if (schema["properties"] is not JsonObject properties)
+        {
+            return;
+        }
+
         foreach (var (key, value) in properties)
+        {
             AddDefaults(value!, prefix.Length == 0 ? key : prefix + "." + key, result);
+        }
     }
 
     private static string RepositoryRoot([CallerFilePath] string path = "") =>

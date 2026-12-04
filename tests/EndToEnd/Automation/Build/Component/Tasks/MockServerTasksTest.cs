@@ -24,8 +24,9 @@ public class MockServerTasksTest
         var temp = AbsolutePath.Create(Directory.CreateTempSubdirectory("mockserver-tasks-")
             .FullName);
 
-        File.WriteAllText(temp / "ping.json",
-            """{ "httpRequest": { "path": "/ping" }, "httpResponse": { "body": "pong" } }""");
+        await File.WriteAllTextAsync(temp / "ping.json",
+            """{ "httpRequest": { "path": "/ping" }, "httpResponse": { "body": "pong" } }""",
+            TestContext.Current.CancellationToken);
 
         try
         {
@@ -37,7 +38,8 @@ public class MockServerTasksTest
                 .Should()
                 .Be(state);
 
-            using var http = new HttpClient {
+            using var http = new HttpClient
+            {
                 BaseAddress = new Uri(state.Url)
             };
 

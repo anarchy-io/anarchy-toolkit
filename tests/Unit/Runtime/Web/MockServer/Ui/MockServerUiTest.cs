@@ -13,7 +13,8 @@ public class MockServerUiTest : TestCaseBase
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static Task<MockServerHost> StartAsync(bool ui) =>
-        MockServerHost.StartAsync(new MockServerOptions { Port = 0, Verbosity = MockServerVerbosity.Quiet, Ui = ui }, server => server.UseUi());
+        MockServerHost.StartAsync(new MockServerOptions { Port = 0, Verbosity = MockServerVerbosity.Quiet, Ui = ui },
+            server => server.UseUi(), Ct);
 
     [Theory]
     [InlineData("")]

@@ -106,9 +106,13 @@ public interface IMockServerBuild : IStandardBuild
         .Description("Stops the background mock server")
         .Executes(() => {
             if (MockServerTasks.Stop(MockServerStateFile) is { } state)
+            {
                 Log.Information("Stopped the mock server at {Url} (process {ProcessId})", state.Url, state.ProcessId);
+            }
             else
+            {
                 Log.Warning("No mock server is running");
+            }
         });
 
     /// <summary>The OpenAPI specification to synchronize expectations with (<c>--mock-server-open-api</c>): a file relative to the repository root, or a URL.</summary>
@@ -135,7 +139,7 @@ public interface IMockServerBuild : IStandardBuild
         .Requires(() => !string.IsNullOrWhiteSpace(MockServerOpenApi))
         .Executes(async () => {
             var specification = Uri.TryCreate(MockServerOpenApi, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
-                ? MockServerOpenApi!
+                ? MockServerOpenApi
                 : Path.GetFullPath(MockServerOpenApi!, RootDirectory);
             var output = Path.GetFullPath(MockServerOpenApiOutput
                 ?? MockServerExpectations.FirstOrDefault(path => Directory.Exists(Path.GetFullPath(path, RootDirectory)))
@@ -143,12 +147,21 @@ public interface IMockServerBuild : IStandardBuild
 
             var report = await OpenApiExpectationSync.SyncAsync(specification, output, MockServerOpenApiDryRun);
 
-            foreach (var warning in report.Warnings) Log.Warning("{Warning}", warning);
+            foreach (var warning in report.Warnings)
+            {
+                Log.Warning("{Warning}", warning);
+            }
+
             foreach (var added in report.Added)
+            {
                 Log.Information("{Action} {Method} {Path} → {StatusCode} as '{Id}' in {File}", MockServerOpenApiDryRun ? "Would add" : "Added",
                     added.Method, added.Path, added.StatusCode, added.Id, DisplayPath(added.File));
+            }
+
             foreach (var notice in report.Notices)
+            {
                 Log.Warning("{Kind}: {Message} ({File})", notice.Kind, notice.Message, DisplayPath(notice.File));
+            }
 
             Log.Information("{Count} expectation(s) {Verb}, {Notices} notice(s) to review; existing expectations were not changed",
                 report.Added.Count, MockServerOpenApiDryRun ? "would be added" : "added", report.Notices.Count);
@@ -209,13 +222,17 @@ public interface IMockServerBuild : IStandardBuild
     /// <exception cref="Exception">There is none, or several candidates.</exception>
     Project ResolveMockServerProject()
     {
-        if (!string.IsNullOrWhiteSpace(MockServerProject)) return ResolveRunnableProjectOrFail(MockServerProject);
+        if (!string.IsNullOrWhiteSpace(MockServerProject))
+        {
+            return ResolveRunnableProjectOrFail(MockServerProject);
+        }
 
         var candidates = GetRunnableProjects().Where(p => p.Name.EndsWith("MockServer", StringComparison.OrdinalIgnoreCase)).ToArray();
-        return candidates.Length switch {
+        return candidates.Length switch
+        {
             1 => candidates[0],
-            0 => throw new Exception("No mock server host found: add a runnable project whose name ends in MockServer and whose Program calls MockServerEntryPoint.RunAsync(args), or pass --mock-server-project."),
-            _ => throw new Exception($"Several mock server hosts found ({string.Join(", ", candidates.Select(p => p.Name))}); pass --mock-server-project."),
+            0 => throw new InvalidOperationException("No mock server host found: add a runnable project whose name ends in MockServer and whose Program calls MockServerEntryPoint.RunAsync(args), or pass --mock-server-project."),
+            _ => throw new InvalidOperationException($"Several mock server hosts found ({string.Join(", ", candidates.Select(p => p.Name))}); pass --mock-server-project."),
         };
     }
 

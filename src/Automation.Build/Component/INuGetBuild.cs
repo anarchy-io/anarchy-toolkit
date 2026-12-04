@@ -126,13 +126,24 @@ public interface INuGetBuild : IStandardBuild
         .Requires(() => ReleaseProject)
         .Requires(() => ReleaseBump)
         .Executes(() => {
-            if (ReleasePlan != null || ReleaseExempt != null) throw new InvalidReleasePlanOptionsException();
+            if (ReleasePlan != null || ReleaseExempt != null)
+            {
+                throw new InvalidReleasePlanOptionsException();
+            }
+
             if (!Enum.TryParse<ReleaseVersionTasks.Bump>(ReleaseBump, true, out var bump) ||
                 !Enum.IsDefined(bump) || !string.Equals(ReleaseBump, bump.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
                 throw new InvalidOperationException("Release bump must be major, minor or patch.");
+            }
+
             var projects = ReleaseVersionTasks.ReadProjects(NuGetProjects.Select(p => p.ToString()), File.ReadAllText);
             var edits = ReleaseVersionTasks.Plan(projects, ReleaseProject!, bump);
-            foreach (var (path, content) in edits) File.WriteAllText(path, content);
+            foreach (var (path, content) in edits)
+            {
+                File.WriteAllText(path, content);
+            }
+
             ShowReleaseSummary(projects, edits, [ReleaseProject!]);
         });
 
@@ -149,7 +160,10 @@ public interface INuGetBuild : IStandardBuild
             var baseRef = ReleaseBase;
             if (string.IsNullOrWhiteSpace(plan) || string.IsNullOrWhiteSpace(baseRef) ||
                 ReleaseProject != null || ReleaseBump != null)
+            {
                 throw new InvalidReleasePlanOptionsException();
+            }
+
             var roots = ReleaseVersionTasks.ParseReleasePlan(plan);
             var exemptions = ReleaseVersionTasks.ParseReleaseExemptions(ReleaseExempt);
             var projects = ReleaseVersionTasks.ReadProjects(NuGetProjects.Select(p => p.ToString()), File.ReadAllText);
@@ -161,8 +175,18 @@ public interface INuGetBuild : IStandardBuild
                 return;
             }
             foreach (var project in projects.Where(p => edits.ContainsKey(p.Path)))
-                if (File.ReadAllText(project.Path) != project.Content) throw new UnsafeReleasePlanProjectException(project.Path);
-            foreach (var (path, content) in edits) File.WriteAllText(path, content);
+            {
+                if (File.ReadAllText(project.Path) != project.Content)
+                {
+                    throw new UnsafeReleasePlanProjectException(project.Path);
+                }
+            }
+
+            foreach (var (path, content) in edits)
+            {
+                File.WriteAllText(path, content);
+            }
+
             ShowReleaseSummary(projects, edits, roots.Keys);
         });
 
@@ -179,7 +203,9 @@ public interface INuGetBuild : IStandardBuild
             var bumpStr = ReleaseBump ?? "patch";
             if (!Enum.TryParse<ReleaseVersionTasks.Bump>(bumpStr, true, out var bump) ||
                 !Enum.IsDefined(bump) || !string.Equals(bumpStr, bump.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
                 throw new InvalidOperationException("Release bump must be major, minor or patch.");
+            }
 
             var headRef = string.IsNullOrWhiteSpace(ReleaseHead) ? "HEAD" : ReleaseHead;
             ReleaseVersionTasks.VerifyWorkingTree(RootDirectory, headRef);
@@ -192,7 +218,9 @@ public interface INuGetBuild : IStandardBuild
                 // The solution restore does not include source projects that are not in the solution.
                 var solutionPaths = Solution.AllProjects.Select(p => p.Path.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 foreach (var project in projects.Where(p => !solutionPaths.Contains(p.Path)))
+                {
                     DotNetRestore(s => s.SetProjectFile(project.Path).SetVerbosity(ToolVerbosity));
+                }
             }
             var direct = ReleaseVersionTasks.DetectDirectlyAffectedProjects(RootDirectory, projects, changedFiles,
                 file => ReleaseVersionTasks.TryGitShow(RootDirectory, baseCommit, file),
@@ -209,8 +237,16 @@ public interface INuGetBuild : IStandardBuild
             var edits = ReleaseVersionTasks.PlanChanges(projects, affected.Select(p => p.Name), bump, baseline);
             var updated = ReleaseVersionTasks.ReadProjects(projects.Select(p => p.Path), path => edits.TryGetValue(path, out var content) ? content : File.ReadAllText(path));
             var errors = ReleaseVersionTasks.Validate(updated, baseline);
-            if (errors.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
-            foreach (var (path, content) in edits) File.WriteAllText(path, content);
+            if (errors.Count > 0)
+            {
+                throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
+            }
+
+            foreach (var (path, content) in edits)
+            {
+                File.WriteAllText(path, content);
+            }
+
             ShowReleaseSummary(projects, edits, direct.Select(p => p.Name));
         });
 
@@ -225,11 +261,17 @@ public interface INuGetBuild : IStandardBuild
         .Executes(() => {
             var head = string.IsNullOrWhiteSpace(ReleaseHead) ? "HEAD" : ReleaseHead;
             if (ReleaseVersionTasks.ResolveCommit(RootDirectory, head) != ReleaseVersionTasks.ResolveCommit(RootDirectory, "HEAD"))
+            {
                 throw new InvalidOperationException("Release head must be the checked-out HEAD.");
+            }
+
             var projects = ReleaseVersionTasks.ReadProjects(NuGetProjects.Select(p => p.ToString()), File.ReadAllText);
             var solutionPaths = Solution.AllProjects.Select(p => p.Path.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var project in projects.Where(p => !solutionPaths.Contains(p.Path)))
+            {
                 DotNetRestore(s => s.SetProjectFile(project.Path).SetVerbosity(ToolVerbosity));
+            }
+
             var messages = ReleaseNotesTasks.Collect(RootDirectory, projects, ReleaseBase!, head);
             var edits = ReleaseNotesTasks.Plan(projects, messages, path => File.Exists(path) ? File.ReadAllText(path) : null);
             if (edits.Count == 0)
@@ -261,8 +303,16 @@ public interface INuGetBuild : IStandardBuild
             var projects = ReleaseVersionTasks.ReadProjects(NuGetProjects.Select(p => p.ToString()), File.ReadAllText);
             var baseline = ReleaseVersionTasks.ReadBaseline(RootDirectory, projects.Select(p => p.Path), ReleaseBase!);
             var errors = ReleaseVersionTasks.Validate(projects, baseline, exemptions);
-            foreach (var error in errors) Log.Error("{Violation}", error);
-            if (errors.Count > 0) Assert.Fail($"{errors.Count} release version violations");
+            foreach (var error in errors)
+            {
+                Log.Error("{Violation}", error);
+            }
+
+            if (errors.Count > 0)
+            {
+                Assert.Fail($"{errors.Count} release version violations");
+            }
+
             Log.Information("Release versions validated against {Base}", ReleaseBase);
         });
 
@@ -277,7 +327,11 @@ public interface INuGetBuild : IStandardBuild
         .DependsOn(Compile, TestUnit)
         .Executes(() => {
             var projects = NuGetProjects.ToArray();
-            if (projects.Length == 0) throw new InvalidOperationException("No source projects selected for NuGet packing.");
+            if (projects.Length == 0)
+            {
+                throw new InvalidOperationException("No source projects selected for NuGet packing.");
+            }
+
             var solutionPaths = Solution.AllProjects.Select(p => p.Path.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             PackagesDirectory.CreateDirectory();
@@ -296,7 +350,11 @@ public interface INuGetBuild : IStandardBuild
             }
 
             var packages = NuGetPackageTasks.OrderForPublish(NuGetPackageTasks.FindPackages(PackagesDirectory));
-            if (packages.Count == 0) throw new InvalidOperationException("No NuGet packages were produced.");
+            if (packages.Count == 0)
+            {
+                throw new InvalidOperationException("No NuGet packages were produced.");
+            }
+
             Log.Information("Packed {Count} packages into {Directory}", packages.Count, PackagesDirectory);
         });
 
@@ -340,7 +398,10 @@ public interface INuGetBuild : IStandardBuild
             finally
             {
                 foreach (var package in packages.Skip(results.Rows.Count))
+                {
                     results.AddRow((++index).ToString(), Markup.Escape(Path.GetFileName(package)), "[grey]not attempted[/]");
+                }
+
                 BuildConsole.Section($"Publish summary ({NuGetSource})", ToolVerbosity);
                 BuildConsole.Write(results, ToolVerbosity);
             }

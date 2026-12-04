@@ -61,11 +61,26 @@ public interface IDefaultBuild : IAutomationPreferencesBuild
     /// An explicitly quiet Anarchy build also defaults tool output to quiet; informational target tables honor it.
     /// </summary>
     [Parameter("Verbosity of dotnet commands (default: diagnostic on CI, minimal otherwise)")]
-    DotNetVerbosity ToolVerbosity => TryGetValue(() => ToolVerbosity)
-                                    ?? (Verbosity == Verbosity.Quiet ? DotNetVerbosity.quiet
-                                        : Preference<string>("build.toolVerbosity") is { } value
-                                        ? (DotNetVerbosity)value
-                                        : IsCiBuild ? DotNetVerbosity.diagnostic : DotNetVerbosity.minimal);
+    DotNetVerbosity ToolVerbosity {
+        get {
+            if (TryGetValue(() => ToolVerbosity) is { } configured)
+            {
+                return configured;
+            }
+
+            if (Verbosity == Verbosity.Quiet)
+            {
+                return DotNetVerbosity.quiet;
+            }
+
+            if (Preference<string>("build.toolVerbosity") is { } value)
+            {
+                return (DotNetVerbosity)value;
+            }
+
+            return IsCiBuild ? DotNetVerbosity.diagnostic : DotNetVerbosity.minimal;
+        }
+    }
 
     /// <summary>
     /// The environment the build runs in: <see cref="WindowsBuildEnvironment"/> (<c>ASPNETCORE_ENVIRONMENT</c>)

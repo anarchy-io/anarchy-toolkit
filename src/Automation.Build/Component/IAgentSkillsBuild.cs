@@ -42,8 +42,16 @@ public interface IAgentSkillsBuild : IStandardBuild
         .Executes(() => {
             var actions = AgentSkillTasks.ReadMakeTargets(RootDirectory, AgentSkillsPrefix);
             var errors = AgentSkillTasks.Validate(SkillDirectories(), actions);
-            foreach (var error in errors) Log.Error("{Error}", error);
-            if (errors.Count > 0) Assert.Fail($"{errors.Count} agent skill problem(s)");
+            foreach (var error in errors)
+            {
+                Log.Error("{Error}", error);
+            }
+
+            if (errors.Count > 0)
+            {
+                Assert.Fail($"{errors.Count} agent skill problem(s)");
+            }
+
             Log.Information("The agent skills cover all {Count} marked make targets",
                 actions.Count(action => action.Skill is not null));
         });

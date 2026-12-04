@@ -22,7 +22,7 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 ///     number of concurrent connections itself (the ADO.NET provider's own pooling still applies).
 ///     </para>
 ///     <para>
-///     <see cref="DestroyAsync" /> closes idle connections but keeps the pool usable, whereas <see cref="Dispose" /> /
+///     <see cref="DestroyAsync" /> closes idle connections but keeps the pool usable, whereas <see cref="Dispose()" /> /
 ///     <see cref="DisposeAsync" /> also mark it disposed so that <see cref="ConnectAsync" /> throws.
 ///     </para>
 /// </remarks>
@@ -123,9 +123,19 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
     /// <summary>Marks the pool as disposed and disposes every idle connection.</summary>
     public void Dispose()
     {
-        _isDisposed = true;
-        DisposePooledConnections();
+        Dispose(true);
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases the resources held by this instance.</summary>
+    /// <param name="disposing"><see langword="true"/> when called from <see cref="Dispose()"/>.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _isDisposed = true;
+            DisposePooledConnections();
+        }
     }
 
     /// <summary>Marks the pool as disposed and asynchronously disposes every idle connection.</summary>

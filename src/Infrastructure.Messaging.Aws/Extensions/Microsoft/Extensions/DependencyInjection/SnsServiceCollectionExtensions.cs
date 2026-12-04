@@ -61,7 +61,8 @@ public static class SnsServiceCollectionExtensions
             var options = sp.GetRequiredService<AwsMessagingOptions>();
             return string.IsNullOrWhiteSpace(options.ServiceUrl)
                 ? new AmazonSimpleNotificationServiceClient()
-                : new AmazonSimpleNotificationServiceClient(new AmazonSimpleNotificationServiceConfig {
+                : new AmazonSimpleNotificationServiceClient(new AmazonSimpleNotificationServiceConfig
+                {
                     ServiceURL = options.ServiceUrl,
                     AuthenticationRegion = options.Region
                 });

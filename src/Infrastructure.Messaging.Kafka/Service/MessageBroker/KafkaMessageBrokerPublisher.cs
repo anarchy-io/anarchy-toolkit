@@ -32,7 +32,11 @@ public sealed class KafkaMessageBrokerPublisher(IProducer<string, string> produc
     /// <inheritdoc/>
     public async Task PublishAsync(OutboundMessage outboundMessage, CancellationToken? cancellationToken = null)
     {
-        if (outboundMessage is null) throw new KafkaNullArgumentException(nameof(outboundMessage));
+        if (outboundMessage is null)
+        {
+            throw new KafkaNullArgumentException(nameof(outboundMessage));
+        }
+
         var caller = this.CalledFrom();
         var timer = Stopwatch.StartNew();
         var success = false;
@@ -73,7 +77,11 @@ public sealed class KafkaMessageBrokerPublisher(IProducer<string, string> produc
         IMessageBrokerPublisher.PublishBatchCallbackAfterAsync? chunkCallbackAfterAsync,
         bool continueOnFailure = false, CancellationToken? cancellationToken = null)
     {
-        if (outboundMessages is null) throw new KafkaNullArgumentException(nameof(outboundMessages));
+        if (outboundMessages is null)
+        {
+            throw new KafkaNullArgumentException(nameof(outboundMessages));
+        }
+
         var caller = this.CalledFrom();
         var timer = Stopwatch.StartNew();
         var success = false;
@@ -106,7 +114,10 @@ public sealed class KafkaMessageBrokerPublisher(IProducer<string, string> produc
             try
             {
                 if (chunkCallbackBeforeAsync is not null)
+                {
                     await chunkCallbackBeforeAsync(chunk, token);
+                }
+
                 await PublishAsync(message, token);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -121,7 +132,9 @@ public sealed class KafkaMessageBrokerPublisher(IProducer<string, string> produc
             try
             {
                 if (chunkCallbackAfterAsync is not null)
+                {
                     await chunkCallbackAfterAsync(failure is null, chunk, token);
+                }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -132,12 +145,22 @@ public sealed class KafkaMessageBrokerPublisher(IProducer<string, string> produc
                 failure = failure is null ? ex : new AggregateException(failure, ex);
             }
 
-            if (failure is null) continue;
+            if (failure is null)
+            {
+                continue;
+            }
+
             failed++;
             lastFailure = failure;
-            if (!continueOnFailure) throw new MessageBatchPublishException(failed, failure);
+            if (!continueOnFailure)
+            {
+                throw new MessageBatchPublishException(failed, failure);
+            }
         }
 
-        if (lastFailure is not null) throw new MessageBatchPublishException(failed, lastFailure);
+        if (lastFailure is not null)
+        {
+            throw new MessageBatchPublishException(failed, lastFailure);
+        }
     }
 }

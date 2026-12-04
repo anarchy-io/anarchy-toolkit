@@ -61,7 +61,8 @@ public abstract class DbConnectionStringBase<TOptions>(TOptions options)
     /// </exception>
     protected Uri Host(DataStorageInstanceType instanceType)
     {
-        return instanceType switch {
+        return instanceType switch
+        {
             DataStorageInstanceType.Reader => Options.HostReader,
             DataStorageInstanceType.Writer => Options.HostWriter,
             _ => throw new UndefinedEnumValueException(nameof(instanceType), instanceType)

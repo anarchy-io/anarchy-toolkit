@@ -40,7 +40,8 @@ public static class StubEndpointRouteBuilderExtension
             return Results.Json(new { error = "invalid_client" }, statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        return Results.Json(new Dictionary<string, object> {
+        return Results.Json(new Dictionary<string, object>
+        {
             ["access_token"] = TokenPrefix + Guid.NewGuid().ToString("N"),
             ["token_type"] = "Bearer",
             ["expires_in"] = 3600,
@@ -65,7 +66,8 @@ public static class StubEndpointRouteBuilderExtension
                               statusCode: StatusCodes.Status404NotFound);
 
     private static IResult CancelOrder(string environment, string id, StubOrderStore store) =>
-        store.Cancel(environment, id) switch {
+        store.Cancel(environment, id) switch
+        {
             StubOrderStore.CancelResult.Cancelled => Results.NoContent(),
             StubOrderStore.CancelResult.NotCancellable => Results.Problem(
                 title: "Conflict", detail: $"Order {id} has already shipped or been cancelled.",

@@ -15,7 +15,9 @@ public static class OutboundMessageEnrichment
     {
         ArgumentNullException.ThrowIfNull(message);
         if (enrichers is null)
+        {
             return message;
+        }
 
         var result = message;
         foreach (var enricher in enrichers)
@@ -44,7 +46,9 @@ public static class OutboundMessageEnrichment
 
         if (string.IsNullOrEmpty(value)
             || (message.Attributes.TryGetValue(name, out var existing) && !string.IsNullOrEmpty(existing)))
+        {
             return message;
+        }
 
         var attributes = new Dictionary<string, string>(message.Attributes, StringComparer.Ordinal) { [name] = value };
 

@@ -11,7 +11,8 @@ namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;
 /// </summary>
 public sealed class ToolkitSolutionFixture : IDisposable
 {
-    public static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string> {
+    public static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string>
+    {
         ["Anarchy.Toolkit.Automation.Build"] = "1.2.3",
         ["Anarchy.Toolkit.Runtime.Web"] = "2.0.0",
         ["Anarchy.Toolkit.Runtime.Web.Aws"] = "2.2.0",
@@ -37,7 +38,10 @@ public sealed class ToolkitSolutionFixture : IDisposable
         {
             var exitCode = new ToolApplication(prompter, Versions, Path.GetTempPath())
                 .Run(["bootstrap", "MyApp", "--output", _root, "--no-tests", "--isolated-app-settings"], interactive: false);
-            if (exitCode != 0) throw new InvalidOperationException(string.Join(Environment.NewLine, prompter.Errors));
+            if (exitCode != 0)
+            {
+                throw new InvalidOperationException(string.Join(Environment.NewLine, prompter.Errors));
+            }
         }
         catch
         {
@@ -50,9 +54,14 @@ public sealed class ToolkitSolutionFixture : IDisposable
     {
         Directory.CreateDirectory(root);
         foreach (var directory in Directory.EnumerateDirectories(_root, "*", SearchOption.AllDirectories))
+        {
             Directory.CreateDirectory(Path.Combine(root, Path.GetRelativePath(_root, directory)));
+        }
+
         foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+        {
             File.Copy(file, Path.Combine(root, Path.GetRelativePath(_root, file)));
+        }
     }
 
     /// <summary>Seeds an existing library solution without invoking bootstrap or its SDK commands.</summary>

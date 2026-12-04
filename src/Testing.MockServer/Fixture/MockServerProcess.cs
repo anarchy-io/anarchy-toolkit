@@ -98,7 +98,8 @@ public sealed partial class MockServerProcess : IAsyncDisposable
     public static async Task<MockServerProcess> StartAsync(MockServerProcessOptions? options = null, CancellationToken cancellationToken = default)
     {
         options ??= new MockServerProcessOptions();
-        var start = new ProcessStartInfo("dotnet") {
+        var start = new ProcessStartInfo("dotnet")
+        {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
@@ -107,20 +108,46 @@ public sealed partial class MockServerProcess : IAsyncDisposable
 
         if (options.ProjectPath is { } project)
         {
-            foreach (var arg in new[] { "run", "--project", project, "--no-launch-profile", "--" }) start.ArgumentList.Add(arg);
+            foreach (var arg in new[] { "run", "--project", project, "--no-launch-profile", "--" })
+            {
+                start.ArgumentList.Add(arg);
+            }
         }
         else
         {
             start.ArgumentList.Add(options.AssemblyPath);
         }
 
-        if (options.Port is { } port) Add(start, "--port", port.ToString());
-        foreach (var path in options.ExpectationPaths) Add(start, "--expectations", path);
-        if (options.RecordFile is { } record) Add(start, "--record", record);
-        if (options.KillTimeout is { } timeout) Add(start, "--kill-timeout", ((int)timeout.TotalSeconds).ToString());
-        if (options.MaxLogEntries is { } maxLogEntries) Add(start, "--record-limit", maxLogEntries.ToString(CultureInfo.InvariantCulture));
+        if (options.Port is { } port)
+        {
+            Add(start, "--port", port.ToString());
+        }
+
+        foreach (var path in options.ExpectationPaths)
+        {
+            Add(start, "--expectations", path);
+        }
+
+        if (options.RecordFile is { } record)
+        {
+            Add(start, "--record", record);
+        }
+
+        if (options.KillTimeout is { } timeout)
+        {
+            Add(start, "--kill-timeout", ((int)timeout.TotalSeconds).ToString());
+        }
+
+        if (options.MaxLogEntries is { } maxLogEntries)
+        {
+            Add(start, "--record-limit", maxLogEntries.ToString(CultureInfo.InvariantCulture));
+        }
+
         Add(start, "--verbosity", options.LogLevel?.ToString().ToLowerInvariant() ?? options.Verbosity);
-        foreach (var arg in options.Arguments) start.ArgumentList.Add(arg);
+        foreach (var arg in options.Arguments)
+        {
+            start.ArgumentList.Add(arg);
+        }
 
         var process = new Process { StartInfo = start, EnableRaisingEvents = true };
         var ready = new TaskCompletionSource<(int Port, Uri Url)>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -128,11 +155,21 @@ public sealed partial class MockServerProcess : IAsyncDisposable
 
         void OnLine(string? line)
         {
-            if (line is null) return;
-            lock (output) output.Add(line);
+            if (line is null)
+            {
+                return;
+            }
+
+            lock (output)
+            {
+                output.Add(line);
+            }
+
             options.Output?.Invoke(line);
             if (ReadyLine().Match(line) is { Success: true } match)
+            {
                 ready.TrySetResult((int.Parse(match.Groups["port"].Value), new Uri(match.Groups["url"].Value)));
+            }
         }
 
         process.OutputDataReceived += (_, e) => OnLine(e.Data);
@@ -157,7 +194,10 @@ public sealed partial class MockServerProcess : IAsyncDisposable
             Kill(process);
             process.Dispose();
             if (exception is TimeoutException)
+            {
                 throw new TimeoutException($"The mock server was not ready within {options.StartupTimeout}:\n{string.Join('\n', Snapshot(output))}");
+            }
+
             throw;
         }
     }
@@ -181,7 +221,10 @@ public sealed partial class MockServerProcess : IAsyncDisposable
     {
         try
         {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
         }
         catch (InvalidOperationException)
         {
@@ -191,7 +234,10 @@ public sealed partial class MockServerProcess : IAsyncDisposable
 
     private static List<string> Snapshot(List<string> output)
     {
-        lock (output) return output.ToList();
+        lock (output)
+        {
+            return output.ToList();
+        }
     }
 
     [GeneratedRegex($@"^{MockServerConsole.ReadyPrefix} port=(?<port>\d+) url=(?<url>\S+)")]

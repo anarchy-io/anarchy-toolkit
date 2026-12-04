@@ -122,7 +122,11 @@ internal static class EventStoreScenario
             owner.RunInJoinedOrManagedSessionAsync(async token => {
                 await adapters.Orders.SaveAllAsync(orders, token);
                 await adapters.Events.SaveAllAsync(events, token);
-                if (failAfterEventWrite) throw new InvalidOperationException("after event write");
+                if (failAfterEventWrite)
+                {
+                    throw new InvalidOperationException("after event write");
+                }
+
                 return true;
             }, ct);
 
@@ -208,7 +212,11 @@ internal static class EventStoreScenario
             var result = await inner.ExecuteAsync(callback, operationName, cancellationToken);
             if (operationName == "Common.TypeAggregate.Get.All")
             {
-                if (Interlocked.Decrement(ref _remaining) == 0) _hydrated.TrySetResult();
+                if (Interlocked.Decrement(ref _remaining) == 0)
+                {
+                    _hydrated.TrySetResult();
+                }
+
                 await _hydrated.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken ?? CancellationToken.None);
             }
             return result;
@@ -223,7 +231,11 @@ internal static class EventStoreScenario
                                                          CancellationToken? cancellationToken = null)
         {
             var result = await inner.ExecuteAsync(callback, operationName, cancellationToken);
-            if (operationName == "Common.TypeAggregate.Get.All") hydrated.TrySetResult();
+            if (operationName == "Common.TypeAggregate.Get.All")
+            {
+                hydrated.TrySetResult();
+            }
+
             return result;
         }
     }

@@ -1,9 +1,10 @@
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
 using AwesomeAssertions;
+using System.Text.RegularExpressions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Helpers.Solutions;
 
-public sealed class SolutionFilesTest
+public sealed partial class SolutionFilesTest
 {
     [Fact]
     public void Add_PlacesProjectsInDirectoryFoldersOrAtTheRootAndSkipsListedProjects()
@@ -21,8 +22,8 @@ public sealed class SolutionFilesTest
                 .And.Contain("Debug|Any CPU").And.Contain("Release|x86")
                 .And.Contain("\"src\\Library\\Bootstrap\\Bootstrap.csproj\"").And.NotContain("src/Library");
             SolutionProjects.List(solution).Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
-                .Should().BeEquivalentTo(["build/_build.csproj", "src/Core/Core.csproj", "src/Library/Bootstrap/Bootstrap.csproj", "tests/Unit/Unit.csproj"]);
-            Folders(text).Should().BeEquivalentTo(["src", "Library", "tests"]);
+                .Should().BeEquivalentTo("build/_build.csproj", "src/Core/Core.csproj", "src/Library/Bootstrap/Bootstrap.csproj", "tests/Unit/Unit.csproj");
+            Folders(text).Should().BeEquivalentTo("src", "Library", "tests");
         }
         finally
         {
@@ -117,6 +118,9 @@ public sealed class SolutionFilesTest
         solution.Split('\n').Select(line => line.Trim()).Where(line => line.StartsWith(projectId + ".", StringComparison.OrdinalIgnoreCase));
 
     private static IEnumerable<string> Folders(string solution) =>
-        System.Text.RegularExpressions.Regex.Matches(solution, "Project\\(\"\\{2150E333-8FDC-42A3-9474-1A3956D46DE8\\}\"\\) = \"([^\"]+)\"")
+        SolutionFolderRegex().Matches(solution)
             .Select(match => match.Groups[1].Value);
+
+    [GeneratedRegex("Project\\(\"\\{2150E333-8FDC-42A3-9474-1A3956D46DE8\\}\"\\) = \"([^\"]+)\"", RegexOptions.None, 1000)]
+    private static partial Regex SolutionFolderRegex();
 }

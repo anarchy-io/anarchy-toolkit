@@ -31,7 +31,7 @@ public class AttributeIdCacheBaseTest : TestCaseBase
                 [new(id, "name")]);
         }
 
-        Task<Guid> Insert(TestAttribute attribute, string name, CancellationToken? token) =>
+        static Task<Guid> Insert(TestAttribute attribute, string name, CancellationToken? token) =>
             throw new InvalidOperationException("Unexpected insert");
 
         var first = await AttributeIdCacheBase<TestAttribute, Guid>.GetOrAddAsync(
@@ -48,7 +48,7 @@ public class AttributeIdCacheBaseTest : TestCaseBase
     public async Task GetOrAddAsync_WhenStringIdIsInserted_CachesPerAttribute()
     {
         var inserts = 0;
-        Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>> Hydrate(
+        static Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>> Hydrate(
             TestAttribute attribute, CancellationToken? token) =>
             Task.FromResult<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>>([]);
         Task<string> Insert(TestAttribute attribute, string name, CancellationToken? token)
@@ -76,7 +76,7 @@ public class AttributeIdCacheBaseTest : TestCaseBase
         const int callerCount = 8;
         var inserts = 0;
         var allInsertsStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, long>.Dto>> Hydrate(
+        static Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, long>.Dto>> Hydrate(
             TestAttribute attribute, CancellationToken? token) =>
             Task.FromResult<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, long>.Dto>>([]);
         async Task<long> Insert(TestAttribute attribute, string name, CancellationToken? token)
@@ -115,10 +115,10 @@ public class AttributeIdCacheBaseTest : TestCaseBase
             return [new(1L, "name")];
         }
 
-        Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, long>.Dto>> NewHydrate(
+        static Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, long>.Dto>> NewHydrate(
             TestAttribute attribute, CancellationToken? token) =>
             Task.FromResult<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, long>.Dto>>([new(2L, "name")]);
-        Task<long> Insert(TestAttribute attribute, string name, CancellationToken? token) =>
+        static Task<long> Insert(TestAttribute attribute, string name, CancellationToken? token) =>
             throw new InvalidOperationException("Unexpected insert");
 
         var oldLookup = AttributeIdCacheBase<TestAttribute, long>.GetOrAddAsync(

@@ -27,7 +27,8 @@ public class HashHelper
             throw new ArgumentNullException(nameof(input), "Input cannot be null");
         }
 
-        var inputBytes = input switch {
+        var inputBytes = input switch
+        {
             byte[] bytes => bytes,
             string str => Encoding.UTF8.GetBytes(str),
             _ => Encoding.UTF8.GetBytes(JsonSerializer.Serialize(input))
@@ -51,7 +52,8 @@ public class HashHelper
             throw new ArgumentNullException(nameof(input), "Input cannot be null");
         }
 
-        var inputBytes = input switch {
+        var inputBytes = input switch
+        {
             byte[] bytes => bytes,
             string str => Encoding.UTF8.GetBytes(str),
             _ => Encoding.UTF8.GetBytes(JsonSerializer.Serialize(input))

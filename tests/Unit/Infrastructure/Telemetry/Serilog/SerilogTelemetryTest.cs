@@ -34,7 +34,9 @@ public class SerilogTelemetryTest
         {
             var telemetry = provider.GetRequiredService<AppTelemetry>();
             using (telemetry.LogContext.PushProperty("RequestId", "abc"))
+            {
                 telemetry.Log(LogLevel.Information, CallSite, null, "Order {OrderId}", 42);
+            }
         }
 
         sink.Events.Should().ContainSingle("the same logger is registered once");
@@ -51,7 +53,9 @@ public class SerilogTelemetryTest
         services.AddSerilogTelemetry(configuration => configuration.WriteTo.Sink(sink));
 
         using (var provider = services.BuildServiceProvider())
+        {
             provider.GetRequiredService<AppTelemetry>().LogInformation(CallSite, "Started");
+        }
 
         sink.Events.Should().ContainSingle();
         sink.Disposed.Should().BeTrue("the logger built by the container is disposed with it");

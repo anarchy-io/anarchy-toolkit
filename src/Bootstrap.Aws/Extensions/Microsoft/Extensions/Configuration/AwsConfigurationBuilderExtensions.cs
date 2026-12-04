@@ -10,7 +10,7 @@ namespace Anarchy.Toolkit.Bootstrap.Aws.Extensions.Microsoft.Extensions.Configur
 /// <summary>
 /// AWS extension methods for <see cref="IConfigurationBuilder"/>.
 /// </summary>
-public static class AwsConfigurationBuilderExtensions
+public static partial class AwsConfigurationBuilderExtensions
 {
     /// <summary>
     /// Adds the AWS Systems Manager (SSM) Parameter Store as a configuration source when running in a remote environment.
@@ -74,7 +74,9 @@ public static class AwsConfigurationBuilderExtensions
         TimeSpan? reloadAfter = null)
     {
         if (string.IsNullOrWhiteSpace(parameterStorePathPrefix))
+        {
             throw new EmptyArgumentException(nameof(parameterStorePathPrefix), "Parameter Store path prefix cannot be empty.");
+        }
 
         if (environment.IsLocal())
         {
@@ -124,7 +126,9 @@ public static class AwsConfigurationBuilderExtensions
         TimeSpan? reloadAfter = null)
     {
         if (environment.IsLocal())
+        {
             return builder;
+        }
 
         ArgumentNullException.ThrowIfNull(paths);
 
@@ -132,24 +136,32 @@ public static class AwsConfigurationBuilderExtensions
         foreach (var path in paths)
         {
             if (string.IsNullOrWhiteSpace(path))
+            {
                 throw new EmptyArgumentException(nameof(paths), "Parameter Store paths cannot be empty.");
+            }
 
             var missingVariable = false;
-            var resolvedPath = Regex.Replace(path, @"\$\{env:([^}]+)\}", match => {
+            var resolvedPath = EnvironmentPlaceholderRegex().Replace(path, match => {
                 var name = match.Groups[1].Value;
                 var value = Environment.GetEnvironmentVariable(name);
                 if (!string.IsNullOrWhiteSpace(value))
+                {
                     return value;
+                }
 
                 if (!optional)
+                {
                     throw new MissingEnvironmentVariableException(name);
+                }
 
                 missingVariable = true;
                 return string.Empty;
             });
 
             if (!missingVariable)
+            {
                 resolvedPaths.Add(resolvedPath);
+            }
         }
 
         foreach (var path in resolvedPaths)
@@ -182,4 +194,7 @@ public static class AwsConfigurationBuilderExtensions
 
         return $"{prefix}{workloadName.Replace('.', '/')}";
     }
+
+    [GeneratedRegex(@"\$\{env:([^}]+)\}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex EnvironmentPlaceholderRegex();
 }

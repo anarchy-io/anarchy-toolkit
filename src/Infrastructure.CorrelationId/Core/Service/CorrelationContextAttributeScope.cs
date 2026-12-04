@@ -48,15 +48,21 @@ public static partial class CorrelationContext
                                          IReadOnlyList<string>? aliases)
     {
         if (TryRead(attributes, name, out var value))
+        {
             return value;
+        }
 
         if (aliases is null)
+        {
             return null;
+        }
 
         foreach (var alias in aliases)
         {
             if (TryRead(attributes, alias, out value))
+            {
                 return value;
+            }
         }
 
         return null;
@@ -66,7 +72,9 @@ public static partial class CorrelationContext
     {
         value = null;
         if (string.IsNullOrEmpty(name) || !attributes.TryGetValue(name, out var found) || string.IsNullOrEmpty(found))
+        {
             return false;
+        }
 
         value = found;
         return true;

@@ -73,9 +73,16 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <see cref="IsSingleApplication">single-app layout</see> the layer its application folder is mapped to (e.g.
     /// <see cref="RuntimeLayer"/>). Prefix single-app layouts use <see cref="AppsLayer"/> explicitly.
     /// </summary>
-    public string ApplicationLayer => IsSingleApplication
-        ? Mode == LayeringMode.Prefix ? AppsLayer : ApplicationFolders.Values.First()
-        : AppsLayer;
+    public string ApplicationLayer {
+        get {
+            if (!IsSingleApplication || Mode == LayeringMode.Prefix)
+            {
+                return AppsLayer;
+            }
+
+            return ApplicationFolders.Values.First();
+        }
+    }
 
     /// <summary>
     /// The solution-relative folder holding every layered project; projects outside it (tests, samples, the build
@@ -125,7 +132,8 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <param name="kind">The application kind.</param>
     /// <returns><c>Apis</c>, <c>Jobs</c>, <c>Ui</c> or <c>Cli</c>.</returns>
     /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <paramref name="kind"/> is not a known value.</exception>
-    public static string FolderOf(ApplicationKind kind) => kind switch {
+    public static string FolderOf(ApplicationKind kind) => kind switch
+    {
         ApplicationKind.Api => "Apis",
         ApplicationKind.Job => "Jobs",
         ApplicationKind.Ui => "Ui",
@@ -133,7 +141,8 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 
-    private static string PrefixOf(ApplicationKind kind) => kind switch {
+    private static string PrefixOf(ApplicationKind kind) => kind switch
+    {
         ApplicationKind.Api => "Api",
         ApplicationKind.Job => "Job",
         ApplicationKind.Ui => "Ui",
@@ -149,14 +158,21 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <returns>The solution-relative folder, or <see langword="null"/> in prefix mode or when none is configured.</returns>
     public string? ApplicationFolderOf(ApplicationKind kind)
     {
-        if (Mode != LayeringMode.Folder) return null;
+        if (Mode != LayeringMode.Folder)
+        {
+            return null;
+        }
+
         var layer = ApplicationLayer;
         var standard = ApplicationFolders
             .Where(entry => entry.Value == layer &&
                             string.Equals(entry.Key.Replace('\\', '/').TrimEnd('/').Split('/')[^1], FolderOf(kind), StringComparison.OrdinalIgnoreCase))
             .Select(entry => entry.Key.Replace('\\', '/').TrimEnd('/'))
             .FirstOrDefault();
-        if (standard is not null) return standard;
+        if (standard is not null)
+        {
+            return standard;
+        }
 
         var custom = ApplicationFolders.Where(entry => entry.Value == layer)
             .Select(entry => entry.Key.Replace('\\', '/').TrimEnd('/')).Take(2).ToArray();
@@ -206,11 +222,17 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// </summary>
     /// <param name="app">The application.</param>
     /// <returns>The project name.</returns>
-    public string ProjectName(ApplicationSpec app) => Mode == LayeringMode.Folder
-        ? app.Name
-        : IsSingleApplication
+    public string ProjectName(ApplicationSpec app)
+    {
+        if (Mode == LayeringMode.Folder)
+        {
+            return app.Name;
+        }
+
+        return IsSingleApplication
             ? $"{AppsLayer}.{SingleApplicationProjectName}"
             : $"{LayerOf(app.Kind)}.{PrefixOf(app.Kind)}.{app.Name}";
+    }
 
     /// <summary>
     /// The application's root namespace (and assembly name): its directory under <see cref="Root"/> in
@@ -220,10 +242,18 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <returns>The root namespace.</returns>
     public string RootNamespace(ApplicationSpec app)
     {
-        if (Mode != LayeringMode.Folder) return ProjectName(app);
+        if (Mode != LayeringMode.Folder)
+        {
+            return ProjectName(app);
+        }
+
         var directory = ProjectDirectory(app);
         var root = Normalize(Root);
-        if (root != "." && directory.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase)) directory = directory[(root.Length + 1)..];
+        if (root != "." && directory.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase))
+        {
+            directory = directory[(root.Length + 1)..];
+        }
+
         return directory.Replace('/', '.');
     }
 
@@ -276,10 +306,15 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// </summary>
     /// <param name="kind">The application kind.</param>
     /// <returns>The required project name, or <see langword="null"/>.</returns>
-    public string? SingleApplicationName(ApplicationKind kind) =>
-        IsSingleApplication
-            ? Mode == LayeringMode.Prefix ? SingleApplicationProjectName : ApplicationFolderOf(kind)?.Split('/')[^1]
-            : null;
+    public string? SingleApplicationName(ApplicationKind kind)
+    {
+        if (!IsSingleApplication)
+        {
+            return null;
+        }
+
+        return Mode == LayeringMode.Prefix ? SingleApplicationProjectName : ApplicationFolderOf(kind)?.Split('/')[^1];
+    }
 
     /// <summary>
     /// A namespace made of the solution name and a solution-relative path, each segment starting in upper case,
@@ -311,7 +346,11 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// </exception>
     public string ProjectDirectory(ApplicationSpec app)
     {
-        if (Mode != LayeringMode.Folder) return $"{Normalize(Root)}/{ProjectName(app)}";
+        if (Mode != LayeringMode.Folder)
+        {
+            return $"{Normalize(Root)}/{ProjectName(app)}";
+        }
+
         var folder = ApplicationFolderOf(app.Kind) ?? throw new InvalidOperationException(MissingApplicationFolder(app.Kind));
         return IsSingleApplication ? folder : $"{folder}/{app.Name}";
     }
@@ -330,7 +369,11 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <returns>The library project path, relative to the solution directory, or <see langword="null"/>.</returns>
     public string? LibraryOf(ApplicationKind kind)
     {
-        if (!Supports(kind)) return null;
+        if (!Supports(kind))
+        {
+            return null;
+        }
+
         var index = Layers.ToList().IndexOf(ApplicationLayer);
         return index > 0 ? LibraryProjectPath(Layers[index - 1]) : null;
     }

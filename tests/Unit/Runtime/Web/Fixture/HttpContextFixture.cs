@@ -11,7 +11,8 @@ public static class HttpContextFixture
     {
         var context = new DefaultHttpContext();
         context.SetEndpoint(new Endpoint(null,
-            new EndpointMetadataCollection(new ControllerActionDescriptor {
+            new EndpointMetadataCollection(new ControllerActionDescriptor
+            {
                 MethodInfo = typeof(TestController).GetMethod(nameof(TestController.TestMethod)) ??
                              throw new InvalidOperationException()
             }), null));
@@ -23,7 +24,8 @@ public static class HttpContextFixture
     {
         var context = new DefaultHttpContext();
         context.SetEndpoint(new Endpoint(null,
-            new EndpointMetadataCollection(new ControllerActionDescriptor {
+            new EndpointMetadataCollection(new ControllerActionDescriptor
+            {
                 MethodInfo = typeof(TestController2).GetMethod(nameof(TestController2.TestMethod)) ??
                              throw new InvalidOperationException()
             }), null));
@@ -31,18 +33,20 @@ public static class HttpContextFixture
         return context;
     }
 
-    private class TestController
+    private static class TestController
     {
         [IgnoreExceptionHandling]
         public static void TestMethod()
         {
+            // Method intentionally left empty.
         }
     }
 
-    private class TestController2
+    private static class TestController2
     {
         public static void TestMethod()
         {
+            // Method intentionally left empty.
         }
     }
 }

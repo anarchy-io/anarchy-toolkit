@@ -41,7 +41,10 @@ public static partial class AgentSkillTasks
         var normalized = directory.Replace('\\', '/').TrimEnd('/');
         if (string.IsNullOrWhiteSpace(normalized) || Path.IsPathRooted(normalized) || normalized.Contains(':') ||
             normalized.Split('/').Contains(".."))
+        {
             throw new InvalidOperationException($"Invalid agentSkills.directories entry '{directory}': use a directory inside the solution, relative to its root.");
+        }
+
         return normalized;
     }
 
@@ -132,7 +135,11 @@ public static partial class AgentSkillTasks
             var match = MakeTargetPattern().Match(lines[index]);
             if (!match.Success)
             {
-                if (actions.Count == 0 && SkillMarker(lines[index]) is { } marker) fileSkill = marker;
+                if (actions.Count == 0 && SkillMarker(lines[index]) is { } marker)
+                {
+                    fileSkill = marker;
+                }
+
                 continue;
             }
 
@@ -144,14 +151,21 @@ public static partial class AgentSkillTasks
             {
                 if (lines[next].StartsWith("#+", StringComparison.Ordinal) &&
                     lines[next][2..].Trim().Split('|', 3) is [var name, var type, var description])
+                {
                     parameters.Add(new AgentActionParameter(name.Trim(), type.Trim(), description.Trim()));
+                }
                 else if (lines[next].StartsWith("#!", StringComparison.Ordinal))
+                {
                     warnings.Add(lines[next][2..].Trim());
+                }
                 else if (SkillMarker(lines[next]) is { } marker)
+                {
                     skill = marker;
+                }
             }
 
-            actions.Add(new AgentAction(names[0], match.Groups["description"].Value.Trim(), file, ResolveSkill(skill, prefix, file)) {
+            actions.Add(new AgentAction(names[0], match.Groups["description"].Value.Trim(), file, ResolveSkill(skill, prefix, file))
+            {
                 Aliases = names[1..],
                 Parameters = parameters,
                 Warnings = warnings
@@ -178,7 +192,9 @@ public static partial class AgentSkillTasks
         var errors = new List<string>();
         var skills = ReadSkills(directories, errors);
         foreach (var duplicate in skills.GroupBy(skill => skill.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        {
             errors.Add($"Skill name '{duplicate.Key}' is used by {string.Join(", ", duplicate.Select(skill => skill.Path))}");
+        }
 
         foreach (var group in actions.Where(action => action.Skill is not null).GroupBy(action => action.Skill!, StringComparer.Ordinal))
         {
@@ -189,13 +205,23 @@ public static partial class AgentSkillTasks
                 continue;
             }
             if (skill.Description.Contains(Placeholder, StringComparison.Ordinal))
+            {
                 errors.Add($"{skill.Path}: replace the {Placeholder} in the description with what the skill is for");
+            }
+
             foreach (var heading in RequiredHeadings.Where(heading => !HasHeading(skill.Content, heading)))
+            {
                 errors.Add($"{skill.Path}: missing the '{heading}' section");
+            }
+
             if (ExtractCommands(skill.Content) is not { } block)
+            {
                 errors.Add($"{skill.Path}: missing the commands block; run 'make skills_sync'");
+            }
             else if (block != RenderCommands(group))
+            {
                 errors.Add($"{skill.Path}: the commands block is out of date; run 'make skills_sync'");
+            }
         }
         return errors;
     }
@@ -214,7 +240,11 @@ public static partial class AgentSkillTasks
     {
         ArgumentNullException.ThrowIfNull(directories);
         ArgumentNullException.ThrowIfNull(actions);
-        if (directories.Count == 0) throw new ArgumentException("Supply at least one skill directory.", nameof(directories));
+        if (directories.Count == 0)
+        {
+            throw new ArgumentException("Supply at least one skill directory.", nameof(directories));
+        }
+
         var report = log ?? (_ => { });
         var skills = ReadSkills(directories, []);
         var written = new List<string>();
@@ -238,7 +268,11 @@ public static partial class AgentSkillTasks
 
             var content = File.ReadAllText(path).ReplaceLineEndings("\n");
             var updated = ReplaceCommands(content, block);
-            if (updated == content) continue;
+            if (updated == content)
+            {
+                continue;
+            }
+
             File.WriteAllText(path, updated);
             written.Add(path);
             report($"Updated the commands of {path}");
@@ -269,15 +303,34 @@ public static partial class AgentSkillTasks
             }
 
             var directory = Path.GetFileName(Path.GetDirectoryName(path));
-            var problem = !SkillNamePattern().IsMatch(skill.Name) || skill.Name.Length > MaxNameLength
-                ? $"name '{skill.Name}' must be lowercase letters, digits and single hyphens, up to {MaxNameLength} characters"
-                : skill.Name != directory ? $"name '{skill.Name}' must match its directory '{directory}'"
-                : skill.Description.Length > MaxDescriptionLength ? $"description is longer than {MaxDescriptionLength} characters"
-                : null;
-            if (problem is null) skills.Add(skill);
-            else errors.Add($"{path}: {problem}");
+            var problem = FindSkillProblem(skill, directory);
+            if (problem is null)
+            {
+                skills.Add(skill);
+            }
+            else
+            {
+                errors.Add($"{path}: {problem}");
+            }
         }
         return skills;
+    }
+
+    private static string? FindSkillProblem(AgentSkill skill, string? directory)
+    {
+        if (!SkillNamePattern().IsMatch(skill.Name) || skill.Name.Length > MaxNameLength)
+        {
+            return $"name '{skill.Name}' must be lowercase letters, digits and single hyphens, up to {MaxNameLength} characters";
+        }
+
+        if (skill.Name != directory)
+        {
+            return $"name '{skill.Name}' must match its directory '{directory}'";
+        }
+
+        return skill.Description.Length > MaxDescriptionLength
+            ? $"description is longer than {MaxDescriptionLength} characters"
+            : null;
     }
 
     /// <summary>
@@ -290,9 +343,16 @@ public static partial class AgentSkillTasks
     {
         ArgumentNullException.ThrowIfNull(content);
         var lines = content.ReplaceLineEndings("\n").Split('\n');
-        if (lines is not ["---", ..]) return null;
+        if (lines is not ["---", ..])
+        {
+            return null;
+        }
+
         var end = Array.IndexOf(lines, "---", 1);
-        if (end < 0) return null;
+        if (end < 0)
+        {
+            return null;
+        }
 
         var values = lines[1..end].Select(line => FrontMatterPattern().Match(line)).Where(match => match.Success)
             .GroupBy(match => match.Groups["key"].Value, StringComparer.Ordinal)
@@ -340,7 +400,8 @@ public static partial class AgentSkillTasks
 
     private static string? SkillMarker(string line) => line.StartsWith("#@", StringComparison.Ordinal) ? line[2..].Trim() : null;
 
-    private static string? ResolveSkill(string? marker, string prefix, string file) => marker switch {
+    private static string? ResolveSkill(string? marker, string prefix, string file) => marker switch
+    {
         null or "-" => null,
         "" => $"{ToSkillName(prefix)}-{ToSkillName(file)}",
         _ => marker
@@ -360,7 +421,11 @@ public static partial class AgentSkillTasks
     {
         var begin = content.IndexOf(CommandsBegin, StringComparison.Ordinal);
         var end = content.IndexOf(CommandsEnd, StringComparison.Ordinal);
-        if (begin < 0 || end < begin) return content.TrimEnd('\n') + "\n\n## Commands\n\n" + block;
+        if (begin < 0 || end < begin)
+        {
+            return content.TrimEnd('\n') + "\n\n## Commands\n\n" + block;
+        }
+
         var after = content[(end + CommandsEnd.Length)..];
         return content[..begin] + block + (after.StartsWith('\n') ? after[1..] : after);
     }
@@ -392,11 +457,23 @@ public static partial class AgentSkillTasks
         var pending = new Stack<string>([directory]);
         while (pending.TryPop(out var current))
         {
-            foreach (var file in Directory.EnumerateFiles(current, pattern)) yield return file;
+            foreach (var file in Directory.EnumerateFiles(current, pattern))
+            {
+                yield return file;
+            }
+
             foreach (var child in Directory.EnumerateDirectories(current))
             {
-                if (new DirectoryInfo(child).LinkTarget is not null) continue;
-                if (skip && SkippedDirectories.Contains(Path.GetFileName(child), StringComparer.Ordinal)) continue;
+                if (new DirectoryInfo(child).LinkTarget is not null)
+                {
+                    continue;
+                }
+
+                if (skip && SkippedDirectories.Contains(Path.GetFileName(child), StringComparer.Ordinal))
+                {
+                    continue;
+                }
+
                 pending.Push(child);
             }
         }
@@ -406,9 +483,15 @@ public static partial class AgentSkillTasks
     {
         value = value.Trim();
         if (value.Length >= 2 && value[0] == '"' && value[^1] == '"')
+        {
             return value[1..^1].Replace("\\\"", "\"", StringComparison.Ordinal).Replace("\\\\", "\\", StringComparison.Ordinal);
+        }
+
         if (value.Length >= 2 && value[0] == '\'' && value[^1] == '\'')
+        {
             return value[1..^1].Replace("''", "'", StringComparison.Ordinal);
+        }
+
         return value;
     }
 

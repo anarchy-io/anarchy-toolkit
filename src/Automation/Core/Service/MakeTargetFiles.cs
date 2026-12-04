@@ -70,11 +70,22 @@ public static partial class MakeTargetFiles
     public static void PruneIncludes(string root)
     {
         var makefile = Path.Combine(root, "Makefile");
-        if (!File.Exists(makefile)) return;
+        if (!File.Exists(makefile))
+        {
+            return;
+        }
+
         var text = File.ReadAllText(makefile);
-        if (!FileHelper.HasManagedBlock(text, ManagedBlockSyntax.Hash)) return;
+        if (!FileHelper.HasManagedBlock(text, ManagedBlockSyntax.Hash))
+        {
+            return;
+        }
+
         var pruned = PruneIncludes(text, file => File.Exists(Path.Combine(root, Folder, file)));
-        if (pruned != text) File.WriteAllText(makefile, pruned);
+        if (pruned != text)
+        {
+            File.WriteAllText(makefile, pruned);
+        }
     }
 
     /// <summary>
@@ -100,28 +111,50 @@ public static partial class MakeTargetFiles
         var report = log ?? (_ => { });
         var makefile = Path.Combine(root, "Makefile");
         var folder = Path.Combine(root, Folder);
-        if (!Directory.Exists(folder) || !File.Exists(makefile)) return;
+        if (!Directory.Exists(folder) || !File.Exists(makefile))
+        {
+            return;
+        }
+
         var existing = File.ReadAllText(makefile);
-        if (!FileHelper.HasManagedBlock(existing, ManagedBlockSyntax.Hash)) return;
+        if (!FileHelper.HasManagedBlock(existing, ManagedBlockSyntax.Hash))
+        {
+            return;
+        }
 
         var added = false;
         foreach (var file in files.Distinct(StringComparer.Ordinal))
         {
             var path = Path.Combine(folder, file);
-            if (File.Exists(path)) continue;
+            if (File.Exists(path))
+            {
+                continue;
+            }
+
             var text = file == Application && application is { } app
                 ? RenderApplication(app.Name, app.Path)
                 : BoilerplateCatalog.Read($"{Folder}/{file}");
-            if (text is null) continue;
+            if (text is null)
+            {
+                continue;
+            }
+
             FileHelper.WriteNewText(path, text);
             report($"Added the {file} make targets");
             added = true;
         }
-        if (!added) return;
+        if (!added)
+        {
+            return;
+        }
 
         var merged = ManagedFiles.TryMerge("Makefile", existing, BoilerplateCatalog.Read("Makefile")!) ?? existing;
         var pruned = PruneIncludes(merged, file => File.Exists(Path.Combine(folder, file)));
-        if (pruned != existing) File.WriteAllText(makefile, pruned);
+        if (pruned != existing)
+        {
+            File.WriteAllText(makefile, pruned);
+        }
+
         SyncSkills(root, report);
     }
 
@@ -134,7 +167,11 @@ public static partial class MakeTargetFiles
     public static void SyncSkills(string root, Action<string>? log = null)
     {
         var skills = Path.Combine(root, AgentSkillTasks.DefaultDirectory);
-        if (!Directory.Exists(skills)) return;
+        if (!Directory.Exists(skills))
+        {
+            return;
+        }
+
         var solution = Directory.EnumerateFiles(root, "*.sln*", SearchOption.TopDirectoryOnly).Order(StringComparer.Ordinal).FirstOrDefault();
         var prefix = AutomationPreferences.Read(root).Get<string>("agentSkills.prefix")
                      ?? AgentSkillTasks.ToSkillName(solution is null ? "solution" : Path.GetFileNameWithoutExtension(solution));
@@ -146,7 +183,8 @@ public static partial class MakeTargetFiles
     /// <param name="projectPath">The solution-relative project path, e.g. <c>src/WebUi/WebUi.csproj</c>.</param>
     /// <returns>The file's text.</returns>
     public static string RenderApplication(string projectName, string projectPath) =>
-        Template.TemplateFiles.Render("Make/application.mk", new Dictionary<string, string> {
+        Template.TemplateFiles.Render("Make/application.mk", new Dictionary<string, string>
+        {
             ["PROJECT_NAME"] = projectName,
             ["PROJECT_PATH"] = projectPath
         });

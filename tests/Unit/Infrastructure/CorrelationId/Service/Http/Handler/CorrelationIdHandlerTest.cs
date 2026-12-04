@@ -12,7 +12,8 @@ public class CorrelationIdHandlerTest
     [Fact]
     public async Task SendAsync_WithConfiguredNames_ForwardsAmbientValuesWithoutChangingContext()
     {
-        var options = new CorrelationIdOptions {
+        var options = new CorrelationIdOptions
+        {
             CorrelationIdHeaderName = "X-Request-Id",
             AttemptIdHeaderName = "X-Request-Attempt"
         };
@@ -70,9 +71,11 @@ public class CorrelationIdHandlerTest
         string? correlationId, string? attemptId)
     {
         var terminal = new RecordingHandler();
-        var correlation = new CorrelationIdHandler(new CorrelationIdOptions {
+        var correlation = new CorrelationIdHandler(new CorrelationIdOptions
+        {
             OutgoingAttemptId = OutgoingAttemptIdBehavior.NewPerCall
-        }) { InnerHandler = terminal };
+        })
+        { InnerHandler = terminal };
         using var invoker = new HttpMessageInvoker(new RetryHandler { InnerHandler = correlation });
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.test/");
         CorrelationContext.SetCorrelationValues(correlationId, attemptId);
@@ -107,7 +110,8 @@ public class CorrelationIdHandlerTest
     public async Task SendAsync_WithOneAmbientValue_ForwardsOnlyThatValue(string? correlationId, string? attemptId)
     {
         var terminal = new RecordingHandler();
-        using var invoker = new HttpMessageInvoker(new CorrelationIdHandler(new CorrelationIdOptions()) {
+        using var invoker = new HttpMessageInvoker(new CorrelationIdHandler(new CorrelationIdOptions())
+        {
             InnerHandler = terminal
         });
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.test/");
@@ -130,9 +134,11 @@ public class CorrelationIdHandlerTest
     public async Task SendAsync_NewPerCallWithCorrelationOnly_GeneratesAttemptId()
     {
         var terminal = new RecordingHandler();
-        using var invoker = new HttpMessageInvoker(new CorrelationIdHandler(new CorrelationIdOptions {
+        using var invoker = new HttpMessageInvoker(new CorrelationIdHandler(new CorrelationIdOptions
+        {
             OutgoingAttemptId = OutgoingAttemptIdBehavior.NewPerCall
-        }) { InnerHandler = terminal });
+        })
+        { InnerHandler = terminal });
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.test/");
         CorrelationContext.SetCorrelationValues("correlation", null);
 
@@ -181,7 +187,8 @@ public class CorrelationIdHandlerTest
     public async Task SendAsync_WithRetry_GeneratesAttemptAccordingToHandlerPlacement(bool correlationInsideRetry)
     {
         var terminal = new RecordingHandler();
-        var correlation = new CorrelationIdHandler(new CorrelationIdOptions {
+        var correlation = new CorrelationIdHandler(new CorrelationIdOptions
+        {
             OutgoingAttemptId = OutgoingAttemptIdBehavior.NewPerCall
         });
         var retry = new RetryHandler();
@@ -251,7 +258,8 @@ public class CorrelationIdHandlerTest
     public async Task SendAsync_WhenInnerHandlerFails_RemovesAddedHeaders()
     {
         var terminal = new FailingHandler();
-        using var invoker = new HttpMessageInvoker(new CorrelationIdHandler(new CorrelationIdOptions()) {
+        using var invoker = new HttpMessageInvoker(new CorrelationIdHandler(new CorrelationIdOptions())
+        {
             InnerHandler = terminal
         });
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.test/");

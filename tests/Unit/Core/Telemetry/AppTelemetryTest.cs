@@ -103,7 +103,9 @@ public class AppTelemetryTest
         services.AddCoreTelemetry();
 
         using (var provider = services.BuildServiceProvider())
+        {
             provider.GetRequiredService<AppTelemetry>().IncrementCounter("orders.processed");
+        }
 
         recorder.Disposed.Should().BeFalse("instances registered by the application are owned by it");
         loggerProvider.Disposed.Should().BeFalse();
@@ -121,7 +123,8 @@ public class AppTelemetryTest
             TestContext.Current.CancellationToken);
 
         result.Should().Be(42);
-        measurements.Should().Contain(item => item.Name == "order_service.process_async.execution_count" && item.Value == 1);
+        measurements.Should().Contain(item => item.Name == "order_service.process_async.execution_count"
+                                              && Math.Abs(item.Value - 1) < double.Epsilon);
         measurements.Should().Contain(item => item.Name == "order_service.process_async.execution_time" && item.Value >= 0
                                               && item.Unit == "s");
     }
@@ -169,8 +172,8 @@ public class AppTelemetryTest
         telemetry.RecordGauge("queue.depth", 4);
         telemetry.RecordHistogram(new CallSite("Messages", "Read"), "size", 8);
 
-        measurements.Should().Contain(item => item.Name == "queue.depth" && item.Value == 4)
-            .And.Contain(item => item.Name == "messages.read.size" && item.Value == 8);
+        measurements.Should().Contain(item => item.Name == "queue.depth" && Math.Abs(item.Value - 4) < double.Epsilon)
+            .And.Contain(item => item.Name == "messages.read.size" && Math.Abs(item.Value - 8) < double.Epsilon);
     }
 
     [Fact]
@@ -178,7 +181,8 @@ public class AppTelemetryTest
     {
         using var meter = new Meter("Anarchy.Toolkit.Tests." + Guid.NewGuid());
         var published = new List<Instrument>();
-        using var listener = new MeterListener {
+        using var listener = new MeterListener
+        {
             InstrumentPublished = (instrument, current) => {
                 if (instrument.Meter == meter)
                 {
@@ -220,7 +224,10 @@ public class AppTelemetryTest
         using var capture = new TestTelemetry();
 
         using (capture.Telemetry.LogContext.PushProperty("OrderId", 42))
+        {
             capture.Telemetry.LogInformation(new CallSite("Orders", "Run"), "Inside");
+        }
+
         capture.Telemetry.LogInformation(new CallSite("Orders", "Run"), "Outside");
 
         capture.Logs[0].Scopes.Should().Contain("OrderId", 42);
@@ -261,7 +268,10 @@ public class AppTelemetryTest
         var captured = new List<(string Name, double Value, string? Unit)>();
         var listener = new MeterListener();
         listener.InstrumentPublished = (instrument, current) => {
-            if (instrument.Meter == meter) current.EnableMeasurementEvents(instrument);
+            if (instrument.Meter == meter)
+            {
+                current.EnableMeasurementEvents(instrument);
+            }
         };
         listener.SetMeasurementEventCallback<long>((instrument, value, _, _) => captured.Add((instrument.Name, value, instrument.Unit)));
         listener.SetMeasurementEventCallback<double>((instrument, value, _, _) => captured.Add((instrument.Name, value, instrument.Unit)));

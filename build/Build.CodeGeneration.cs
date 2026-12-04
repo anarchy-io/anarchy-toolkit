@@ -26,7 +26,9 @@ internal sealed partial class Build
                 outputFileProvider: tool => ToolWrapperDirectory / tool.DefaultOutputFileName,
                 namespaceProvider: tool => $"Anarchy.Toolkit.Automation.Build.Infrastructure.Service.Tool.{tool.Name}");
             foreach (var file in ToolWrapperDirectory.GlobFiles("*.Generated.cs"))
+            {
                 SplitGeneratedTypes(file, ToolWrapperDirectory / file.Name.Replace(".Generated.cs", ""));
+            }
         });
 
     /// <summary>
@@ -37,7 +39,11 @@ internal sealed partial class Build
     {
         var lines = File.ReadAllLines(file);
         var namespaceLine = Array.FindIndex(lines, line => line.StartsWith("namespace ", StringComparison.Ordinal));
-        if (namespaceLine < 0) throw new InvalidOperationException($"{file} declares no namespace.");
+        if (namespaceLine < 0)
+        {
+            throw new InvalidOperationException($"{file} declares no namespace.");
+        }
+
         var header = string.Join("\n", lines[..(namespaceLine + 1)]);
 
         var types = new List<(string Name, List<string> Lines)>();
@@ -48,27 +54,42 @@ internal sealed partial class Build
             var line = lines[index];
             if (current is null)
             {
-                if (line.Trim().Length == 0) continue;
+                if (line.Trim().Length == 0)
+                {
+                    continue;
+                }
+
                 current = [];
             }
             current.Add(line);
             name ??= Regex.Match(line, @"^(?:public|internal)\b[^(]*?\b(?:class|interface|enum|struct|record)\s+(\w+)") is { Success: true } match
                 ? match.Groups[1].Value
                 : null;
-            if (line != "}") continue;
+            if (line != "}")
+            {
+                continue;
+            }
 
             if (index + 1 < lines.Length && lines[index + 1].StartsWith("#endregion", StringComparison.Ordinal))
+            {
                 current.Add(lines[++index]);
+            }
+
             types.Add((name ?? throw new InvalidOperationException($"No type declaration before line {index + 1} of {file}."), current));
             current = null;
             name = null;
         }
         if (current is not null && current.Any(line => line.Trim().Length > 0))
+        {
             throw new InvalidOperationException($"{file} ends with an incomplete type.");
+        }
 
         directory.CreateDirectory();
         foreach (var (typeName, typeLines) in types)
+        {
             File.WriteAllText(directory / $"{typeName}.Generated.cs", header + "\n\n" + string.Join("\n", typeLines) + "\n");
+        }
+
         file.DeleteFile();
     }
 }
