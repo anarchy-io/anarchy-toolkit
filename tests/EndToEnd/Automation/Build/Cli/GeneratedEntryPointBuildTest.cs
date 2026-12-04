@@ -3,6 +3,7 @@ using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Template;
 using AwesomeAssertions;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
@@ -14,6 +15,8 @@ public sealed class GeneratedEntryPointBuildTest
     public async Task Bootstrap_BuildHostCompilesAndRootPropsAreVisibleFromNestedProjects()
     {
         var root = Directory.CreateTempSubdirectory("anarchy-build-host-").FullName;
+        // macOS links /var to /private/var; MSBuild must use one spelling for transitive project references.
+        if (root.StartsWith("/var/", StringComparison.Ordinal)) root = "/private" + root;
         try
         {
             var application = new ToolApplication(new ScriptedPrompter(), Fixture.ToolkitSolutionFixture.Versions, root);
@@ -30,15 +33,40 @@ public sealed class GeneratedEntryPointBuildTest
             props.Should().Contain("<LangVersion>14.0</LangVersion>").And.Contain("<GenerateDocumentationFile>true</GenerateDocumentationFile>")
                 .And.Contain("$(MSBuildThisFileDirectory)Directory.Packages.props").And.Contain("Pack=\"false\"");
 
+            // The generated libraries reference unpublished toolkit versions: build them against the checked-out sources.
+            foreach (var library in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories))
+            {
+                var text = await File.ReadAllTextAsync(library, TestContext.Current.CancellationToken);
+                text = Regex.Replace(text, "<PackageReference Include=\"Anarchy\\.Toolkit\\.([^\"]+)\" />", match =>
+                    $"<ProjectReference Include=\"{Path.Combine(FindRepository(), "src", match.Groups[1].Value, match.Groups[1].Value + ".csproj")}\" />");
+                await File.WriteAllTextAsync(library, text, TestContext.Current.CancellationToken);
+            }
+
             using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
+            // Solution builds exclude the build host: building the solution compiles its libraries but not build/.
+            var solutionStart = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var argument in new[] { "build", "Anarchy.Echoes.sln", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
+                solutionStart.ArgumentList.Add(argument);
+            using (var solutionBuild = Process.Start(solutionStart) ?? throw new InvalidOperationException("Could not start dotnet build."))
+            {
+                var solutionStdout = solutionBuild.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+                var solutionStderr = solutionBuild.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+                await solutionBuild.WaitForExitAsync(TestContext.Current.CancellationToken);
+                solutionBuild.ExitCode.Should().Be(0, $"the generated solution must compile: {await solutionStdout}\n{await solutionStderr}");
+            }
+            Directory.Exists(Path.Combine(root, "src", "Library", "Core", "bin")).Should().BeTrue("the solution build compiles its libraries");
+            Directory.Exists(Path.Combine(root, "build", "bin")).Should().BeFalse("solution builds exclude the build host");
+
+            // Running the build host still compiles it, with warnings as errors, and starts it.
             var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (var argument in new[] { "build", "build/_build.csproj", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
+            foreach (var argument in new[] { "run", "--project", "build/_build.csproj", "-c", "Release", "--property:TreatWarningsAsErrors=true", "--", "--help" })
                 start.ArgumentList.Add(argument);
-            using var build = Process.Start(start) ?? throw new InvalidOperationException("Could not start dotnet build.");
+            using var build = Process.Start(start) ?? throw new InvalidOperationException("Could not start dotnet run.");
             var stdout = build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
             var stderr = build.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
             await build.WaitForExitAsync(TestContext.Current.CancellationToken);
-            build.ExitCode.Should().Be(0, $"the generated host must compile: {await stdout}\n{await stderr}");
+            build.ExitCode.Should().Be(0, $"the generated host must compile and run: {await stdout}\n{await stderr}");
+            Directory.Exists(Path.Combine(root, "build", "bin")).Should().BeTrue();
 
             var query = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var argument in new[] { "msbuild", "src/Library/Core/Core.csproj", "-getItem:Content" }) query.ArgumentList.Add(argument);
