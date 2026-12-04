@@ -15,6 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bootstrap\Bootstrap.csproj" />
     <ProjectReference Include="..\..\src\Bootstrap.Aws\Bootstrap.Aws.csproj" />
+    <ProjectReference Include="..\..\src\Runtime.Cli\Runtime.Cli.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Aws\Runtime.Aws.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Web.Aws\Runtime.Web.Aws.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Web.Swagger\Runtime.Web.Swagger.csproj" />
