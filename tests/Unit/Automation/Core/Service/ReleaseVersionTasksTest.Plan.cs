@@ -81,6 +81,26 @@ public partial class ReleaseVersionTasksTest
     }
 
     [Fact]
+    public void Validate_AcceptsNewOrUnchangedExemptionsAndRejectsBumpedOrUnknownOnes()
+    {
+        var projects = new[] { Project("A", "1.1.0"), Project("Initial", "1.0.0", "A"), Project("New", "1.0.0", "A"),
+            Project("Bumped", "1.0.1") };
+        var baseline = new Dictionary<string, string> {
+            [projects[0].Path] = "1.0.0",
+            [projects[1].Path] = "1.0.0",
+            [projects[3].Path] = "1.0.0"
+        };
+
+        Validate(projects, baseline).Should().ContainSingle(e => e.Contains("Initial: needs at least a minor bump"));
+        Validate(projects, baseline, null).Should().Equal(Validate(projects, baseline));
+        Validate(projects, baseline, ParseReleaseExemptions("Initial,New")).Should().BeEmpty();
+        ((Action)(() => Validate(projects, baseline, ParseReleaseExemptions("Bumped"))))
+            .Should().Throw<InvalidReleasePlanExemptionException>();
+        ((Action)(() => Validate(projects, baseline, ParseReleaseExemptions("Missing"))))
+            .Should().Throw<InvalidReleasePlanExemptionException>();
+    }
+
+    [Fact]
     public void PlanRelease_ExemptsUnchangedBaselineButRejectsChangedOrUnrelatedExemptions()
     {
         var projects = new[] { Project("A", "1.0.0"), Project("Initial", "1.0.0", "A"), Project("Other", "1.0.0") };

@@ -18,15 +18,15 @@ export RELEASE_PLAN
 ifneq ($(origin RELEASE_BASE),undefined)
 export RELEASE_BASE
 endif
-ifneq ($(origin RELEASE_EXEMPT),undefined)
-export RELEASE_EXEMPT
-endif
 ifneq ($(origin RELEASE_PROJECT),undefined)
 export RELEASE_PROJECT
 endif
 ifneq ($(origin RELEASE_BUMP),undefined)
 export RELEASE_BUMP
 endif
+endif
+ifneq ($(origin RELEASE_EXEMPT),undefined)
+export RELEASE_EXEMPT
 endif
 
 .PHONY: release_bump
@@ -74,5 +74,6 @@ publish: #? Packs and pushes all packages to the NuGet feed
 validate_release: #? Checks that changed packages and their dependents have the version bumps they need
 #+ RELEASE_BASE|str|Base Git commit or ref (default: saved release.base)
 #+ RELEASE_HEAD|str|Head Git commit (defaults to HEAD)
-	${MAKE} anarchy SKIP_TITLE=true TARGET="ValidateLocalRelease$(if $(filter undefined,$(origin RELEASE_BASE)),, --ReleaseBase '$(RELEASE_BASE)')$(if $(RELEASE_HEAD), --ReleaseHead $(RELEASE_HEAD),)"
+#+ RELEASE_EXEMPT|str|Reviewed initial-version projects that need no dependent bump, comma-separated
+	${MAKE} anarchy SKIP_TITLE=true TARGET="ValidateLocalRelease$(if $(filter undefined,$(origin RELEASE_BASE)),, --ReleaseBase '$(RELEASE_BASE)')$(if $(RELEASE_HEAD), --ReleaseHead $(RELEASE_HEAD),)"'$(if $(filter undefined,$(origin RELEASE_EXEMPT)),, --ReleaseExempt "$$$$RELEASE_EXEMPT")'
 # <<< anarchy-toolkit <<<
