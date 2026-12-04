@@ -164,7 +164,7 @@ public static class SolutionScaffolder
         if (createSolution)
         {
             SolutionFiles.Create(root, solutionName!);
-            SolutionFiles.Add(root, solutionName + ".sln", ["build/_build.csproj"], inRoot: true);
+            SolutionFiles.Add(root, solutionName + ".sln", ["build/_build.csproj"], inRoot: true, includeInBuild: false);
             if (createCore) SolutionFiles.Add(root, solutionName + ".sln", ["src/Core/Core.csproj"]);
             Directory.CreateDirectory(Path.GetDirectoryName(parametersPath)!);
             parameters!["Solution"] = solutionName + ".sln";

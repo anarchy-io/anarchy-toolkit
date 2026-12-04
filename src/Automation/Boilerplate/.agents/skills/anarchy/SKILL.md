@@ -31,7 +31,9 @@ Docs: https://anarchy-io.github.io/anarchy-toolkit/
   unused transitive assemblies and larger artifacts. Shared runtime libraries are optional; single applications can place
   their layer projects directly under `src/`. Folder mode puts libraries under `src/Library/<Layer>` and applications
   under `src/Apps/{Apis,Jobs,Ui}/<Name>`; prefix mode uses `src/Library.<Layer>` and `src/Apps.<Api|Job|Ui>.<Name>`.
-  Customize the solution's automation in `build/_build.csproj` (entry point `build/Build.cs`).
+  Customize the solution's automation in `build/_build.csproj` (entry point `build/Build.cs`; custom logic in
+  `build/Build.*.cs`). It only runs the build: new solutions exclude it from solution builds and it is never packed, so
+  never put application or library code there, and do not re-enable its build in the solution.
 - Never edit `<Version>` by hand; versions go through `make release_bump` (see `anarchy-release`).
 - Generators never overwrite files. On a conflict, report it and ask the user; do not delete to make room.
 - Ask the user before publishing, pushing images, destroying data or anything that affects other projects.

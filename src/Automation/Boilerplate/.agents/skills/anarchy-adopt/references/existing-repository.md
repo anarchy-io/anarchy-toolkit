@@ -32,8 +32,12 @@ The target fails without writing when a file would be overwritten. Report confli
 editor settings go inside the `# >>> anarchy-toolkit` managed block; repository overrides stay below it. Show every
 warning about tracked files newly ignored. Add `global.json` or `nuget.config` only when absent.
 
-Add the build project to the solution (`dotnet sln add build/_build.csproj`); solutions created with
-`anarchy-toolkit bootstrap` already contain it, so this manual step only applies to adopted repositories. Run:
+Add the build project to the solution (`dotnet sln add build/_build.csproj`), then exclude it from the solution build:
+it only runs the build and is never compiled, tested or packed with the solution. `dotnet sln add` cannot do that, so
+uncheck its `Build` box in every configuration of the IDE's configuration manager, or remove its `.Build.0` lines from
+the `.sln` (`<Build Project="false" />` inside its `<Project>` in a `.slnx`). Solutions created with
+`anarchy-toolkit bootstrap` already contain it, excluded, so this manual step only applies to adopted repositories.
+Keep application or library code out of `build/`; custom build logic goes in `build/Build.*.cs` files. Run:
 
 ```bash
 make compile

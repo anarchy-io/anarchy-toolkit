@@ -14,7 +14,7 @@ public static class BuildHostScaffolder
     private static readonly HashSet<string> CSharpKeywords = new(("abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while").Split(' '), StringComparer.Ordinal);
 
     /// <summary>
-    /// Writes <c>build/_build.csproj</c> and <c>build/Build.cs</c>, whose <c>Build</c> class implements the toolkit's
+    /// Writes <c>build/_build.csproj</c>, <c>build/Build.cs</c> and, unless it exists, <c>build/README.md</c>; the <c>Build</c> class implements the toolkit's
     /// standard build components (NuGet, layering, dependency map, upgrades, Git hooks, boilerplate and Docker) and
     /// the <c>IBuildTelemetry</c> bridge that lets the solution add its own sinks to the build logs.
     /// </summary>
@@ -56,6 +56,21 @@ public static class BuildHostScaffolder
             ["BaseType"] = build?.BaseType ?? "AnarchyBuild",
             ["Interfaces"] = string.Concat((build?.Interfaces ?? []).Select(type => ", " + type))
         }));
+        CreateReadme(root);
+    }
+
+    /// <summary>
+    /// Writes <c>build/README.md</c>, explaining that the build host only runs the build and is excluded from the
+    /// solution builds, unless the file already exists.
+    /// </summary>
+    /// <param name="root">The solution directory.</param>
+    /// <returns>Whether the file was written.</returns>
+    public static bool CreateReadme(string root)
+    {
+        var path = Path.Combine(root, "build", "README.md");
+        if (File.Exists(path)) return false;
+        FileHelper.WriteNewText(path, TemplateFiles.Render("Build/README.md"));
+        return true;
     }
 
     private static string BuildNamespace(string solutionName) => string.Join('.', solutionName.Split('.').Select(segment => {

@@ -419,6 +419,11 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .Should().Contain("<RootNamespace>MyApp.Library.Core</RootNamespace>").And.Contain("<AssemblyName>MyApp.Library.Core</AssemblyName>");
             // The build project sits in the solution root, and shows Fallout's parameters.
             solution.Should().Contain(@"""_build"", ""build\_build.csproj""").And.NotContain(@"= ""build"", ""build""");
+            // Solution builds never build it: it has configuration mappings but no Build.0 entries.
+            var buildId = System.Text.RegularExpressions.Regex.Match(solution, @"""_build"", ""build\\_build\.csproj"", ""(\{[0-9A-Fa-f-]+\})""").Groups[1].Value;
+            solution.Should().Contain(buildId + ".Debug|Any CPU.ActiveCfg").And.NotContain(buildId + ".Debug|Any CPU.Build.0")
+                .And.NotContain(buildId + ".Release|Any CPU.Build.0");
+            File.ReadAllText(Path.Combine(root, "build", "README.md")).Should().Contain("excluded from the solution builds");
             File.ReadAllText(Path.Combine(root, "build", "_build.csproj"))
                 .Should().Contain(@"<None Include=""..\.fallout\parameters.json"" Link="".fallout\parameters.json"" />");
             // Every test kind references the common test project, which holds the toolkit's test kits.

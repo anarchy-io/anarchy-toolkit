@@ -37,6 +37,34 @@ public class BuildHostScaffolderTest
     }
 
     [Fact]
+    public void Create_WritesTheBuildReadmeUnlessItExists()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "anarchy-host-" + Guid.NewGuid());
+        var kept = Path.Combine(Path.GetTempPath(), "anarchy-host-" + Guid.NewGuid());
+        try
+        {
+            BuildHostScaffolder.Create(root, automationBuildVersion: null);
+            Directory.CreateDirectory(Path.Combine(kept, "build"));
+            File.WriteAllText(Path.Combine(kept, "build", "README.md"), "mine");
+            BuildHostScaffolder.Create(kept, automationBuildVersion: null);
+
+            File.ReadAllText(Path.Combine(root, "build", "README.md"))
+                .Should().Contain("dotnet run --project build/_build.csproj")
+                .And.Contain("scripts/build.anarchy.sh")
+                .And.Contain("excluded from the solution builds")
+                .And.Contain("build/Build.*.cs")
+                .And.NotContain("{{");
+            File.ReadAllText(Path.Combine(kept, "build", "README.md")).Should().Be("mine");
+            BuildHostScaffolder.CreateReadme(kept).Should().BeFalse();
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(kept)) Directory.Delete(kept, true);
+        }
+    }
+
+    [Fact]
     public void Create_WithAPresetBuild_AddsItsPackagesBaseTypeAndInterfaces()
     {
         var root = Path.Combine(Path.GetTempPath(), "anarchy-host-" + Guid.NewGuid());

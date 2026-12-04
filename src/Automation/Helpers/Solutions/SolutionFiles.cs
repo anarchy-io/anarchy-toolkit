@@ -41,11 +41,23 @@ public static class SolutionFiles
     /// <param name="solutionFile">The <c>.sln</c> or <c>.slnx</c> file.</param>
     /// <param name="projects">The project files to add.</param>
     /// <param name="inRoot">Whether to add the projects at the solution root instead of in folders.</param>
-    public static void Add(string root, string solutionFile, IEnumerable<string> projects, bool inRoot = false)
+    /// <param name="includeInBuild">
+    /// Whether building the solution builds the projects; when <see langword="false"/>, no solution configuration builds
+    /// them (no <c>Build.0</c> entries in a <c>.sln</c>, <c>&lt;Build Project="false" /&gt;</c> in a <c>.slnx</c>).
+    /// Projects already in the solution are left as they are.
+    /// </param>
+    public static void Add(string root, string solutionFile, IEnumerable<string> projects, bool inRoot = false, bool includeInBuild = true)
     {
         var path = Path.GetFullPath(solutionFile, root);
         var directory = Path.GetDirectoryName(path)!;
         var solution = Open(path);
+        if (!includeInBuild)
+        {
+            // Rules on a solution with only implicit configurations (a minimal .slnx) are dropped when saving; the
+            // implicit defaults are made explicit in the model, and the writer still omits them from the file.
+            if (solution.BuildTypes.Count == 0) foreach (var buildType in new[] { "Debug", "Release" }) solution.AddBuildType(buildType);
+            if (solution.Platforms.Count == 0) solution.AddPlatform("Any CPU");
+        }
         foreach (var project in projects)
         {
             // Native separators, like dotnet sln add: the serializers only translate them on non-Windows hosts.
@@ -53,7 +65,9 @@ public static class SolutionFiles
             var relative = native.Replace('\\', '/');
             if (solution.SolutionProjects.Any(existing => string.Equals(existing.FilePath.Replace('\\', '/'), relative, StringComparison.OrdinalIgnoreCase)))
                 continue;
-            solution.AddProject(native, null, inRoot ? null : Folder(solution, relative));
+            var added = solution.AddProject(native, null, inRoot ? null : Folder(solution, relative));
+            // Empty build type and platform apply the rule to every solution configuration.
+            if (!includeInBuild) added.AddProjectConfigurationRule(new ConfigurationRule(BuildDimension.Build, "", "", "false"));
         }
         Save(path, solution);
     }

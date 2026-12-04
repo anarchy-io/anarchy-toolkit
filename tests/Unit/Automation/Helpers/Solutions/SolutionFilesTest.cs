@@ -50,6 +50,51 @@ public sealed class SolutionFilesTest
     }
 
     [Fact]
+    public void Add_GivenExclusionFromTheBuild_WritesNoBuildEntriesForTheProjectInAnSln()
+    {
+        var root = Directory.CreateTempSubdirectory("anarchy-solution-files-").FullName;
+        try
+        {
+            var solution = SolutionFiles.Create(root, "Shop");
+            SolutionFiles.Add(root, "Shop.sln", ["build/_build.csproj"], inRoot: true, includeInBuild: false);
+            SolutionFiles.Add(root, "Shop.sln", ["src/Core/Core.csproj"]);
+
+            var text = File.ReadAllText(solution);
+            var excluded = ProjectId(text, "_build");
+            var included = ProjectId(text, "Core");
+            ConfigurationLines(text, excluded).Should().NotBeEmpty()
+                .And.OnlyContain(line => line.Contains(".ActiveCfg", StringComparison.Ordinal));
+            ConfigurationLines(text, included).Should().Contain(line => line.Contains(".Build.0", StringComparison.Ordinal));
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
+    }
+
+    [Fact]
+    public void Add_GivenExclusionFromTheBuild_DisablesItsBuildInAnSlnx()
+    {
+        var root = Directory.CreateTempSubdirectory("anarchy-solution-files-").FullName;
+        try
+        {
+            var solution = Path.Combine(root, "Shop.slnx");
+            File.WriteAllText(solution, "<Solution />\n");
+
+            SolutionFiles.Add(root, "Shop.slnx", ["build/_build.csproj"], inRoot: true, includeInBuild: false);
+            SolutionFiles.Add(root, "Shop.slnx", ["src/Core/Core.csproj"]);
+
+            var text = File.ReadAllText(solution);
+            text.Should().MatchRegex("<Project Path=\"build/_build.csproj\">\\s*<Build Project=\"false\" />\\s*</Project>")
+                .And.Contain("<Project Path=\"src/Core/Core.csproj\" />");
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
+    }
+
+    [Fact]
     public void Create_GivenAnExistingSolution_Throws()
     {
         var root = Directory.CreateTempSubdirectory("anarchy-solution-files-").FullName;
@@ -64,6 +109,12 @@ public sealed class SolutionFilesTest
             TestDirectory.Delete(root);
         }
     }
+
+    private static string ProjectId(string solution, string name) =>
+        System.Text.RegularExpressions.Regex.Match(solution, $"= \"{name}\", \"[^\"]+\", \"(\\{{[0-9A-Fa-f-]+\\}})\"").Groups[1].Value;
+
+    private static IEnumerable<string> ConfigurationLines(string solution, string projectId) =>
+        solution.Split('\n').Select(line => line.Trim()).Where(line => line.StartsWith(projectId + ".", StringComparison.OrdinalIgnoreCase));
 
     private static IEnumerable<string> Folders(string solution) =>
         System.Text.RegularExpressions.Regex.Matches(solution, "Project\\(\"\\{2150E333-8FDC-42A3-9474-1A3956D46DE8\\}\"\\) = \"([^\"]+)\"")
