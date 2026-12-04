@@ -12,7 +12,8 @@ public static class Labels
     /// </summary>
     /// <param name="kind">The application kind.</param>
     /// <returns>The short name; the enum name for unknown values.</returns>
-    public static string Of(ApplicationKind kind) => kind switch {
+    public static string Of(ApplicationKind kind) => kind switch
+    {
         ApplicationKind.Api => "API",
         ApplicationKind.Job => "job",
         ApplicationKind.Ui => "UI",
@@ -25,7 +26,8 @@ public static class Labels
     /// </summary>
     /// <param name="kind">The application kind.</param>
     /// <returns>The label; the enum name for unknown values.</returns>
-    public static string DescribeKind(ApplicationKind kind) => kind switch {
+    public static string DescribeKind(ApplicationKind kind) => kind switch
+    {
         ApplicationKind.Api => "API - a REST API on Anarchy.Toolkit.Runtime.Web",
         ApplicationKind.Job => "Job - a background job (or AWS Lambda function) on Anarchy.Toolkit.Runtime",
         ApplicationKind.Ui => "UI - a Blazor WebApp on Anarchy.Toolkit.Runtime.Web.Ui",
@@ -38,7 +40,8 @@ public static class Labels
     /// </summary>
     /// <param name="mode">The layering mode.</param>
     /// <returns>The label; the enum name for unknown values.</returns>
-    public static string DescribeMode(LayeringMode mode) => mode switch {
+    public static string DescribeMode(LayeringMode mode) => mode switch
+    {
         LayeringMode.Folder => "Folders - src/Library/<Layer>, src/Apps/<Kind>/<Name>",
         LayeringMode.Prefix => "Name prefixes - src/Library.<Layer>, src/Apps.<Kind>.<Name>",
         _ => mode.ToString()

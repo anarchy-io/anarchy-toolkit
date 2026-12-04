@@ -145,7 +145,8 @@ public static partial class ServiceCollectionExtensions
 
     private static TokenValidationParameters BuildValidationParameters(ToolkitJwtOptions jwt)
     {
-        return new TokenValidationParameters {
+        return new TokenValidationParameters
+        {
             ValidateAudience = jwt.ValidAudiences.Count > 0,
             ValidAudiences = jwt.ValidAudiences.Count > 0 ? jwt.ValidAudiences.ToArray() : null,
             ValidIssuers = jwt.ValidIssuers.Count > 0 ? jwt.ValidIssuers.ToArray() : null

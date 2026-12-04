@@ -41,7 +41,8 @@ public class NotificationServiceTest
     {
         // Arrange
         using var service = new NotificationService();
-        var exception = await DownstreamHttpRequestException.CreateAsync(new HttpResponseMessage(HttpStatusCode.Conflict) {
+        var exception = await DownstreamHttpRequestException.CreateAsync(new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
             Content = new StringContent("conflicting state")
         }, TestContext.Current.CancellationToken);
 

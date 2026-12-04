@@ -99,7 +99,8 @@ public class AppSettingsTest
         });
 
         // Assert
-        offered.Should().BeEquivalentTo(new Dictionary<string, string?> {
+        offered.Should().BeEquivalentTo(new Dictionary<string, string?>
+        {
             ["AuthService:Host"] = "https://old/",
             ["AuthService:ClientId"] = "old-client"
         });

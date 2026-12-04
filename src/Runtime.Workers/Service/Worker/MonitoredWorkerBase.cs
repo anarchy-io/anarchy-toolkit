@@ -59,15 +59,20 @@ public abstract class MonitoredWorkerBase : WorkerBase
     /// <param name="recurringIntervalInSeconds">Delay after an iteration that did work.</param>
     /// <param name="delayedIntervalInSeconds">Delay after an idle iteration.</param>
     /// <param name="correlationIdOptions">Names the correlation log properties.</param>
-    protected MonitoredWorkerBase(AppTelemetry telemetry, WorkerFailurePolicy failurePolicy,
+    public MonitoredWorkerBase(AppTelemetry telemetry, WorkerFailurePolicy failurePolicy,
         IHostApplicationLifetime? hostLifetime = null, double recurringIntervalInSeconds = 2,
         double delayedIntervalInSeconds = 20, CorrelationIdOptions? correlationIdOptions = null)
         : base(recurringIntervalInSeconds, delayedIntervalInSeconds)
     {
         if (!Enum.IsDefined(failurePolicy))
+        {
             throw new UndefinedEnumValueException(nameof(failurePolicy), failurePolicy);
+        }
+
         if (failurePolicy == WorkerFailurePolicy.StopHost)
+        {
             ArgumentNullException.ThrowIfNull(hostLifetime);
+        }
 
         Telemetry = telemetry;
         CorrelationIdOptions = correlationIdOptions ?? new CorrelationIdOptions();
@@ -76,7 +81,7 @@ public abstract class MonitoredWorkerBase : WorkerBase
     }
 
     /// <summary>Creates a worker with an explicit failure policy and resolves correlation property names from the service provider.</summary>
-    protected MonitoredWorkerBase(AppTelemetry telemetry, WorkerFailurePolicy failurePolicy,
+    public MonitoredWorkerBase(AppTelemetry telemetry, WorkerFailurePolicy failurePolicy,
         IServiceProvider serviceProvider, IHostApplicationLifetime? hostLifetime = null,
         double recurringIntervalInSeconds = 2, double delayedIntervalInSeconds = 20,
         CorrelationIdOptions? correlationIdOptions = null)
@@ -136,14 +141,20 @@ public abstract class MonitoredWorkerBase : WorkerBase
         catch (Exception exception)
         {
             if (exception is OperationCanceledException)
+            {
                 RecordStopped(caller, startedAt);
+            }
             else
             {
                 RecordFailure(caller, exception, startedAt);
                 if (_failurePolicy == WorkerFailurePolicy.StopHost)
+                {
                     _hostLifetime!.StopApplication();
+                }
                 else if (_failurePolicy == WorkerFailurePolicy.Rethrow)
+                {
                     throw;
+                }
             }
         }
         finally
@@ -159,7 +170,8 @@ public abstract class MonitoredWorkerBase : WorkerBase
 
         Telemetry.Log(LogLevel.Information, caller, null, "Worker action ran, delaying next execution by {Delay}", delay);
 
-        Telemetry.IncrementCounter(caller, MetricSuffixes.HealthPing, 1, [new("success", true)]);
+        Telemetry.IncrementCounter(caller, MetricSuffixes.HealthPing, 1,
+            new KeyValuePair<string, object?>("success", true));
 
         await base.LoopIntervalAsync(delay, stoppingToken);
     }
@@ -210,7 +222,8 @@ public abstract class MonitoredWorkerBase : WorkerBase
             stoppedAt - startedAt,
             stoppedAt);
 
-        Telemetry.IncrementCounter(caller, MetricSuffixes.Failed, 1, [new("success", false)]);
+        Telemetry.IncrementCounter(caller, MetricSuffixes.Failed, 1,
+            new KeyValuePair<string, object?>("success", false));
     }
 
     /// <summary>
@@ -230,6 +243,7 @@ public abstract class MonitoredWorkerBase : WorkerBase
             retryCount,
             duration);
 
-        Telemetry.IncrementCounter(caller, MetricSuffixes.FailedAction, 1, [new("success", false)]);
+        Telemetry.IncrementCounter(caller, MetricSuffixes.FailedAction, 1,
+            new KeyValuePair<string, object?>("success", false));
     }
 }

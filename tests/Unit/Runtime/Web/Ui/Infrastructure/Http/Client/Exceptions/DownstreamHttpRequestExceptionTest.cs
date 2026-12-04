@@ -6,7 +6,8 @@ namespace Anarchy.Toolkit.Tests.Unit.Runtime.Web.Ui.Infrastructure.Http.Client.E
 
 public class DownstreamHttpRequestExceptionTest
 {
-    private static HttpResponseMessage Response(HttpStatusCode statusCode, string body) => new(statusCode) {
+    private static HttpResponseMessage Response(HttpStatusCode statusCode, string body) => new(statusCode)
+    {
         Content = new StringContent(body),
         RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com/orders/1")
     };

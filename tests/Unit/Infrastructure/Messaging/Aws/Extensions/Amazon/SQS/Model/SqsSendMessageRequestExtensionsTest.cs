@@ -15,7 +15,8 @@ public class SqsSendMessageRequestExtensionsTest : TestCaseBase
     {
         // Arrange
         var request = new SendMessageRequest();
-        var attributes = new Dictionary<string, MessageAttributeValue> {
+        var attributes = new Dictionary<string, MessageAttributeValue>
+        {
             ["Foo"] = new() { DataType = "String", StringValue = "Bar" }
         };
 
@@ -32,8 +33,10 @@ public class SqsSendMessageRequestExtensionsTest : TestCaseBase
     {
         // Arrange
         var request = new SendMessageRequest();
-        var attributes = new Dictionary<string, MessageAttributeValue> {
-            [NotGoodBeforeTimestamp] = new() {
+        var attributes = new Dictionary<string, MessageAttributeValue>
+        {
+            [NotGoodBeforeTimestamp] = new()
+            {
                 DataType = "String",
                 StringValue = "this-is-not-a-timestamp"
             }
@@ -53,8 +56,10 @@ public class SqsSendMessageRequestExtensionsTest : TestCaseBase
         // Arrange
         var request = new SendMessageRequest();
         var past = DateHelper.Now().AddSeconds(-30);
-        var attributes = new Dictionary<string, MessageAttributeValue> {
-            [NotGoodBeforeTimestamp] = new() {
+        var attributes = new Dictionary<string, MessageAttributeValue>
+        {
+            [NotGoodBeforeTimestamp] = new()
+            {
                 DataType = "String",
                 StringValue = past.ToString("O")
             }
@@ -74,8 +79,10 @@ public class SqsSendMessageRequestExtensionsTest : TestCaseBase
         // Arrange
         var request = new SendMessageRequest();
         var target = DateHelper.Now().AddSeconds(30);
-        var attributes = new Dictionary<string, MessageAttributeValue> {
-            [NotGoodBeforeTimestamp] = new() {
+        var attributes = new Dictionary<string, MessageAttributeValue>
+        {
+            [NotGoodBeforeTimestamp] = new()
+            {
                 DataType = "String",
                 StringValue = target.ToString("O")
             }
@@ -97,8 +104,10 @@ public class SqsSendMessageRequestExtensionsTest : TestCaseBase
         // Arrange
         var request = new SendMessageRequest();
         var target = DateHelper.Now().AddSeconds(2000); // > 900
-        var attributes = new Dictionary<string, MessageAttributeValue> {
-            [NotGoodBeforeTimestamp] = new() {
+        var attributes = new Dictionary<string, MessageAttributeValue>
+        {
+            [NotGoodBeforeTimestamp] = new()
+            {
                 DataType = "String",
                 StringValue = target.ToString("O")
             }

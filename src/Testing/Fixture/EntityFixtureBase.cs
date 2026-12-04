@@ -120,7 +120,10 @@ public abstract class EntityFixtureBase<T> : IEntityFixture<T>
     {
         var defaultObject = BuildDefaultFixture();
 
-        if (inputObject == null) return defaultObject;
+        if (inputObject == null)
+        {
+            return defaultObject;
+        }
 
         try
         {
@@ -187,7 +190,10 @@ public abstract class EntityFixtureBase<T> : IEntityFixture<T>
         {
             var inputProperty = inputProperties.FirstOrDefault(p => p.Name == propertyTarget.Name);
 
-            if (inputProperty == null) continue;
+            if (inputProperty == null)
+            {
+                continue;
+            }
 
             var propertyInputValue = inputProperty.GetValue(inputObject);
             var defaultValue = propertyTarget.GetValue(defaultObject);
@@ -241,7 +247,10 @@ public abstract class EntityFixtureBase<T> : IEntityFixture<T>
         if (inputProp != null)
         {
             var inputValue = inputProp.GetValue(inputObject);
-            if (inputValue != null || overrideWithNulls) return inputValue;
+            if (inputValue != null || overrideWithNulls)
+            {
+                return inputValue;
+            }
         }
 
         var classProperty = typeof(T).GetProperty(ctorParam.Name!,

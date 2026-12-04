@@ -89,7 +89,9 @@ public static class CliEntryPoint
             .AddSingleton(environment)
             .UseModule(startup, configuration, environment);
         if (!services.Any(descriptor => descriptor.ServiceType == typeof(CliApplicationOptions)))
+        {
             services.AddCli(new CliApplicationOptions(environment.ApplicationName));
+        }
 
         await using var provider = services.BuildServiceProvider();
         return await provider.GetRequiredService<CliApplication>().RunAsync(args, interactive, cancellationToken);
@@ -98,7 +100,8 @@ public static class CliEntryPoint
     private static HostingEnvironment CreateEnvironment()
     {
         var contentRoot = AppContext.BaseDirectory;
-        return new HostingEnvironment {
+        return new HostingEnvironment
+        {
             EnvironmentName = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") is { Length: > 0 } name ? name : Environments.Production,
             ApplicationName = Assembly.GetEntryAssembly()?.GetName().Name ?? "cli",
             ContentRootPath = contentRoot,

@@ -25,7 +25,10 @@ public sealed class EnumerationJsonConverter<T> : JsonConverter<T> where T : Enu
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.String)
+        {
             throw new JsonException($"Expected a string for {typeToConvert.Name}.");
+        }
+
         var text = reader.GetString();
         var value = typeToConvert.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
             .Where(field => typeToConvert.IsAssignableFrom(field.FieldType))

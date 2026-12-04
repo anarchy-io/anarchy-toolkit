@@ -82,7 +82,7 @@ public abstract class ResilientWorkerBase : MonitoredWorkerBase
     /// <param name="recurringIntervalInSeconds">Delay after work and retry back-off base.</param>
     /// <param name="delayedIntervalInSeconds">Delay after an idle iteration.</param>
     /// <param name="correlationIdOptions">Names the correlation log properties.</param>
-    protected ResilientWorkerBase(AppTelemetry telemetry, ResilientWorkerOptions options,
+    public ResilientWorkerBase(AppTelemetry telemetry, ResilientWorkerOptions options,
         IHostApplicationLifetime? hostLifetime = null, double recurringIntervalInSeconds = 2,
         double delayedIntervalInSeconds = 20, CorrelationIdOptions? correlationIdOptions = null)
         : base(telemetry, (options ?? throw new ArgumentNullException(nameof(options))).FailurePolicy, hostLifetime,
@@ -90,11 +90,19 @@ public abstract class ResilientWorkerBase : MonitoredWorkerBase
     {
         var maximumTimerDelay = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
         if (options.MaxRetryAttempts < 0)
+        {
             throw new OutOfRangeArgumentException(nameof(options.MaxRetryAttempts), options.MaxRetryAttempts, "Retry count must be non-negative.");
+        }
+
         if (options.MaxRetryDelay < TimeSpan.Zero || options.MaxRetryDelay > maximumTimerDelay)
+        {
             throw new OutOfRangeArgumentException(nameof(options.MaxRetryDelay), options.MaxRetryDelay, "Retry delay must be non-negative and fit a timer.");
+        }
+
         if (options.AttemptTimeout is { } timeout && (timeout <= TimeSpan.Zero || timeout > maximumTimerDelay))
+        {
             throw new OutOfRangeArgumentException(nameof(options.AttemptTimeout), timeout, "Attempt timeout must be positive and fit a timer.");
+        }
 
         _performWorkTimeout = options.AttemptTimeout;
         _maxRetryAttempts = options.MaxRetryAttempts;
@@ -102,7 +110,7 @@ public abstract class ResilientWorkerBase : MonitoredWorkerBase
     }
 
     /// <summary>Creates a worker with explicit retry and failure options and resolves correlation property names from the service provider.</summary>
-    protected ResilientWorkerBase(AppTelemetry telemetry, ResilientWorkerOptions options,
+    public ResilientWorkerBase(AppTelemetry telemetry, ResilientWorkerOptions options,
         IServiceProvider serviceProvider, IHostApplicationLifetime? hostLifetime = null,
         double recurringIntervalInSeconds = 2, double delayedIntervalInSeconds = 20,
         CorrelationIdOptions? correlationIdOptions = null)
@@ -131,18 +139,24 @@ public abstract class ResilientWorkerBase : MonitoredWorkerBase
         {
             var builder = new ResiliencePipelineBuilder();
             if (_maxRetryAttempts > 0)
-                builder.AddRetry(new RetryStrategyOptions {
+            {
+                builder.AddRetry(new RetryStrategyOptions
+                {
                     MaxRetryAttempts = _maxRetryAttempts,
                     ShouldHandle = new PredicateBuilder().Handle<Exception>(ex => ex is not OperationCanceledException),
                     DelayGenerator = args => new ValueTask<TimeSpan?>(GetRetrySleepDuration(args.AttemptNumber + 1)),
                     OnRetry = args => {
                         var exception = args.Outcome.Exception;
                         if (exception is not null)
+                        {
                             RecordFailureAction(caller, exception, args.AttemptNumber + 1, args.RetryDelay);
+                        }
 
                         return default;
                     }
                 });
+            }
+
             _policy = builder.Build();
         }
 

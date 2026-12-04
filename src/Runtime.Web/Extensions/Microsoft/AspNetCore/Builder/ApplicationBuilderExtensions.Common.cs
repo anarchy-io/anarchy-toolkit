@@ -39,7 +39,8 @@ public static partial class ApplicationBuilderExtensions
         /// <returns>The application builder, for chaining.</returns>
         public IApplicationBuilder UseToolkitStaticFiles()
         {
-            return app.UseStaticFiles(new StaticFileOptions {
+            return app.UseStaticFiles(new StaticFileOptions
+            {
                 FileProvider = new EmbeddedFileProvider(
                     typeof(ApplicationBuilderExtensions).Assembly,
                     SharedWebStaticAssetsRoot

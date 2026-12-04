@@ -14,7 +14,8 @@ public class UiEnvironmentCatalogTest
         var host = new Mock<IHostEnvironment>();
         host.SetupGet(x => x.EnvironmentName).Returns(hostEnvironment);
 
-        return new UiEnvironmentCatalog(host.Object, new UiAuthenticationOptions {
+        return new UiEnvironmentCatalog(host.Object, new UiAuthenticationOptions
+        {
             Environments = [
                 new UiEnvironment("Development", new Uri("http://localhost:6001/")),
                 new UiEnvironment("Testing", new Uri("https://auth.testing.example.com/"))

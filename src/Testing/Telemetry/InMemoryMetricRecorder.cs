@@ -58,7 +58,11 @@ public sealed class InMemoryMetricRecorder(IMetricRecorder? inner = null) : IMet
     private void Record(MetricKind kind, string name, double value, KeyValuePair<string, object?>[] tags)
     {
         var tagValues = new Dictionary<string, object?>(StringComparer.Ordinal);
-        foreach (var tag in tags) tagValues[tag.Key] = tag.Value;
+        foreach (var tag in tags)
+        {
+            tagValues[tag.Key] = tag.Value;
+        }
+
         _metrics.Enqueue(new RecordedMetric(kind, name, value, tagValues));
     }
 }

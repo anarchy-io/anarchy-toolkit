@@ -32,7 +32,8 @@ public class StatsDMetricRecorderTest
         using var receiver = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         var port = ((IPEndPoint)receiver.Client.LocalEndPoint!).Port;
         var services = new ServiceCollection();
-        services.AddStatsDTelemetry(new StatsdConfig {
+        services.AddStatsDTelemetry(new StatsdConfig
+        {
             StatsdServerName = "127.0.0.1",
             StatsdPort = port,
             Prefix = "test",
@@ -60,6 +61,8 @@ public class StatsDMetricRecorderTest
         }
 
         foreach (var line in expected)
+        {
             packets.ToString().Should().Contain(line);
+        }
     }
 }

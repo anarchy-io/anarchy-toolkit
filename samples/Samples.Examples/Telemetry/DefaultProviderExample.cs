@@ -24,7 +24,10 @@ public static class DefaultProviderExample
 
         using var listener = new MeterListener();
         listener.InstrumentPublished = (instrument, meterListener) => {
-            if (instrument.Meter.Name == CoreTelemetry.InstrumentationName) meterListener.EnableMeasurementEvents(instrument);
+            if (instrument.Meter.Name == CoreTelemetry.InstrumentationName)
+            {
+                meterListener.EnableMeasurementEvents(instrument);
+            }
         };
         listener.SetMeasurementEventCallback<long>((instrument, value, _, _) =>
             output.WriteLine($"[metric] {instrument.Name} += {value}"));

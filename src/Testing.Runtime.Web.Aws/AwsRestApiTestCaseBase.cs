@@ -156,7 +156,10 @@ public abstract class AwsRestApiTestCaseBase<TStartup, TAppSettings>(
         bool includeAuthorizationToken = true,
         CancellationToken cancellationToken = default) where TParsedOutput : class
     {
-        if (includeAuthorizationToken) AddMockAuthorizationToken(requestFixture);
+        if (includeAuthorizationToken)
+        {
+            AddMockAuthorizationToken(requestFixture);
+        }
 
         var proxyRequest = await requestFixture.ToApiGatewayProxyRequestAsync(cancellationToken);
 
@@ -194,7 +197,10 @@ public abstract class AwsRestApiTestCaseBase<TStartup, TAppSettings>(
         bool includeAuthorizationToken = true,
         CancellationToken cancellationToken = default) where TParsedOutput : class
     {
-        if (includeAuthorizationToken) AddMockAuthorizationToken(requestFixture);
+        if (includeAuthorizationToken)
+        {
+            AddMockAuthorizationToken(requestFixture);
+        }
 
         var response = await entryPoint.InvokeAsync(requestFixture, trigger, cancellationToken);
 

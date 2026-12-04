@@ -51,7 +51,8 @@ public class OutboundMessageEnrichmentTest
     {
         public OutboundMessage Enrich(OutboundMessage message)
         {
-            var attributes = new Dictionary<string, string>(message.Attributes) {
+            var attributes = new Dictionary<string, string>(message.Attributes)
+            {
                 ["order"] = message.Attributes.TryGetValue("order", out var order) ? $"{order},{name}" : name
             };
             return message.WithAttributes(attributes);

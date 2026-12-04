@@ -38,7 +38,8 @@ public class CacheModulesTest
     {
         var services = new ServiceCollection();
 
-        new ModuleDynamoDbCache(cfg => new DynamoDBDistributedCacheOptions {
+        new ModuleDynamoDbCache(cfg => new DynamoDBDistributedCacheOptions
+        {
             TableName = cfg["Cache:Table"],
             PartitionKeyName = "id",
             TTLAttributeName = "ttl"

@@ -82,11 +82,19 @@ public static class ConsoleBanner
     /// <param name="columns">The terminal width, in columns.</param>
     /// <param name="color">Whether to include ANSI color escape sequences.</param>
     /// <returns>The banner, or the <see cref="Title"/> between blank lines below <see cref="CompactColumns"/>.</returns>
-    public static string Render(int columns, bool color = true) => columns < CompactColumns
-        ? color ? "\n\e[1;30m ANARCHY I/\e[1;31mO \e[1;33mTOOLKIT\e[0m\n\n" : $"\n {Title}\n\n"
-        :
-        string.Join("\n", columns >= WideColumns ? Wide : Compact)
-            .Replace("{R}", color ? Red : "")
-            .Replace("{Y}", color ? Yellow : "")
-            .Replace("{0}", color ? Reset : "") + "\n";
+    public static string Render(int columns, bool color = true)
+    {
+        if (columns < CompactColumns)
+        {
+            return color ? "\n\e[1;30m ANARCHY I/\e[1;31mO \e[1;33mTOOLKIT\e[0m\n\n" : $"\n {Title}\n\n";
+        }
+
+        var red = color ? Red : "";
+        var yellow = color ? Yellow : "";
+        var reset = color ? Reset : "";
+        return string.Join("\n", columns >= WideColumns ? Wide : Compact)
+            .Replace("{R}", red)
+            .Replace("{Y}", yellow)
+            .Replace("{0}", reset) + "\n";
+    }
 }

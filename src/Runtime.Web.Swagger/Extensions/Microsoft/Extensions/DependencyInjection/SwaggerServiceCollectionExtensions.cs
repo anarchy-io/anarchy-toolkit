@@ -94,10 +94,12 @@ public static class SwaggerServiceCollectionExtensions
             services.AddOptions<SwaggerGenOptions>().Configure<IOptions<ToolkitSwaggerOptions>>((c, configured) => {
                 var options = configured.Value;
                 // Root Document
-                c.SwaggerDoc(options.DocumentName, new OpenApiInfo {
+                c.SwaggerDoc(options.DocumentName, new OpenApiInfo
+                {
                     Title = $"{titlePrefix} {apiName}",
                     Version = options.DocumentVersion,
-                    License = new OpenApiLicense {
+                    License = new OpenApiLicense
+                    {
                         Name = options.LicenseName
                     },
                     Description = SwaggerDescriptionBuilder.Build(appSettings, environment, descriptionOptions)
@@ -118,10 +120,13 @@ public static class SwaggerServiceCollectionExtensions
                 if (options.OAuthFlows is not null || tokenUrl is not null)
                 {
                     c.AddSecurityDefinition("oauth2",
-                        new OpenApiSecurityScheme {
+                        new OpenApiSecurityScheme
+                        {
                             Type = SecuritySchemeType.OAuth2,
-                            Flows = options.OAuthFlows ?? new OpenApiOAuthFlows {
-                                ClientCredentials = new OpenApiOAuthFlow {
+                            Flows = options.OAuthFlows ?? new OpenApiOAuthFlows
+                            {
+                                ClientCredentials = new OpenApiOAuthFlow
+                                {
                                     TokenUrl = tokenUrl,
                                     Scopes = (oauthScopes ?? [])
                                         .ToDictionary(scope => scope, _ => string.Empty)
@@ -157,7 +162,8 @@ public static class SwaggerServiceCollectionExtensions
             return;
         }
 
-        options.AddServer(new OpenApiServer {
+        options.AddServer(new OpenApiServer
+        {
             Url = basePath
         });
     }

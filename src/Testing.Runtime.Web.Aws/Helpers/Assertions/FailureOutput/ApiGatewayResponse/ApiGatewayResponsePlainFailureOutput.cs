@@ -35,7 +35,10 @@ Body:
 
     private static string PrettyPrintBody(APIGatewayProxyResponse response)
     {
-        if (string.IsNullOrWhiteSpace(response.Body)) return "<null>";
+        if (string.IsNullOrWhiteSpace(response.Body))
+        {
+            return "<null>";
+        }
 
         try
         {

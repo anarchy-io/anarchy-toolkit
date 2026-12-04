@@ -82,7 +82,8 @@ public sealed class ApplicationStatusOutput
 
         var systemTime = information.SystemTime;
 
-        return new ApplicationStatusOutput {
+        return new ApplicationStatusOutput
+        {
             ApplicationName = information.ApplicationName,
             ApplicationStartTime = information.ApplicationStartTime,
             ApplicationVersion = information.ApplicationVersion,

@@ -53,7 +53,9 @@ public static class ApiReferenceTasks
         var targets = workingDirectory / "ApiReference.targets";
         using (var resource = typeof(ApiReferenceTasks).Assembly.GetManifestResourceStream("ApiReference.targets")!)
         using (var file = File.Create(targets))
+        {
             resource.CopyTo(file);
+        }
 
         var manifests = projects.Select((project, index) => (Project: project, Manifest: workingDirectory / $"{index}.txt")).ToList();
         var traversal = workingDirectory / "ApiReference.proj";
@@ -107,7 +109,8 @@ public static class ApiReferenceTasks
         IReadOnlyCollection<AbsolutePath> references)
     {
         var config = JsonNode.Parse(docfxConfig.ReadAllText())!.AsObject();
-        config["metadata"] = new JsonArray(new JsonObject {
+        config["metadata"] = new JsonArray(new JsonObject
+        {
             ["src"] = ToFileMappings(assemblies),
             ["references"] = ToFileMappings(references),
             ["output"] = metadataOutput.ToString(),
@@ -135,7 +138,8 @@ public static class ApiReferenceTasks
     private static JsonArray ToFileMappings(IEnumerable<AbsolutePath> files) =>
         new(files
             .GroupBy(file => file.Parent.ToString())
-            .Select(group => (JsonNode)new JsonObject {
+            .Select(group => (JsonNode)new JsonObject
+            {
                 ["src"] = group.Key,
                 ["files"] = new JsonArray(group.Select(file => (JsonNode)file.Name).ToArray()),
             })
@@ -146,7 +150,11 @@ public static class ApiReferenceTasks
     {
         var items = manifests.Select(entry => {
             var properties = $"AnarchyToolkitApiReferenceManifest={entry.Manifest}";
-            if (entry.Project.TargetFramework is { } targetFramework) properties += $";TargetFramework={targetFramework}";
+            if (entry.Project.TargetFramework is { } targetFramework)
+            {
+                properties += $";TargetFramework={targetFramework}";
+            }
+
             return $"""    <ApiReferenceProject Include="{SecurityElement.Escape(entry.Project.Path)}" AdditionalProperties="{SecurityElement.Escape(properties)}" />""";
         });
 

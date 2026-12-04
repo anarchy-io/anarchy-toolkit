@@ -39,29 +39,34 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
             string.IsNullOrWhiteSpace(answer) || SolutionNamespace.IsValid(answer) ? null : "Use a dotted C# namespace, such as Acme.");
         var namespacePrefix = string.IsNullOrWhiteSpace(prefix) ? null : prefix.Trim();
         prompter.ShowSection("2 / 5 · Layout", "Choose how projects are organized and layers are checked.");
-        if (kindOfSolution == SolutionLayoutPreset.Packages) return RunPackages(name, directory, namespacePrefix);
+        if (kindOfSolution == SolutionLayoutPreset.Packages)
+        {
+            return RunPackages(name, directory, namespacePrefix);
+        }
+
         var singleApplication = kindOfSolution == SolutionLayoutPreset.SingleApp;
         ApplicationKind? singleKind = singleApplication
             ? prompter.SelectOne("What kind of application?", SolutionLayout.Kinds, Labels.DescribeKind)
             : null;
         var applicationFolder = singleApplication
-            ? prompter.Ask("Application project name (also its folder: src/<name>/<name>.csproj)", SolutionLayoutPresets.SingleAppName(singleKind!.Value), answer =>
-                !NameRules.IsValidApplicationName(answer) ? $"'{answer}': {NameRules.ApplicationNameHelp}"
-                : NameRules.ReservedApplicationNameHelp(answer) is { } reserved ? reserved
-                : SolutionLayout.DefaultLayers.Contains(answer, StringComparer.OrdinalIgnoreCase) ? $"'{answer}' already names a layer." : null)
+            ? prompter.Ask("Application project name (also its folder: src/<name>/<name>.csproj)", SolutionLayoutPresets.SingleAppName(singleKind!.Value), ValidateApplicationFolder)
             : null;
         var layout = AskLayout(singleApplication, singleKind, applicationFolder);
 
         prompter.ShowSection("3 / 5 · Applications", "Configure each application separately.");
         var applications = new List<ApplicationSpec>();
         if (singleKind is { } kind)
+        {
             AskApplications(layout, kind, applications, allowMore: false, fixedName: applicationFolder);
+        }
         else
         {
             var kinds = SolutionLayout.Kinds.Where(layout.Supports).ToArray();
             var selected = prompter.SelectMany("Which applications should the solution start with?", kinds, Labels.DescribeKind);
             foreach (var selectedKind in kinds.Where(selected.Contains))
+            {
                 AskApplications(layout, selectedKind, applications);
+            }
         }
 
         prompter.ShowSection("4 / 5 · Settings and tooling", "Choose settings, tests and optional tools for the solution.");
@@ -73,7 +78,8 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
         var mockServer = prompter.Confirm($"Create a mock server host (tests/{Core.Template.TestTemplates.MockServerProject})?", false);
         var skills = prompter.Confirm("Install the toolkit's agent skills (.agents/skills) for AI coding agents?", false);
 
-        var plan = new SolutionPlan(name, Path.GetFullPath(directory), layout, applications) {
+        var plan = new SolutionPlan(name, Path.GetFullPath(directory), layout, applications)
+        {
             AgentSkills = skills,
             TestKinds = tests ? SolutionPlan.AllTestKinds : [],
             MockServer = mockServer,
@@ -97,7 +103,11 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
         var preset = SolutionLayoutPresets.Create(SolutionLayoutPreset.Packages);
         var layers = prompter.Ask("Layers, innermost first", string.Join(", ", preset.Layers), answer => {
             var parsed = ParseLayers(answer);
-            if (NameRules.ValidateLayers(parsed) is { } invalid) return invalid;
+            if (NameRules.ValidateLayers(parsed) is { } invalid)
+            {
+                return invalid;
+            }
+
             return parsed.Contains(SolutionLayout.AppsLayer, StringComparer.Ordinal)
                 ? $"A package monorepo has no {SolutionLayout.AppsLayer} layer."
                 : null;
@@ -109,7 +119,8 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
         var tests = prompter.Confirm($"Create the {string.Join(", ", SolutionPlan.AllTestKinds)} test projects?", true);
         var skills = prompter.Confirm("Install the toolkit's agent skills (.agents/skills) for AI coding agents?", false);
 
-        var plan = new SolutionPlan(name, Path.GetFullPath(directory), layout, []) {
+        var plan = new SolutionPlan(name, Path.GetFullPath(directory), layout, [])
+        {
             AgentSkills = skills,
             TestKinds = tests ? SolutionPlan.AllTestKinds : [],
             NamespacePrefix = prefix
@@ -131,7 +142,11 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
             : SolutionLayoutPresets.Create(SolutionLayoutPreset.Monorepo);
         var layers = prompter.Ask("Layers, innermost first", string.Join(", ", preset.Layers), answer => {
             var parsed = ParseLayers(answer);
-            if (NameRules.ValidateLayers(parsed) is { } invalid) return invalid;
+            if (NameRules.ValidateLayers(parsed) is { } invalid)
+            {
+                return invalid;
+            }
+
             return singleApplication && (parsed.Length < 3 || !parsed[..^1].Contains(SolutionLayout.InfrastructureLayer, StringComparer.Ordinal) ||
                                          !parsed[..^1].Contains(SolutionLayout.BootstrapLayer, StringComparer.Ordinal))
                 ? $"The {Labels.Of(kind!.Value)} application is the only project of the last layer; the layers before it need {SolutionLayout.InfrastructureLayer} and {SolutionLayout.BootstrapLayer}, which hold its settings."
@@ -140,11 +155,14 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
 
         var selectedLayers = ParseLayers(layers);
         if (mode == LayeringMode.Prefix)
+        {
             return singleApplication
                 ? SolutionLayoutPresets.SingleAppPrefix(selectedLayers, applicationFolder!, preset.Root)
                 : new SolutionLayout(mode, selectedLayers) { Root = preset.Root };
+        }
 
-        return preset with {
+        return preset with
+        {
             Mode = mode,
             Layers = selectedLayers,
             ApplicationFolders = singleApplication
@@ -152,6 +170,23 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
                 : SolutionLayout.Kinds.Where(applicationKind => selectedLayers.Contains(SolutionLayout.LayerOf(applicationKind)))
                     .ToDictionary(applicationKind => $"{preset.Root}/{SolutionLayout.AppsLayer}/{SolutionLayout.FolderOf(applicationKind)}", SolutionLayout.LayerOf)
         };
+    }
+
+    private static string? ValidateApplicationFolder(string answer)
+    {
+        if (!NameRules.IsValidApplicationName(answer))
+        {
+            return $"'{answer}': {NameRules.ApplicationNameHelp}";
+        }
+
+        if (NameRules.ReservedApplicationNameHelp(answer) is { } reserved)
+        {
+            return reserved;
+        }
+
+        return SolutionLayout.DefaultLayers.Contains(answer, StringComparer.OrdinalIgnoreCase)
+            ? $"'{answer}' already names a layer."
+            : null;
     }
 
     private static string[] ParseLayers(string answer) =>

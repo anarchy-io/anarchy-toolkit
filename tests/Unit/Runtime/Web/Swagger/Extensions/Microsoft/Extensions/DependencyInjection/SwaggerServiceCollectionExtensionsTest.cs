@@ -17,7 +17,8 @@ public class SwaggerServiceCollectionExtensionsTest
 {
     private sealed class AuthSettings : IAuthServiceAppSettings
     {
-        public AuthServiceSettings AuthService { get; init; } = new() {
+        public AuthServiceSettings AuthService { get; init; } = new()
+        {
             Host = new Uri("https://auth.example.local/"),
             ClientId = "orders",
             ClientSecretName = "orders-secret"
@@ -31,11 +32,18 @@ public class SwaggerServiceCollectionExtensionsTest
                                                          string? environmentName = null)
     {
         var builder = WebApplication.CreateBuilder();
-        if (environmentName is not null) builder.Environment.EnvironmentName = environmentName;
+        if (environmentName is not null)
+        {
+            builder.Environment.EnvironmentName = environmentName;
+        }
+
         builder.WebHost.UseTestServer();
         builder.Services.AddControllers();
         builder.Services.AddToolkitSwagger("Orders API", settings, builder.Environment, ["orders:read"], titlePrefix: "[Orders]");
-        if (configure is not null) builder.Services.Configure(configure);
+        if (configure is not null)
+        {
+            builder.Services.Configure(configure);
+        }
 
         var app = builder.Build();
         app.MapControllers();
@@ -131,8 +139,10 @@ public class SwaggerServiceCollectionExtensionsTest
     public async Task AddToolkitSwagger_UsesExplicitOAuthFlowsWithoutAuthSettings()
     {
         await using var app = await StartAsync(new PlainSettings(), options => {
-            options.OAuthFlows = new OpenApiOAuthFlows {
-                AuthorizationCode = new OpenApiOAuthFlow {
+            options.OAuthFlows = new OpenApiOAuthFlows
+            {
+                AuthorizationCode = new OpenApiOAuthFlow
+                {
                     AuthorizationUrl = new Uri("https://identity.example.test/authorize"),
                     TokenUrl = new Uri("https://identity.example.test/token"),
                     Scopes = new Dictionary<string, string> { ["catalog:read"] = "Read catalog" }

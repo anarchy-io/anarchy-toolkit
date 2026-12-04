@@ -35,7 +35,8 @@ public class SqsHelper<TAppSettings>
     /// </summary>
     public static readonly AmazonSQSClient SqsClient = new(
         new BasicAWSCredentials("test", "test"),
-        new AmazonSQSConfig {
+        new AmazonSQSConfig
+        {
             ServiceURL = TestHelper.TestSettings<TAppSettings>().Aws.EndpointSqs,
             AuthenticationRegion = "eu-west-1"
         });
@@ -53,8 +54,10 @@ public class SqsHelper<TAppSettings>
     /// </remarks>
     public static SQSEvent CreateSqsEvent(IEnumerable<Message> messages)
     {
-        return new SQSEvent {
-            Records = messages.Select(m => new SQSEvent.SQSMessage {
+        return new SQSEvent
+        {
+            Records = messages.Select(m => new SQSEvent.SQSMessage
+            {
                 MessageId = m.MessageId,
                 ReceiptHandle = m.ReceiptHandle,
                 Body = m.Body,
@@ -64,7 +67,8 @@ public class SqsHelper<TAppSettings>
                 AwsRegion = "eu-west-1",
                 MessageAttributes = m.MessageAttributes.ToDictionary(
                         kvp => kvp.Key,
-                        kvp => new SQSEvent.MessageAttribute {
+                        kvp => new SQSEvent.MessageAttribute
+                        {
                             StringValue = kvp.Value.StringValue,
                             BinaryValue = kvp.Value.BinaryValue,
                             DataType = kvp.Value.DataType,
@@ -90,7 +94,8 @@ public class SqsHelper<TAppSettings>
             queueUrl = await CreateQueue(queueName, cancellationToken);
         }
 
-        return await SqsClient.ReceiveMessageAsync(new ReceiveMessageRequest {
+        return await SqsClient.ReceiveMessageAsync(new ReceiveMessageRequest
+        {
             QueueUrl = queueUrl,
             MaxNumberOfMessages = 10,
             WaitTimeSeconds = 1,

@@ -46,7 +46,11 @@ public class ReleaseNotesTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 var output = process.StandardOutput.ReadToEnd();
                 var error = process.StandardError.ReadToEnd();
@@ -89,7 +93,11 @@ public class ReleaseNotesTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 var output = process.StandardOutput.ReadToEnd();
                 var error = process.StandardError.ReadToEnd();
@@ -102,7 +110,11 @@ public class ReleaseNotesTasksTest
                 Git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", message);
             }
             Git("init", "-q");
-            foreach (var name in new[] { "A", "B", "C" }) Directory.CreateDirectory(Path.Combine(root, "src", name));
+            foreach (var name in new[] { "A", "B", "C" })
+            {
+                Directory.CreateDirectory(Path.Combine(root, "src", name));
+            }
+
             var a = Path.Combine(root, "src", "A", "A.csproj");
             var b = Path.Combine(root, "src", "B", "B.csproj");
             var c = Path.Combine(root, "src", "C", "C.csproj");
@@ -142,7 +154,11 @@ public class ReleaseNotesTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 var output = process.StandardOutput.ReadToEnd();
                 var error = process.StandardError.ReadToEnd();
@@ -183,7 +199,11 @@ public class ReleaseNotesTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 var output = process.StandardOutput.ReadToEnd();
                 var error = process.StandardError.ReadToEnd();
@@ -222,7 +242,11 @@ public class ReleaseNotesTasksTest
             void Git(params string[] args)
             {
                 var start = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-                foreach (var arg in args) start.ArgumentList.Add(arg);
+                foreach (var arg in args)
+                {
+                    start.ArgumentList.Add(arg);
+                }
+
                 using var process = Process.Start(start)!;
                 var output = process.StandardOutput.ReadToEnd();
                 var error = process.StandardError.ReadToEnd();
@@ -232,7 +256,11 @@ public class ReleaseNotesTasksTest
             Git("init", "-q");
             Git("config", "user.name", "Test");
             Git("config", "user.email", "test@example.com");
-            foreach (var name in new[] { "A", "B" }) Directory.CreateDirectory(Path.Combine(root, "src", name));
+            foreach (var name in new[] { "A", "B" })
+            {
+                Directory.CreateDirectory(Path.Combine(root, "src", name));
+            }
+
             var a = Path.Combine(root, "src", "A", "A.csproj");
             var b = Path.Combine(root, "src", "B", "B.csproj");
             File.WriteAllText(a, "<Project><Version>1.0.1</Version></Project>");
@@ -244,7 +272,11 @@ public class ReleaseNotesTasksTest
             File.WriteAllText(props, "<Project><ItemGroup><PackageVersion Include='Indirect' Version='2.0.0'/></ItemGroup></Project>");
             Git("add", ".");
             Git("commit", "-qm", "build: update dependency");
-            foreach (var name in new[] { "A", "B" }) Directory.CreateDirectory(Path.Combine(root, "src", name, "obj"));
+            foreach (var name in new[] { "A", "B" })
+            {
+                Directory.CreateDirectory(Path.Combine(root, "src", name, "obj"));
+            }
+
             File.WriteAllText(Path.Combine(root, "src", "A", "obj", "project.assets.json"), "{\"libraries\":{\"Indirect/2.0.0\":{\"type\":\"package\"}}}");
             File.WriteAllText(Path.Combine(root, "src", "B", "obj", "project.assets.json"), "{\"libraries\":{}}");
             var projects = ReadProjects([a, b], File.ReadAllText);

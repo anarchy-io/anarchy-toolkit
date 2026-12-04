@@ -14,7 +14,8 @@ public class DomainEventEnvelopeFixture : EntityFixtureBase<DomainEventEnvelope>
             DummyTypeAggregate.DummyOrder,
             TestHelper.RandomId("Test.AggregateId"),
             DummyTypeEvent.DummyOrderReady,
-            new DummyEventPayload {
+            new DummyEventPayload
+            {
                 Status = TestHelper.RandomId("Test.Status"),
                 Number = TestHelper.RandomId<long>(),
                 LastModificationTime = TestHelper.LowPrecisionNow()

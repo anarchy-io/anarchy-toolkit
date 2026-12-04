@@ -31,8 +31,20 @@ public class Disposable : IDisposable
     /// </summary>
     public void Dispose()
     {
-        if (_isDisposed)
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Runs the action, unless it already ran.
+    /// </summary>
+    /// <param name="disposing">Whether the call comes from <see cref="Dispose()"/>.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (_isDisposed || !disposing)
+        {
             return;
+        }
 
         _onDispose();
         _isDisposed = true;

@@ -56,7 +56,9 @@ public sealed class PostgresDbDialect : IDbDialect
             var values = Array.CreateInstance(inputProp.PropertyType, inputs.Count);
 
             for (var idx = 0; idx < inputs.Count; idx++)
+            {
                 values.SetValue(inputProp.GetValue(inputs[idx]), idx);
+            }
 
             unnest.Add(inputProp.Name, values);
         }

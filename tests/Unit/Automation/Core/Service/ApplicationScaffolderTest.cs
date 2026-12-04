@@ -37,7 +37,10 @@ public class ApplicationScaffolderTest
             var startup = File.ReadAllText(Path.Combine(applicationDirectory, "Composition", $"{app.Name}Startup.cs"));
             startup.Should().Contain("Shop.Infrastructure.Entity.Configuration")
                 .And.Contain("Shop.Bootstrap.DependencyInjection");
-            if (kind == ApplicationKind.Api) startup.Should().Contain(".SetupAuthorization(");
+            if (kind == ApplicationKind.Api)
+            {
+                startup.Should().Contain(".SetupAuthorization(");
+            }
         }
         finally
         {
@@ -144,7 +147,10 @@ public class ApplicationScaffolderTest
 
         var appSettingsContent = SharedAppSettingsTemplates.Infrastructure(Shared, withAuth: false)[SharedAppSettingsTemplates.AppSettingsPath];
         if (!extensible)
+        {
             appSettingsContent = appSettingsContent.Replace("public sealed partial class AppSettings", "public sealed class AppSettings", StringComparison.Ordinal);
+        }
+
         File.WriteAllText(appSettings, appSettingsContent);
 
         var moduleContent = moduleOverride

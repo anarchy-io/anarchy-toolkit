@@ -29,7 +29,8 @@ public static class ApplicationBuilderExtensions
         /// <returns>The application builder, for chaining.</returns>
         public IApplicationBuilder UseToolkitUiStaticFiles()
         {
-            return app.UseStaticFiles(new StaticFileOptions {
+            return app.UseStaticFiles(new StaticFileOptions
+            {
                 FileProvider = new EmbeddedFileProvider(
                     typeof(ApplicationBuilderExtensions).Assembly,
                     UiStaticAssetsRoot
@@ -53,16 +54,26 @@ public static class ApplicationBuilderExtensions
         public IApplicationBuilder UseToolkitUiStaticWebAssets()
         {
             var environment = app.ApplicationServices.GetService<IWebHostEnvironment>();
-            if (environment is null) return app;
+            if (environment is null)
+            {
+                return app;
+            }
 
             var configuration = app.ApplicationServices.GetRequiredService<IConfiguration>();
             var manifest = configuration[WebHostDefaults.StaticWebAssetsKey]
                 ?? Path.Combine(AppContext.BaseDirectory, $"{environment.ApplicationName}.staticwebassets.runtime.json");
-            if (!File.Exists(manifest)) return app;
+            if (!File.Exists(manifest))
+            {
+                return app;
+            }
 
             lock (StaticWebAssetsLoaded)
             {
-                if (StaticWebAssetsLoaded.TryGetValue(environment, out _)) return app;
+                if (StaticWebAssetsLoaded.TryGetValue(environment, out _))
+                {
+                    return app;
+                }
+
                 StaticWebAssetsLoader.UseStaticWebAssets(environment, configuration);
                 StaticWebAssetsLoaded.Add(environment, new object());
             }
@@ -82,7 +93,7 @@ public static class ApplicationBuilderExtensions
         /// <returns>The application builder, for chaining.</returns>
         public IApplicationBuilder UseToolkitUi()
         {
-            return AntiforgeryApplicationBuilderExtensions.UseAntiforgery((IApplicationBuilder)app
+            return AntiforgeryApplicationBuilderExtensions.UseAntiforgery(app
                     .UseToolkitUiStaticWebAssets()
                     .UseToolkitStaticFiles()
                     .UseToolkitUiStaticFiles())
@@ -103,7 +114,7 @@ public static class ApplicationBuilderExtensions
         /// <returns>The application builder, for chaining.</returns>
         public IApplicationBuilder UseToolkitHostUi(IHostEnvironment environment)
         {
-            return AntiforgeryApplicationBuilderExtensions.UseAntiforgery((IApplicationBuilder)app
+            return AntiforgeryApplicationBuilderExtensions.UseAntiforgery(app
                     .UseToolkitUiStaticWebAssets()
                     .UseToolkitStaticFiles()
                     .UseToolkitUiStaticFiles()
@@ -135,7 +146,10 @@ public static class ApplicationBuilderExtensions
             if (options.RedirectToTrailingSlash)
             {
                 app.Use((http, next) => {
-                    if (!http.Request.Path.Equals(path, StringComparison.OrdinalIgnoreCase)) return next(http);
+                    if (!http.Request.Path.Equals(path, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return next(http);
+                    }
 
                     http.Response.Redirect(path + "/");
                     return Task.CompletedTask;
@@ -145,9 +159,14 @@ public static class ApplicationBuilderExtensions
             return app.Map(path, ui => {
                 // A branch created by Map starts with fresh properties, so the global endpoint route builder must be
                 // passed down explicitly for the branch's endpoints to join the application's route table.
-                if (options.IsolateRoutes) ui.Properties.Remove(GlobalEndpointRouteBuilderKey);
+                if (options.IsolateRoutes)
+                {
+                    ui.Properties.Remove(GlobalEndpointRouteBuilderKey);
+                }
                 else if (app.Properties.TryGetValue(GlobalEndpointRouteBuilderKey, out var globalEndpoints))
+                {
                     ui.Properties[GlobalEndpointRouteBuilderKey] = globalEndpoints;
+                }
 
                 ui.UseToolkitUiStaticWebAssets()
                     .UseToolkitStaticFiles()
@@ -155,7 +174,11 @@ public static class ApplicationBuilderExtensions
                     .UseRouting();
                 AntiforgeryApplicationBuilderExtensions.UseAntiforgery(ui)
                     .UseEndpoints(endpoints => {
-                        if (options.MapStaticAssets) endpoints.MapToolkitUiStaticAssets([.. options.FallbackStaticWebAssets]);
+                        if (options.MapStaticAssets)
+                        {
+                            endpoints.MapToolkitUiStaticAssets([.. options.FallbackStaticWebAssets]);
+                        }
+
                         options.ConfigureEndpoints?.Invoke(endpoints);
                         endpoints.MapToolkitUiComponents<TApp>();
                     });
@@ -181,7 +204,11 @@ public static class ApplicationBuilderExtensions
                 .Concat(fallbackApplicationNames)
                 .Select(name => Path.Combine(AppContext.BaseDirectory, $"{name}.staticwebassets.runtime.json"))
                 .FirstOrDefault(File.Exists);
-            if (manifest is not null) builder.UseSetting(WebHostDefaults.StaticWebAssetsKey, manifest);
+            if (manifest is not null)
+            {
+                builder.UseSetting(WebHostDefaults.StaticWebAssetsKey, manifest);
+            }
+
             return builder;
         }
     }

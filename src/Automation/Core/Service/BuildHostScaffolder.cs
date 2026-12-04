@@ -46,11 +46,13 @@ public static class BuildHostScaffolder
         var packages = new[] { ApplicationTemplates.PackageReference(ToolkitPackageVersions.AutomationBuild, automationBuildVersion) }
             .Concat((build?.Packages ?? []).Select(package =>
                 ApplicationTemplates.PackageReference(package.Id, automationBuildVersion is null ? null : package.Version)));
-        FileHelper.WriteNewText(Path.Combine(root, "build", "_build.csproj"), TemplateFiles.Render("Build/_build.csproj", new Dictionary<string, string> {
+        FileHelper.WriteNewText(Path.Combine(root, "build", "_build.csproj"), TemplateFiles.Render("Build/_build.csproj", new Dictionary<string, string>
+        {
             ["Namespace"] = rootNamespace,
             ["PackageReferences"] = string.Concat(packages.Select(package => $"    {package}\n"))
         }));
-        FileHelper.WriteNewText(Path.Combine(root, "build", "Build.cs"), TemplateFiles.Render("Build/Build.cs", new Dictionary<string, string> {
+        FileHelper.WriteNewText(Path.Combine(root, "build", "Build.cs"), TemplateFiles.Render("Build/Build.cs", new Dictionary<string, string>
+        {
             ["Usings"] = string.Concat((build?.Usings ?? []).Select(ns => $"\nusing {ns};")),
             ["Namespace"] = rootNamespace,
             ["BaseType"] = build?.BaseType ?? "AnarchyBuild",
@@ -68,14 +70,22 @@ public static class BuildHostScaffolder
     public static bool CreateReadme(string root)
     {
         var path = Path.Combine(root, "build", "README.md");
-        if (File.Exists(path)) return false;
+        if (File.Exists(path))
+        {
+            return false;
+        }
+
         FileHelper.WriteNewText(path, TemplateFiles.Render("Build/README.md"));
         return true;
     }
 
     private static string BuildNamespace(string solutionName) => string.Join('.', solutionName.Split('.').Select(segment => {
         var identifier = new string(segment.Select(character => char.IsLetterOrDigit(character) || character == '_' ? character : '_').ToArray());
-        if (identifier.Length == 0 || char.IsDigit(identifier[0]) || CSharpKeywords.Contains(identifier)) identifier = "_" + identifier;
+        if (identifier.Length == 0 || char.IsDigit(identifier[0]) || CSharpKeywords.Contains(identifier))
+        {
+            identifier = "_" + identifier;
+        }
+
         return identifier;
     }).Append("Build"));
 }

@@ -15,16 +15,23 @@ public static class LibraryProjectScaffolder
     public static LibraryProjectPlan Plan(SolutionWorkspace workspace, string name, string layer)
     {
         if (!NameRules.IsValidApplicationName(name))
+        {
             throw new InvalidOperationException($"'{name}': {NameRules.ApplicationNameHelp}");
+        }
+
         var libraryLayers = workspace.Layout.LibraryLayers;
         var selectedLayer = libraryLayers.FirstOrDefault(value =>
             string.Equals(value, layer, StringComparison.OrdinalIgnoreCase));
         if (selectedLayer is null)
+        {
             throw new InvalidOperationException($"Layer '{layer}' is not configured. Choose one of: {string.Join(", ", libraryLayers)}.");
+        }
 
         var projectName = workspace.Layout.Mode == LayeringMode.Prefix ? $"{workspace.Layout.LibraryPrefix}{selectedLayer}.{name}" : name;
         if (workspace.ProjectNames.Contains(projectName, StringComparer.OrdinalIgnoreCase))
+        {
             throw new InvalidOperationException($"A project named {projectName} already exists.");
+        }
 
         var root = Normalize(workspace.Layout.Root);
         var libraryRoot = Normalize(workspace.Layout.LibraryRoot ?? $"{root}/{SolutionLayout.LibraryFolder}");
@@ -35,7 +42,9 @@ public static class LibraryProjectScaffolder
         var directory = Path.Combine(workspace.Root, relativeDirectory.Replace('/', Path.DirectorySeparatorChar));
         if (Directory.Exists(directory) || File.Exists(directory) || Directory.Exists(Path.Combine(workspace.Root, relativeProject)) ||
             File.Exists(Path.Combine(workspace.Root, relativeProject)))
+        {
             throw new InvalidOperationException($"{relativeDirectory} already exists.");
+        }
 
         // A package references its layer's root package, its name ancestor; any other library the layer below.
         var layerIndex = Array.IndexOf(libraryLayers.ToArray(), selectedLayer) + (workspace.Layout.IsPackages ? 1 : 0);
@@ -45,7 +54,9 @@ public static class LibraryProjectScaffolder
             var lowerPath = Path.Combine(workspace.Root, workspace.Layout.LibraryProjectPath(libraryLayers[layerIndex - 1])
                 .Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(lowerPath))
+            {
                 reference = Path.GetRelativePath(directory, lowerPath).Replace('\\', '/');
+            }
         }
 
         return new LibraryProjectPlan(projectName, relativeDirectory, relativeProject, directory, reference) { Layer = selectedLayer };
@@ -61,7 +72,11 @@ public static class LibraryProjectScaffolder
     {
         var root = Normalize(workspace.Layout.Root);
         var directory = plan.RelativeDirectory;
-        if (root != "." && directory.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase)) directory = directory[(root.Length + 1)..];
+        if (root != "." && directory.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase))
+        {
+            directory = directory[(root.Length + 1)..];
+        }
+
         return SolutionLayout.Namespace(workspace.Namespace, directory);
     }
 
@@ -85,7 +100,11 @@ public static class LibraryProjectScaffolder
                 packages ? ApplicationTemplates.InitialPackageVersion : null, ApplicationTemplates.InheritsBuildProperties(workspace.Root)));
         FileHelper.WriteNewText(Path.Combine(plan.Directory, "README.md"),
             ApplicationTemplates.LibraryReadme(plan.ProjectName, plan.Layer, workspace.Layout.Layers));
-        if (packages) FileHelper.WriteNewText(Path.Combine(plan.Directory, "RELEASE-NOTES.md"), ApplicationTemplates.ReleaseNotes());
+        if (packages)
+        {
+            FileHelper.WriteNewText(Path.Combine(plan.Directory, "RELEASE-NOTES.md"), ApplicationTemplates.ReleaseNotes());
+        }
+
         report($"Adding it to {Path.GetFileName(workspace.SolutionFile)}");
         SolutionFiles.Add(workspace.Root, workspace.SolutionFile, [plan.RelativeProjectPath]);
     }

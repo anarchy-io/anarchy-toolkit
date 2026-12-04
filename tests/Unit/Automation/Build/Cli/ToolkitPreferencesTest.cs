@@ -8,7 +8,8 @@ namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli;
 
 public class ToolkitPreferencesTest
 {
-    private static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string> {
+    private static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string>
+    {
         ["Anarchy.Toolkit.Automation.Build"] = "1.2.3",
         ["Anarchy.Toolkit.Runtime.Web"] = "2.0.0",
         ["Anarchy.Toolkit.Runtime.Web.Aws"] = "2.2.0",
@@ -148,7 +149,10 @@ public class ToolkitPreferencesTest
         root.File(AutomationPreferences.FileName, """{ "build": { "configuration": "Debug" } }""");
         var selected = new JsonObject();
         ToolApplication.SelectWorkerHealthPreference(selected, new ApplicationSpec(kind, "Example") { Container = container }, save);
-        if (selected.Count > 0) ToolApplication.SaveSelectedPreferences(root.Path, selected);
+        if (selected.Count > 0)
+        {
+            ToolApplication.SaveSelectedPreferences(root.Path, selected);
+        }
 
         var preferences = AutomationPreferences.Read(root.Path);
         preferences.Get<string>("workers.health").Should().Be(expectHealth ? "inProcess" : null);

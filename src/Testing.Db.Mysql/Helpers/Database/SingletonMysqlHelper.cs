@@ -33,7 +33,7 @@ public sealed class SingletonMysqlHelper
     private static IDbConnectionPool<MySqlConnection>? _connectionPool;
     private static IAsyncRetryPolicyBuilder<MySqlConnection>? _retryPolicyBuilder;
     private static IStoragePolicy<MySqlConnection>? _dbPolicy;
-    private static readonly object Sync = new();
+    private static readonly Lock Sync = new();
 
     /// <summary>
     ///     Register a Dapper <see cref="Anarchy.Toolkit.Infrastructure.Persistence.Db.Repository.Storage.Database.TypeHandler.DescriptionEnumTypeHandler{TEnum}" />
@@ -65,8 +65,15 @@ public sealed class SingletonMysqlHelper
         {
             if (forceRefresh && _connectionPool is not null)
             {
-                if (_connectionPool is IDisposable disposable) disposable.Dispose();
-                else _connectionPool.DestroyAsync().GetAwaiter().GetResult();
+                if (_connectionPool is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+                else
+                {
+                    _connectionPool.DestroyAsync().GetAwaiter().GetResult();
+                }
+
                 _connectionPool = null;
                 _dbPolicy = null;
             }
@@ -121,7 +128,11 @@ public sealed class SingletonMysqlHelper
     {
         lock (Sync)
         {
-            if (forceRefresh) _dbPolicy = null;
+            if (forceRefresh)
+            {
+                _dbPolicy = null;
+            }
+
             return _dbPolicy ??= new MysqlResilienceDbPolicy(RetryPolicyBuilder(settings, forceRefresh, telemetry),
                 ConnectionPoolFixture(settings, forceRefresh), new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>>(),
                 telemetry);

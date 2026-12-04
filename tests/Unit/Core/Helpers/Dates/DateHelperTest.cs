@@ -49,8 +49,8 @@ public class DateHelperTest : TestCaseBase
     public void GetCentralEuropeanOffSet_ReturnsValidOffsets()
     {
         // Act
-        var winterTime = DateHelper.GetCentralEuropeanOffSet(new DateTime(2024, 1, 1));
-        var summerTime = DateHelper.GetCentralEuropeanOffSet(new DateTime(2024, 4, 1));
+        var winterTime = DateHelper.GetCentralEuropeanOffSet(new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Unspecified));
+        var summerTime = DateHelper.GetCentralEuropeanOffSet(new DateTime(2024, 4, 1, 0, 0, 0, DateTimeKind.Unspecified));
 
         // Assert
         winterTime.Should().Be(TimeSpan.FromHours(1));
@@ -79,7 +79,7 @@ public class DateHelperTest : TestCaseBase
     {
         // Arrange
         var dateTimeOffset = new DateTimeOffset(2024, 1, 1, 10, 56, 3, TimeSpan.Zero);
-        var dateTime = new DateTime(2024, 1, 1, 10, 56, 3);
+        var dateTime = new DateTime(2024, 1, 1, 10, 56, 3, DateTimeKind.Unspecified);
 
 
         // Act

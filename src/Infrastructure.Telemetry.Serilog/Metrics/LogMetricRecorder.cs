@@ -65,9 +65,17 @@ public sealed class LogMetricRecorder(IMetricRecorder inner, ILogger logger, Log
 
     private void Write(string type, string name, object value, KeyValuePair<string, object?>[] tags)
     {
-        if (!_logger.IsEnabled(level)) return;
+        if (!_logger.IsEnabled(level))
+        {
+            return;
+        }
+
         var properties = new Dictionary<string, object?>(StringComparer.Ordinal);
-        foreach (var tag in tags) properties[tag.Key] = tag.Value;
+        foreach (var tag in tags)
+        {
+            properties[tag.Key] = tag.Value;
+        }
+
         _logger.Log(level, MetricEventId, Template, type, name, value, properties);
     }
 }

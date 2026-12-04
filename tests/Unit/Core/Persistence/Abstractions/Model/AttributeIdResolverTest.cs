@@ -24,7 +24,7 @@ public class AttributeIdResolverTest : TestCaseBase
                 [new(id, "name")]);
         }
 
-        Task<Guid> Insert(TestAttribute attribute, string name, CancellationToken? callbackToken) =>
+        static Task<Guid> Insert(TestAttribute attribute, string name, CancellationToken? callbackToken) =>
             throw new InvalidOperationException("Unexpected insert");
 
         var result = await AttributeIdResolver<TestAttribute, Guid>.GetOrAddAsync(
@@ -37,7 +37,7 @@ public class AttributeIdResolverTest : TestCaseBase
     public async Task GetOrAddAsync_WhenNameDiffersInCase_InsertsAndForwardsToken()
     {
         var token = TestContext.Current.CancellationToken;
-        Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>> Hydrate(
+        static Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>> Hydrate(
             TestAttribute attribute, CancellationToken? callbackToken) =>
             Task.FromResult<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>>(
                 [new("existing", "NAME")]);
@@ -61,7 +61,7 @@ public class AttributeIdResolverTest : TestCaseBase
         var firstId = Guid.NewGuid();
         var secondId = Guid.NewGuid();
         var insertCount = 0;
-        Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, Guid>.Dto>> Empty(
+        static Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, Guid>.Dto>> Empty(
             TestAttribute attribute, CancellationToken? token) =>
             Task.FromResult<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, Guid>.Dto>>([]);
         Task<Guid> Insert(TestAttribute attribute, string name, CancellationToken? token) =>
@@ -83,7 +83,7 @@ public class AttributeIdResolverTest : TestCaseBase
     {
         var firstInsertStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finishFirstInsert = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>> Empty(
+        static Task<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>> Empty(
             TestAttribute attribute, CancellationToken? token) =>
             Task.FromResult<IReadOnlyCollection<AttributeIdCacheBase<TestAttribute, string>.Dto>>([]);
         async Task<string> FirstInsert(TestAttribute attribute, string name, CancellationToken? token)
@@ -93,7 +93,7 @@ public class AttributeIdResolverTest : TestCaseBase
             return "uncommitted";
         }
 
-        Task<string> SecondInsert(TestAttribute attribute, string name, CancellationToken? token) =>
+        static Task<string> SecondInsert(TestAttribute attribute, string name, CancellationToken? token) =>
             Task.FromResult("other-database");
 
         var first = AttributeIdResolver<TestAttribute, string>.GetOrAddAsync(
@@ -124,7 +124,7 @@ public class AttributeIdResolverTest : TestCaseBase
             return [new(id, "name")];
         }
 
-        Task<string> Insert(TestAttribute attribute, string name, CancellationToken? token) =>
+        static Task<string> Insert(TestAttribute attribute, string name, CancellationToken? token) =>
             throw new InvalidOperationException("Unexpected insert");
 
         var first = AttributeIdResolver<TestAttribute, string>.GetOrAddAsync(

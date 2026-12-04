@@ -23,12 +23,14 @@ public static partial class OpenApiExpectationSync
 {
     private const int MaxSchemaDepth = 6;
 
-    private static readonly JsonSerializerOptions Indented = new() {
+    private static readonly JsonSerializerOptions Indented = new()
+    {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    private static readonly JsonDocumentOptions Lenient = new() {
+    private static readonly JsonDocumentOptions Lenient = new()
+    {
         CommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
     };
@@ -68,13 +70,16 @@ public static partial class OpenApiExpectationSync
             foreach (var expectation in byEndpoint.Where(e => !operation.Documents(e.StatusCode)))
             {
                 notices.Add(new OpenApiSyncNotice(OpenApiSyncNoticeKind.UndocumentedStatusCode, expectation.Name, expectation.File,
-                    $"'{expectation.Name}' answers {expectation.StatusCode}, which {operation.Method} {operation.Path} does not document ({string.Join(", ", operation.StatusCodes)})."));
+                    $"'{expectation.Name}' answers {expectation.StatusCode}, which {operation.Method} {operation.Path} does not document ({string.Join(", ", operation.GetStatusCodes())})."));
             }
 
-            if (byEndpoint.Count > 0 || byId.Count > 0) continue;
+            if (byEndpoint.Count > 0 || byId.Count > 0)
+            {
+                continue;
+            }
 
             var file = Path.GetFullPath(Path.Combine(outputDirectory, $"{Slug(operation.Tag)}.json"));
-            var generated = Generate(operation, document);
+            var generated = Generate(operation);
             var statusCode = generated["httpResponse"]!["statusCode"]!.GetValue<int>();
             added.Add((new OpenApiSyncAddition(operation.Id, operation.Method, operation.Path, statusCode, file), generated));
         }
@@ -88,7 +93,9 @@ public static partial class OpenApiExpectationSync
         if (!dryRun)
         {
             foreach (var group in added.GroupBy(a => a.Addition.File))
+            {
                 Append(group.Key, group.Select(a => a.Expectation).ToList());
+            }
         }
 
         return new OpenApiSyncReport(added.Select(a => a.Addition).ToList(), notices, warnings);
@@ -106,7 +113,11 @@ public static partial class OpenApiExpectationSync
         }
         else
         {
-            if (!File.Exists(specification)) throw new InvalidOperationException($"OpenAPI specification '{specification}' not found.");
+            if (!File.Exists(specification))
+            {
+                throw new InvalidOperationException($"OpenAPI specification '{specification}' not found.");
+            }
+
             var format = Path.GetExtension(specification).ToLowerInvariant() is ".yaml" or ".yml" ? "yaml" : "json";
             await using var stream = File.OpenRead(specification);
             result = await OpenApiDocument.LoadAsync(stream, format, settings, cancellationToken);
@@ -118,7 +129,11 @@ public static partial class OpenApiExpectationSync
             throw new InvalidOperationException($"Could not read the OpenAPI specification '{specification}':\n{string.Join('\n', errors)}");
         }
 
-        foreach (var error in result.Diagnostic?.Errors ?? []) warnings.Add($"Specification: {error}");
+        foreach (var error in result.Diagnostic?.Errors ?? [])
+        {
+            warnings.Add($"Specification: {error}");
+        }
+
         return result.Document;
     }
 
@@ -136,10 +151,11 @@ public static partial class OpenApiExpectationSync
         }
     }
 
-    private static JsonObject Generate(SpecOperation operation, OpenApiDocument document)
+    private static JsonObject Generate(SpecOperation operation)
     {
         var (status, response) = PickResponse(operation.Operation);
-        var expectation = new JsonObject {
+        var expectation = new JsonObject
+        {
             ["id"] = operation.Id,
             ["httpRequest"] = new JsonObject { ["method"] = operation.Method, ["path"] = operation.Path },
         };
@@ -151,29 +167,54 @@ public static partial class OpenApiExpectationSync
                 ? json
                 : content.First();
             httpResponse["headers"] = new JsonObject { ["Content-Type"] = new JsonArray(mediaType) };
-            if (BodyOf(media) is { } body) httpResponse["body"] = body;
+            if (BodyOf(media) is { } body)
+            {
+                httpResponse["body"] = body;
+            }
         }
 
         expectation["httpResponse"] = httpResponse;
         return expectation;
     }
 
+    private static int ParseSuccessStatus(string key)
+    {
+        if (int.TryParse(key, out var code))
+        {
+            return code;
+        }
+
+        return key.ToUpperInvariant() == "2XX" ? 200 : 0;
+    }
+
     private static (int Status, IOpenApiResponse? Response) PickResponse(OpenApiOperation operation)
     {
         var responses = operation.Responses ?? [];
         var success = responses
-            .Select(r => (Status: int.TryParse(r.Key, out var code) ? code : r.Key.ToUpperInvariant() == "2XX" ? 200 : 0, Response: r.Value))
+            .Select(r => (Status: ParseSuccessStatus(r.Key), Response: r.Value))
             .Where(r => r.Status is >= 200 and < 300)
             .OrderBy(r => r.Status)
             .FirstOrDefault();
-        if (success.Response is not null) return (success.Status, success.Response);
+        if (success.Response is not null)
+        {
+            return (success.Status, success.Response);
+        }
+
         return responses.TryGetValue("default", out var fallback) ? (200, fallback) : (200, null);
     }
 
     private static JsonNode? BodyOf(IOpenApiMediaType media)
     {
-        if (media.Example is { } example) return example.DeepClone();
-        if (media.Examples?.Values.Select(e => e.Value).FirstOrDefault(v => v is not null) is { } named) return named.DeepClone();
+        if (media.Example is { } example)
+        {
+            return example.DeepClone();
+        }
+
+        if (media.Examples?.Values.Select(e => e.Value).FirstOrDefault(v => v is not null) is { } named)
+        {
+            return named.DeepClone();
+        }
+
         return media.Schema is { } schema ? Skeleton(schema, 0) : null;
     }
 
@@ -181,33 +222,78 @@ public static partial class OpenApiExpectationSync
     internal static JsonNode? Skeleton(IOpenApiSchema schema, int depth)
     {
 #pragma warning disable CS0618 // OpenAPI 3.0 documents still use the singular example.
-        if (schema.Example is { } example) return example.DeepClone();
+        if (schema.Example is { } example)
+        {
+            return example.DeepClone();
+        }
 #pragma warning restore CS0618
-        if (schema.Examples?.FirstOrDefault() is { } first) return first?.DeepClone();
-        if (schema.Default is { } defaultValue) return defaultValue.DeepClone();
-        if (schema.Enum?.FirstOrDefault() is { } enumValue) return enumValue.DeepClone();
-        if (depth >= MaxSchemaDepth) return null;
+        if (schema.Examples?.FirstOrDefault() is { } first)
+        {
+            return first?.DeepClone();
+        }
 
-        var composed = schema.AllOf is { Count: > 0 } allOf
-            ? Merge(allOf.Select(s => Skeleton(s, depth + 1)))
-            : (schema.OneOf?.FirstOrDefault() ?? schema.AnyOf?.FirstOrDefault()) is { } option ? Skeleton(option, depth + 1) : null;
-        if (composed is not null && schema.Properties is not { Count: > 0 }) return composed;
+        if (schema.Default is { } defaultValue)
+        {
+            return defaultValue.DeepClone();
+        }
 
-        var type = schema.Type ?? (schema.Properties is { Count: > 0 } ? JsonSchemaType.Object : schema.Items is not null ? JsonSchemaType.Array : null);
-        if (type is null) return composed;
+        if (schema.Enum?.FirstOrDefault() is { } enumValue)
+        {
+            return enumValue.DeepClone();
+        }
+
+        if (depth >= MaxSchemaDepth)
+        {
+            return null;
+        }
+
+        JsonNode? composed = null;
+        if (schema.AllOf is { Count: > 0 } allOf)
+        {
+            composed = Merge(allOf.Select(s => Skeleton(s, depth + 1)));
+        }
+        else if ((schema.OneOf?.FirstOrDefault() ?? schema.AnyOf?.FirstOrDefault()) is { } option)
+        {
+            composed = Skeleton(option, depth + 1);
+        }
+        if (composed is not null && schema.Properties is not { Count: > 0 })
+        {
+            return composed;
+        }
+
+        var type = schema.Type;
+        if (type is null && schema.Properties is { Count: > 0 })
+        {
+            type = JsonSchemaType.Object;
+        }
+        else if (type is null && schema.Items is not null)
+        {
+            type = JsonSchemaType.Array;
+        }
+        if (type is null)
+        {
+            return composed;
+        }
 
         if (type.Value.HasFlag(JsonSchemaType.Object))
         {
             var result = composed as JsonObject ?? new JsonObject();
             foreach (var (name, property) in schema.Properties ?? new Dictionary<string, IOpenApiSchema>())
+            {
                 result[name] = Skeleton(property, depth + 1);
+            }
+
             return result;
         }
         if (type.Value.HasFlag(JsonSchemaType.Array))
+        {
             return schema.Items is { } items ? new JsonArray(Skeleton(items, depth + 1)) : new JsonArray();
+        }
+
         if (type.Value.HasFlag(JsonSchemaType.String))
         {
-            return schema.Format switch {
+            return schema.Format switch
+            {
                 "date-time" => "2024-01-01T00:00:00Z",
                 "date" => "2024-01-01",
                 "uuid" => "00000000-0000-0000-0000-000000000000",
@@ -216,8 +302,16 @@ public static partial class OpenApiExpectationSync
                 _ => "string",
             };
         }
-        if (type.Value.HasFlag(JsonSchemaType.Integer) || type.Value.HasFlag(JsonSchemaType.Number)) return 0;
-        if (type.Value.HasFlag(JsonSchemaType.Boolean)) return false;
+        if (type.Value.HasFlag(JsonSchemaType.Integer) || type.Value.HasFlag(JsonSchemaType.Number))
+        {
+            return 0;
+        }
+
+        if (type.Value.HasFlag(JsonSchemaType.Boolean))
+        {
+            return false;
+        }
+
         return null;
     }
 
@@ -226,9 +320,16 @@ public static partial class OpenApiExpectationSync
         JsonObject? merged = null;
         foreach (var part in parts)
         {
-            if (part is not JsonObject obj) continue;
+            if (part is not JsonObject obj)
+            {
+                continue;
+            }
+
             merged ??= new JsonObject();
-            foreach (var (name, value) in obj) merged[name] = value?.DeepClone();
+            foreach (var (name, value) in obj)
+            {
+                merged[name] = value?.DeepClone();
+            }
         }
         return merged;
     }
@@ -236,7 +337,10 @@ public static partial class OpenApiExpectationSync
     private static List<ExistingExpectation> ReadExisting(string directory, List<string> warnings)
     {
         var result = new List<ExistingExpectation>();
-        if (!Directory.Exists(directory)) return result;
+        if (!Directory.Exists(directory))
+        {
+            return result;
+        }
 
         foreach (var file in Directory.EnumerateFiles(directory, "*.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
@@ -298,9 +402,19 @@ public static partial class OpenApiExpectationSync
 
     private static JsonElement Property(JsonElement element, string name)
     {
-        if (element.ValueKind != JsonValueKind.Object) return default;
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return default;
+        }
+
         foreach (var property in element.EnumerateObject())
-            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase)) return property.Value;
+        {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return property.Value;
+            }
+        }
+
         return default;
     }
 
@@ -325,11 +439,14 @@ public static partial class OpenApiExpectationSync
     {
         public string NormalizedPath { get; } = NormalizePath(Path);
 
-        public IReadOnlyList<string> StatusCodes => Operation.Responses?.Keys.ToList() ?? [];
+        public IReadOnlyList<string> GetStatusCodes()
+        {
+            return Operation.Responses?.Keys.ToList() ?? [];
+        }
 
         // Specifications often document only the errors; then any success code is accepted.
         public bool Documents(int statusCode) =>
-            StatusCodes.Any(code => Covers(code, statusCode)) || statusCode is >= 200 and < 300 && !StatusCodes.Any(code => Covers(code, 200) || code.StartsWith('2'));
+            GetStatusCodes().Any(code => Covers(code, statusCode)) || statusCode is >= 200 and < 300 && !GetStatusCodes().Any(code => Covers(code, 200) || code.StartsWith('2'));
 
         private static bool Covers(string code, int statusCode) =>
             code == "default" || code == statusCode.ToString() || code.Length == 3 && code.EndsWith("XX", StringComparison.OrdinalIgnoreCase) && code[0] == statusCode.ToString()[0];

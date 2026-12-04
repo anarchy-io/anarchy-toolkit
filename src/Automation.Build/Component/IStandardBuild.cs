@@ -106,7 +106,11 @@ public partial interface IStandardBuild : IDefaultBuild
     internal static bool IsInDirectory(AbsolutePath path, AbsolutePath directory)
     {
         var prefix = directory.ToString();
-        if (!Path.EndsInDirectorySeparator(prefix)) prefix += Path.DirectorySeparatorChar;
+        if (!Path.EndsInDirectorySeparator(prefix))
+        {
+            prefix += Path.DirectorySeparatorChar;
+        }
+
         return path.ToString().StartsWith(prefix, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     }
 }

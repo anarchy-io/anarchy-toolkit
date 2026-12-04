@@ -15,7 +15,10 @@ public class GeneratedWebApplicationsTest
     [InlineData(LayeringMode.Prefix, true)]
     public void Find_GeneratedApplications_HandlesPhysicalAndSymlinkedSolutionPaths(LayeringMode mode, bool symlinkedRoot)
     {
-        if (symlinkedRoot && OperatingSystem.IsWindows()) return;
+        if (symlinkedRoot && OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         var temporary = Directory.CreateTempSubdirectory("anarchy-generated-web-").FullName;
         try
@@ -33,7 +36,11 @@ public class GeneratedWebApplicationsTest
             var ui = new ApplicationSpec(ApplicationKind.Ui, "Admin");
             var job = new ApplicationSpec(ApplicationKind.Job, "Worker");
             var unlisted = new ApplicationSpec(ApplicationKind.Api, "Unlisted");
-            foreach (var app in new[] { api, ui, job, unlisted }) WriteApplication(physicalRoot, layout, app);
+            foreach (var app in new[] { api, ui, job, unlisted })
+            {
+                WriteApplication(physicalRoot, layout, app);
+            }
+
             var solution = Path.Combine(workspaceRoot, "Shop.sln");
             WriteSolution(solution, workspaceRoot, physicalRoot, layout, [api, ui, job]);
             var workspace = new SolutionWorkspace(workspaceRoot, solution, layout, [], []) { Namespace = "Shop" };
@@ -51,7 +58,10 @@ public class GeneratedWebApplicationsTest
     [Fact]
     public void Find_ProjectSymlinkOutsideSolution_DoesNotDiscoverIt()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         var temporary = Directory.CreateTempSubdirectory("anarchy-generated-web-escape-").FullName;
         try
@@ -78,7 +88,8 @@ public class GeneratedWebApplicationsTest
 
     private static void WriteApplication(string root, SolutionLayout layout, ApplicationSpec app)
     {
-        var context = new ApplicationContext(app, layout.ProjectName(app), layout.RootNamespace(app, "Shop"), null, (5000, 5001), null) {
+        var context = new ApplicationContext(app, layout.ProjectName(app), layout.RootNamespace(app, "Shop"), null, (5000, 5001), null)
+        {
             LayeringMode = layout.Mode
         };
         var directory = Path.Combine(root, layout.ProjectDirectory(app));

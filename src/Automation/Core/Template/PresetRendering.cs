@@ -21,11 +21,18 @@ internal static class PresetRendering
         var modules = extras.ModulesInLibrary
             ? ["UseModule<ModuleLibraryComposition>(Configuration, Environment)"]
             : extras.Modules.Lines.Select(line => $"UseModule({line}, Configuration, Environment)").ToArray();
-        if (modules.Length == 0 && !heartbeat) return text;
+        if (modules.Length == 0 && !heartbeat)
+        {
+            return text;
+        }
 
         var lines = text.Split('\n').ToList();
         var index = lines.FindIndex(line => line.TrimStart().StartsWith(ToolkitModuleLine, StringComparison.Ordinal));
-        if (index < 0) return text;
+        if (index < 0)
+        {
+            return text;
+        }
+
         var indent = lines[index][..(lines[index].Length - lines[index].TrimStart().Length)];
         if (heartbeat)
         {

@@ -63,9 +63,13 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
         var sut = new Fixture(_telemetry.Telemetry, policy, lifetime.Object, _ => Task.FromException<bool>(failure));
 
         if (policy == WorkerFailurePolicy.Rethrow)
+        {
             Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(() => sut.RunAsync(TestContext.Current.CancellationToken)));
+        }
         else
+        {
             await sut.RunAsync(TestContext.Current.CancellationToken);
+        }
 
         Assert.True(sut.Finished);
         lifetime.Verify(x => x.StopApplication(), policy == WorkerFailurePolicy.StopHost ? Times.Once() : Times.Never());
@@ -78,7 +82,7 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
         var lifetime = new Mock<IHostApplicationLifetime>();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var sut = new Fixture(_telemetry.Telemetry, WorkerFailurePolicy.StopHost, lifetime.Object, async token => {
-            cts.Cancel();
+            await cts.CancelAsync();
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
             return false;
         });

@@ -4,7 +4,7 @@ using AwesomeAssertions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Component.Tasks;
 
-public class FlywayTasksTest : IDisposable
+public sealed class FlywayTasksTest : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("flyway-test-").FullName;
     private readonly FakeCli _cli = new();

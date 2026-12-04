@@ -108,8 +108,15 @@ public static class FileHelper
         var merged = placeBlockFirst ? new List<string>() : new List<string>(before);
         if (!placeBlockFirst && (start < 0 || stop <= start))
         {
-            while (merged.Count > 0 && merged[^1].Length == 0) merged.RemoveAt(merged.Count - 1);
-            if (merged.Count > 0) merged.Add("");
+            while (merged.Count > 0 && merged[^1].Length == 0)
+            {
+                merged.RemoveAt(merged.Count - 1);
+            }
+
+            if (merged.Count > 0)
+            {
+                merged.Add("");
+            }
         }
         merged.Add(header);
         merged.AddRange(body);
@@ -119,8 +126,16 @@ public static class FileHelper
         {
             var outside = before.Concat(after);
             var preserved = (skipExistingLines ? outside : outside.Where(line => !IsEditorConfigRootDirective(line))).ToList();
-            while (preserved.Count > 0 && preserved[0].Length == 0) preserved.RemoveAt(0);
-            if (preserved.Any(line => line.Length > 0)) merged.Add("");
+            while (preserved.Count > 0 && preserved[0].Length == 0)
+            {
+                preserved.RemoveAt(0);
+            }
+
+            if (preserved.Any(line => line.Length > 0))
+            {
+                merged.Add("");
+            }
+
             merged.AddRange(preserved);
         }
         else
@@ -139,10 +154,17 @@ public static class FileHelper
         var remove = new HashSet<int>();
         for (var index = 0; index < lines.Count; index++)
         {
-            if (!IsGitIgnoreHeading(lines[index])) continue;
+            if (!IsGitIgnoreHeading(lines[index]))
+            {
+                continue;
+            }
 
             var nextHeading = index + 1;
-            while (nextHeading < lines.Count && !IsGitIgnoreHeading(lines[nextHeading])) nextHeading++;
+            while (nextHeading < lines.Count && !IsGitIgnoreHeading(lines[nextHeading]))
+            {
+                nextHeading++;
+            }
+
             var contents = lines.Skip(index + 1).Take(nextHeading - index - 1).ToArray();
             var hasSetting = contents.Any(line => IsSetting(line.Trim()));
             var hasSupportingComment = contents.Any(line => {
@@ -150,7 +172,9 @@ public static class FileHelper
                 return trimmed.StartsWith("# ", StringComparison.Ordinal) && !IsGitIgnoreHeading(trimmed);
             });
             if (!hasSetting && !hasSupportingComment)
+            {
                 remove.Add(index);
+            }
         }
 
         return lines.Where((_, index) => !remove.Contains(index)).ToList();
@@ -162,7 +186,9 @@ public static class FileHelper
     {
         var trimmed = line.TrimStart();
         if (!trimmed.StartsWith("# ", StringComparison.Ordinal) || trimmed.StartsWith("##", StringComparison.Ordinal))
+        {
             return false;
+        }
 
         var text = trimmed[2..].Trim();
         return text.Length > 0 && !text.StartsWith("Note:", StringComparison.OrdinalIgnoreCase) &&
@@ -195,7 +221,11 @@ public static class FileHelper
     private static List<string> SplitLines(string text)
     {
         var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
-        if (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
+        if (lines.Count > 0 && lines[^1].Length == 0)
+        {
+            lines.RemoveAt(lines.Count - 1);
+        }
+
         return lines;
     }
 
@@ -210,11 +240,22 @@ public static class FileHelper
         input.CopyTo(memory);
         var addition = memory.ToArray();
         var existing = File.ReadAllBytes(destination);
-        if (existing.AsSpan().IndexOf(addition) >= 0) return;
+        if (existing.AsSpan().IndexOf(addition) >= 0)
+        {
+            return;
+        }
 
         using var output = new FileStream(destination, FileMode.Append, FileAccess.Write);
-        if (existing.Length > 0 && existing[^1] != (byte)'\n') output.WriteByte((byte)'\n');
-        if (existing.Length > 0) output.WriteByte((byte)'\n');
+        if (existing.Length > 0 && existing[^1] != (byte)'\n')
+        {
+            output.WriteByte((byte)'\n');
+        }
+
+        if (existing.Length > 0)
+        {
+            output.WriteByte((byte)'\n');
+        }
+
         output.Write(addition);
     }
 
@@ -234,12 +275,18 @@ public static class FileHelper
     {
         if (JsonNode.Parse(input) is not JsonObject packaged ||
             !packaged.TryGetPropertyValue(propertyName, out var addition))
+        {
             return false;
+        }
 
         JsonObject existing;
         try
         {
-            if (JsonNode.Parse(File.ReadAllText(destination)) is not JsonObject parsed) return false;
+            if (JsonNode.Parse(File.ReadAllText(destination)) is not JsonObject parsed)
+            {
+                return false;
+            }
+
             existing = parsed;
         }
         catch (JsonException)
@@ -248,7 +295,9 @@ public static class FileHelper
         }
 
         if (existing.Any(property => string.Equals(property.Key, propertyName, StringComparison.OrdinalIgnoreCase)))
+        {
             return false;
+        }
 
         existing[propertyName] = addition?.DeepClone();
         File.WriteAllText(destination, existing.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");

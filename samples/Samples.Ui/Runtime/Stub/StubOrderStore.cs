@@ -22,7 +22,8 @@ public sealed class StubOrderStore
     ];
 
     private readonly Lock _lock = new();
-    private readonly Dictionary<string, List<Order>> _ordersByEnvironment = new(StringComparer.OrdinalIgnoreCase) {
+    private readonly Dictionary<string, List<Order>> _ordersByEnvironment = new(StringComparer.OrdinalIgnoreCase)
+    {
         ["development"] = Seed(seed: 1, count: 57, idPrefix: "DEV"),
         ["testing"] = Seed(seed: 2, count: 23, idPrefix: "TST"),
     };

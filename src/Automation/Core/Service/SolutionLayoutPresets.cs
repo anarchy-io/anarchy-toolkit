@@ -24,7 +24,8 @@ public static class SolutionLayoutPresets
     /// <param name="kind">The application's kind.</param>
     /// <param name="jobMode">How a job runs; ignored for other kinds.</param>
     /// <returns>The name.</returns>
-    public static string SingleAppName(ApplicationKind kind, JobExecutionMode jobMode = JobExecutionMode.Worker) => kind switch {
+    public static string SingleAppName(ApplicationKind kind, JobExecutionMode jobMode = JobExecutionMode.Worker) => kind switch
+    {
         ApplicationKind.Api => "WebApi",
         ApplicationKind.Ui => "WebUi",
         ApplicationKind.Job => jobMode == JobExecutionMode.Worker ? "Worker" : "Job",
@@ -48,19 +49,33 @@ public static class SolutionLayoutPresets
         string root = SolutionLayout.DefaultRoot,
         LayeringMode mode = LayeringMode.Folder)
     {
-        if (!Enum.IsDefined(preset)) throw new ArgumentOutOfRangeException(nameof(preset), preset, null);
-        if (!Enum.IsDefined(mode)) throw new InvalidLayeringModeException(mode);
+        if (!Enum.IsDefined(preset))
+        {
+            throw new ArgumentOutOfRangeException(nameof(preset), preset, null);
+        }
+
+        if (!Enum.IsDefined(mode))
+        {
+            throw new InvalidLayeringModeException(mode);
+        }
+
         if (preset == SolutionLayoutPreset.Packages)
+        {
             return new SolutionLayout(LayeringMode.Prefix, PackageLayers) { Root = root, IsPackages = true };
+        }
+
         if (preset == SolutionLayoutPreset.Monorepo)
+        {
             return mode == LayeringMode.Prefix
                 ? new SolutionLayout(mode, SolutionLayout.DefaultLayers) { Root = root }
-                : new SolutionLayout(mode, SolutionLayout.DefaultLayers) {
+                : new SolutionLayout(mode, SolutionLayout.DefaultLayers)
+                {
                     Root = root,
                     LibraryRoot = $"{root}/{SolutionLayout.LibraryFolder}",
                     ApplicationFolders = SolutionLayout.Kinds.Where(applicationKind => SolutionLayout.DefaultLayers.Contains(SolutionLayout.LayerOf(applicationKind)))
                         .ToDictionary(applicationKind => $"{root}/{SolutionLayout.AppsLayer}/{SolutionLayout.FolderOf(applicationKind)}", SolutionLayout.LayerOf)
                 };
+        }
 
         var name = applicationFolder ?? SingleAppName(kind);
         return mode == LayeringMode.Prefix
@@ -77,7 +92,8 @@ public static class SolutionLayoutPresets
     /// <param name="root">The checked-project root.</param>
     /// <returns>The layout.</returns>
     public static SolutionLayout SingleApp(IReadOnlyList<string> layers, string applicationFolder, string root = SolutionLayout.DefaultRoot) =>
-        new(LayeringMode.Folder, layers) {
+        new(LayeringMode.Folder, layers)
+        {
             Root = root,
             LibraryRoot = root,
             ApplicationFolders = new Dictionary<string, string> { [$"{root}/{applicationFolder}"] = layers[^1] }
@@ -88,7 +104,8 @@ public static class SolutionLayoutPresets
     /// so the runtime and application are one project named <c>Apps.&lt;applicationName&gt;</c>.
     /// </summary>
     public static SolutionLayout SingleAppPrefix(IReadOnlyList<string> layers, string applicationName, string root = SolutionLayout.DefaultRoot) =>
-        new(LayeringMode.Prefix, [.. layers.Take(layers.Count - 1), SolutionLayout.AppsLayer]) {
+        new(LayeringMode.Prefix, [.. layers.Take(layers.Count - 1), SolutionLayout.AppsLayer])
+        {
             Root = root,
             SingleApplication = true,
             SingleApplicationProjectName = applicationName

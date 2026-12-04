@@ -21,7 +21,9 @@ public static partial class ServiceCollectionExtensions
     {
         services.AddOptions<ExceptionHandlingOptions>();
         if (configure is not null)
+        {
             services.Configure(configure);
+        }
 
         services.TryAddSingleton<IExceptionResponseMapper>(provider => new DefaultExceptionResponseMapper(
             provider.GetRequiredService<IOptions<ExceptionHandlingOptions>>().Value,

@@ -16,7 +16,8 @@ public class JsonRenderPresenter(
     UiRoutingOptions routingOptions,
     IHostEnvironment hostEnvironment) : BasePresenter(routingOptions, hostEnvironment)
 {
-    private static readonly JsonSerializerOptions PrettyJsonOptions = new() {
+    private static readonly JsonSerializerOptions PrettyJsonOptions = new()
+    {
         WriteIndented = true
     };
 
@@ -88,7 +89,8 @@ public class JsonRenderPresenter(
     /// </returns>
     public static string FormatScalarJsonValue(JsonElement value)
     {
-        return value.ValueKind switch {
+        return value.ValueKind switch
+        {
             JsonValueKind.String => value.GetString() ?? string.Empty,
             JsonValueKind.True => bool.TrueString,
             JsonValueKind.False => bool.FalseString,
@@ -158,14 +160,11 @@ public class JsonRenderPresenter(
     /// <returns><see langword="true"/> when the property exists.</returns>
     public static bool TryGetPropertyIgnoreCase(JsonElement element, string propertyName, out JsonElement value)
     {
-        foreach (var property in element.EnumerateObject()
-                     .Where(property => property.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase)))
-        {
-            value = property.Value;
-            return true;
-        }
-
-        value = default;
-        return false;
+        var match = element.EnumerateObject()
+            .Where(property => property.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase))
+            .Select(property => (JsonElement?)property.Value)
+            .FirstOrDefault();
+        value = match ?? default;
+        return match.HasValue;
     }
 }

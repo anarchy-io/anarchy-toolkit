@@ -39,7 +39,8 @@ public static class SharedAppSettingsTemplates
     /// <param name="shared">The libraries' root namespaces.</param>
     /// <param name="withAuth">Whether the settings carry the auth service.</param>
     /// <returns>The file contents.</returns>
-    public static IReadOnlyDictionary<string, string> Infrastructure(SharedAppSettings shared, bool withAuth) => new Dictionary<string, string> {
+    public static IReadOnlyDictionary<string, string> Infrastructure(SharedAppSettings shared, bool withAuth) => new Dictionary<string, string>
+    {
         [AppSettingsPath] = TemplateFiles.Render(withAuth ? "Shared/AppSettings.Auth.cs" : "Shared/AppSettings.cs", Values(shared, infrastructure: true))
     };
 
@@ -54,8 +55,16 @@ public static class SharedAppSettingsTemplates
     private static Dictionary<string, string> Values(SharedAppSettings shared, bool infrastructure = false, bool bootstrap = false)
     {
         var values = new Dictionary<string, string>();
-        if (infrastructure) values["InfrastructureNamespace"] = shared.InfrastructureNamespace;
-        if (bootstrap) values["BootstrapNamespace"] = shared.BootstrapNamespace;
+        if (infrastructure)
+        {
+            values["InfrastructureNamespace"] = shared.InfrastructureNamespace;
+        }
+
+        if (bootstrap)
+        {
+            values["BootstrapNamespace"] = shared.BootstrapNamespace;
+        }
+
         return values;
     }
 
@@ -75,7 +84,8 @@ public static class SharedAppSettingsTemplates
     /// <param name="shared">The libraries' root namespaces.</param>
     /// <param name="withAuth">Whether the settings carry the auth service.</param>
     /// <returns>The file contents.</returns>
-    public static IReadOnlyDictionary<string, string> Bootstrap(SharedAppSettings shared, bool withAuth) => !withAuth ? BootstrapFiles(shared) : new Dictionary<string, string>(BootstrapFiles(shared)) {
+    public static IReadOnlyDictionary<string, string> Bootstrap(SharedAppSettings shared, bool withAuth) => !withAuth ? BootstrapFiles(shared) : new Dictionary<string, string>(BootstrapFiles(shared))
+    {
         ["DependencyInjection/ModuleAppSettings.cs"] = TemplateFiles.Render("Shared/ModuleAppSettings.Auth.cs", Values(shared, infrastructure: true, bootstrap: true)),
         ["appsettings.json"] = TemplateFiles.Render("Shared/appsettings.Auth.json")
     };
@@ -90,14 +100,16 @@ public static class SharedAppSettingsTemplates
     public static string LibraryComposition(SharedAppSettings shared, Entity.Preset.PresetCode modules)
     {
         ArgumentNullException.ThrowIfNull(modules);
-        return TemplateFiles.Render("Shared/ModuleLibraryComposition.cs", new Dictionary<string, string> {
+        return TemplateFiles.Render("Shared/ModuleLibraryComposition.cs", new Dictionary<string, string>
+        {
             ["BootstrapNamespace"] = shared.BootstrapNamespace,
             ["Usings"] = string.Concat(modules.Usings.Select(ns => $"using {ns};\n")),
             ["Modules"] = string.Concat(modules.Lines.Select(line => $"\n            .UseModule({line}, configuration, environment)"))
         });
     }
 
-    private static IReadOnlyDictionary<string, string> BootstrapFiles(SharedAppSettings shared) => new Dictionary<string, string> {
+    private static IReadOnlyDictionary<string, string> BootstrapFiles(SharedAppSettings shared) => new Dictionary<string, string>
+    {
         ["DependencyInjection/ModuleAppSettings.cs"] = TemplateFiles.Render("Shared/ModuleAppSettings.cs", Values(shared, infrastructure: true, bootstrap: true)),
         ["appsettings.json"] = TemplateFiles.Render("Shared/appsettings.json"),
         ["appsettings.Development.json"] = TemplateFiles.Render("Shared/appsettings.Development.json")
@@ -119,7 +131,8 @@ public static class SharedAppSettingsTemplates
         var libraries = layout.Mode == LayeringMode.Folder
             ? Pattern(layout.LibraryRoot ?? $"{layout.Root}/{SolutionLayout.LibraryFolder}") + @"([\\/]|$)"
             : Pattern(layout.Root) + @"[\\/]" + SolutionLayout.LibraryFolder + @"\.";
-        return TemplateFiles.Render("Shared/Directory.Build.props.xml", new Dictionary<string, string> {
+        return TemplateFiles.Render("Shared/Directory.Build.props.xml", new Dictionary<string, string>
+        {
             ["Directory"] = directory,
             ["Libraries"] = libraries
         });

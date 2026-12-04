@@ -15,7 +15,7 @@ public sealed class RequireBearerTokenMiddleware(RequestDelegate next)
         {
             context.GetMockServer().AnsweredBy = "bearer token middleware";
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsJsonAsync(new { error = "missing bearer token" });
+            await context.Response.WriteAsJsonAsync(new { error = "missing bearer token" }, context.RequestAborted);
             return;
         }
 

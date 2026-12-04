@@ -32,7 +32,7 @@ public class DependencyInjectionTestCaseBaseTest
             .AllServices_ShouldBeValidAndResolvable());
 
         exception.Should().NotBeNull();
-        exception!.ToString().Should().Contain("Unable to resolve service");
+        exception.ToString().Should().Contain("Unable to resolve service");
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class DependencyInjectionTestCaseBaseTest
             .AllServices_ShouldBeValidAndResolvable());
 
         exception.Should().NotBeNull();
-        exception!.ToString().Should().Contain("Cannot consume scoped service");
+        exception.ToString().Should().Contain("Cannot consume scoped service");
     }
 
     [Fact]

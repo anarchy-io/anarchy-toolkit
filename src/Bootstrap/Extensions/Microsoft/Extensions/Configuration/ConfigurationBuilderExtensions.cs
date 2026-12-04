@@ -40,18 +40,26 @@ public static class ConfigurationBuilderExtensions
         ArgumentNullException.ThrowIfNull(assembly);
 
         if (resourceNames is null || resourceNames.Length == 0)
+        {
             throw new EmptyArgumentException(nameof(resourceNames), "At least one embedded resource name must be provided.");
+        }
 
         foreach (var resourceName in resourceNames)
         {
             if (string.IsNullOrWhiteSpace(resourceName))
+            {
                 throw new EmptyArgumentException(nameof(resourceNames), "Embedded resource name cannot be null or whitespace.");
+            }
 
             var stream = assembly.GetManifestResourceStream(resourceName);
             if (stream is { CanRead: true })
+            {
                 builder.AddJsonStream(stream);
+            }
             else
+            {
                 Console.WriteLine("Embedded settings file '{0}' could not be read.", resourceName);
+            }
         }
 
         return builder;

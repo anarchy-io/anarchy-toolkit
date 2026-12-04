@@ -88,14 +88,17 @@ public sealed class MockServerHost : IAsyncDisposable
         options = builder.Options;
 
         var console = new MockServerConsole(options);
-        var port = options.Port switch {
+        var port = options.Port switch
+        {
             null => LocalPorts.FindAvailable(MockServerOptions.DefaultPort),
             0 => LocalPorts.FindAvailable(0, maxAttempts: 0),
             { } explicitPort when LocalPorts.IsAvailable(explicitPort) => explicitPort,
             { } explicitPort => throw new InvalidOperationException($"Port {explicitPort} is already in use."),
         };
         if (options.Port is null && port != MockServerOptions.DefaultPort)
+        {
             console.Warning($"Port {MockServerOptions.DefaultPort} is in use, using {port} instead.");
+        }
 
         var store = new ExpectationStore();
         var recorder = new RequestRecorder(options);
@@ -103,11 +106,22 @@ public sealed class MockServerHost : IAsyncDisposable
         var webBuilder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { Args = [], ContentRootPath = Directory.GetCurrentDirectory() });
         webBuilder.Logging.ClearProviders();
         webBuilder.Logging.AddProvider(new MockServerLog.Provider(console.Log));
-        if (console.IsEnabled(MockServerVerbosity.Diagnostic)) webBuilder.Logging.AddSimpleConsole().SetMinimumLevel(LogLevel.Information);
+        if (console.IsEnabled(MockServerVerbosity.Diagnostic))
+        {
+            webBuilder.Logging.AddSimpleConsole().SetMinimumLevel(LogLevel.Information);
+        }
+
         webBuilder.WebHost.UseUrls($"http://{options.Host}:{port}");
         webBuilder.Services.AddSingleton(options).AddSingleton(store).AddSingleton(recorder).AddSingleton(console).AddSingleton(console.Log);
-        foreach (var services in builder.Services) services(webBuilder.Services);
-        foreach (var configureHost in builder.HostConfigurations) configureHost(webBuilder);
+        foreach (var services in builder.Services)
+        {
+            services(webBuilder.Services);
+        }
+
+        foreach (var configureHost in builder.HostConfigurations)
+        {
+            configureHost(webBuilder);
+        }
 
         var app = webBuilder.Build();
         var host = new MockServerHost(app, builder, console, store, recorder);
@@ -127,19 +141,26 @@ public sealed class MockServerHost : IAsyncDisposable
 
         console.Banner(host.BaseAddress.ToString().TrimEnd('/'), options, load, builder.Expectations.Count, builder.Middlewares.Count, recorder.File,
             builder.UiUrls.Select(url => url(host)).FirstOrDefault(url => url is not null));
-        if (options.WatchExpectations) host.Watch();
-        if (options.KillTimeout is { } timeout) host.ScheduleKill(timeout);
+        if (options.WatchExpectations)
+        {
+            host.Watch();
+        }
+
+        if (options.KillTimeout is { } timeout)
+        {
+            host.ScheduleKill(timeout);
+        }
 
         return host;
     }
 
     /// <summary>Waits until the server stops (Ctrl+C, SIGTERM, the kill timeout or <see cref="StopAsync"/>).</summary>
     /// <returns>A task completing on shutdown.</returns>
-    public Task WaitForShutdownAsync() => _app.WaitForShutdownAsync();
+    public Task WaitForShutdownAsync() => _app.WaitForShutdownAsync(CancellationToken.None);
 
     /// <summary>Stops the server.</summary>
     /// <returns>A task completing once stopped.</returns>
-    public Task StopAsync() => _app.StopAsync();
+    public Task StopAsync() => _app.StopAsync(CancellationToken.None);
 
     /// <summary>Reloads the expectation files and code expectations, keeping runtime ones.</summary>
     /// <returns>What was loaded.</returns>
@@ -147,28 +168,43 @@ public sealed class MockServerHost : IAsyncDisposable
     {
         var load = ExpectationLoader.Load(Options.ExpectationPaths, Options.StrictExpectations);
         if (!Options.StrictExpectations || load.Errors.Count == 0)
+        {
             Expectations.ReplaceLoaded(_builder.Expectations.Concat(load.Expectations));
+        }
+
         return load;
     }
 
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
-        foreach (var watcher in _watchers) watcher.Dispose();
+        foreach (var watcher in _watchers)
+        {
+            watcher.Dispose();
+        }
+
         await _app.DisposeAsync();
     }
 
     private void ConfigurePipeline()
     {
         _app.Use(RecordAsync);
-        foreach (var extend in _builder.PipelineExtensions) extend(this, _app);
+        foreach (var extend in _builder.PipelineExtensions)
+        {
+            extend(this, _app);
+        }
+
         _app.Map(ControlPath, control => control.Run(HandleControlAsync));
         _app.Use((context, next) => {
             var feature = context.GetMockServer();
             feature.Expectation = Expectations.FindMatch(feature.Request);
             return next(context);
         });
-        foreach (var middleware in _builder.Middlewares) middleware(_app);
+        foreach (var middleware in _builder.Middlewares)
+        {
+            middleware(_app);
+        }
+
         _app.Run(RespondAsync);
     }
 
@@ -180,9 +216,16 @@ public sealed class MockServerHost : IAsyncDisposable
 
         context.Request.EnableBuffering();
         string? body;
-        using (var reader = new StreamReader(context.Request.Body, Encoding.UTF8, leaveOpen: true)) body = await reader.ReadToEndAsync(context.RequestAborted);
+        using (var reader = new StreamReader(context.Request.Body, Encoding.UTF8, leaveOpen: true))
+        {
+            body = await reader.ReadToEndAsync(context.RequestAborted);
+        }
+
         context.Request.Body.Position = 0;
-        if (body.Length == 0) body = null;
+        if (body.Length == 0)
+        {
+            body = null;
+        }
 
         var request = MockRequest.From(context.Request, body);
         var feature = new MockServerRequestFeature(request);
@@ -191,7 +234,10 @@ public sealed class MockServerHost : IAsyncDisposable
         var captureResponse = !control && Console.IsEnabled(MockServerVerbosity.Diagnostic);
         var originalBody = context.Response.Body;
         using var captured = captureResponse ? new MemoryStream() : null;
-        if (captured is not null) context.Response.Body = captured;
+        if (captured is not null)
+        {
+            context.Response.Body = captured;
+        }
 
         try
         {
@@ -201,19 +247,20 @@ public sealed class MockServerHost : IAsyncDisposable
         {
             Console.Error($"{request.Method} {request.Path} failed: {exception.Message}");
             context.Response.StatusCode = 500;
-            await context.Response.WriteAsJsonAsync(new { error = exception.Message }, MockServerJson.Options);
+            await context.Response.WriteAsJsonAsync(new { error = exception.Message }, MockServerJson.Options, context.RequestAborted);
         }
         finally
         {
             if (captured is not null)
             {
                 captured.Position = 0;
-                await captured.CopyToAsync(originalBody);
+                await captured.CopyToAsync(originalBody, context.RequestAborted);
                 context.Response.Body = originalBody;
             }
         }
 
-        var record = new RecordedRequest {
+        var record = new RecordedRequest
+        {
             Timestamp = timestamp,
             Method = request.Method,
             Path = request.Path,
@@ -228,14 +275,21 @@ public sealed class MockServerHost : IAsyncDisposable
             StatusCode = context.Response.StatusCode,
             DurationMs = stopwatch.Elapsed.TotalMilliseconds,
         };
-        if (!control) Recorder.Record(record);
+        if (!control)
+        {
+            Recorder.Record(record);
+        }
+
         Console.Request(record, control, captured is null ? null : Encoding.UTF8.GetString(captured.ToArray()));
     }
 
     private async Task RespondAsync(HttpContext context)
     {
         var feature = context.GetMockServer();
-        if (context.Response.HasStarted) return;
+        if (context.Response.HasStarted)
+        {
+            return;
+        }
 
         if (feature.Expectation is not { } expectation)
         {
@@ -248,7 +302,7 @@ public sealed class MockServerHost : IAsyncDisposable
                 samePath = Expectations.All
                     .Where(e => ExpectationMatcher.MatchPath(e.HttpRequest.Path, feature.Request.Path) != ExpectationMatcher.PathMatch.None)
                     .Select(e => e.DisplayName),
-            }, MockServerJson.Options);
+            }, MockServerJson.Options, context.RequestAborted);
             return;
         }
 
@@ -257,22 +311,43 @@ public sealed class MockServerHost : IAsyncDisposable
         feature.RespondingExpectationId = expectation.Id;
         feature.RespondedByMatchAll = expectation.HttpRequest.IsMatchAll;
         var response = expectation.HttpResponse;
-        if (DelayOf(response.Delay) is { } delay && delay > TimeSpan.Zero) await Task.Delay(delay, context.RequestAborted);
+        if (DelayOf(response.Delay) is { } delay && delay > TimeSpan.Zero)
+        {
+            await Task.Delay(delay, context.RequestAborted);
+        }
 
         context.Response.StatusCode = response.StatusCode;
         foreach (var (name, value) in response.Headers ?? [])
+        {
             context.Response.Headers[name] = ExpectationMatcher.ValuesOf(value).ToArray();
+        }
 
         var (text, isJson) = BodyOf(response.Body);
-        if (text is null) return;
-        if (isJson && !context.Response.Headers.ContainsKey("Content-Type")) context.Response.ContentType = "application/json";
+        if (text is null)
+        {
+            return;
+        }
+
+        if (isJson && !context.Response.Headers.ContainsKey("Content-Type"))
+        {
+            context.Response.ContentType = "application/json";
+        }
+
         await context.Response.WriteAsync(text, context.RequestAborted);
     }
 
     private static (string? Text, bool IsJson) BodyOf(JsonElement? body)
     {
-        if (body is not { } element || element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) return (null, false);
-        if (element.ValueKind == JsonValueKind.String) return (element.GetString(), false);
+        if (body is not { } element || element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return (null, false);
+        }
+
+        if (element.ValueKind == JsonValueKind.String)
+        {
+            return (element.GetString(), false);
+        }
+
         if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String)
         {
             switch (type.GetString()?.ToUpperInvariant())
@@ -288,11 +363,24 @@ public sealed class MockServerHost : IAsyncDisposable
 
     internal static TimeSpan? DelayOf(JsonElement? delay)
     {
-        if (delay is not { } element) return null;
-        if (element.ValueKind == JsonValueKind.Number) return TimeSpan.FromMilliseconds(element.GetDouble());
-        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("value", out var value)) return null;
+        if (delay is not { } element)
+        {
+            return null;
+        }
+
+        if (element.ValueKind == JsonValueKind.Number)
+        {
+            return TimeSpan.FromMilliseconds(element.GetDouble());
+        }
+
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("value", out var value))
+        {
+            return null;
+        }
+
         var unit = element.TryGetProperty("timeUnit", out var u) ? u.GetString()?.ToUpperInvariant() : "MILLISECONDS";
-        return unit switch {
+        return unit switch
+        {
             "SECONDS" => TimeSpan.FromSeconds(value.GetDouble()),
             "MINUTES" => TimeSpan.FromMinutes(value.GetDouble()),
             "MICROSECONDS" => TimeSpan.FromMicroseconds(value.GetDouble()),
@@ -310,7 +398,7 @@ public sealed class MockServerHost : IAsyncDisposable
         switch (path, method)
         {
             case ("health", "GET"):
-                await context.Response.WriteAsJsonAsync(new { status = "ok", port = Port }, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(new { status = "ok", port = Port }, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("requests", "GET"):
                 var methodFilter = context.Request.Query["method"].ToString();
@@ -318,58 +406,66 @@ public sealed class MockServerHost : IAsyncDisposable
                 var requests = Recorder.All.Where(r =>
                     (methodFilter.Length == 0 || string.Equals(r.Method, methodFilter, StringComparison.OrdinalIgnoreCase))
                     && (pathFilter.Length == 0 || ExpectationMatcher.MatchPath(pathFilter, r.Path) != ExpectationMatcher.PathMatch.None));
-                await context.Response.WriteAsJsonAsync(requests, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(requests, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("requests", "DELETE"):
-                await context.Response.WriteAsJsonAsync(new { cleared = Recorder.Clear() }, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(new { cleared = Recorder.Clear() }, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("unmatched", "GET"):
                 var unmatched = Recorder.All.Where(r => r.IsUnmatched);
-                await context.Response.WriteAsJsonAsync(unmatched, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(unmatched, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("logs", "GET"):
                 var after = long.TryParse(context.Request.Query["after"], out var sequence) ? sequence : 0;
-                await context.Response.WriteAsJsonAsync(Log.After(after), MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(Log.After(after), MockServerJson.Options, context.RequestAborted);
                 break;
             case ("middlewares", "GET"):
-                await context.Response.WriteAsJsonAsync(Middlewares, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(Middlewares, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("expectations", "GET"):
-                await context.Response.WriteAsJsonAsync(Expectations.All, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(Expectations.All, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("expectations", "PUT" or "POST"):
                 try
                 {
                     var added = ExpectationLoader.Parse(request.Body ?? "", "runtime", Options.StrictExpectations, out var warnings);
-                    foreach (var warning in warnings) Console.Warning($"runtime: {warning}");
+                    foreach (var warning in warnings)
+                    {
+                        Console.Warning($"runtime: {warning}");
+                    }
+
                     Expectations.AddRuntime(added);
                     Console.Info($"Added {added.Count} runtime expectation(s).");
                     context.Response.StatusCode = StatusCodes.Status201Created;
-                    await context.Response.WriteAsJsonAsync(new { added = added.Count }, MockServerJson.Options);
+                    await context.Response.WriteAsJsonAsync(new { added = added.Count }, MockServerJson.Options, context.RequestAborted);
                 }
                 catch (Exception exception) when (exception is JsonException or InvalidDataException)
                 {
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                    await context.Response.WriteAsJsonAsync(new { error = exception.Message }, MockServerJson.Options);
+                    await context.Response.WriteAsJsonAsync(new { error = exception.Message }, MockServerJson.Options, context.RequestAborted);
                 }
                 break;
             case ("expectations", "DELETE"):
                 var id = context.Request.Query["id"].ToString();
-                await context.Response.WriteAsJsonAsync(new { removed = Expectations.ClearRuntime(id.Length == 0 ? null : id) }, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(new { removed = Expectations.ClearRuntime(id.Length == 0 ? null : id) }, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("reset", "POST"):
                 var removed = Expectations.ClearRuntime();
                 var cleared = Recorder.Clear();
-                await context.Response.WriteAsJsonAsync(new { removed, cleared }, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(new { removed, cleared }, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("reload", "POST"):
                 var load = Reload();
-                if (Options.StrictExpectations && load.Errors.Count > 0) context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                await context.Response.WriteAsJsonAsync(new { loaded = load.Expectations.Count, errors = load.Errors.Select(e => $"{e.Source}: {e.Error}"), warnings = load.Warnings.Select(e => $"{e.Source}: {e.Warning}") }, MockServerJson.Options);
+                if (Options.StrictExpectations && load.Errors.Count > 0)
+                {
+                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                }
+
+                await context.Response.WriteAsJsonAsync(new { loaded = load.Expectations.Count, errors = load.Errors.Select(e => $"{e.Source}: {e.Error}"), warnings = load.Warnings.Select(e => $"{e.Source}: {e.Warning}") }, MockServerJson.Options, context.RequestAborted);
                 break;
             default:
                 context.Response.StatusCode = StatusCodes.Status404NotFound;
-                await context.Response.WriteAsJsonAsync(new { error = $"Unknown control endpoint {method} {ControlPath}/{path}" }, MockServerJson.Options);
+                await context.Response.WriteAsJsonAsync(new { error = $"Unknown control endpoint {method} {ControlPath}/{path}" }, MockServerJson.Options, context.RequestAborted);
                 break;
         }
     }
@@ -378,8 +474,16 @@ public sealed class MockServerHost : IAsyncDisposable
     {
         var load = LoadExpectations();
         Console.Info($"Reloaded {load.Expectations.Count} expectation(s) from {load.Files.Count} file(s).");
-        foreach (var (source, error) in load.Errors) Console.Warning($"{source}: {error}");
-        foreach (var (source, warning) in load.Warnings) Console.Warning($"{source}: {warning}");
+        foreach (var (source, error) in load.Errors)
+        {
+            Console.Warning($"{source}: {error}");
+        }
+
+        foreach (var (source, warning) in load.Warnings)
+        {
+            Console.Warning($"{source}: {warning}");
+        }
+
         return load;
     }
 
@@ -390,9 +494,15 @@ public sealed class MockServerHost : IAsyncDisposable
         {
             var full = Path.GetFullPath(source);
             var directory = Directory.Exists(full) ? full : Path.GetDirectoryName(full);
-            while (directory is not null && !Directory.Exists(directory)) directory = Path.GetDirectoryName(directory);
+            while (directory is not null && !Directory.Exists(directory))
+            {
+                directory = Path.GetDirectoryName(directory);
+            }
+
             if (directory is not null && !directories.Any(d => directory.StartsWith(d + Path.DirectorySeparatorChar) || directory == d))
+            {
                 directories.Add(directory);
+            }
         }
 
         foreach (var directory in directories)
@@ -411,7 +521,10 @@ public sealed class MockServerHost : IAsyncDisposable
         var debounce = new CancellationTokenSource();
         Interlocked.Exchange(ref _reloadDebounce, debounce)?.Cancel();
         _ = Task.Delay(TimeSpan.FromMilliseconds(300), debounce.Token).ContinueWith(task => {
-            if (!task.IsCanceled) Reload();
+            if (!task.IsCanceled)
+            {
+                Reload();
+            }
         }, TaskScheduler.Default);
     }
 
@@ -419,7 +532,11 @@ public sealed class MockServerHost : IAsyncDisposable
     {
         var lifetime = _app.Services.GetRequiredService<IHostApplicationLifetime>();
         _ = Task.Delay(timeout, lifetime.ApplicationStopping).ContinueWith(task => {
-            if (task.IsCanceled) return;
+            if (task.IsCanceled)
+            {
+                return;
+            }
+
             Console.Warning($"Kill timeout of {timeout.TotalSeconds:0}s reached, stopping.");
             lifetime.StopApplication();
         }, TaskScheduler.Default);

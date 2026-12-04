@@ -17,7 +17,8 @@ public sealed record CommittedUowTransactionLocalEvent : UowTransactionLocalEven
         StorageConnectionEnvelopeBase<TDbConnection> connectionEnvelope, string? eventSource = null)
         where TDbConnection : DbConnection
     {
-        return new CommittedUowTransactionLocalEvent {
+        return new CommittedUowTransactionLocalEvent
+        {
             EventSource = eventSource,
             ConnectionInstanceType = connectionEnvelope.InstanceType,
             ConnectionId = connectionEnvelope.ConnectionId,

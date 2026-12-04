@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Core.Extensions.System;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -24,7 +25,7 @@ public class NullableDateTimeOffsetJsonConverter : JsonConverter<DateTimeOffset?
     public override DateTimeOffset? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         var value = reader.GetString();
-        return value.IsNullOrEmpty() ? null : DateTimeOffset.Parse(value!);
+        return value.IsNullOrEmpty() ? null : DateTimeOffset.Parse(value, CultureInfo.CurrentCulture);
     }
 
     /// <summary>Writes the value's string representation.</summary>

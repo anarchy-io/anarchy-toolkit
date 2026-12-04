@@ -40,7 +40,9 @@ internal sealed class SnapshotRefreshJob<T>(
     {
         var now = timeProvider.GetUtcNow();
         if (now < _nextDueAt)
+        {
             return false;
+        }
 
         _nextDueAt = now + registration.Options.Interval;
         await LoadAsync(cancellationToken);
@@ -86,7 +88,9 @@ internal sealed class SnapshotRefreshJob<T>(
         }
 
         if (outcome == "success")
+        {
             telemetry.Log(LogLevel.Debug, LoadCallSite, null, "Stored a new {Snapshot} snapshot", Name);
+        }
     }
 }
 

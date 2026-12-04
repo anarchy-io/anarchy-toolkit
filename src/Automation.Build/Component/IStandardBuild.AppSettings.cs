@@ -96,7 +96,7 @@ public partial interface IStandardBuild
         BuildConsole.Section(relativeOutput, ToolVerbosity);
 
         var template = AppSettingsMerger.ParseJsonObject(templateFile.ReadAllText())
-                       ?? throw new Exception($"'{RootDirectory.GetRelativePathTo(templateFile)}' must hold a JSON object.");
+                       ?? throw new InvalidOperationException($"'{RootDirectory.GetRelativePathTo(templateFile)}' must hold a JSON object.");
         var existing = outputFile.FileExists() ? AppSettingsMerger.ParseJsonObject(outputFile.ReadAllText()) : null;
 
         var result = AppSettingsMerger.Merge(template, existing, ResetAppSettings, prompt);
@@ -130,7 +130,10 @@ public partial interface IStandardBuild
         }
 
         var prompt = new TextPrompt<string>("  [blue]>[/]").AllowEmpty();
-        if (sensitive) prompt.Secret();
+        if (sensitive)
+        {
+            prompt.Secret();
+        }
 
         return console.Prompt(prompt);
     }

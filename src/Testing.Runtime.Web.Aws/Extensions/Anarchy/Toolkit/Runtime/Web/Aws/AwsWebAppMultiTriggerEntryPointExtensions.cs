@@ -58,9 +58,15 @@ public static class AwsWebAppMultiTriggerEntryPointExtensions
     {
         var merged = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (key, values) in multiValueHeaders ?? new Dictionary<string, IList<string>>())
+        {
             merged[key] = string.Join(",", values);
+        }
+
         foreach (var (key, value) in headers ?? new Dictionary<string, string>())
+        {
             merged[key] = value;
+        }
+
         return merged;
     }
 }

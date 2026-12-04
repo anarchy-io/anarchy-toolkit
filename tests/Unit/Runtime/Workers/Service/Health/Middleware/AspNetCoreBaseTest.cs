@@ -108,8 +108,6 @@ public class AspNetCoreBaseTest : IAsyncLifetime
 
     public abstract class StartupBase
     {
-        public const string DefaultResponseText = "Default response";
-
         public virtual void ConfigureServices(IServiceCollection services)
         {
         }

@@ -22,7 +22,7 @@ public class HttpTimeoutHandlerTest
     public async Task SendAsync_WhenAlreadyCanceled_PropagatesCancellation()
     {
         using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        source.Cancel();
+        await source.CancelAsync();
         using var invoker = CreateInvoker(WaitForCancellationAsync);
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.test/");
 
@@ -42,7 +42,7 @@ public class HttpTimeoutHandlerTest
 
         var pending = invoker.SendAsync(request, source.Token);
         await started.Task.WaitAsync(TestContext.Current.CancellationToken);
-        source.Cancel();
+        await source.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
     }
@@ -63,7 +63,8 @@ public class HttpTimeoutHandlerTest
     [Fact]
     public async Task SendAsync_WhenInnerHandlerReportsTimeout_ReturnsGatewayTimeout()
     {
-        using var handler = new HttpTimeoutHandler {
+        using var handler = new HttpTimeoutHandler
+        {
             InnerHandler = new CallbackHandler((_, _) => Task.FromException<HttpResponseMessage>(
                 new OperationCanceledException("timeout", new TimeoutException())))
         };

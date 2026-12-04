@@ -93,8 +93,16 @@ internal static class DatabaseTransactionScenario
             $"INSERT INTO {table} (id) VALUES ({parameter})", new { id });
 
         async Task AggregateAsync(int id, bool fail) => await unitOfWork.RunInJoinedOrManagedSessionAsync(async token => {
-            foreach (var table in tables) await InsertAsync(table, id);
-            if (fail) throw new InvalidOperationException("Failure after outbox insertion");
+            foreach (var table in tables)
+            {
+                await InsertAsync(table, id);
+            }
+
+            if (fail)
+            {
+                throw new InvalidOperationException("Failure after outbox insertion");
+            }
+
             return id;
         }, ct);
 
@@ -108,7 +116,10 @@ internal static class DatabaseTransactionScenario
 
         // The aggregate owns its session when called alone.
         await AggregateAsync(1, false);
-        foreach (var table in tables) Assert.Equal(1, await CountAsync(table));
+        foreach (var table in tables)
+        {
+            Assert.Equal(1, await CountAsync(table));
+        }
 
         await unitOfWork.RunInManagedSessionAsync(async token => {
             await unitOfWork.RunInJoinedSessionAsync(async joinedToken => {
@@ -121,14 +132,20 @@ internal static class DatabaseTransactionScenario
         await Assert.ThrowsAsync<SessionCallbackException>(() => unitOfWork.RunInManagedSessionAsync(async token => {
             await AggregateAsync(2, true);
         }, ct));
-        foreach (var table in tables) Assert.Equal(1, await CountAsync(table));
+        foreach (var table in tables)
+        {
+            Assert.Equal(1, await CountAsync(table));
+        }
 
         // A successful participant is still rolled back when its owner later fails.
         await Assert.ThrowsAsync<SessionCallbackException>(() => unitOfWork.RunInManagedSessionAsync(async token => {
             await AggregateAsync(3, false);
             throw new InvalidOperationException("Caller failed");
         }, ct));
-        foreach (var table in tables) Assert.Equal(1, await CountAsync(table));
+        foreach (var table in tables)
+        {
+            Assert.Equal(1, await CountAsync(table));
+        }
 
         // The database enforces the test application's idempotency key. A duplicate aborts the owner.
         await Assert.ThrowsAsync<SessionCallbackException>(() => unitOfWork.RunInManagedSessionAsync(async token => {
@@ -137,7 +154,10 @@ internal static class DatabaseTransactionScenario
             await InsertAsync(events, 4);
             await InsertAsync(outbox, 1);
         }, ct));
-        foreach (var table in tables) Assert.Equal(1, await CountAsync(table));
+        foreach (var table in tables)
+        {
+            Assert.Equal(1, await CountAsync(table));
+        }
 
         // A savepoint can recover a statement-level duplicate without committing the outer transaction.
         await unitOfWork.RunInManagedSessionAsync(async token => {
@@ -147,7 +167,11 @@ internal static class DatabaseTransactionScenario
             Assert.NotNull(duplicate);
             Assert.True(isUniqueViolation(duplicate));
             await ExecuteAsync("ROLLBACK TO SAVEPOINT test_duplicate");
-            if (!oracle) await ExecuteAsync("RELEASE SAVEPOINT test_duplicate");
+            if (!oracle)
+            {
+                await ExecuteAsync("RELEASE SAVEPOINT test_duplicate");
+            }
+
             await InsertAsync(events, 8);
         }, ct);
         Assert.Equal(1, await CountAsync(orders));

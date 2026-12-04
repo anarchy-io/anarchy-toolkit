@@ -21,7 +21,7 @@ public static class ManagedFiles
     {
         private readonly Regex _regex = new("^" + Regex.Escape(Pattern)
             .Replace(@"\*\*/", "(.*/)?", StringComparison.Ordinal)
-            .Replace(@"\*", "[^/]*", StringComparison.Ordinal) + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            .Replace(@"\*", "[^/]*", StringComparison.Ordinal) + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
         /// <summary>Whether <paramref name="path"/> matches the pattern.</summary>
         /// <param name="path">The path relative to the solution root, with <c>/</c> separators.</param>
@@ -56,8 +56,15 @@ public static class ManagedFiles
     public static string? TryMerge(string path, string existing, string packaged)
     {
         var rule = Find(path);
-        if (rule is null) return null;
-        if (!rule.AdoptUnmarked && !FileHelper.HasManagedBlock(existing, rule.Syntax)) return null;
+        if (rule is null)
+        {
+            return null;
+        }
+
+        if (!rule.AdoptUnmarked && !FileHelper.HasManagedBlock(existing, rule.Syntax))
+        {
+            return null;
+        }
 
         return FileHelper.MergeManagedBlock(existing, packaged, rule.SkipExistingLines, rule.PlaceBlockFirst, rule.Syntax);
     }

@@ -13,7 +13,8 @@ public class CorrelationIdHttpClientBuilderExtensionsTest
     public async Task AddCorrelationId_UsesRegisteredOptionsAndPropagatesHeaders()
     {
         var services = new ServiceCollection();
-        var options = new CorrelationIdOptions {
+        var options = new CorrelationIdOptions
+        {
             CorrelationIdHeaderName = "X-Custom-Correlation",
             AttemptIdHeaderName = "X-Custom-Attempt"
         };

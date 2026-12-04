@@ -42,7 +42,10 @@ public class RecordingProxyRecipeTest
         }
         finally
         {
-            if (Directory.Exists(output)) Directory.Delete(output, true);
+            if (Directory.Exists(output))
+            {
+                Directory.Delete(output, true);
+            }
         }
     }
 
@@ -64,13 +67,18 @@ public class RecordingProxyRecipeTest
                 var request = mock.Request;
                 using var forward = new HttpRequestMessage(new HttpMethod(request.Method), request.Path + context.Request.QueryString);
                 if (request.Body is { Length: > 0 } body)
+                {
                     forward.Content = new StringContent(body, System.Text.Encoding.UTF8, context.Request.ContentType ?? "application/json");
+                }
+
                 using var response = await http.SendAsync(forward, context.RequestAborted);
                 var content = await response.Content.ReadAsStringAsync(context.RequestAborted);
 
-                var expectation = new JsonObject {
+                var expectation = new JsonObject
+                {
                     ["httpRequest"] = new JsonObject { ["method"] = request.Method, ["path"] = request.Path },
-                    ["httpResponse"] = new JsonObject {
+                    ["httpResponse"] = new JsonObject
+                    {
                         ["statusCode"] = (int)response.StatusCode,
                         ["headers"] = new JsonObject { ["Content-Type"] = new JsonArray(response.Content.Headers.ContentType?.ToString() ?? "application/json") },
                         ["body"] = content

@@ -70,7 +70,10 @@ public sealed class SqsAwsPublisherRequestBuilder(
             + (value.DataType?.Utf8ByteCount() ?? 0)
             + (value.StringValue?.Utf8ByteCount() ?? 0);
 
-        if (value.BinaryValue != null) size += (int)value.BinaryValue.Length;
+        if (value.BinaryValue != null)
+        {
+            size += (int)value.BinaryValue.Length;
+        }
 
         return size;
     }
@@ -80,7 +83,9 @@ public sealed class SqsAwsPublisherRequestBuilder(
     protected override SendMessageBatchRequest CreateBatchRequest(OutboundMessage[] messages)
     {
         if (messages.Length == 0)
+        {
             throw new EmptyArgumentException(nameof(messages));
+        }
 
         // Get the destination URL from the first message (all should have same destination)
         var destinationQueueUrl = BuildDestinationAddress(messages[0].Destination);
@@ -89,7 +94,8 @@ public sealed class SqsAwsPublisherRequestBuilder(
             .Select((message, index) => CreateBatchEntry(index.ToString(), message))
             .ToList();
 
-        return new SendMessageBatchRequest {
+        return new SendMessageBatchRequest
+        {
             QueueUrl = destinationQueueUrl,
             Entries = sendMessageBatchRequestEntries
         };

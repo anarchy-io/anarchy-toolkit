@@ -16,11 +16,13 @@ public class AcceptEncodingHeaderOperationFilter : IOperationFilter
     {
         operation.Parameters ??= new List<IOpenApiParameter>();
 
-        operation.Parameters.Add(new OpenApiParameter {
+        operation.Parameters.Add(new OpenApiParameter
+        {
             Name = "Accept-Encoding",
             In = ParameterLocation.Header,
             Required = false,
-            Schema = new OpenApiSchema {
+            Schema = new OpenApiSchema
+            {
                 Type = JsonSchemaType.String,
                 Default = "gzip, br"
             },

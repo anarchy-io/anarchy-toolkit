@@ -53,7 +53,8 @@ public class StatsDMetricRecorderTest
     public void RecordDuration_WhenMillisecondsSelected_UsesConfiguredSampleType(bool useDistributions)
     {
         var client = new Mock<IDogStatsd>();
-        var options = new StatsDTelemetryOptions {
+        var options = new StatsDTelemetryOptions
+        {
             UseDistributions = useDistributions,
             DurationUnit = StatsDDurationUnit.Milliseconds
         };
@@ -88,7 +89,8 @@ public class StatsDMetricRecorderTest
     [Fact]
     public void Constructor_WhenDurationUnitIsInvalid_Throws()
     {
-        var act = () => new StatsDMetricRecorder(Mock.Of<IDogStatsd>(), new StatsDTelemetryOptions {
+        var act = () => new StatsDMetricRecorder(Mock.Of<IDogStatsd>(), new StatsDTelemetryOptions
+        {
             DurationUnit = (StatsDDurationUnit)42
         });
         act.Should().Throw<ArgumentOutOfRangeException>();
@@ -112,7 +114,7 @@ public class StatsDMetricRecorderTest
         var client = new Mock<IDogStatsd>();
         IFlushableMetricRecorder recorder = new StatsDMetricRecorder(client.Object);
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
 
         Func<Task> act = () => recorder.FlushAsync(cancellation.Token);
 

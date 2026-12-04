@@ -9,7 +9,8 @@ namespace Anarchy.Toolkit.Runtime.Web.MockServer.Service;
 public static class MockServerJson
 {
     /// <summary>The shared serializer options.</summary>
-    public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web) {
+    public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)
+    {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,

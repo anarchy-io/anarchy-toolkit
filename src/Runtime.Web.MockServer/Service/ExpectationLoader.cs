@@ -37,8 +37,14 @@ public static class ExpectationLoader
         {
             var before = files.Count;
             var full = Path.GetFullPath(source);
-            if (File.Exists(full)) files.Add(full);
-            else if (Directory.Exists(full)) files.UnionWith(Directory.EnumerateFiles(full, "*.json", SearchOption.AllDirectories));
+            if (File.Exists(full))
+            {
+                files.Add(full);
+            }
+            else if (Directory.Exists(full))
+            {
+                files.UnionWith(Directory.EnumerateFiles(full, "*.json", SearchOption.AllDirectories));
+            }
             else
             {
                 var (root, pattern) = SplitGlob(source);
@@ -48,7 +54,10 @@ public static class ExpectationLoader
                     files.UnionWith(matcher.GetResultsInFullPath(root));
                 }
             }
-            if (files.Count == before) missing.Add(source);
+            if (files.Count == before)
+            {
+                missing.Add(source);
+            }
         }
 
         return (files.ToList(), missing);
@@ -113,14 +122,18 @@ public static class ExpectationLoader
     {
         using var document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
         var root = document.RootElement;
-        var elements = root.ValueKind switch {
+        var elements = root.ValueKind switch
+        {
             JsonValueKind.Array => root.EnumerateArray().ToList(),
             JsonValueKind.Object => [root],
             _ => throw new InvalidDataException("Expected an expectation object or an array of them."),
         };
 
         warnings = ExpectationValidation.Validate(elements);
-        if (strict && warnings.Count > 0) throw new InvalidDataException(string.Join("; ", warnings));
+        if (strict && warnings.Count > 0)
+        {
+            throw new InvalidDataException(string.Join("; ", warnings));
+        }
 
         return elements.Select((element, index) => {
             var expectation = element.Deserialize<MockExpectation>(MockServerJson.Options)
@@ -135,12 +148,17 @@ public static class ExpectationLoader
         var parts = glob.Replace('\\', '/').Split('/');
         var firstWildcard = Array.FindIndex(parts, p => p.IndexOfAny(['*', '?', '[', '{']) >= 0);
         if (firstWildcard <= 0)
+        {
             return firstWildcard == 0 ? (Directory.GetCurrentDirectory(), glob) : (Path.GetDirectoryName(Path.GetFullPath(glob)) ?? ".", Path.GetFileName(glob));
+        }
 
         var root = string.Join('/', parts[..firstWildcard]);
         var pathRoot = Path.GetPathRoot(glob);
         if (Path.IsPathFullyQualified(glob) && pathRoot is not null && root.Length < pathRoot.Length)
+        {
             root = pathRoot;
+        }
+
         return (Path.GetFullPath(root.Length == 0 ? "/" : root), string.Join('/', parts[firstWildcard..]));
     }
 }

@@ -11,14 +11,16 @@ namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Postgres.Serv
 
 public class PostgresHealthReportReaderTest
 {
-    private PostgresHealthReportReader Sut(bool success = true)
+    private static PostgresHealthReportReader Sut(bool success = true)
     {
         var mockPolicy = new Mock<IStoragePolicy<NpgsqlConnection>>();
 
         if (!success)
+        {
             mockPolicy.Setup(x => x.ExecuteAsync(It.IsAny<StoragePolicyCallback<NpgsqlConnection, DateTime>>(),
                     It.IsAny<string?>(), It.IsAny<CancellationToken?>()))
                 .ThrowsAsync(new Exception("Mocked Behavior"));
+        }
 
         return new PostgresHealthReportReader(mockPolicy.Object, AppTelemetry.Null);
     }

@@ -36,9 +36,13 @@ public sealed class ModuleCorrelationId(Func<IConfiguration, CorrelationIdOption
                                                IHostEnvironment environment)
     {
         if (options?.Invoke(configuration) is { } configured)
+        {
             services.AddCorrelationId(configured);
+        }
         else
+        {
             services.AddCorrelationId();
+        }
 
         return services;
     }

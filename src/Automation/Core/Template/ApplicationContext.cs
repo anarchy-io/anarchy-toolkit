@@ -60,18 +60,32 @@ public sealed record ApplicationContext(
     public bool InheritsBuildProperties { get; init; }
 
     /// <summary>The namespace of the <c>AppSettings</c> class the application uses.</summary>
-    public string SettingsNamespace => Libraries is { } libraries
-        ? $"{libraries.InfrastructureNamespace}.Entity.Configuration"
-        : SharedSettings is { } shared
-            ? $"{shared.InfrastructureNamespace}.Entity.Configuration"
-            : $"{Namespace}.Infrastructure.Entity.Configuration";
+    public string SettingsNamespace {
+        get {
+            if (Libraries is { } libraries)
+            {
+                return $"{libraries.InfrastructureNamespace}.Entity.Configuration";
+            }
+
+            return SharedSettings is { } shared
+                ? $"{shared.InfrastructureNamespace}.Entity.Configuration"
+                : $"{Namespace}.Infrastructure.Entity.Configuration";
+        }
+    }
 
     /// <summary>The namespace of the <c>ModuleAppSettings</c> class the application uses.</summary>
-    public string ModuleNamespace => Libraries is { } libraries
-        ? $"{libraries.BootstrapNamespace}.Composition.DependencyInjection"
-        : SharedSettings is { } shared
-            ? $"{shared.BootstrapNamespace}.DependencyInjection"
-            : $"{Namespace}.Composition.DependencyInjection";
+    public string ModuleNamespace {
+        get {
+            if (Libraries is { } libraries)
+            {
+                return $"{libraries.BootstrapNamespace}.Composition.DependencyInjection";
+            }
+
+            return SharedSettings is { } shared
+                ? $"{shared.BootstrapNamespace}.DependencyInjection"
+                : $"{Namespace}.Composition.DependencyInjection";
+        }
+    }
 
     /// <summary>The namespace of a UI's fake auth service.</summary>
     public string FakeAuthNamespace => Libraries is { } libraries
@@ -79,9 +93,16 @@ public sealed record ApplicationContext(
         : $"{Namespace}.Infrastructure.FakeAuth";
 
     /// <summary>The startup class and filename for this application.</summary>
-    public string StartupName => LayeringMode == LayeringMode.Folder
-        ? App.Name + "Startup"
-        : App.Kind == ApplicationKind.Job ? "JobStartup" : "Startup";
+    public string StartupName {
+        get {
+            if (LayeringMode == LayeringMode.Folder)
+            {
+                return App.Name + "Startup";
+            }
+
+            return App.Kind == ApplicationKind.Job ? "JobStartup" : "Startup";
+        }
+    }
 }
 
 /// <summary>

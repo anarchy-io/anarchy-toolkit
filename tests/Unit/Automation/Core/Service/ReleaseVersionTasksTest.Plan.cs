@@ -85,7 +85,8 @@ public partial class ReleaseVersionTasksTest
     {
         var projects = new[] { Project("A", "1.1.0"), Project("Initial", "1.0.0", "A"), Project("New", "1.0.0", "A"),
             Project("Bumped", "1.0.1") };
-        var baseline = new Dictionary<string, string> {
+        var baseline = new Dictionary<string, string>
+        {
             [projects[0].Path] = "1.0.0",
             [projects[1].Path] = "1.0.0",
             [projects[3].Path] = "1.0.0"

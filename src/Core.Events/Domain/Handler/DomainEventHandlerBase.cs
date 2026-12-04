@@ -110,8 +110,9 @@ public abstract class DomainEventHandlerBase<TDomainModelEntity>(
             return false;
         }
 
-        return isStateInitializer switch {
-            false when entity == null => false,
+        return isStateInitializer switch
+        {
+            false when entity is null => false,
             _ => true
         };
     }

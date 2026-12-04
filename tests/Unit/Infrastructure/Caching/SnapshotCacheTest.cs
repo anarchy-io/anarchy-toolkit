@@ -25,7 +25,8 @@ public class SnapshotCacheTest
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    private static readonly SnapshotCacheOptions<Carriers> SnapshotOptions = new() {
+    private static readonly SnapshotCacheOptions<Carriers> SnapshotOptions = new()
+    {
         Key = Key,
         LocalCacheExpiration = TimeSpan.FromSeconds(30),
         MaxAge = TimeSpan.FromMinutes(5)
@@ -72,9 +73,14 @@ public class SnapshotCacheTest
         var services = new ServiceCollection();
         services.AddSingleton(shared);
         if (local is not null)
+        {
             services.AddSingleton(local);
+        }
+
         if (clock is not null)
+        {
             services.AddSingleton(clock);
+        }
 
         return services.AddSnapshotCache(SnapshotOptions).BuildServiceProvider();
     }
@@ -108,7 +114,7 @@ public class SnapshotCacheTest
 
         stored.RefreshedAt.Should().Be(clock.Now);
         read.Should().NotBeNull();
-        read!.RefreshedAt.Should().Be(clock.Now);
+        read.RefreshedAt.Should().Be(clock.Now);
         read.Value.Names.Should().Equal("DHL", "PostNL");
     }
 
@@ -133,7 +139,7 @@ public class SnapshotCacheTest
         var refreshed = await reader.GetAsync(TestContext.Current.CancellationToken);
 
         first.Should().NotBeNull("the reader sees what the writer stored in the shared layer");
-        first!.Value.Names.Should().Equal("DHL");
+        first.Value.Names.Should().Equal("DHL");
         cached!.Value.Names.Should().Equal(["DHL"], "the reader still holds its local copy");
         refreshed!.Value.Names.Should().Equal(["PostNL"], "the local copy expired, so the shared layer is read again");
     }

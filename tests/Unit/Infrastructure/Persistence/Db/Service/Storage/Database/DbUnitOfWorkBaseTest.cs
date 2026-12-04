@@ -531,7 +531,11 @@ public class DbUnitOfWorkBaseTest
 
         async Task<DummyDbConnection> RunAsync(DummyUnitOfWork unitOfWork) =>
             await unitOfWork.RunInManagedSessionAsync(async _ => {
-                if (Interlocked.Increment(ref entered) == 2) bothEntered.SetResult();
+                if (Interlocked.Increment(ref entered) == 2)
+                {
+                    bothEntered.SetResult();
+                }
+
                 await bothEntered.Task.WaitAsync(token);
                 return unitOfWork.CurrentSession.DataStorageConnection;
             }, token);

@@ -49,7 +49,10 @@ public sealed class RestApiWebAppStartupBaseTest : IDisposable
         await using var app = await StartAsync(new StartupOptions(OnBeforeEndpoints: builder => builder.Use(async (context, next) => {
             seenUser = context.User.Identity?.Name;
             if (context.Request.Path.StartsWithSegments("/rest-api-startup-test/hook-fails"))
+            {
                 throw new InvalidOperationException("hook failed");
+            }
+
             await next(context);
         })));
 
@@ -123,7 +126,8 @@ public sealed class RestApiWebAppStartupBaseTest : IDisposable
 
     private async Task<WebApplication> StartComposedAsync()
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
             ApplicationName = typeof(RestApiWebAppStartupBaseTest).Assembly.GetName().Name,
             EnvironmentName = "Testing",
         });
@@ -153,7 +157,8 @@ public sealed class RestApiWebAppStartupBaseTest : IDisposable
 
     private async Task<WebApplication> StartAsync(StartupOptions options)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
             ApplicationName = typeof(RestApiWebAppStartupBaseTest).Assembly.GetName().Name,
             EnvironmentName = "Testing", // outside Development the container is not validated on build
         });

@@ -27,7 +27,8 @@ public class OutboundMessageBuilderTest : TestCaseBase
     {
         var message = TestHelper.RandomId("Message");
         var partitionKey = TestHelper.RandomId("Partition");
-        var attributes = new Dictionary<string, string> {
+        var attributes = new Dictionary<string, string>
+        {
             ["TypeAggregate"] = "dummy-aggregate",
             ["AggregateId"] = partitionKey,
             ["TypeEvent"] = "dummy-event"

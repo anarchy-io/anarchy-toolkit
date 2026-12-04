@@ -36,9 +36,17 @@ public static class AwsCloudEventMapper
     public static SendMessageRequest ToSqsRequest(CloudEvent cloudEvent, OutboundMessage message,
                                                    SqsAwsPublisherRequestBuilder builder)
     {
-        if (builder is null) throw new EmptyArgumentException(nameof(builder));
+        if (builder is null)
+        {
+            throw new EmptyArgumentException(nameof(builder));
+        }
+
         var request = builder.FromOutboundMessage(WithEventBody(cloudEvent, message));
-        if (string.IsNullOrEmpty(request.MessageBody)) throw new AwsCloudEventEmptyBodyException("SQS");
+        if (string.IsNullOrEmpty(request.MessageBody))
+        {
+            throw new AwsCloudEventEmptyBodyException("SQS");
+        }
+
         return request;
     }
 
@@ -51,9 +59,17 @@ public static class AwsCloudEventMapper
     public static PublishRequest ToSnsRequest(CloudEvent cloudEvent, OutboundMessage message,
                                               SnsAwsPublisherRequestBuilder builder)
     {
-        if (builder is null) throw new EmptyArgumentException(nameof(builder));
+        if (builder is null)
+        {
+            throw new EmptyArgumentException(nameof(builder));
+        }
+
         var request = builder.FromOutboundMessage(WithEventBody(cloudEvent, message));
-        if (string.IsNullOrEmpty(request.Message)) throw new AwsCloudEventEmptyBodyException("SNS");
+        if (string.IsNullOrEmpty(request.Message))
+        {
+            throw new AwsCloudEventEmptyBodyException("SNS");
+        }
+
         return request;
     }
 
@@ -64,7 +80,11 @@ public static class AwsCloudEventMapper
     public static IReadOnlyList<AwsReceivedCloudEvent> FromSqs(SQSEvent sqsEvent,
                                                                 IEnumerable<CloudEventAttribute>? extensions = null)
     {
-        if (sqsEvent is null) throw new EmptyArgumentException(nameof(sqsEvent));
+        if (sqsEvent is null)
+        {
+            throw new EmptyArgumentException(nameof(sqsEvent));
+        }
+
         var knownExtensions = extensions?.ToArray();
         return sqsEvent.Records.Select(record => FromSqs(record, knownExtensions)).ToArray();
     }
@@ -76,7 +96,11 @@ public static class AwsCloudEventMapper
     public static AwsReceivedCloudEvent FromSqs(SQSEvent.SQSMessage message,
                                                  IEnumerable<CloudEventAttribute>? extensions = null)
     {
-        if (message is null) throw new EmptyArgumentException(nameof(message));
+        if (message is null)
+        {
+            throw new EmptyArgumentException(nameof(message));
+        }
+
         var inbound = InboundMessageMapper.FromSqs(message);
         return new AwsReceivedCloudEvent(Decode(StructuredBody(inbound.Message, message.MessageAttributes), extensions), inbound);
     }
@@ -89,8 +113,16 @@ public static class AwsCloudEventMapper
     public static AwsReceivedCloudEvent FromSqs(Message message, string queueSource,
                                                  IEnumerable<CloudEventAttribute>? extensions = null)
     {
-        if (message is null) throw new EmptyArgumentException(nameof(message));
-        if (string.IsNullOrWhiteSpace(queueSource)) throw new EmptyArgumentException(nameof(queueSource));
+        if (message is null)
+        {
+            throw new EmptyArgumentException(nameof(message));
+        }
+
+        if (string.IsNullOrWhiteSpace(queueSource))
+        {
+            throw new EmptyArgumentException(nameof(queueSource));
+        }
+
         return FromSqs(ToLambdaMessage(message, queueSource), extensions);
     }
 
@@ -101,7 +133,11 @@ public static class AwsCloudEventMapper
     public static AwsSnsCloudEvent FromSnsNotification(string notificationJson,
                                                         IEnumerable<CloudEventAttribute>? extensions = null)
     {
-        if (string.IsNullOrWhiteSpace(notificationJson)) throw new EmptyArgumentException(nameof(notificationJson));
+        if (string.IsNullOrWhiteSpace(notificationJson))
+        {
+            throw new EmptyArgumentException(nameof(notificationJson));
+        }
+
         JObject notification;
         try { notification = JObject.Parse(notificationJson); }
         catch (JsonException ex) { throw new AwsCloudEventJsonParsingException("SNS notification", ex); }
@@ -110,7 +146,9 @@ public static class AwsCloudEventMapper
         var body = StringProperty(notification, "Message");
         if (StringProperty(notification, "Type") != "Notification" || string.IsNullOrWhiteSpace(id) ||
             string.IsNullOrWhiteSpace(topic) || body is null)
+        {
             throw new InvalidFormatException(notificationJson, typeof(AwsSnsCloudEvent));
+        }
 
         var attributes = new Dictionary<string, string>(StringComparer.Ordinal);
         var messageAttributes = notification["MessageAttributes"] as JObject;
@@ -120,7 +158,9 @@ public static class AwsCloudEventMapper
             {
                 if (attribute.Value is JObject attributeObject && StringProperty(attributeObject, "Type") == "String" &&
                     StringProperty(attributeObject, "Value") is string value)
+                {
                     attributes[attribute.Name] = value;
+                }
             }
         }
 
@@ -139,7 +179,9 @@ public static class AwsCloudEventMapper
         }
 
         if (string.IsNullOrWhiteSpace(body))
+        {
             throw new InvalidFormatException(notificationJson, typeof(AwsSnsCloudEvent));
+        }
 
         return new AwsSnsCloudEvent(Decode(body, extensions), id, topic, body, attributes);
     }
@@ -151,7 +193,11 @@ public static class AwsCloudEventMapper
     public static AwsSnsSqsCloudEvent FromSnsSqs(SQSEvent.SQSMessage message,
                                                   IEnumerable<CloudEventAttribute>? extensions = null)
     {
-        if (message is null) throw new EmptyArgumentException(nameof(message));
+        if (message is null)
+        {
+            throw new EmptyArgumentException(nameof(message));
+        }
+
         var inbound = InboundMessageMapper.FromSqs(message);
         return new AwsSnsSqsCloudEvent(FromSnsNotification(StructuredBody(inbound.Message, message.MessageAttributes), extensions), inbound);
     }
@@ -164,17 +210,34 @@ public static class AwsCloudEventMapper
     public static AwsSnsSqsCloudEvent FromSnsSqs(Message message, string queueSource,
                                                   IEnumerable<CloudEventAttribute>? extensions = null)
     {
-        if (message is null) throw new EmptyArgumentException(nameof(message));
-        if (string.IsNullOrWhiteSpace(queueSource)) throw new EmptyArgumentException(nameof(queueSource));
+        if (message is null)
+        {
+            throw new EmptyArgumentException(nameof(message));
+        }
+
+        if (string.IsNullOrWhiteSpace(queueSource))
+        {
+            throw new EmptyArgumentException(nameof(queueSource));
+        }
+
         return FromSnsSqs(ToLambdaMessage(message, queueSource), extensions);
     }
 
     private static OutboundMessage WithEventBody(CloudEvent cloudEvent, OutboundMessage message)
     {
-        if (cloudEvent is null) throw new EmptyArgumentException(nameof(cloudEvent));
-        if (message is null) throw new EmptyArgumentException(nameof(message));
+        if (cloudEvent is null)
+        {
+            throw new EmptyArgumentException(nameof(cloudEvent));
+        }
+
+        if (message is null)
+        {
+            throw new EmptyArgumentException(nameof(message));
+        }
+
         var bytes = new JsonEventFormatter().EncodeStructuredModeMessage(cloudEvent, out var contentType);
-        var attributes = new Dictionary<string, string>(message.Attributes, StringComparer.Ordinal) {
+        var attributes = new Dictionary<string, string>(message.Attributes, StringComparer.Ordinal)
+        {
             [ContentTypeAttribute] = contentType.ToString()
         };
         return new OutboundMessage(message.Id, message.Destination, Encoding.UTF8.GetString(bytes.Span),
@@ -194,13 +257,15 @@ public static class AwsCloudEventMapper
     private static string? StringProperty(JObject value, string name) =>
         value[name] is JValue { Type: JTokenType.String } property ? property.Value<string>() : null;
 
-    private static SQSEvent.SQSMessage ToLambdaMessage(Message message, string source) => new() {
+    private static SQSEvent.SQSMessage ToLambdaMessage(Message message, string source) => new()
+    {
         MessageId = message.MessageId,
         ReceiptHandle = message.ReceiptHandle,
         Body = message.Body,
         EventSourceArn = source,
         Attributes = message.Attributes,
-        MessageAttributes = message.MessageAttributes?.ToDictionary(pair => pair.Key, pair => new SQSEvent.MessageAttribute {
+        MessageAttributes = message.MessageAttributes?.ToDictionary(pair => pair.Key, pair => new SQSEvent.MessageAttribute
+        {
             DataType = pair.Value.DataType,
             StringValue = pair.Value.StringValue,
             BinaryValue = pair.Value.BinaryValue

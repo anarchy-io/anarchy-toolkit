@@ -8,10 +8,11 @@ using Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;
 using AwesomeAssertions;
 using Spectre.Console;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli;
 
-public class ToolkitToolTest(ToolkitSolutionFixture fixture)
+public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
 {
     private static ToolkitPackageVersions Versions => ToolkitSolutionFixture.Versions;
 
@@ -78,7 +79,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
     {
         var command = ToolCommandLine.Parse(args);
         command.Mode.Should().Be(mode);
-        if (mode != ToolMode.Invalid) command.IsInteractive.Should().Be(interactive);
+        if (mode != ToolMode.Invalid)
+        {
+            command.IsInteractive.Should().Be(interactive);
+        }
     }
 
     [Theory]
@@ -109,7 +113,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -121,7 +128,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         bool interactive)
     {
         var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings {
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
             Out = new AnsiConsoleOutput(output),
             Ansi = AnsiSupport.No,
             Interactive = interaction,
@@ -151,7 +159,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         (SolutionLayout.Default with { Layers = ["Core", "Infrastructure", "Runtime", "Apps"] }).SupportsSharedAppSettings.Should().BeFalse();
         SolutionLayout.Default.LibraryProjectPath("Core").Should().Be("src/Library/Core/Core.csproj");
         SolutionLayout.Default.LibraryRoot.Should().Be("src/Library");
-        SolutionLayout.Default.ApplicationFolders.Should().Equal(new Dictionary<string, string> {
+        SolutionLayout.Default.ApplicationFolders.Should().Equal(new Dictionary<string, string>
+        {
             ["src/Apps/Apis"] = "Apps",
             ["src/Apps/Jobs"] = "Apps",
             ["src/Apps/Ui"] = "Apps",
@@ -220,7 +229,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         var plan = new BootstrapWizard(prompter).Run();
 
         plan.Should().NotBeNull();
-        plan!.Name.Should().Be("MyApp");
+        plan.Name.Should().Be("MyApp");
         plan.RootDirectory.Should().Be(Path.GetFullPath(root));
         plan.Layout.Should().BeEquivalentTo(SolutionLayout.Default);
         plan.Applications.Select(plan.Layout.ProjectPath).Should().Equal(
@@ -272,7 +281,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         var plan = new BootstrapWizard(prompter).Run();
 
         plan.Should().NotBeNull();
-        plan!.Layout.Should().BeEquivalentTo(SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop"));
+        plan.Layout.Should().BeEquivalentTo(SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop"));
         plan.Applications.Select(plan.Layout.ProjectPath).Should().Equal("src/Shop/Shop.csproj");
         prompter.Prompts.Should().NotContain(prompt => prompt.StartsWith("Name of", StringComparison.Ordinal));
         plan.Layout.Layers.Should().Equal("Core", "Infrastructure", "Bootstrap", "Runtime");
@@ -292,8 +301,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             File.Exists(Path.Combine(root, "src", "Shop", "Shop.csproj")).Should().BeTrue();
             File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().Be(savePreferences);
             if (savePreferences)
+            {
                 AutomationPreferences.Read(root).ResolveLayout().Should().BeEquivalentTo(
                     SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop"));
+            }
 
             // The single application exists already: a second one is refused.
             var scaffold = new ScriptedPrompter();
@@ -304,7 +315,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -421,7 +435,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             // The build project sits in the solution root, and shows Fallout's parameters.
             solution.Should().Contain(@"""_build"", ""build\_build.csproj""").And.NotContain(@"= ""build"", ""build""");
             // Solution builds never build it: it has configuration mappings but no Build.0 entries.
-            var buildId = System.Text.RegularExpressions.Regex.Match(solution, @"""_build"", ""build\\_build\.csproj"", ""(\{[0-9A-Fa-f-]+\})""").Groups[1].Value;
+            var buildId = BuildProjectIdRegex().Match(solution).Groups[1].Value;
             solution.Should().Contain(buildId + ".Debug|Any CPU.ActiveCfg").And.NotContain(buildId + ".Debug|Any CPU.Build.0")
                 .And.NotContain(buildId + ".Release|Any CPU.Build.0");
             File.ReadAllText(Path.Combine(root, "build", "README.md")).Should().Contain("excluded from the solution builds");
@@ -472,7 +486,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -514,7 +531,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -557,7 +577,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -596,7 +619,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -611,11 +637,11 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             var declined = new ScriptedPrompter(ApplicationKind.Api, "Orders", true, false, false, false, true, false);
             Application(declined, root).Run(["scaffold"], interactive: true).Should().Be(0, string.Join("\n", declined.Errors));
             File.Exists(Path.Combine(root, ".anarchy-toolkit.json")).Should().BeFalse();
-            declined.Confirmations.Last().DefaultValue.Should().BeFalse();
+            declined.Confirmations[^1].DefaultValue.Should().BeFalse();
 
             var accepted = new ScriptedPrompter(ApplicationKind.Api, "Billing", true, true, false, false, true, true);
             Application(accepted, root).Run(["scaffold"], interactive: true).Should().Be(0, string.Join("\n", accepted.Errors));
-            accepted.Confirmations.Last().DefaultValue.Should().BeFalse();
+            accepted.Confirmations[^1].DefaultValue.Should().BeFalse();
             AutomationPreferences.Read(root).Get<bool?>("scaffolding.swaggerTheme").Should().BeTrue();
             AutomationPreferences.Read(root).Get<bool?>("scaffolding.swagger").Should().BeTrue();
 
@@ -628,7 +654,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -650,7 +679,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -751,7 +783,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -767,23 +802,46 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         {
             var prompter = new ScriptedPrompter();
             var bootstrapArguments = new List<string> { "bootstrap", "Shop", "--output", root, "--layout", preset };
-            if (preset == "single-app") bootstrapArguments.AddRange(["--application-folder", "Shop"]);
-            if (savePreferences) bootstrapArguments.Add("--save-preferences");
+            if (preset == "single-app")
+            {
+                bootstrapArguments.AddRange(["--application-folder", "Shop"]);
+            }
+
+            if (savePreferences)
+            {
+                bootstrapArguments.Add("--save-preferences");
+            }
+
             Application(prompter).Run(bootstrapArguments, interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
 
             var expectedLayout = preset == "single-app"
                 ? SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Api, "Shop")
                 : SolutionLayout.Default;
             var resolvedAfterBootstrap = SolutionWorkspace.Load(root).Layout;
-            if (savePreferences) resolvedAfterBootstrap.Should().BeEquivalentTo(expectedLayout);
-            else resolvedAfterBootstrap.Should().BeEquivalentTo(SolutionLayout.Default);
+            if (savePreferences)
+            {
+                resolvedAfterBootstrap.Should().BeEquivalentTo(expectedLayout);
+            }
+            else
+            {
+                resolvedAfterBootstrap.Should().BeEquivalentTo(SolutionLayout.Default);
+            }
+
             File.Exists(Path.Combine(root, preset == "single-app" ? "src/Core/Core.csproj" : "src/Library/Core/Core.csproj"))
                 .Should().BeTrue();
 
             // A single-app solution's application is named after its folder.
             var scaffoldArguments = new List<string> { "scaffold", "api", preset == "single-app" ? "Shop" : "Orders", "--layout", preset };
-            if (preset == "single-app") scaffoldArguments.AddRange(["--application-folder", "Shop"]);
-            if (savePreferences) scaffoldArguments.Add("--save-preferences");
+            if (preset == "single-app")
+            {
+                scaffoldArguments.AddRange(["--application-folder", "Shop"]);
+            }
+
+            if (savePreferences)
+            {
+                scaffoldArguments.Add("--save-preferences");
+            }
+
             Application(prompter, root).Run(scaffoldArguments, interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
 
             File.Exists(Path.Combine(root, preset == "single-app" ? "src/Shop/Shop.csproj" : "src/Apps/Apis/Orders/Orders.csproj"))
@@ -795,11 +853,16 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             ApplicationScaffolder.UsesSharedSettings(root).Should().Be(preset == "monorepo");
             (AutomationPreferences.Read(root).Saved["layering"] is not null).Should().Be(savePreferences);
             if (savePreferences)
+            {
                 AutomationPreferences.Read(root).ResolveLayout().Should().BeEquivalentTo(expectedLayout);
+            }
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -837,7 +900,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -870,7 +936,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -883,7 +952,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         var plan = new BootstrapWizard(prompter).Run();
 
         plan.Should().NotBeNull();
-        plan!.Layout.IsPackages.Should().BeTrue();
+        plan.Layout.IsPackages.Should().BeTrue();
         plan.Layout.LibraryLayers.Select(plan.Layout.LibraryProjectPath).Should().Equal(
             "src/Core/Core.csproj", "src/Infrastructure/Infrastructure.csproj", "src/Bootstrap/Bootstrap.csproj", "src/Runtime/Runtime.csproj");
         plan.Namespace.Should().Be("Acme.Toolkit");
@@ -904,7 +973,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 "--layering-root", "code", "--save-preferences"
             ], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
 
-            var expected = new SolutionLayout(LayeringMode.Folder, ["Core", "Infrastructure", "Bootstrap", "Runtime"]) {
+            var expected = new SolutionLayout(LayeringMode.Folder, ["Core", "Infrastructure", "Bootstrap", "Runtime"])
+            {
                 Root = "code",
                 LibraryRoot = "code",
                 ApplicationFolders = new Dictionary<string, string> { ["code/Cli"] = "Runtime" }
@@ -922,7 +992,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -945,7 +1018,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -967,7 +1043,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
 
             var log = Path.Combine(root, "suggested-command.log");
             if (!OperatingSystem.IsWindows())
+            {
                 File.WriteAllText(Path.Combine(root, "scripts", "build.anarchy.sh"), "#!/usr/bin/env bash\nprintf '<%s>\\n' \"$@\" > \"$MAKE_TEST_LOG\"\n");
+            }
+
             foreach (var prompter in new[] { bootstrap, scaffold })
             {
                 var suggestion = prompter.NextSteps.Should().ContainSingle(step => step.StartsWith("make anarchy TARGET='CheckLayering "))
@@ -978,7 +1057,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 prompter.NextSteps.Should().Contain(step => step.StartsWith("anarchy-toolkit scaffold api NewApi "));
                 if (!OperatingSystem.IsWindows())
                 {
-                    var result = LocalProcessTasks.Run(root, "/bin/bash", ["-c", suggestion], new Dictionary<string, string> {
+                    var result = LocalProcessTasks.Run(root, "/bin/bash", ["-c", suggestion], new Dictionary<string, string>
+                    {
                         ["MAKE_TEST_LOG"] = log,
                         ["ANARCHY_RELOAD_ENV"] = "false"
                     });
@@ -991,14 +1071,21 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
     [Fact]
     public void Run_GivenUnsavedFolderLayout_SuggestedBuildCommandPreservesJsonMappings()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         var root = TempRoot();
         try
         {
@@ -1011,7 +1098,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .Which;
             var log = Path.Combine(root, "suggested-command.log");
             File.WriteAllText(Path.Combine(root, "scripts", "build.anarchy.sh"), "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > \"$MAKE_TEST_LOG\"\n");
-            var result = LocalProcessTasks.Run(root, "/bin/bash", ["-c", suggestion], new Dictionary<string, string> {
+            var result = LocalProcessTasks.Run(root, "/bin/bash", ["-c", suggestion], new Dictionary<string, string>
+            {
                 ["MAKE_TEST_LOG"] = log,
                 ["ANARCHY_RELOAD_ENV"] = "false"
             });
@@ -1027,7 +1115,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1054,7 +1145,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1077,7 +1171,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1107,7 +1204,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1127,7 +1227,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
 
             var log = Path.Combine(root, "suggested-skills.log");
             if (!OperatingSystem.IsWindows())
+            {
                 File.WriteAllText(Path.Combine(root, "scripts", "build.anarchy.sh"), "#!/usr/bin/env bash\nprintf '<%s>\\n' \"$@\" > \"$MAKE_TEST_LOG\"\n");
+            }
+
             foreach (var target in new[] { "ValidateAgentSkills", "SyncAgentSkills" })
             {
                 var suggestion = install.NextSteps.Should().ContainSingle(step => step.StartsWith($"make anarchy TARGET='{target} "))
@@ -1135,7 +1238,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 suggestion.Should().Contain("--AgentSkillsDirectories");
                 if (!OperatingSystem.IsWindows())
                 {
-                    var result = LocalProcessTasks.Run(root, "/bin/bash", ["-c", suggestion], new Dictionary<string, string> {
+                    var result = LocalProcessTasks.Run(root, "/bin/bash", ["-c", suggestion], new Dictionary<string, string>
+                    {
                         ["MAKE_TEST_LOG"] = log,
                         ["ANARCHY_RELOAD_ENV"] = "false"
                     });
@@ -1146,7 +1250,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1162,8 +1269,15 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         command.Mode.Should().Be(ToolMode.Scaffold);
         command.ScaffoldTarget.Should().Be(target);
         command.IsInteractive.Should().Be(interactive);
-        if (args.Contains("--dry-run")) command.DryRun.Should().BeTrue();
-        if (args.Contains("--save-preferences")) command.SavePreferences.Should().BeTrue();
+        if (args.Contains("--dry-run"))
+        {
+            command.DryRun.Should().BeTrue();
+        }
+
+        if (args.Contains("--save-preferences"))
+        {
+            command.SavePreferences.Should().BeTrue();
+        }
     }
 
     [Fact]
@@ -1216,7 +1330,12 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         finally
         {
             foreach (var root in roots)
-                if (Directory.Exists(root)) Directory.Delete(root, true);
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
         }
     }
 
@@ -1248,7 +1367,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1286,7 +1408,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1319,7 +1444,10 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1343,8 +1471,11 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             File.Exists(Path.Combine(bootstrap, "appsettings.json")).Should().BeTrue();
             File.Exists(Path.Combine(bootstrap, "appsettings.Development.json")).Should().BeTrue();
             foreach (var library in new[] { infrastructure, bootstrap })
+            {
                 File.ReadAllText(Path.Combine(library, Path.GetFileName(library) + ".csproj"))
                     .Should().Contain("<PackageReference Include=\"Anarchy.Toolkit.Bootstrap\" />");
+            }
+
             File.ReadAllText(Path.Combine(root, "src", "Library", "Core", "Core.csproj")).Should().NotContain("Anarchy.Toolkit.Bootstrap");
             File.ReadAllText(Path.Combine(root, "Directory.Build.props"))
                 .Should().Contain(@"$(MSBuildThisFileDirectory)src\Library\Bootstrap\appsettings*.json").And.Contain("CopyToOutputDirectory=\"PreserveNewest\"")
@@ -1372,7 +1503,9 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .And.NotContain("Anarchy.Toolkit.Testing.Runtime.Web");
 
             foreach (var (kind, name) in new[] { ("api", "Orders"), ("job", "Reports"), ("ui", "Admin") })
+            {
                 Application(prompter, root).Run(["scaffold", kind, name], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
+            }
 
             var api = Path.Combine(root, "src", "Apps", "Apis", "Orders");
             File.Exists(Path.Combine(api, "Composition", "DependencyInjection", "ModuleAppSettings.cs")).Should().BeFalse();
@@ -1399,12 +1532,18 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             }
             finally
             {
-                if (Directory.Exists(isolated)) Directory.Delete(isolated, true);
+                if (Directory.Exists(isolated))
+                {
+                    Directory.Delete(isolated, true);
+                }
             }
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -1495,7 +1634,15 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         finally
         {
             foreach (var root in roots)
-                if (Directory.Exists(root)) Directory.Delete(root, true);
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
         }
     }
+
+    [GeneratedRegex(@"""_build"", ""build\\_build\.csproj"", ""(\{[0-9A-Fa-f-]+\})""", RegexOptions.None, 1000)]
+    private static partial Regex BuildProjectIdRegex();
 }

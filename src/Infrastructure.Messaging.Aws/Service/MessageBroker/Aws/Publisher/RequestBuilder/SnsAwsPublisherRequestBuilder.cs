@@ -62,7 +62,10 @@ public sealed class SnsAwsPublisherRequestBuilder(
             + (value.DataType?.Utf8ByteCount() ?? 0)
             + (value.StringValue?.Utf8ByteCount() ?? 0);
 
-        if (value.BinaryValue != null) size += (int)value.BinaryValue.Length;
+        if (value.BinaryValue != null)
+        {
+            size += (int)value.BinaryValue.Length;
+        }
 
         return size;
     }
@@ -72,7 +75,9 @@ public sealed class SnsAwsPublisherRequestBuilder(
     protected override PublishBatchRequest CreateBatchRequest(OutboundMessage[] messages)
     {
         if (messages.Length == 0)
+        {
             throw new EmptyArgumentException(nameof(messages));
+        }
 
         // Get the destination from the first message (all should have same destination)
         var destinationTopicArn = BuildDestinationAddress(messages[0].Destination);
@@ -81,7 +86,8 @@ public sealed class SnsAwsPublisherRequestBuilder(
             .Select((message, index) => CreateBatchEntry(index.ToString(), message))
             .ToList();
 
-        return new PublishBatchRequest {
+        return new PublishBatchRequest
+        {
             TopicArn = destinationTopicArn,
             PublishBatchRequestEntries = publishBatchRequestEntries
         };

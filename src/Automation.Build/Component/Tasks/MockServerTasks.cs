@@ -38,12 +38,36 @@ public static partial class MockServerTasks
         int? port, IEnumerable<string> expectations, string? recordFile, string? verbosity, string? extra, bool ui = true)
     {
         var args = new List<string>();
-        if (port is { } p) args.AddRange(["--port", p.ToString()]);
-        foreach (var expectation in expectations) args.AddRange(["--expectations", expectation]);
-        if (!string.IsNullOrWhiteSpace(recordFile)) args.AddRange(["--record", recordFile]);
-        if (!string.IsNullOrWhiteSpace(verbosity)) args.AddRange(["--verbosity", verbosity]);
-        if (!ui) args.Add("--no-ui");
-        if (!string.IsNullOrWhiteSpace(extra)) args.AddRange(extra.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (port is { } p)
+        {
+            args.AddRange(["--port", p.ToString()]);
+        }
+
+        foreach (var expectation in expectations)
+        {
+            args.AddRange(["--expectations", expectation]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(recordFile))
+        {
+            args.AddRange(["--record", recordFile]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(verbosity))
+        {
+            args.AddRange(["--verbosity", verbosity]);
+        }
+
+        if (!ui)
+        {
+            args.Add("--no-ui");
+        }
+
+        if (!string.IsNullOrWhiteSpace(extra))
+        {
+            args.AddRange(extra.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        }
+
         return args;
     }
 
@@ -72,7 +96,9 @@ public static partial class MockServerTasks
         AbsolutePath stateFile, AbsolutePath logFile, TimeSpan timeout)
     {
         if (Read(stateFile) is { } running)
+        {
             throw new InvalidOperationException($"A mock server is already running at {running.Url} (process {running.ProcessId}); stop it first.");
+        }
 
         logFile.Parent.CreateDirectory();
         File.WriteAllText(logFile, "");
@@ -100,7 +126,10 @@ public static partial class MockServerTasks
                 return state;
             }
             if (process.HasExited)
+            {
                 throw new InvalidOperationException($"The mock server exited with code {process.ExitCode} before being ready:\n{output}");
+            }
+
             if (DateTime.UtcNow > deadline)
             {
                 Kill(process.Id);
@@ -115,9 +144,17 @@ public static partial class MockServerTasks
     /// <returns>The state, or <see langword="null"/> when none is running (a stale file is deleted).</returns>
     public static MockServerState? Read(AbsolutePath stateFile)
     {
-        if (!File.Exists(stateFile)) return null;
+        if (!File.Exists(stateFile))
+        {
+            return null;
+        }
+
         var state = JsonSerializer.Deserialize<MockServerState>(File.ReadAllText(stateFile));
-        if (state is not null && IsRunning(state.ProcessId)) return state;
+        if (state is not null && IsRunning(state.ProcessId))
+        {
+            return state;
+        }
+
         File.Delete(stateFile);
         return null;
     }
@@ -128,7 +165,11 @@ public static partial class MockServerTasks
     public static MockServerState? Stop(AbsolutePath stateFile)
     {
         var state = Read(stateFile);
-        if (state is null) return null;
+        if (state is null)
+        {
+            return null;
+        }
+
         Kill(state.ProcessId);
         File.Delete(stateFile);
         return state;

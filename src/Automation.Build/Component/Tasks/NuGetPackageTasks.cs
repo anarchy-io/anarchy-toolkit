@@ -52,7 +52,9 @@ public static class NuGetPackageTasks
             var identity = reader.GetIdentity();
             var dependencies = reader.GetPackageDependencies().SelectMany(group => group.Packages).ToArray();
             if (!packages.TryAdd(identity.Id, (path, identity, dependencies)))
+            {
                 throw new InvalidOperationException($"Multiple packages with ID '{identity.Id}' were produced.");
+            }
         }
 
         var state = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -61,7 +63,11 @@ public static class NuGetPackageTasks
         {
             if (state.TryGetValue(id, out var current))
             {
-                if (current == 1) throw new InvalidOperationException($"Package dependency cycle involving '{id}'.");
+                if (current == 1)
+                {
+                    throw new InvalidOperationException($"Package dependency cycle involving '{id}'.");
+                }
+
                 return;
             }
 
@@ -69,9 +75,16 @@ public static class NuGetPackageTasks
             var package = packages[id];
             foreach (var dependency in package.Dependencies.OrderBy(d => d.Id, StringComparer.OrdinalIgnoreCase))
             {
-                if (!packages.TryGetValue(dependency.Id, out var target)) continue;
+                if (!packages.TryGetValue(dependency.Id, out var target))
+                {
+                    continue;
+                }
+
                 if (dependency.VersionRange is not null && !dependency.VersionRange.Satisfies(target.Identity.Version))
+                {
                     throw new InvalidOperationException($"{package.Identity} requires {dependency.Id} {dependency.VersionRange}, but the batch contains {target.Identity.Version}.");
+                }
+
                 Visit(dependency.Id);
             }
 
@@ -79,7 +92,11 @@ public static class NuGetPackageTasks
             result.Add(package.Path);
         }
 
-        foreach (var id in packages.Keys.Order(StringComparer.OrdinalIgnoreCase)) Visit(id);
+        foreach (var id in packages.Keys.Order(StringComparer.OrdinalIgnoreCase))
+        {
+            Visit(id);
+        }
+
         return result;
     }
 }

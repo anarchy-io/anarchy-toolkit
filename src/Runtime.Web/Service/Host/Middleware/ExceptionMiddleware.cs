@@ -67,7 +67,9 @@ public class ExceptionMiddleware(
     {
         var services = httpContext.RequestServices;
         if (services?.GetService<IExceptionResponseMapper>() is { } mapper)
+        {
             return mapper;
+        }
 
         return new DefaultExceptionResponseMapper(
             services?.GetService<IOptions<ExceptionHandlingOptions>>()?.Value ?? new ExceptionHandlingOptions(),

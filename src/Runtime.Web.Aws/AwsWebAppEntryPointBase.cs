@@ -79,7 +79,9 @@ public abstract class AwsWebAppEntryPointBase<T> :
         finally
         {
             if (_hostServicesForFlush is { } services)
+            {
                 await services.FlushMetricsAsync();
+            }
         }
     }
 
@@ -112,6 +114,7 @@ public abstract class AwsWebAppEntryPointBase<T> :
     /// <param name="builder">The generic host builder. The base implementation does nothing.</param>
     protected override void Init(IHostBuilder builder)
     {
+        // Method intentionally left empty.
     }
 
     /// <summary>
@@ -122,7 +125,7 @@ public abstract class AwsWebAppEntryPointBase<T> :
     /// <exception cref="Anarchy.Toolkit.Runtime.Host.Exceptions.AppNameNotResolvedException">The assembly name cannot be resolved.</exception>
     protected virtual string GetAppName()
     {
-        return GetType().Assembly.GetName().Name?.Split(".").Last() ??
+        return GetType().Assembly.GetName().Name?.Split(".")[^1] ??
                throw new AppNameNotResolvedException(GetType());
     }
 

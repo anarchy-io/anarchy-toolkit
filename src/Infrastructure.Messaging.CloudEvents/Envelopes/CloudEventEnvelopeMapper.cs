@@ -75,7 +75,11 @@ public class CloudEventEnvelopeMapper(
     public CloudEvent ToCloudEvent(IEventEnvelope envelope, string id, Uri? source = null,
                                   string? dataContentType = null, Uri? dataSchema = null)
     {
-        if (string.IsNullOrWhiteSpace(id)) throw new EmptyArgumentException(nameof(id));
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            throw new EmptyArgumentException(nameof(id));
+        }
+
         return CreateCloudEvent(envelope, id, source, dataContentType, dataSchema);
     }
 
@@ -85,7 +89,8 @@ public class CloudEventEnvelopeMapper(
         ArgumentNullException.ThrowIfNull(envelope);
         var version = MapSpecVersionToCloudEvent(envelope);
         var (aggregateName, persistedIdName, contextKeys) = GetMappingAttributeNames(version);
-        var result = new CloudEvent(version) {
+        var result = new CloudEvent(version)
+        {
             Id = MapIdToCloudEvent(envelope, id),
             Source = MapSourceToCloudEvent(envelope, source),
             Type = MapTypeToCloudEvent(envelope),
@@ -100,10 +105,16 @@ public class CloudEventEnvelopeMapper(
 
         foreach (var (name, value) in MapCustomAttributesToCloudEvent(envelope))
         {
-            if (contextKeys.Contains(name)) continue;
+            if (contextKeys.Contains(name))
+            {
+                continue;
+            }
+
             ValidateExtensionName(name, version);
             if (name == aggregateName || name == persistedIdName || value is null || result.GetAttribute(name) is not null)
+            {
                 throw new InvalidCloudEventMappingException(name);
+            }
 
             result[name] = value;
         }
@@ -127,20 +138,30 @@ public class CloudEventEnvelopeMapper(
         var data = MapDataFromCloudEvent(cloudEvent);
         var aggregateType = MapAggregateTypeFromCloudEvent(cloudEvent, aggregateName);
         var persistedId = MapPersistedIdFromCloudEvent(cloudEvent, persistedIdName);
-        var customAttributes = new Dictionary<string, string>(StringComparer.Ordinal) {
+        var customAttributes = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
             [IdContextAttributeName] = eventId,
             [SourceContextAttributeName] = source.OriginalString,
             [SpecVersionContextAttributeName] = version.VersionId
         };
-        if (dataContentType is not null) customAttributes.Add(DataContentTypeContextAttributeName, dataContentType);
-        if (dataSchema is not null) customAttributes.Add(DataSchemaContextAttributeName, dataSchema.OriginalString);
+        if (dataContentType is not null)
+        {
+            customAttributes.Add(DataContentTypeContextAttributeName, dataContentType);
+        }
+
+        if (dataSchema is not null)
+        {
+            customAttributes.Add(DataSchemaContextAttributeName, dataSchema.OriginalString);
+        }
 
         foreach (var (name, value) in MapCustomAttributesFromCloudEvent(cloudEvent, aggregateName, persistedIdName))
         {
             ValidateExtensionName(name, cloudEvent.SpecVersion);
             if (contextKeys.Contains(name) || name == aggregateName || name == persistedIdName || value is null ||
                 !customAttributes.TryAdd(name, value))
+            {
                 throw new InvalidCloudEventMappingException(name);
+            }
         }
 
         return persistedId is { } id
@@ -242,7 +263,8 @@ public class CloudEventEnvelopeMapper(
         => RequiredString(cloudEvent[attributeName] as string, attributeName);
 
     protected virtual long? MapPersistedIdFromCloudEvent(CloudEvent cloudEvent, string attributeName)
-        => cloudEvent[attributeName] switch {
+        => cloudEvent[attributeName] switch
+        {
             null => null,
             string id when long.TryParse(id, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) => value,
             _ => throw new InvalidCloudEventMappingException(attributeName)
@@ -254,7 +276,10 @@ public class CloudEventEnvelopeMapper(
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (attribute, value) in cloudEvent.GetPopulatedAttributes())
         {
-            if (!attribute.IsExtension || attribute.Name == aggregateTypeName || attribute.Name == persistedIdName) continue;
+            if (!attribute.IsExtension || attribute.Name == aggregateTypeName || attribute.Name == persistedIdName)
+            {
+                continue;
+            }
 
             result.Add(attribute.Name, attribute.Format(value));
         }
@@ -271,9 +296,12 @@ public class CloudEventEnvelopeMapper(
     private static Uri? GetRetainedUri(IEventEnvelope envelope, string name, UriKind kind)
     {
         var value = GetRetainedContext(envelope, name);
-        return value is null ? null : Uri.TryCreate(value, kind, out var uri)
-            ? uri
-            : throw new InvalidCloudEventMappingException(name);
+        if (value is null)
+        {
+            return null;
+        }
+
+        return Uri.TryCreate(value, kind, out var uri) ? uri : throw new InvalidCloudEventMappingException(name);
     }
 
     private (string Aggregate, string PersistedId, HashSet<string> ContextKeys) GetMappingAttributeNames(CloudEventsSpecVersion version)
@@ -282,7 +310,11 @@ public class CloudEventEnvelopeMapper(
         var persisted = PersistedIdAttributeName;
         ValidateExtensionName(aggregate, version);
         ValidateExtensionName(persisted, version);
-        if (aggregate == persisted) throw new InvalidCloudEventMappingException(persisted);
+        if (aggregate == persisted)
+        {
+            throw new InvalidCloudEventMappingException(persisted);
+        }
+
         var contextKeys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var key in new[] {
                      IdContextAttributeName, SourceContextAttributeName, SpecVersionContextAttributeName,
@@ -291,7 +323,9 @@ public class CloudEventEnvelopeMapper(
         {
             if (string.IsNullOrWhiteSpace(key) || IsReservedName(key, version) || key == aggregate || key == persisted ||
                 !contextKeys.Add(key))
+            {
                 throw new InvalidCloudEventMappingException(key);
+            }
         }
 
         return (aggregate, persisted, contextKeys);
@@ -299,7 +333,11 @@ public class CloudEventEnvelopeMapper(
 
     private static void ValidateExtensionName(string name, CloudEventsSpecVersion version)
     {
-        if (IsReservedName(name, version)) throw new InvalidCloudEventMappingException(name);
+        if (IsReservedName(name, version))
+        {
+            throw new InvalidCloudEventMappingException(name);
+        }
+
         try { CloudEventAttribute.CreateExtension(name, CloudEventAttributeType.String); }
         catch (ArgumentException ex) { throw new InvalidCloudEventMappingException(name, ex); }
     }
@@ -309,18 +347,25 @@ public class CloudEventEnvelopeMapper(
 
     private static string? ValidateJsonContentType(string? value)
     {
-        if (value is null) return null;
+        if (value is null)
+        {
+            return null;
+        }
 
         ContentType contentType;
         try { contentType = new ContentType(value); }
         catch (FormatException ex) { throw new InvalidCloudEventMappingException("datacontenttype", ex); }
         if (!contentType.MediaType.Equals(JsonContentType, StringComparison.OrdinalIgnoreCase) &&
             !contentType.MediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase))
+        {
             throw new InvalidCloudEventMappingException("datacontenttype");
+        }
+
         return value;
     }
 
-    private static JToken? ToJsonData(object? data) => data switch {
+    private static JToken? ToJsonData(object? data) => data switch
+    {
         null or JValue { Type: JTokenType.Null } => null,
         byte[] or JValue { Type: JTokenType.Bytes } => throw new InvalidCloudEventMappingException("data"),
         JToken token => token.DeepClone(),

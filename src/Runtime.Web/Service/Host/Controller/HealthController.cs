@@ -52,7 +52,8 @@ public class HealthController(
             var report = await HealthCheckReport.RunAsync(reports, cancellationToken);
             var response = HealthCheckReportOutput.FromDto(report);
 
-            telemetry.RecordDuration(caller, timer.Elapsed, [new("success", response.Passed)]);
+            telemetry.RecordDuration(caller, timer.Elapsed,
+                new KeyValuePair<string, object?>("success", response.Passed));
 
             return response.Passed
                 ? Ok(response)
@@ -60,7 +61,7 @@ public class HealthController(
         }
         catch (Exception ex)
         {
-            telemetry.RecordDuration(caller, timer.Elapsed, [new("success", false)]);
+            telemetry.RecordDuration(caller, timer.Elapsed, new KeyValuePair<string, object?>("success", false));
             telemetry.Log(LogLevel.Error, caller, ex, "Failed to check health for registered services");
             return Problem(ex.Message);
         }

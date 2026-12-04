@@ -56,9 +56,16 @@ public sealed class ScaffoldWizard(IToolPrompter prompter)
         var app = EntryPointWizard.Ask(prompter, new ApplicationSpec(kind, name, swaggerTheme) { Swagger = swagger });
         prompter.ShowScaffold(workspace, app);
 
-        if (!prompter.Confirm($"Add the {Labels.Of(kind)}?", true)) return null;
+        if (!prompter.Confirm($"Add the {Labels.Of(kind)}?", true))
+        {
+            return null;
+        }
+
         if (kind == ApplicationKind.Api)
+        {
             SaveSwaggerPreferences = prompter.Confirm(swagger ? "Save these Swagger preferences?" : "Save this Swagger preference?", false);
+        }
+
         return app;
     }
 }

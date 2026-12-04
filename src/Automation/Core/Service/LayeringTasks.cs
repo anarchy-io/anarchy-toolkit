@@ -45,12 +45,22 @@ public static partial class LayeringTasks
     {
         ArgumentNullException.ThrowIfNull(layout);
         var path = NormalizePath(relativePath);
-        if (!IsWithin(path, NormalizePath(layout.Root))) return null;
-        if (layout.Mode == LayeringMode.Prefix) return PrefixOf(projectName);
+        if (!IsWithin(path, NormalizePath(layout.Root)))
+        {
+            return null;
+        }
+
+        if (layout.Mode == LayeringMode.Prefix)
+        {
+            return PrefixOf(projectName);
+        }
 
         foreach (var (folder, layer) in layout.ApplicationFolders.OrderByDescending(entry => entry.Key.Length))
         {
-            if (IsWithin(path, NormalizePath(folder))) return layer;
+            if (IsWithin(path, NormalizePath(folder)))
+            {
+                return layer;
+            }
         }
 
         return layout.LibraryRoot is { } library ? GetFolderLayer(path, library) ?? string.Empty : string.Empty;
@@ -107,7 +117,11 @@ public static partial class LayeringTasks
     public static string NormalizePath(string path)
     {
         var normalized = path.Replace('\\', '/').TrimEnd('/');
-        while (normalized.StartsWith("./", StringComparison.Ordinal)) normalized = normalized[2..];
+        while (normalized.StartsWith("./", StringComparison.Ordinal))
+        {
+            normalized = normalized[2..];
+        }
+
         return normalized is "" ? "." : normalized;
     }
 
@@ -127,9 +141,21 @@ public static partial class LayeringTasks
     {
         var path = relativePath.Replace('\\', '/');
         var prefix = root.Replace('\\', '/').TrimEnd('/');
-        while (prefix.StartsWith("./", StringComparison.Ordinal)) prefix = prefix[2..];
-        while (path.StartsWith("./", StringComparison.Ordinal)) path = path[2..];
-        if (prefix is "" or ".") return path.StartsWith("../", StringComparison.Ordinal) ? null : path;
+        while (prefix.StartsWith("./", StringComparison.Ordinal))
+        {
+            prefix = prefix[2..];
+        }
+
+        while (path.StartsWith("./", StringComparison.Ordinal))
+        {
+            path = path[2..];
+        }
+
+        if (prefix is "" or ".")
+        {
+            return path.StartsWith("../", StringComparison.Ordinal) ? null : path;
+        }
+
         prefix += "/";
         return path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? path[prefix.Length..] : null;
     }

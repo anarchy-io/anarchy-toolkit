@@ -30,7 +30,8 @@ public class KafkaMessageMapperTest
     [Fact]
     public void FromKafka_WhenNoIdHeader_UsesRecordLocation()
     {
-        var record = new ConsumeResult<string, string> {
+        var record = new ConsumeResult<string, string>
+        {
             Topic = "orders",
             Partition = new Partition(1),
             Offset = new Offset(7),

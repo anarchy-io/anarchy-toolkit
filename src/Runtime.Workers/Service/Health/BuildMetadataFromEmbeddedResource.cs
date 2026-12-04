@@ -27,7 +27,9 @@ public class BuildMetadataFromEmbeddedResource : IBuildMetadata
     public BuildMetadataFromEmbeddedResource(Assembly assembly)
     {
         if (assembly is null)
+        {
             throw new ArgumentNullException(nameof(assembly));
+        }
 
         ApplicationName = assembly.GetName().Name!;
         ApplicationVersion = assembly.GetName().Version!.ToString();
@@ -79,7 +81,6 @@ public class BuildMetadataFromEmbeddedResource : IBuildMetadata
 
     private static BuildMetadata ReadMetadata(Assembly assembly)
     {
-        var reader = new BuildMetadataReader();
         return BuildMetadataReader.ReadMetadata(assembly);
     }
 

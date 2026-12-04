@@ -34,7 +34,8 @@ public record UowTransactionLocalEvent : LocalEventEnvelope
         StorageConnectionEnvelopeBase<TDbConnection> connectionEnvelope, string eventSource)
         where TDbConnection : DbConnection
     {
-        return new UowTransactionLocalEvent {
+        return new UowTransactionLocalEvent
+        {
             EventSource = eventSource,
             ConnectionInstanceType = connectionEnvelope.InstanceType,
             ConnectionId = connectionEnvelope.ConnectionId,

@@ -63,7 +63,8 @@ public static class InboundMessageMapper
             return message.Body;
         }
 
-        return typeAttr?.StringValue.ToEnumValue(CompressionType.Uncompressed, caseSensitiveSearch: false) switch {
+        return typeAttr?.StringValue.ToEnumValue(CompressionType.Uncompressed, caseSensitiveSearch: false) switch
+        {
             CompressionType.Gzip => CompressionHelper.DecompressToUtf8(binaryStream, CompressionType.Gzip),
             CompressionType.Zlib => CompressionHelper.DecompressToUtf8(binaryStream, CompressionType.Zlib),
             _ => message.Body

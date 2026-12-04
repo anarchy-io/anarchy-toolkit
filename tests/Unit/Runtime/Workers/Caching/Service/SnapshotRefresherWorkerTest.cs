@@ -43,7 +43,8 @@ public sealed class SnapshotRefresherWorkerTest : IDisposable
     {
         var loader = new ScriptedLoader<Carriers>(_ => new TaskCompletionSource<Carriers>().Task);
         await using var provider = Build(services => services.AddSingleton(loader)
-            .AddSnapshotLoader<Carriers, ScriptedLoaderAdapter<Carriers>>(_ => new SnapshotLoaderOptions {
+            .AddSnapshotLoader<Carriers, ScriptedLoaderAdapter<Carriers>>(_ => new SnapshotLoaderOptions
+            {
                 Timeout = TimeSpan.FromMilliseconds(100)
             }));
 
@@ -100,7 +101,11 @@ public sealed class SnapshotRefresherWorkerTest : IDisposable
         var bothStarted = new TaskCompletionSource();
         async Task<T> LoadTogether<T>(T value)
         {
-            if (Interlocked.Increment(ref started) == 2) bothStarted.SetResult();
+            if (Interlocked.Increment(ref started) == 2)
+            {
+                bothStarted.SetResult();
+            }
+
             await bothStarted.Task;
             return value;
         }

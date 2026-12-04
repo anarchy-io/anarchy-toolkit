@@ -25,9 +25,11 @@ public sealed class GeneratedLambdaEntryPointTest
             Directory.CreateDirectory(api);
             Directory.CreateDirectory(runner);
             var app = new ApplicationSpec(ApplicationKind.Api, "Orders") { ApiLambda = true, Swagger = false };
-            var context = new ApplicationContext(app, "Orders", "App.Orders", null, (5000, 5001), null) {
+            var context = new ApplicationContext(app, "Orders", "App.Orders", null, (5000, 5001), null)
+            {
                 LayeringMode = LayeringMode.Folder,
-                Extras = new ScaffoldExtras {
+                Extras = new ScaffoldExtras
+                {
                     HostBuilderHooks = new PresetCode { Lines = ["TestHook.Configure(builder)"] }
                 }
             };
@@ -117,7 +119,11 @@ public sealed class GeneratedLambdaEntryPointTest
     {
         using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
         var start = new ProcessStartInfo("dotnet") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
         start.Environment["DOTNET_ENVIRONMENT"] = "Development";
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         start.Environment["AuthService__Host"] = "https://auth.example.local/";
@@ -147,7 +153,13 @@ public sealed class GeneratedLambdaEntryPointTest
     private static string FindRepository()
     {
         for (var directory = new DirectoryInfo(Directory.GetCurrentDirectory()); directory is not null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, "Anarchy.Toolkit.sln"))) return directory.FullName;
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Anarchy.Toolkit.sln")))
+            {
+                return directory.FullName;
+            }
+        }
+
         throw new InvalidOperationException("The toolkit solution was not found.");
     }
 }

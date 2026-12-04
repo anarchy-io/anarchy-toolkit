@@ -76,7 +76,9 @@ public class HealthCheckBaseTest
         protected override async Task CheckAsync(CancellationToken cancellationToken)
         {
             if (ExceptionToThrow is not null)
+            {
                 throw ExceptionToThrow;
+            }
 
             await Task.Delay(Delay, cancellationToken);
         }

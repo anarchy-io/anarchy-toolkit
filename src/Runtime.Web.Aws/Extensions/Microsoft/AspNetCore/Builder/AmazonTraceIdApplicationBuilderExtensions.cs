@@ -38,7 +38,9 @@ public static class AmazonTraceIdApplicationBuilderExtensions
                 }
 
                 using (traceScope)
+                {
                     await next.Invoke();
+                }
 
                 if (!context.Response.HasStarted)
                 {

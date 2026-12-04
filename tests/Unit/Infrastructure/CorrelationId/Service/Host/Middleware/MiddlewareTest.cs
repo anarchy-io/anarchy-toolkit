@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.CorrelationId.Service.Host.Middleware;
 
-public class MiddlewareTest : IDisposable
+public sealed class MiddlewareTest : IDisposable
 {
     private IHost _host = default!;
     private TestServer _testServer = default!;
@@ -29,12 +29,16 @@ public class MiddlewareTest : IDisposable
                .ConfigureServices(services => {
                    services.AddCorrelationId(options ?? new CorrelationIdOptions());
                    if (loggerProvider is not null)
+                   {
                        services.AddLogging(logging => logging.AddProvider(loggerProvider));
+                   }
                })
                .Configure(app => {
                    app.UseCorrelationId();
                    if (next is not null)
+                   {
                        app.Run(next);
+                   }
                }))
            .Start();
 
@@ -112,7 +116,8 @@ public class MiddlewareTest : IDisposable
     public async Task CorrelationMiddleware_AddsConfiguredPropertiesToProviderNeutralScopeAcrossAwait()
     {
         var loggerProvider = new ScopeCapturingLoggerProvider();
-        var options = new CorrelationIdOptions {
+        var options = new CorrelationIdOptions
+        {
             CorrelationIdHeaderName = "X-Request-Id",
             AttemptIdHeaderName = "X-Request-Attempt",
             CorrelationIdPropertyName = "RequestId",
@@ -181,7 +186,9 @@ public class MiddlewareTest : IDisposable
                                     Func<TState, Exception?, string> formatter)
             {
                 if (!string.Equals(formatter(state, exception), "Request handled", StringComparison.Ordinal))
+                {
                     return;
+                }
 
                 var scopes = new List<object?>();
                 provider._scopeProvider.ForEachScope(static (scope, collection) => collection.Add(scope), scopes);

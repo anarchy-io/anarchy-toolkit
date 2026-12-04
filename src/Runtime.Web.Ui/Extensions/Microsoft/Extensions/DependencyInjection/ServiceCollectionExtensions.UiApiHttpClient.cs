@@ -34,7 +34,8 @@ public static partial class ServiceCollectionExtensions
                 client.DefaultRequestHeaders.AcceptEncoding.Add(new StringWithQualityHeaderValue("gzip"));
                 client.DefaultRequestHeaders.AcceptEncoding.Add(new StringWithQualityHeaderValue("br"));
             })
-                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler {
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+                {
                     AutomaticDecompression =
                         DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
                 });

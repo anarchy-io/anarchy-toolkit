@@ -29,7 +29,11 @@ public static class LocalPorts
         var next = first;
         foreach (var item in items)
         {
-            while (used.Contains(next) || used.Contains(next + 1)) next += 2;
+            while (used.Contains(next) || used.Contains(next + 1))
+            {
+                next += 2;
+            }
+
             result[item] = (next, next + 1);
             next += 2;
         }
@@ -43,7 +47,11 @@ public static class LocalPorts
     /// <returns><see langword="true"/> when the port could be bound.</returns>
     public static bool IsAvailable(int port)
     {
-        if (port is < IPEndPoint.MinPort or > IPEndPoint.MaxPort) return false;
+        if (port is < IPEndPoint.MinPort or > IPEndPoint.MaxPort)
+        {
+            return false;
+        }
+
         try
         {
             var listener = new TcpListener(IPAddress.Loopback, port);
@@ -69,8 +77,15 @@ public static class LocalPorts
     {
         for (var port = preferred; port < preferred + maxAttempts && port <= IPEndPoint.MaxPort; port++)
         {
-            if (used?.Contains(port) == true) continue;
-            if (IsAvailable(port)) return port;
+            if (used?.Contains(port) == true)
+            {
+                continue;
+            }
+
+            if (IsAvailable(port))
+            {
+                return port;
+            }
         }
 
         var listener = new TcpListener(IPAddress.Loopback, 0);

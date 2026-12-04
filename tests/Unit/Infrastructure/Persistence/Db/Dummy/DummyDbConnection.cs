@@ -41,7 +41,11 @@ public sealed class DummyDbConnection(string connectionString) : DbConnection
 
     protected override DbTransaction BeginDbTransaction(IsolationLevel isolationLevel)
     {
-        if (BeginFailure is not null) throw BeginFailure;
+        if (BeginFailure is not null)
+        {
+            throw BeginFailure;
+        }
+
         var transaction = new DummyDbTransaction(this);
         Transactions.Add(transaction);
         return transaction;
@@ -53,7 +57,11 @@ public sealed class DummyDbConnection(string connectionString) : DbConnection
     {
         _state = ConnectionState.Closed;
         IsDisposed = true;
-        if (disposing && DisposeFailure is not null) throw DisposeFailure;
+        if (disposing && DisposeFailure is not null)
+        {
+            throw DisposeFailure;
+        }
+
         base.Dispose(disposing);
     }
 }

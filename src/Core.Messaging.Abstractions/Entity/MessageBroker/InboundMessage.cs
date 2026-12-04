@@ -97,16 +97,24 @@ public record InboundMessage : IEntity
         IReadOnlyDictionary<string, string>? attributes = null)
     {
         if (string.IsNullOrWhiteSpace(id))
+        {
             throw new EmptyArgumentException(nameof(id));
+        }
 
         if (string.IsNullOrWhiteSpace(brokerReference))
+        {
             throw new EmptyArgumentException(nameof(brokerReference));
+        }
 
         if (string.IsNullOrWhiteSpace(message))
+        {
             throw new EmptyArgumentException(nameof(message));
+        }
 
         if (string.IsNullOrWhiteSpace(source))
+        {
             throw new EmptyArgumentException(nameof(source));
+        }
 
         Id = id;
         BrokerReference = brokerReference;

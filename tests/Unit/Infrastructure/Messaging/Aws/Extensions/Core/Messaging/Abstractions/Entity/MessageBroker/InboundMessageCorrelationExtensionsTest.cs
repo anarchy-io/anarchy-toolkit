@@ -18,7 +18,8 @@ public class InboundMessageCorrelationExtensionsTest
             "receipt",
             "body",
             "queue",
-            attributes: new Dictionary<string, string> {
+            attributes: new Dictionary<string, string>
+            {
                 ["CorrelationId"] = "message-correlation",
                 ["AttemptId"] = "message-attempt"
             });
@@ -42,7 +43,8 @@ public class InboundMessageCorrelationExtensionsTest
             "receipt",
             "body",
             "queue",
-            attributes: new Dictionary<string, string> {
+            attributes: new Dictionary<string, string>
+            {
                 ["RequestId"] = "message-correlation",
                 ["RequestAttempt"] = "message-attempt"
             });

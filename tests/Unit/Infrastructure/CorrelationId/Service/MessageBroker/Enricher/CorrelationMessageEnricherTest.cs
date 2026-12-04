@@ -14,7 +14,8 @@ public class CorrelationMessageEnricherTest
     [Fact]
     public void Enrich_WritesTheAmbientIdsUnderTheAttributeNames_NotTheHeaderOrPropertyNames()
     {
-        var options = new CorrelationIdOptions {
+        var options = new CorrelationIdOptions
+        {
             CorrelationIdAttributeName = "Acme-CorrelationId",
             AttemptIdAttributeName = "Acme-AttemptId"
         };
@@ -24,7 +25,8 @@ public class CorrelationMessageEnricherTest
         {
             var result = new CorrelationMessageEnricher(options).Enrich(new OutboundMessage("id", "orders", "body"));
 
-            result.Attributes.Should().BeEquivalentTo(new Dictionary<string, string> {
+            result.Attributes.Should().BeEquivalentTo(new Dictionary<string, string>
+            {
                 ["Acme-CorrelationId"] = "correlation",
                 ["Acme-AttemptId"] = "attempt"
             });

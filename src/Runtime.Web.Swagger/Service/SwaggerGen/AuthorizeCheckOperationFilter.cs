@@ -26,7 +26,10 @@ public class AuthorizeCheckOperationFilter : IOperationFilter
             .OfType<AllowAnonymousAttribute>()
             .Any();
 
-        if (allowAnon) return;
+        if (allowAnon)
+        {
+            return;
+        }
 
         var authorizeAttrs = context.MethodInfo
             .GetCustomAttributes(true)
@@ -36,7 +39,10 @@ public class AuthorizeCheckOperationFilter : IOperationFilter
                 .OfType<AuthorizeAttribute>() ?? Array.Empty<AuthorizeAttribute>())
             .ToArray();
 
-        if (authorizeAttrs.Length == 0) return;
+        if (authorizeAttrs.Length == 0)
+        {
+            return;
+        }
 
         operation.Responses?.TryAdd("401", new OpenApiResponse { Description = "Unauthorized" });
         operation.Responses?.TryAdd("403", new OpenApiResponse { Description = "Forbidden" });

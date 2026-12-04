@@ -34,7 +34,10 @@ public sealed class RequestRecorder
     /// <summary>The recorded requests, oldest first.</summary>
     public IReadOnlyList<RecordedRequest> All {
         get {
-            lock (_lock) return _requests.ToList();
+            lock (_lock)
+            {
+                return _requests.ToList();
+            }
         }
     }
 
@@ -46,8 +49,15 @@ public sealed class RequestRecorder
         {
             request.Sequence = ++_sequence;
             _requests.AddLast(request);
-            if (_limit > 0 && _requests.Count > _limit) _requests.RemoveFirst();
-            if (_file is not null) System.IO.File.AppendAllText(_file, JsonSerializer.Serialize(request, MockServerJson.Compact) + "\n");
+            if (_limit > 0 && _requests.Count > _limit)
+            {
+                _requests.RemoveFirst();
+            }
+
+            if (_file is not null)
+            {
+                System.IO.File.AppendAllText(_file, JsonSerializer.Serialize(request, MockServerJson.Compact) + "\n");
+            }
         }
     }
 

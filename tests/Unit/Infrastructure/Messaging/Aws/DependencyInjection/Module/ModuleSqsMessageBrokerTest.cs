@@ -16,7 +16,8 @@ public class ModuleSqsMessageBrokerTest
     public void RegisterServices_ResolvesOptionsFromConfigurationAndRegistersKeyedPublisher()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> {
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
                 ["Messaging:Region"] = "eu-west-1",
                 ["Messaging:AccountId"] = "123456789012",
             })

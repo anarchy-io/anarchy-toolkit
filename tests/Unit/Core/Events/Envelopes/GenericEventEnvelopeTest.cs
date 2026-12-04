@@ -14,7 +14,8 @@ public class GenericEventEnvelopeTest : EventEnvelopeTestBase
         string? expectedTypeEvent = null,
         Dictionary<string, Type?>? expectedPayloadProperties = null)
         : base(expectedTypeAggregate ?? "generic", expectedTypeEvent ?? "some_type",
-            expectedPayloadProperties ?? new Dictionary<string, Type?> {
+            expectedPayloadProperties ?? new Dictionary<string, Type?>
+            {
                 ["MyString"] = typeof(string),
                 ["MyNumber"] = typeof(long),
                 ["MyNull"] = null,

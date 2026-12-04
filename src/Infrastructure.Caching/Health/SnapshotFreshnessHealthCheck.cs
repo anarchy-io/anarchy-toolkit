@@ -28,6 +28,8 @@ public sealed class SnapshotFreshnessHealthCheck<T>(ISnapshotCache<T> cache, Sna
         var age = timeProvider.GetUtcNow() - snapshot.RefreshedAt;
 
         if (age > options.MaxAge)
+        {
             throw new SnapshotStaleException(options.Key, age, options.MaxAge);
+        }
     }
 }

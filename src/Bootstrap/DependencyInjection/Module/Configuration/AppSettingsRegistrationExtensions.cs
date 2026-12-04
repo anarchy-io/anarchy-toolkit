@@ -22,7 +22,9 @@ public static class AppSettingsRegistrationExtensions
         where TSettings : class, IAppSettings
     {
         if (services.Any(descriptor => descriptor.ServiceType == typeof(Registration<TModule, TSettings>)))
+        {
             return services;
+        }
 
         services.UseModule<TModule>(configuration, environment);
         services.AddSingleton(new Registration<TModule, TSettings>());

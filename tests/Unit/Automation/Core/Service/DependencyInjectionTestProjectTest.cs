@@ -8,7 +8,8 @@ namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Service;
 
 public class DependencyInjectionTestProjectTest
 {
-    private static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string> {
+    private static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string>
+    {
         ["Anarchy.Toolkit.Testing.Runtime.Web"] = "1.0.0"
     });
     private static readonly ApplicationSpec App = new(ApplicationKind.Api, "Orders");

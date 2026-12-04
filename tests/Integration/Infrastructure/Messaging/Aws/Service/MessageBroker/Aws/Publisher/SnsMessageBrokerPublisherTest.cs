@@ -45,7 +45,8 @@ public class SnsMessageBrokerPublisherTest : TestCaseBase
             var publisher = await CreatePublisherAsync(broker, topicName);
             var outbound = new OutboundMessageBuilder(topicName, MessageSource).Build(
                 payload,
-                attributes: new Dictionary<string, string> {
+                attributes: new Dictionary<string, string>
+                {
                     ["EventType"] = "OrderCreated",
                     ["CorrelationId"] = correlationId
                 });
@@ -99,7 +100,8 @@ public class SnsMessageBrokerPublisherTest : TestCaseBase
             var batch = expectedPayloads
                 .Select((body, index) => builder.Build(
                     body,
-                    attributes: new Dictionary<string, string> {
+                    attributes: new Dictionary<string, string>
+                    {
                         ["Sequence"] = (index + 1).ToString()
                     }))
                 .ToArray();
@@ -134,7 +136,7 @@ public class SnsMessageBrokerPublisherTest : TestCaseBase
         var topic = await broker.ClientSns.FindTopicAsync(topicName);
         topic.Should().NotBeNull();
 
-        var arnParts = topic!.TopicArn.Split(':');
+        var arnParts = topic.TopicArn.Split(':');
         var accountId = arnParts.Length > 4 && !string.IsNullOrWhiteSpace(arnParts[4])
             ? arnParts[4]
             : DefaultAccountId;
@@ -194,7 +196,8 @@ public class SnsMessageBrokerPublisherTest : TestCaseBase
 
     private sealed record MotoAwsAppSettings : IAwsAppSettings
     {
-        public AwsSettings Aws { get; init; } = new() {
+        public AwsSettings Aws { get; init; } = new()
+        {
             RegionName = Region,
             ApiVersion = "2012-11-05",
             AccountId = DefaultAccountId,

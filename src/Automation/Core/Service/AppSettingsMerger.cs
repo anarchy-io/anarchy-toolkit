@@ -164,6 +164,6 @@ public static class AppSettingsMerger
     /// <returns><see langword="true"/> if any segment is ignored.</returns>
     public static bool IsInIgnoredDirectory(string relativePath) =>
         relativePath
-            .Split('/', '\\')
+            .Split(['/', '\\'])
             .Any(segment => segment is "bin" or "obj" or "node_modules" || segment.StartsWith('.'));
 }

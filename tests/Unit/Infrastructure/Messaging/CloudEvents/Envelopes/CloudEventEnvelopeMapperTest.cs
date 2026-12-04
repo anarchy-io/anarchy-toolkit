@@ -297,7 +297,8 @@ public class CloudEventEnvelopeMapperTest
         var envelope = mapper.ToEnvelope(original);
         var remapped = mapper.ToCloudEvent(envelope);
 
-        envelope.CustomAttributes.Should().BeEquivalentTo(new Dictionary<string, string> {
+        envelope.CustomAttributes.Should().BeEquivalentTo(new Dictionary<string, string>
+        {
             ["meta.id"] = "1",
             ["meta.source"] = "/orders",
             ["meta.version"] = "1.0",

@@ -153,11 +153,13 @@ public class MysqlTest
     public async Task ResiliencePolicy_OnlyRetriesOutsideTransaction(bool inTransaction, int expectedAttempts)
     {
         var envelope = new Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Entity.Storage.Database.MysqlConnectionEnvelope(
-            new MySqlConnection(), DataStorageInstanceType.Writer) { IsInTransaction = inTransaction };
+            new MySqlConnection(), DataStorageInstanceType.Writer)
+        { IsInTransaction = inTransaction };
         var pool = new Mock<IDbConnectionPool<MySqlConnection>>();
         pool.Setup(x => x.ConnectAsync(It.IsAny<CancellationToken?>())).ReturnsAsync(envelope);
         var retry = new Mock<IAsyncRetryPolicyBuilder<MySqlConnection>>();
-        retry.Setup(x => x.Build()).Returns(new ResiliencePipelineBuilder().AddRetry(new RetryStrategyOptions {
+        retry.Setup(x => x.Build()).Returns(new ResiliencePipelineBuilder().AddRetry(new RetryStrategyOptions
+        {
             MaxRetryAttempts = 2,
             Delay = TimeSpan.Zero,
             ShouldHandle = new PredicateBuilder().Handle<TimeoutException>()
@@ -172,7 +174,8 @@ public class MysqlTest
 
     private sealed class Settings : IMysqlAppSettings, IResilienceAppSettings
     {
-        public DbConnectionSettings Mysql { get; init; } = new() {
+        public DbConnectionSettings Mysql { get; init; } = new()
+        {
             HostReader = new Uri("tcp://reader.local"),
             HostWriter = new Uri("tcp://writer.local"),
             Username = "user",

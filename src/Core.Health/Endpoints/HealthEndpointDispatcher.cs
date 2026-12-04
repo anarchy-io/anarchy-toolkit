@@ -66,7 +66,8 @@ public static class HealthEndpointDispatcher
         ArgumentNullException.ThrowIfNull(information);
 
         using var body = new MemoryStream();
-        var statusCode = endpoint switch {
+        var statusCode = endpoint switch
+        {
             HealthEndpoint.Instance => await writer.WriteInstanceAsync(body, context, cancellationToken),
             HealthEndpoint.Services => await writer.WriteReportAsync(body,
                 await HealthCheckReport.RunAsync(checks(), cancellationToken), context, cancellationToken),

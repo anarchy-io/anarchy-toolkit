@@ -67,7 +67,7 @@ public static class ThreadHelper
             if (completed.IsFaulted)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                throw completed.Exception!.InnerException!;
+                throw completed.Exception.InnerException!;
             }
 
             results.Add(await completed); // Will rethrow if faulted or cancelled

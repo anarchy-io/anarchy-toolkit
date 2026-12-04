@@ -96,9 +96,11 @@ public class BoilerplateTest
                 .BeTrue();
 
             if (!OperatingSystem.IsWindows())
+            {
                 File.GetUnixFileMode(Path.Combine(root, "scripts", "build.anarchy.sh"))
                     .Should()
                     .HaveFlag(UnixFileMode.UserExecute);
+            }
 
             var repeat = () => BoilerplateTasks.Create(root, "MyApp");
             repeat.Should()
@@ -107,7 +109,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -121,7 +126,8 @@ public class BoilerplateTest
             File.WriteAllText(Path.Combine(root, "build", "_build.csproj"),
                 "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
 
-            BoilerplateTasks.Create(root, "OnlyBuild", new BoilerplateOptions {
+            BoilerplateTasks.Create(root, "OnlyBuild", new BoilerplateOptions
+            {
                 Items = "solution"
             });
 
@@ -144,7 +150,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 }

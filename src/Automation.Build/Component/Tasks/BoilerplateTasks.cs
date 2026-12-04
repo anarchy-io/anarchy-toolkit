@@ -36,7 +36,8 @@ public static class BoilerplateTasks
     public static void Create(string root, string? solutionName, BoilerplateOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        SolutionScaffolder.Create(root, solutionName, new ScaffoldOptions {
+        SolutionScaffolder.Create(root, solutionName, new ScaffoldOptions
+        {
             Items = options.Items,
             Exclude = options.Exclude,
             SkillDirectories = options.SkillDirectories,
@@ -60,9 +61,13 @@ public static class BoilerplateTasks
         foreach (var file in comparisons)
         {
             if (file.Status == BoilerplateCatalog.FileStatus.Different)
+            {
                 Log.Information("{Path}: differs from the packaged file\n{Diff}", file.Path, file.Diff);
+            }
             else
+            {
                 Log.Information("{Path}: {Status}", file.Path, file.Status == BoilerplateCatalog.FileStatus.Missing ? "missing" : "identical");
+            }
         }
         return comparisons.Count(file => file.Status != BoilerplateCatalog.FileStatus.Identical);
     }

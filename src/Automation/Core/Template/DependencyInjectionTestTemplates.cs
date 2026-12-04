@@ -17,15 +17,21 @@ public static class DependencyInjectionTestTemplates
     public static IReadOnlyDictionary<string, string> Render(SolutionLayout layout, ApplicationSpec app,
         string solutionNamespace, string testDirectory)
     {
-        if (!app.IsWebHost) return new Dictionary<string, string>();
+        if (!app.IsWebHost)
+        {
+            return new Dictionary<string, string>();
+        }
 
         var projectName = layout.ProjectName(app);
         var folder = projectName.Replace('.', '/');
-        var context = new ApplicationContext(app, projectName, layout.RootNamespace(app, solutionNamespace), null, null, null) {
+        var context = new ApplicationContext(app, projectName, layout.RootNamespace(app, solutionNamespace), null, null, null)
+        {
             LayeringMode = layout.Mode
         };
-        return new Dictionary<string, string> {
-            [$"{folder}/EntryPointDependencyInjectionTest.cs"] = TemplateFiles.Render("Tests/DependencyInjectionTest.cs", new Dictionary<string, string> {
+        return new Dictionary<string, string>
+        {
+            [$"{folder}/EntryPointDependencyInjectionTest.cs"] = TemplateFiles.Render("Tests/DependencyInjectionTest.cs", new Dictionary<string, string>
+            {
                 ["TestNamespace"] = TestNamespace(solutionNamespace, $"{testDirectory}/{folder}"),
                 ["StartupType"] = $"{context.Namespace}.Composition.{context.StartupName}"
             })

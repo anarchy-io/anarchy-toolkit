@@ -261,16 +261,19 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
         int totalPublished,
         int totalFailed)
     {
-        telemetry.RecordDuration(caller, timer.Elapsed, [new("success", lastException == null)]);
+        telemetry.RecordDuration(caller, timer.Elapsed,
+            new KeyValuePair<string, object?>("success", lastException == null));
 
         if (totalPublished > 0)
         {
-            telemetry.IncrementCounter(caller, MetricSuffixes.ExecutionCount, totalPublished, [new("success", true)]);
+            telemetry.IncrementCounter(caller, MetricSuffixes.ExecutionCount, totalPublished,
+                new KeyValuePair<string, object?>("success", true));
         }
 
         if (totalFailed > 0)
         {
-            telemetry.IncrementCounter(caller, MetricSuffixes.ExecutionCount, totalFailed, [new("success", false)]);
+            telemetry.IncrementCounter(caller, MetricSuffixes.ExecutionCount, totalFailed,
+                new KeyValuePair<string, object?>("success", false));
         }
     }
 

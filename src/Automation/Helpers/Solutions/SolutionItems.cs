@@ -42,8 +42,16 @@ public static class SolutionItems
     {
         var normalized = path.Replace('\\', '/').Trim('/');
         var full = Path.Combine(root, normalized);
-        if (File.Exists(full)) return [normalized];
-        if (!Directory.Exists(full)) return [];
+        if (File.Exists(full))
+        {
+            return [normalized];
+        }
+
+        if (!Directory.Exists(full))
+        {
+            return [];
+        }
+
         return Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
             .Order(StringComparer.Ordinal);
@@ -65,19 +73,30 @@ public static class SolutionItems
             .Select(ParseFolder)
             .FirstOrDefault(folder => folder is { } found && found.Name == name &&
                                       nested.GetValueOrDefault(found.Guid) == parent);
-        if (existing is { } match) return match.Guid;
+        if (existing is { } match)
+        {
+            return match.Guid;
+        }
 
         var guid = $"{{{Guid.NewGuid().ToString().ToUpperInvariant()}}}";
         var global = lines.FindIndex(line => line == "Global");
         lines.InsertRange(global < 0 ? lines.Count : global, [$"Project(\"{FolderType}\") = \"{name}\", \"{name}\", \"{guid}\"", "EndProject"]);
-        if (parent is not null) AddNesting(lines, guid, parent);
+        if (parent is not null)
+        {
+            AddNesting(lines, guid, parent);
+        }
+
         return guid;
     }
 
     private static (string Name, string Guid)? ParseFolder(string line)
     {
         var prefix = $"Project(\"{FolderType}\") = \"";
-        if (!line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+        if (!line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
         var parts = line[prefix.Length..].Split('"');
         return parts.Length >= 5 ? (parts[0], parts[4]) : null;
     }
@@ -86,11 +105,18 @@ public static class SolutionItems
     {
         var start = lines.FindIndex(line => line.Trim() == "GlobalSection(NestedProjects) = preSolution");
         var parents = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (start < 0) return parents;
+        if (start < 0)
+        {
+            return parents;
+        }
+
         for (var index = start + 1; index < lines.Count && lines[index].Trim() != "EndGlobalSection"; index++)
         {
             var pair = lines[index].Split('=', 2, StringSplitOptions.TrimEntries);
-            if (pair.Length == 2) parents[pair[0]] = pair[1];
+            if (pair.Length == 2)
+            {
+                parents[pair[0]] = pair[1];
+            }
         }
         return parents;
     }
@@ -120,7 +146,11 @@ public static class SolutionItems
         }
         var close = lines.FindIndex(section, line => line.Trim() == "EndProjectSection");
         var entry = $"\t\t{file} = {file}";
-        if (lines.GetRange(section, close - section).Contains(entry)) return;
+        if (lines.GetRange(section, close - section).Contains(entry))
+        {
+            return;
+        }
+
         lines.Insert(close, entry);
     }
 }

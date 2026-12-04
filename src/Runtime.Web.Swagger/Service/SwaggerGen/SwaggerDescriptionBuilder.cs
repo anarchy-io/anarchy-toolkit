@@ -44,11 +44,19 @@ public static class SwaggerDescriptionBuilder
 
         var resources = new List<string>();
         if (!string.IsNullOrWhiteSpace(options.RepositoryUrl))
+        {
             resources.Add($"<li>💻 <a href='{options.RepositoryUrl}'>Codebase</a></li>");
+        }
+
         if (!string.IsNullOrWhiteSpace(options.DashboardUrl))
+        {
             resources.Add($"<li>📊 <a href='{options.DashboardUrl}'>Dashboard</a></li>");
+        }
+
         if (!string.IsNullOrWhiteSpace(options.DocumentationUrl))
+        {
             resources.Add($"<li>📄 <a href='{options.DocumentationUrl}'>Documentation</a></li>");
+        }
 
         if (resources.Count != 0)
         {

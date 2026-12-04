@@ -27,7 +27,10 @@ public static class ApplicationTemplates
         var files = RenderAll(context).App;
         var startup = $"Composition/{context.StartupName}.cs";
         if (files.TryGetValue(startup, out var startupText))
+        {
             files[startup] = PresetRendering.Startup(startupText, context);
+        }
+
         return context.SharedSettings is null
             ? files
             : files.Where(file => file.Key is not ("Composition/DependencyInjection/ModuleAppSettings.cs" or
@@ -53,12 +56,14 @@ public static class ApplicationTemplates
     /// <returns>The package IDs of each library.</returns>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> LibraryPackages(ApplicationContext context) => context.Libraries is null
         ? new Dictionary<string, IReadOnlyList<string>>()
-        : new Dictionary<string, IReadOnlyList<string>> {
+        : new Dictionary<string, IReadOnlyList<string>>
+        {
             [SolutionLayout.InfrastructureLayer] = [SharedAppSettingsTemplates.PackageId],
             [SolutionLayout.BootstrapLayer] = [SharedAppSettingsTemplates.PackageId, context.App.PackageId]
         };
 
-    private static ScaffoldFiles RenderAll(ApplicationContext context) => context.App.Kind switch {
+    private static ScaffoldFiles RenderAll(ApplicationContext context) => context.App.Kind switch
+    {
         ApplicationKind.Api => ApiTemplate.Render(context),
         ApplicationKind.Ui => UiTemplate.Render(context),
         ApplicationKind.Job => JobTemplate.Render(context),
@@ -95,7 +100,8 @@ public static class ApplicationTemplates
     /// </param>
     /// <returns>The <c>.csproj</c> content.</returns>
     public static string Library(string? lowerLayerReference, string? rootNamespace, IEnumerable<(string Id, string? Version)>? packages,
-        string? packageVersion, bool inheritBuildProperties) => ProjectFile(new ProjectSpec {
+        string? packageVersion, bool inheritBuildProperties) => ProjectFile(new ProjectSpec
+        {
             InheritsBuildProperties = inheritBuildProperties,
             RootNamespace = rootNamespace,
             PackageId = packageVersion is null ? null : rootNamespace,
@@ -123,7 +129,8 @@ public static class ApplicationTemplates
     /// The <c>RELEASE-NOTES.md</c> of a new package, read by <c>make release_notes</c> and packed as its release notes.
     /// </summary>
     /// <returns>The file's content.</returns>
-    public static string ReleaseNotes() => TemplateFiles.Render("Project/RELEASE-NOTES.md", new Dictionary<string, string> {
+    public static string ReleaseNotes() => TemplateFiles.Render("Project/RELEASE-NOTES.md", new Dictionary<string, string>
+    {
         ["Version"] = InitialPackageVersion
     });
 
@@ -146,7 +153,8 @@ public static class ApplicationTemplates
                        (lower.Length == 0 ? "the innermost one, so it references no other layer" : $"it may reference {Code(lower)}, never the layers above it") +
                        (upper.Length == 0 ? "." : $", and {Code(upper)} may reference it.") +
                        " `make check_layering` enforces this direction.";
-        return TemplateFiles.Render("Readme/Library.md", new Dictionary<string, string> {
+        return TemplateFiles.Render("Readme/Library.md", new Dictionary<string, string>
+        {
             ["ProjectName"] = projectName,
             ["Purpose"] = purpose,
             ["Position"] = position
@@ -167,20 +175,23 @@ public static class ApplicationTemplates
         var layers = layout.Layers;
         var layer = layout.ApplicationLayer;
         var index = layers.ToList().IndexOf(layer);
-        return TemplateFiles.Render("Readme/Application.md", new Dictionary<string, string> {
+        return TemplateFiles.Render("Readme/Application.md", new Dictionary<string, string>
+        {
             ["ProjectName"] = context.ProjectName,
             ["Purpose"] = TemplateFiles.Render($"Readme/Application/{kind}.md"),
             ["Layer"] = layer,
             ["Layers"] = string.Join(" < ", layers),
             ["Lower"] = index > 0 ? layers[index - 1] : "no library",
             ["Composition"] = TemplateFiles.Render(kind == ApplicationKind.Cli ? "Readme/Composition/Cli.md" : "Readme/Composition/Host.md"),
-            ["Extra"] = kind switch {
+            ["Extra"] = kind switch
+            {
                 ApplicationKind.Api => ", the controllers under `Presentation/` and its `appsettings.json`",
                 ApplicationKind.Ui => " and the Blazor components under `Template/`",
                 ApplicationKind.Cli => " and the commands under `Presentation/Command/`",
                 _ => " and the services only this job runs"
             },
-            ["Links"] = kind switch {
+            ["Links"] = kind switch
+            {
                 ApplicationKind.Ui => $"- [Building UIs]({DocumentationUrl}guides/building-uis.html).\n",
                 ApplicationKind.Api => $"- [Endpoints]({DocumentationUrl}conventions/endpoints.html).\n",
                 ApplicationKind.Cli => $"- [Runtime.Cli]({DocumentationUrl}packages/Runtime.Cli/): commands, help and exit codes.\n",
@@ -194,7 +205,8 @@ public static class ApplicationTemplates
     /// <summary>
     /// A non-packable application project on <paramref name="sdk"/>, referencing its toolkit packages and layer library.
     /// </summary>
-    internal static string Project(string sdk, ApplicationContext context, bool exe) => ProjectFile(new ProjectSpec {
+    internal static string Project(string sdk, ApplicationContext context, bool exe) => ProjectFile(new ProjectSpec
+    {
         Sdk = sdk,
         InheritsBuildProperties = context.InheritsBuildProperties,
         StartupObject = exe ? $"{context.Namespace}.{Path.GetFileNameWithoutExtension(WebEntryPointTemplates.EntryPointFile(context.App))}" : null,
@@ -212,30 +224,56 @@ public static class ApplicationTemplates
     internal static string ProjectFile(ProjectSpec spec)
     {
         var properties = new List<string>();
-        if (spec.StartupObject is not null) properties.AddRange(["<OutputType>Exe</OutputType>", $"<StartupObject>{spec.StartupObject}</StartupObject>"]);
-        else if (spec.Exe) properties.Add("<OutputType>Exe</OutputType>");
+        if (spec.StartupObject is not null)
+        {
+            properties.AddRange(["<OutputType>Exe</OutputType>", $"<StartupObject>{spec.StartupObject}</StartupObject>"]);
+        }
+        else if (spec.Exe)
+        {
+            properties.Add("<OutputType>Exe</OutputType>");
+        }
+
         if (spec.RootNamespace is not null)
+        {
             properties.AddRange([$"<RootNamespace>{spec.RootNamespace}</RootNamespace>", $"<AssemblyName>{spec.RootNamespace}</AssemblyName>"]);
-        if (spec.PackageId is not null) properties.Add($"<PackageId>{spec.PackageId}</PackageId>");
-        if (spec.PackageVersion is not null) properties.Add($"<Version>{spec.PackageVersion}</Version>");
+        }
+
+        if (spec.PackageId is not null)
+        {
+            properties.Add($"<PackageId>{spec.PackageId}</PackageId>");
+        }
+
+        if (spec.PackageVersion is not null)
+        {
+            properties.Add($"<Version>{spec.PackageVersion}</Version>");
+        }
+
         properties.AddRange(spec.Properties);
         var text = (spec.InheritsBuildProperties ? "" : TemplateFiles.Render("Project/BuildProperties.xml")) +
                    string.Concat(properties.Select(property => $"    {property}\n")) +
                    (spec.Application ? "\n    <!-- An application, not a library: keep it out of NuGet packing. -->\n    <IsPackable>false</IsPackable>\n" : "");
         var groups = new List<string>();
         if (spec.ProjectReferences.Count > 0)
+        {
             groups.Add(ItemGroup("Local Dependencies", spec.ProjectReferences.Select(reference => $"<ProjectReference Include=\"{reference.Replace('/', '\\')}\" />")));
+        }
+
         groups.AddRange(spec.ItemGroups.Select(group => ItemGroup(group.Comment, group.Items)));
         if (spec.Packages.Count > 0)
+        {
             groups.Add(ItemGroup("External Dependencies", spec.Packages.Select(package => PackageReference(package.Id, package.Version))));
-        return TemplateFiles.Render("Project/Project.csproj", new Dictionary<string, string> {
+        }
+
+        return TemplateFiles.Render("Project/Project.csproj", new Dictionary<string, string>
+        {
             ["Sdk"] = spec.Sdk,
             ["Properties"] = text,
             ["ItemGroups"] = string.Concat(groups)
         });
     }
 
-    private static string ItemGroup(string comment, IEnumerable<string> items) => TemplateFiles.Render("Project/ItemGroup.xml", new Dictionary<string, string> {
+    private static string ItemGroup(string comment, IEnumerable<string> items) => TemplateFiles.Render("Project/ItemGroup.xml", new Dictionary<string, string>
+    {
         ["Comment"] = comment,
         ["Items"] = string.Concat(items.Select(item => $"    {item}\n"))
     });
@@ -269,7 +307,11 @@ public static class ApplicationTemplates
     {
         var words = string.Concat(name.Select((c, i) => i > 0 && char.IsUpper(c) && !char.IsUpper(name[i - 1]) ? " " + c : c.ToString()))
             .Split(' ').Select(word => string.Equals(word, suffix, StringComparison.OrdinalIgnoreCase) ? suffix : word).ToList();
-        if (!string.Equals(words[^1], suffix, StringComparison.Ordinal)) words.Add(suffix);
+        if (!string.Equals(words[^1], suffix, StringComparison.Ordinal))
+        {
+            words.Add(suffix);
+        }
+
         return string.Join(' ', words);
     }
 }
@@ -300,10 +342,17 @@ internal sealed class ScaffoldFiles
     /// <summary>Adds a file to the application, or to <paramref name="layer"/>'s library when one is given.</summary>
     public void Add(string? layer, string path, string content)
     {
-        if (layer is null) App.Add(path, content);
+        if (layer is null)
+        {
+            App.Add(path, content);
+        }
         else
         {
-            if (!Libraries.TryGetValue(layer, out var files)) Libraries[layer] = files = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (!Libraries.TryGetValue(layer, out var files))
+            {
+                Libraries[layer] = files = new Dictionary<string, string>(StringComparer.Ordinal);
+            }
+
             files.Add(path, content);
         }
     }

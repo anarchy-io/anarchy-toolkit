@@ -23,7 +23,8 @@ public class StartupRegistrationTest
     [InlineData(true)]
     public void ConfigureServices_PreservesCorrelationOptionsAndBindsListsOnce(bool web)
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
             ["Values:0"] = "first",
             ["Values:1"] = "second",
         }).Build();

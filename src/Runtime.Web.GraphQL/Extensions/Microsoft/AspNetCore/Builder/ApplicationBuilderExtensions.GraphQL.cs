@@ -55,7 +55,8 @@ public static partial class ApplicationBuilderExtensions
 
             app.UseGraphQLGraphiQL(
                 uiPath.EnsureLeadingChar('/'),
-                new GraphiQLOptions {
+                new GraphiQLOptions
+                {
                     GraphQLEndPoint = path.EnsureLeadingChar('/'),
                     SubscriptionsEndPoint = path.EnsureLeadingChar('/')
                 });

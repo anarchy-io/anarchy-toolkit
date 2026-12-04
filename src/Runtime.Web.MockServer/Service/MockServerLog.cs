@@ -23,7 +23,10 @@ public sealed class MockServerLog
     /// <summary>The kept entries, oldest first.</summary>
     public IReadOnlyList<MockServerLogEntry> All {
         get {
-            lock (_lock) return _entries.ToList();
+            lock (_lock)
+            {
+                return _entries.ToList();
+            }
         }
     }
 
@@ -32,7 +35,10 @@ public sealed class MockServerLog
     /// <returns>The entries.</returns>
     public IReadOnlyList<MockServerLogEntry> After(long sequence)
     {
-        lock (_lock) return _entries.Where(e => e.Sequence > sequence).ToList();
+        lock (_lock)
+        {
+            return _entries.Where(e => e.Sequence > sequence).ToList();
+        }
     }
 
     /// <summary>Writes an entry, assigning its sequence and, when unset, its timestamp.</summary>
@@ -42,9 +48,16 @@ public sealed class MockServerLog
         lock (_lock)
         {
             entry.Sequence = ++_sequence;
-            if (entry.Timestamp == default) entry.Timestamp = DateTimeOffset.Now;
+            if (entry.Timestamp == default)
+            {
+                entry.Timestamp = DateTimeOffset.Now;
+            }
+
             _entries.AddLast(entry);
-            if (_limit > 0 && _entries.Count > _limit) _entries.RemoveFirst();
+            if (_limit > 0 && _entries.Count > _limit)
+            {
+                _entries.RemoveFirst();
+            }
         }
         EntryWritten?.Invoke(entry);
     }
@@ -86,11 +99,21 @@ public sealed class MockServerLog
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            if (!IsEnabled(logLevel)) return;
+            if (!IsEnabled(logLevel))
+            {
+                return;
+            }
+
             var message = formatter(state, exception);
-            if (exception is not null) message += Environment.NewLine + exception;
-            log.Write(new MockServerLogEntry {
-                Level = logLevel switch {
+            if (exception is not null)
+            {
+                message += Environment.NewLine + exception;
+            }
+
+            log.Write(new MockServerLogEntry
+            {
+                Level = logLevel switch
+                {
                     >= LogLevel.Error => MockServerLogLevel.Error,
                     LogLevel.Warning => MockServerLogLevel.Warning,
                     _ => MockServerLogLevel.Debug,

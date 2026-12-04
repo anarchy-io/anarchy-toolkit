@@ -23,7 +23,8 @@ public class HealthEndpointDispatcherTest
     [Fact]
     public void Match_UsesTheConfiguredPaths()
     {
-        var options = new HealthEndpointOptions {
+        var options = new HealthEndpointOptions
+        {
             InstancePath = "/ping",
             ServicesPath = "/health/service",
             StatusPath = "/about"

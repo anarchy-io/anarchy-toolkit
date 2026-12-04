@@ -21,7 +21,7 @@ public class NuGetAssemblySelectionTest
                 "Automation.Build",
                 "buildTransitive", "Anarchy.Toolkit.Automation.Build.targets"));
 
-            static string Escape(string value) => SecurityElement.Escape(value)!;
+            static string Escape(string value) => SecurityElement.Escape(value);
 
             string MakeAssembly(string name, string version)
             {
@@ -72,14 +72,18 @@ public class NuGetAssemblySelectionTest
                     .Be("preserved");
 
                 if (expectSdk)
+                {
                     parts[0]
                         .Should()
                         .NotBe(package)
                         .And.EndWith("NuGet.Versioning.dll");
+                }
                 else
+                {
                     parts[0]
                         .Should()
                         .Be(package);
+                }
             }
 
             var emptyProject = Path.Combine(root, "empty.proj");

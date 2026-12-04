@@ -45,7 +45,8 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
     public async Task ExecuteAsync_WhenRetryDelayExceedsMaximum_CapsDelay()
     {
         var maximumDelay = TimeSpan.FromMilliseconds(20);
-        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions {
+        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
+        {
             MaxRetryAttempts = 1,
             MaxRetryDelay = maximumDelay
         }, null, _ => Task.FromException<bool>(new InvalidOperationException("failure")), 1);
@@ -62,7 +63,8 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
     public async Task ExecuteAsync_WhenRetriesAreExhausted_AppliesFailurePolicy(int retries)
     {
         var lifetime = new Mock<IHostApplicationLifetime>();
-        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions {
+        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
+        {
             MaxRetryAttempts = retries,
             MaxRetryDelay = TimeSpan.Zero,
             FailurePolicy = WorkerFailurePolicy.StopHost
@@ -81,7 +83,8 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
     [Fact(Timeout = 5000)]
     public async Task ExecuteAsync_WhenAttemptTimesOut_RetriesAndReportsTimeout()
     {
-        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions {
+        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
+        {
             MaxRetryAttempts = 1,
             MaxRetryDelay = TimeSpan.Zero,
             AttemptTimeout = TimeSpan.FromMilliseconds(20),
@@ -105,11 +108,12 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
     {
         var lifetime = new Mock<IHostApplicationLifetime>();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions {
+        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
+        {
             AttemptTimeout = TimeSpan.FromSeconds(1),
             FailurePolicy = WorkerFailurePolicy.StopHost
         }, lifetime.Object, async token => {
-            cts.Cancel();
+            await cts.CancelAsync();
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
             return false;
         });
@@ -126,7 +130,8 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
     {
         var lifetime = new Mock<IHostApplicationLifetime>();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions {
+        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
+        {
             AttemptTimeout = TimeSpan.FromMilliseconds(20),
             FailurePolicy = WorkerFailurePolicy.StopHost
         }, lifetime.Object, async token => {
@@ -136,7 +141,7 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
             }
             catch (OperationCanceledException)
             {
-                cts.Cancel();
+                await cts.CancelAsync();
                 throw;
             }
             return false;
@@ -154,14 +159,17 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
     {
         var lifetime = new Mock<IHostApplicationLifetime>();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions {
+        var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
+        {
             FailurePolicy = WorkerFailurePolicy.StopHost
         }, lifetime.Object, _ => Task.FromException<bool>(new InvalidOperationException("failure")), 10);
         var run = sut.RunAsync(cts.Token);
         while (!_telemetry.Logs.Any(log => log.Message.Contains("Worker action failed; retrying")))
+        {
             await Task.Delay(2, TestContext.Current.CancellationToken);
+        }
 
-        cts.Cancel();
+        await cts.CancelAsync();
         await run;
 
         Assert.Equal(1, sut.Calls);
@@ -182,7 +190,7 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
         await started.Task.WaitAsync(TestContext.Current.CancellationToken);
         await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.False(run.IsCompleted);
-        cts.Cancel();
+        await cts.CancelAsync();
         await run;
         Assert.Equal(1, sut.Calls);
     }
@@ -210,7 +218,10 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
         protected override async Task<bool> PerformWorkAsync(CancellationToken token)
         {
             if (++Calls == 2)
-                stopping.Cancel();
+            {
+                await stopping.CancelAsync();
+            }
+
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
             return false;
         }

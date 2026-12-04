@@ -20,8 +20,10 @@ internal static class ServiceRegistrationOverrides
         var discovered = new ServiceCollection();
         register(discovered);
         foreach (var serviceType in serviceTypes)
+        {
             discovered.Should().Contain(d => d.ServiceType == serviceType && !d.IsKeyedService,
                 $"{serviceType.Name} is expected to be registered");
+        }
 
         var services = new ServiceCollection();
         var fakes = new Dictionary<Type, ServiceDescriptor>();
@@ -35,8 +37,10 @@ internal static class ServiceRegistrationOverrides
         register(services);
 
         foreach (var (serviceType, fake) in fakes)
+        {
             services.Where(d => d.ServiceType == serviceType && !d.IsKeyedService)
                 .Should().ContainSingle($"{serviceType.Name} must keep the caller's registration")
                 .Which.Should().BeSameAs(fake);
+        }
     }
 }

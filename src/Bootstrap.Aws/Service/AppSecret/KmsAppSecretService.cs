@@ -46,6 +46,6 @@ public sealed class KmsAppSecretService : ISecretManagementService
         var response = await _kmsClient.DecryptAsync(decryptRequest, cancellationToken ?? CancellationToken.None);
 
         using var reader = new StreamReader(response.Plaintext);
-        return await reader.ReadToEndAsync();
+        return await reader.ReadToEndAsync(cancellationToken.GetValueOrDefault());
     }
 }

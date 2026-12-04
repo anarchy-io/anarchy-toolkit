@@ -14,13 +14,19 @@ public static class OperatingSystemInfo
     public static string Current {
         get {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
                 return nameof(OSPlatform.Linux);
+            }
 
             if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+            {
                 return nameof(OSPlatform.OSX);
+            }
 
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
                 return nameof(OSPlatform.Windows);
+            }
 
             return "Unknown";
         }

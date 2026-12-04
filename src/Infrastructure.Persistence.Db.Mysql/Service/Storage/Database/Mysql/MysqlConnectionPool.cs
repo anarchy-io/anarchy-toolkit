@@ -31,7 +31,11 @@ public class MysqlConnectionPool(DataStorageInstanceType instanceType, MysqlConn
     /// <returns>A task that completes when the session has been prepared.</returns>
     protected override async Task OnOpenedAsync(MySqlConnection connection, CancellationToken cancellationToken)
     {
-        if (connectionString.SessionTimeZone is not { } timeZone) return;
+        if (connectionString.SessionTimeZone is not { } timeZone)
+        {
+            return;
+        }
+
         try
         {
             await using var command = connection.CreateCommand();

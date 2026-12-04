@@ -36,7 +36,7 @@ public class OtlpTelemetryTest
         receiver.Path.Should().Be("/v1/metrics");
         receiver.ContentType.Should().Be("application/x-protobuf");
         receiver.Body.Should().NotBeNull();
-        Encoding.UTF8.GetString(receiver.Body!).Should().Contain(name).And.Contain(name + ".duration");
+        Encoding.UTF8.GetString(receiver.Body).Should().Contain(name).And.Contain(name + ".duration");
     }
 
     private sealed class Receiver : HttpMessageHandler

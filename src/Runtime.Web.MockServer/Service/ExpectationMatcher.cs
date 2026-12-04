@@ -61,13 +61,31 @@ public static class ExpectationMatcher
     public static PathMatch Match(MockRequestMatcher matcher, MockRequest request)
     {
         if (matcher.Method is { Length: > 0 } method && !string.Equals(method, request.Method, StringComparison.OrdinalIgnoreCase))
+        {
             return PathMatch.None;
+        }
 
         var path = MatchPath(matcher.Path, request.Path);
-        if (path == PathMatch.None) return PathMatch.None;
-        if (!MatchValues(matcher.QueryStringParameters, request.Query, StringComparer.Ordinal)) return PathMatch.None;
-        if (!MatchValues(matcher.Headers, request.Headers, StringComparer.OrdinalIgnoreCase)) return PathMatch.None;
-        if (matcher.Body is { } body && !MatchBody(body, request.Body)) return PathMatch.None;
+        if (path == PathMatch.None)
+        {
+            return PathMatch.None;
+        }
+
+        if (!MatchValues(matcher.QueryStringParameters, request.Query, StringComparer.Ordinal))
+        {
+            return PathMatch.None;
+        }
+
+        if (!MatchValues(matcher.Headers, request.Headers, StringComparer.OrdinalIgnoreCase))
+        {
+            return PathMatch.None;
+        }
+
+        if (matcher.Body is { } body && !MatchBody(body, request.Body))
+        {
+            return PathMatch.None;
+        }
+
         return path;
     }
 
@@ -77,8 +95,15 @@ public static class ExpectationMatcher
     /// <returns>How it matched.</returns>
     public static PathMatch MatchPath(string? expected, string actual)
     {
-        if (string.IsNullOrEmpty(expected)) return PathMatch.Pattern;
-        if (string.Equals(expected.TrimEnd('/'), actual.TrimEnd('/'), StringComparison.Ordinal)) return PathMatch.Exact;
+        if (string.IsNullOrEmpty(expected))
+        {
+            return PathMatch.Pattern;
+        }
+
+        if (string.Equals(expected.TrimEnd('/'), actual.TrimEnd('/'), StringComparison.Ordinal))
+        {
+            return PathMatch.Exact;
+        }
 
         if (expected.Contains('{') && !expected.Contains('\\'))
         {
@@ -86,7 +111,9 @@ public static class ExpectationMatcher
             var actualSegments = actual.Trim('/').Split('/');
             if (expectedSegments.Length == actualSegments.Length && expectedSegments.Zip(actualSegments).All(pair =>
                     pair.First.StartsWith('{') && pair.First.EndsWith('}') && pair.Second.Length > 0 || pair.First == pair.Second))
+            {
                 return PathMatch.Template;
+            }
         }
 
         return IsFullMatch(expected, actual) ? PathMatch.Pattern : PathMatch.None;
@@ -95,14 +122,25 @@ public static class ExpectationMatcher
     private static bool MatchValues(
         Dictionary<string, JsonElement>? expected, IReadOnlyDictionary<string, string[]> actual, StringComparer comparer)
     {
-        if (expected is null) return true;
+        if (expected is null)
+        {
+            return true;
+        }
+
         var lookup = actual.ToDictionary(pair => pair.Key, pair => pair.Value, comparer);
         foreach (var (name, value) in expected)
         {
-            if (!lookup.TryGetValue(name, out var values)) return false;
+            if (!lookup.TryGetValue(name, out var values))
+            {
+                return false;
+            }
+
             foreach (var wanted in ValuesOf(value))
             {
-                if (!values.Any(v => v == wanted || IsFullMatch(wanted, v))) return false;
+                if (!values.Any(v => v == wanted || IsFullMatch(wanted, v)))
+                {
+                    return false;
+                }
             }
         }
         return true;
@@ -111,7 +149,8 @@ public static class ExpectationMatcher
     /// <summary>The string values of a header or query parameter given as a value or a list of values.</summary>
     /// <param name="value">The JSON value.</param>
     /// <returns>The values.</returns>
-    public static IEnumerable<string> ValuesOf(JsonElement value) => value.ValueKind switch {
+    public static IEnumerable<string> ValuesOf(JsonElement value) => value.ValueKind switch
+    {
         JsonValueKind.Array => value.EnumerateArray().Select(AsText),
         JsonValueKind.Null or JsonValueKind.Undefined => [],
         _ => [AsText(value)],
@@ -123,7 +162,10 @@ public static class ExpectationMatcher
     private static bool MatchBody(JsonElement expected, string? actual)
     {
         actual ??= "";
-        if (expected.ValueKind == JsonValueKind.String) return expected.GetString() == actual;
+        if (expected.ValueKind == JsonValueKind.String)
+        {
+            return expected.GetString() == actual;
+        }
 
         if (expected.ValueKind == JsonValueKind.Object && expected.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String)
         {
@@ -145,14 +187,22 @@ public static class ExpectationMatcher
 
     private static bool MatchJsonText(JsonElement? expected, string actual, bool strict)
     {
-        if (expected is null) return false;
+        if (expected is null)
+        {
+            return false;
+        }
+
         var parsed = Parse(actual);
         return parsed is { } doc && JsonContains(expected.Value, doc, strict);
     }
 
     private static JsonElement? Parse(string? text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
         try
         {
             using var document = JsonDocument.Parse(text);
@@ -174,12 +224,24 @@ public static class ExpectationMatcher
         switch (expected.ValueKind)
         {
             case JsonValueKind.Object:
-                if (actual.ValueKind != JsonValueKind.Object) return false;
-                if (strict && expected.EnumerateObject().Count() != actual.EnumerateObject().Count()) return false;
+                if (actual.ValueKind != JsonValueKind.Object)
+                {
+                    return false;
+                }
+
+                if (strict && expected.EnumerateObject().Count() != actual.EnumerateObject().Count())
+                {
+                    return false;
+                }
+
                 return expected.EnumerateObject().All(property =>
                     actual.TryGetProperty(property.Name, out var value) && JsonContains(property.Value, value, strict));
             case JsonValueKind.Array:
-                if (actual.ValueKind != JsonValueKind.Array) return false;
+                if (actual.ValueKind != JsonValueKind.Array)
+                {
+                    return false;
+                }
+
                 var actualItems = actual.EnumerateArray().ToList();
                 if (strict)
                 {

@@ -20,7 +20,10 @@ internal static class RepositoryBuildLock
 
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref _released, 1) == 0) Gate.Release();
+            if (Interlocked.Exchange(ref _released, 1) == 0)
+            {
+                Gate.Release();
+            }
         }
     }
 }

@@ -81,7 +81,9 @@ public static class SerilogTelemetryExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         if (services.Any(descriptor => descriptor.ServiceType == typeof(LogMetricsMarker)))
+        {
             return services;
+        }
 
         services.AddSingleton<LogMetricsMarker>();
         services.AddLogging();
@@ -92,7 +94,10 @@ public static class SerilogTelemetryExtensions
         Func<IServiceProvider, IMetricRecorder> inner = existing is null
             ? provider => new MeterMetricRecorder(provider.GetRequiredService<IMeterFactory>())
             : provider => Resolve(provider, existing);
-        if (existing is not null) services.Remove(existing);
+        if (existing is not null)
+        {
+            services.Remove(existing);
+        }
 
         services.Add(ServiceDescriptor.Describe(typeof(IMetricRecorder), provider => new LogMetricRecorder(
                 inner(provider),

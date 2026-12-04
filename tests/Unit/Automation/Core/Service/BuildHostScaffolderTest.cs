@@ -32,7 +32,10 @@ public class BuildHostScaffolderTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -59,8 +62,15 @@ public class BuildHostScaffolderTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
-            if (Directory.Exists(kept)) Directory.Delete(kept, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
+
+            if (Directory.Exists(kept))
+            {
+                Directory.Delete(kept, true);
+            }
         }
     }
 
@@ -70,7 +80,8 @@ public class BuildHostScaffolderTest
         var root = Path.Combine(Path.GetTempPath(), "anarchy-host-" + Guid.NewGuid());
         try
         {
-            BuildHostScaffolder.Create(root, null, "Acme.Orders", new Anarchy.Toolkit.Automation.Core.Entity.Preset.PresetBuild {
+            BuildHostScaffolder.Create(root, null, "Acme.Orders", new Anarchy.Toolkit.Automation.Core.Entity.Preset.PresetBuild
+            {
                 Packages = [new("Acme.Build", "3.0.0")],
                 BaseType = "AcmeBuild",
                 Interfaces = ["IContainerBuild"],
@@ -86,7 +97,10 @@ public class BuildHostScaffolderTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -107,7 +121,10 @@ public class BuildHostScaffolderTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 }

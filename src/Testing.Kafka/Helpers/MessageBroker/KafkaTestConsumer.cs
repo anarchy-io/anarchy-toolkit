@@ -14,7 +14,11 @@ public sealed class KafkaTestConsumer : IDisposable
     /// <summary>Creates a consumer; the caller owns the broker and supplies its configuration and group ID.</summary>
     public KafkaTestConsumer(ConsumerConfig config, string topic, int partition = 0)
     {
-        if (config is null) throw new KafkaNullArgumentException(nameof(config));
+        if (config is null)
+        {
+            throw new KafkaNullArgumentException(nameof(config));
+        }
+
         _consumer = new ConsumerBuilder<string, string>(config).Build();
         try
         {

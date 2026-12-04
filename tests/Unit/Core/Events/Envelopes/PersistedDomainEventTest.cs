@@ -49,6 +49,6 @@ public class PersistedDomainEventTest() : GenericEventEnvelopeTest(
         clone.Should().BeEquivalentTo(sut, options => options.Excluding(x => x.Data));
         clone.CastData<int[]>().Should().Equal(1, 2);
         roundTrip.Should().BeEquivalentTo(sut, options => options.Excluding(x => x.Data));
-        roundTrip!.CastData<int[]>().Should().Equal(1, 2);
+        roundTrip.CastData<int[]>().Should().Equal(1, 2);
     }
 }

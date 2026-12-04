@@ -36,7 +36,8 @@ public class SnapshotRefresherSharedStoreTest
     [InlineData(Store.DynamoDb)]
     public async Task Refresher_StoresTheSnapshot_ForAnotherProcessToRead(Store store)
     {
-        var options = new SnapshotCacheOptions<Carriers> {
+        var options = new SnapshotCacheOptions<Carriers>
+        {
             Key = $"snapshot:integration:{Guid.NewGuid():N}",
             LocalCacheExpiration = TimeSpan.FromSeconds(1)
         };
@@ -52,7 +53,7 @@ public class SnapshotRefresherSharedStoreTest
 
         var snapshot = await reader.GetRequiredService<ISnapshotCache<Carriers>>().GetAsync(Ct);
         snapshot.Should().NotBeNull();
-        snapshot!.Value.Names.Should().Equal("ups", "dhl");
+        snapshot.Value.Names.Should().Equal("ups", "dhl");
     }
 
     private static ServiceProvider Build(Store store, Action<IServiceCollection> configure)
@@ -70,7 +71,8 @@ public class SnapshotRefresherSharedStoreTest
         {
             services.AddSingleton<IAmazonDynamoDB>(new AmazonDynamoDBClient(new BasicAWSCredentials("test", "test"),
                 new AmazonDynamoDBConfig { ServiceURL = MotoEndpoint, AuthenticationRegion = "eu-west-1" }));
-            new ModuleDynamoDbCache(_ => new DynamoDBDistributedCacheOptions {
+            new ModuleDynamoDbCache(_ => new DynamoDBDistributedCacheOptions
+            {
                 TableName = "anarchy-tests-snapshots",
                 CreateTableIfNotExists = true,
                 PartitionKeyName = "id",

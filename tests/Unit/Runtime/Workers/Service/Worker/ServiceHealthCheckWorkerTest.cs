@@ -15,7 +15,7 @@ namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Worker;
 public class ServiceHealthCheckWorkerTest
 {
     // Port 0: the operating system picks a free port when the health API starts.
-    private ServiceHealthCheckWorker CreateSut(ServiceProvider provider) =>
+    private static ServiceHealthCheckWorker CreateSut(ServiceProvider provider) =>
         new(new WorkerHealthCheckAppSettings(0), AppTelemetry.Null,
             provider.GetRequiredService<IServiceScopeFactory>());
 

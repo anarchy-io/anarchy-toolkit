@@ -139,7 +139,8 @@ public sealed class ResilientWorkerBaseTest : IDisposable
     [Fact(Timeout = 5000)]
     public async Task ExecuteAsync_WhenResolvedFromDI_UsesRegisteredNamesInLogScopeAndOutgoingHttp()
     {
-        var options = new CorrelationIdOptions {
+        var options = new CorrelationIdOptions
+        {
             CorrelationIdHeaderName = "X-Worker-Correlation",
             AttemptIdHeaderName = "X-Worker-Attempt",
             CorrelationIdPropertyName = "worker.correlation",
@@ -194,7 +195,9 @@ public sealed class ResilientWorkerBaseTest : IDisposable
         while (DateTime.UtcNow < timeoutAt)
         {
             if (predicate())
+            {
                 return;
+            }
 
             await Task.Delay(2, TestContext.Current.CancellationToken);
         }
@@ -238,13 +241,14 @@ public sealed class ResilientWorkerBaseTest : IDisposable
                 return false;
             }
 
-            return resultPerformWork switch {
+            return resultPerformWork switch
+            {
                 PerformWorkResult.True => true,
                 PerformWorkResult.False => false,
                 PerformWorkResult.Exception => throw new Exception("Mocked behavior"),
                 PerformWorkResult.FailsOnceThenTrue when call % 2 == 1 => throw new Exception("Transient"),
                 PerformWorkResult.FailsOnceThenTrue => true,
-                _ => throw new ArgumentOutOfRangeException(nameof(PerformWorkResult), resultPerformWork, null)
+                _ => throw new InvalidOperationException($"Unexpected {resultPerformWork}.")
             };
         }
     }

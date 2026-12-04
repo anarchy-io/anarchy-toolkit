@@ -21,16 +21,29 @@ public static class UnifiedDiff
         var a = Lines(before);
         var b = Lines(after);
         var edits = Edits(a, b);
-        if (edits.All(edit => edit.Kind == ' ')) return "";
+        if (edits.All(edit => edit.Kind == ' '))
+        {
+            return "";
+        }
 
         var output = new StringBuilder().Append("--- a/").Append(path).Append('\n').Append("+++ b/").Append(path).Append('\n');
         var ranges = new List<(int Start, int End)>();
         for (var i = 0; i < edits.Count; i++)
         {
-            if (edits[i].Kind == ' ') continue;
+            if (edits[i].Kind == ' ')
+            {
+                continue;
+            }
+
             var (start, end) = (Math.Max(0, i - Context), Math.Min(edits.Count, i + Context + 1));
-            if (ranges.Count > 0 && start <= ranges[^1].End) ranges[^1] = (ranges[^1].Start, end);
-            else ranges.Add((start, end));
+            if (ranges.Count > 0 && start <= ranges[^1].End)
+            {
+                ranges[^1] = (ranges[^1].Start, end);
+            }
+            else
+            {
+                ranges.Add((start, end));
+            }
         }
         foreach (var (start, end) in ranges)
         {
@@ -39,10 +52,21 @@ public static class UnifiedDiff
             var newStart = hunk.FirstOrDefault(edit => edit.Kind != '-').NewLine;
             var oldCount = hunk.Count(edit => edit.Kind != '+');
             var newCount = hunk.Count(edit => edit.Kind != '-');
-            if (oldCount == 0) oldStart = hunk[0].OldLine - 1;
-            if (newCount == 0) newStart = hunk[0].NewLine - 1;
+            if (oldCount == 0)
+            {
+                oldStart = hunk[0].OldLine - 1;
+            }
+
+            if (newCount == 0)
+            {
+                newStart = hunk[0].NewLine - 1;
+            }
+
             output.Append($"@@ -{oldStart},{oldCount} +{newStart},{newCount} @@\n");
-            foreach (var edit in hunk) output.Append(edit.Kind).Append(edit.Text).Append('\n');
+            foreach (var edit in hunk)
+            {
+                output.Append(edit.Kind).Append(edit.Text).Append('\n');
+            }
         }
         return output.ToString();
     }
@@ -53,19 +77,29 @@ public static class UnifiedDiff
     {
         var lengths = new int[a.Length + 1, b.Length + 1];
         for (var i = a.Length - 1; i >= 0; i--)
+        {
             for (var j = b.Length - 1; j >= 0; j--)
+            {
                 lengths[i, j] = a[i] == b[j] ? lengths[i + 1, j + 1] + 1 : Math.Max(lengths[i + 1, j], lengths[i, j + 1]);
+            }
+        }
 
         var edits = new List<Edit>(a.Length + b.Length);
         int x = 0, y = 0;
         while (x < a.Length || y < b.Length)
         {
             if (x < a.Length && y < b.Length && a[x] == b[y])
+            {
                 edits.Add(new Edit(' ', a[x++], x, ++y));
+            }
             else if (x < a.Length && (y == b.Length || lengths[x + 1, y] >= lengths[x, y + 1]))
+            {
                 edits.Add(new Edit('-', a[x++], x, y + 1));
+            }
             else
+            {
                 edits.Add(new Edit('+', b[y++], x + 1, y));
+            }
         }
         return edits;
     }

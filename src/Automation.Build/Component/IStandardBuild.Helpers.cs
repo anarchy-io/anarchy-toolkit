@@ -185,7 +185,7 @@ public partial interface IStandardBuild
         Log.Error("App '{AppName}' is not runnable. Available options:", appName);
         LogRunnableApps(runnableProjects);
 
-        throw new Exception($"Unknown app '{appName}'. Available options: {runnableProjects.Select(p => p.Name).Join(", ")}");
+        throw new InvalidOperationException($"Unknown app '{appName}'. Available options: {runnableProjects.Select(p => p.Name).Join(", ")}");
     }
 
     /// <summary>

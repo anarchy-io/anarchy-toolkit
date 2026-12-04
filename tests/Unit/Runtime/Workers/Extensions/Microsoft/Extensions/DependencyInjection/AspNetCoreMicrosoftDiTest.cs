@@ -25,7 +25,9 @@ public class AspNetCoreMicrosoftDiTest : AspNetCoreBaseTest
             expectedContentType: MediaTypeNames.Application.Json,
             contentAssertion: content => {
                 foreach (var name in expectedNames)
+                {
                     content.Should().Contain(name);
+                }
             }
         );
 

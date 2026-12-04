@@ -33,7 +33,8 @@ public sealed class JobWorkerTemplateTest
     [Fact]
     public void OneShotEntryPoints_KeepCallingJobServiceWithoutAnExplicitToken()
     {
-        var files = Render(new ApplicationSpec(ApplicationKind.Job, "Orders") {
+        var files = Render(new ApplicationSpec(ApplicationKind.Job, "Orders")
+        {
             JobMode = JobExecutionMode.Once,
             EventLambda = true
         });
@@ -50,7 +51,8 @@ public sealed class JobWorkerTemplateTest
     public void RenderJob_IncludesWorkersPackageForEveryWorkerDependency(
         JobExecutionMode mode, bool heartbeat, bool container, bool expectsWorkers)
     {
-        var app = new ApplicationSpec(ApplicationKind.Job, "Orders") {
+        var app = new ApplicationSpec(ApplicationKind.Job, "Orders")
+        {
             JobMode = mode,
             Heartbeat = heartbeat,
             Container = container
@@ -64,7 +66,8 @@ public sealed class JobWorkerTemplateTest
     }
 
     private static IReadOnlyDictionary<string, string> Render(ApplicationSpec app) =>
-        ApplicationTemplates.Render(new ApplicationContext(app, "Orders", "Orders", null, null, null) {
+        ApplicationTemplates.Render(new ApplicationContext(app, "Orders", "Orders", null, null, null)
+        {
             ExtraPackages = app.PackageIds.Skip(1).Select(id => (id, (string?)null)).ToArray()
         });
 }

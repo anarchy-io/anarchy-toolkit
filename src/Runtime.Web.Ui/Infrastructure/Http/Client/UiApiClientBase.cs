@@ -169,7 +169,10 @@ public abstract class UiApiClientBase(
 
             using var response = await client.SendAsync(request, cancellationToken);
 
-            if (!response.IsSuccessStatusCode) throw await DownstreamHttpRequestException.CreateAsync(response, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw await DownstreamHttpRequestException.CreateAsync(response, cancellationToken);
+            }
 
             var result = await readResponse(response, cancellationToken);
 

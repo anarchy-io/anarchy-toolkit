@@ -28,7 +28,9 @@ public static class ServiceProviderMetricsExtensions
             telemetry = services.GetService(typeof(AppTelemetry)) as AppTelemetry;
             var recorder = telemetry?.Metrics ?? services.GetService(typeof(IMetricRecorder)) as IMetricRecorder;
             if (recorder is IFlushableMetricRecorder flushable)
+            {
                 await flushable.FlushAsync(cancellationToken);
+            }
         }
         catch (Exception exception)
         {

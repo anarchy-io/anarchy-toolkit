@@ -29,7 +29,11 @@ public sealed partial class AppTelemetry
                     params object?[] args)
     {
         ArgumentNullException.ThrowIfNull(callSite);
-        if (!Logger.IsEnabled(level)) return;
+        if (!Logger.IsEnabled(level))
+        {
+            return;
+        }
+
         Logger.Log(level, eventId, exception, "{CallSite} " + messageTemplate, [callSite.ToLogPrefix(), .. args]);
     }
 

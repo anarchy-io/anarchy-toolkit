@@ -46,12 +46,18 @@ internal static partial class TemplateFiles
         var rendered = Placeholder().Replace(template, match => {
             var name = match.Groups["name"].Value;
             if (!supplied.TryGetValue(name, out var value))
+            {
                 throw new InvalidOperationException($"The scaffolding template '{path}' needs a value for {{{{{name}}}}}.");
+            }
+
             used.Add(name);
             return value;
         });
         if (supplied.Keys.FirstOrDefault(key => !used.Contains(key)) is { } unused)
+        {
             throw new InvalidOperationException($"The scaffolding template '{path}' has no {{{{{unused}}}}} placeholder.");
+        }
+
         return rendered;
     }
 

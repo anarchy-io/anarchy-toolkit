@@ -10,7 +10,11 @@ public class PackagingMakeTest
     [Fact]
     public void ReleaseBump_PassesPlanAndOptionalValuesAsSingleArguments()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new MakeFixture();
         const string plan = "Automation=major, Testing.Runtime.Web=minor";
         const string baseline = "refs/heads/release 'candidate' \"quoted\"";
@@ -33,7 +37,11 @@ public class PackagingMakeTest
     [Fact]
     public void ReleaseBump_ExportsValuesDefinedInIncludingMakefileToRecursiveMake()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new MakeFixture();
 
         var result = fixture.RunWithMakefileVariables("""
@@ -51,7 +59,11 @@ public class PackagingMakeTest
     [Fact]
     public void ReleaseBump_OmitsUndefinedOptionalVariables()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new MakeFixture();
 
         var result = fixture.Run("RELEASE_PLAN=Automation=major,Testing.Runtime.Web=minor");
@@ -64,7 +76,11 @@ public class PackagingMakeTest
     [Fact]
     public void ReleaseBump_PassesExplicitEmptyExemptionInsteadOfOmittingIt()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new MakeFixture();
 
         var result = fixture.Run("RELEASE_PLAN=Automation=major", "RELEASE_EXEMPT=");
@@ -80,7 +96,11 @@ public class PackagingMakeTest
     [InlineData("RELEASE_BUMP=major invalid", "--ReleaseBump", "major invalid")]
     public void ReleaseBump_ForwardsConflictingOptionsAndFailsWithoutExecutingRelease(string assignment, string option, string value)
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new MakeFixture();
 
         var result = fixture.Run("RELEASE_PLAN=Automation=major", assignment);
@@ -94,7 +114,11 @@ public class PackagingMakeTest
     [Fact]
     public void ReleaseBump_RejectsExemptionWithoutPlanBeforeCallingBuild()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new MakeFixture();
 
         var result = fixture.Run("RELEASE_PROJECT=Automation", "RELEASE_BUMP=major", "RELEASE_EXEMPT=NewPackage");
@@ -110,7 +134,11 @@ public class PackagingMakeTest
     [InlineData("RELEASE_BUMP=major")]
     public void ReleaseBump_RejectsIncompleteLegacyOptionsBeforeCallingBuild(string assignment)
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new MakeFixture();
 
         var result = fixture.Run(assignment);
@@ -123,7 +151,11 @@ public class PackagingMakeTest
     [Fact]
     public void ReleaseBump_StillDelegatesLegacyProjectAndBump()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
         using var fixture = new MakeFixture();
 
         var result = fixture.Run("RELEASE_PROJECT=Automation", "RELEASE_BUMP=major");
@@ -185,7 +217,8 @@ public class PackagingMakeTest
 
         private MakeResult RunMake(string? makefile, string target, string[] assignments)
         {
-            var start = new ProcessStartInfo("make") {
+            var start = new ProcessStartInfo("make")
+            {
                 WorkingDirectory = _root,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
@@ -195,7 +228,10 @@ public class PackagingMakeTest
             foreach (var name in new[] { "RELEASE_PLAN", "RELEASE_BASE", "RELEASE_EXEMPT", "RELEASE_PROJECT", "RELEASE_BUMP",
                          "MAKEFLAGS", "GNUMAKEFLAGS", "MAKEFILES", "MFLAGS", "MAKEOVERRIDES", "MAKELEVEL", "MAKE", "TARGET",
                          "SCRIPTS_DIR", "PROJECT_ROOT", "ENV" })
+            {
                 start.Environment.Remove(name);
+            }
+
             start.Environment["MAKE_TEST_LOG"] = _log;
             start.Environment["ANARCHY_RELOAD_ENV"] = "false";
             if (makefile != null)
@@ -204,7 +240,11 @@ public class PackagingMakeTest
                 start.ArgumentList.Add(makefile);
             }
             start.ArgumentList.Add(target);
-            foreach (var assignment in assignments) start.ArgumentList.Add(assignment);
+            foreach (var assignment in assignments)
+            {
+                start.ArgumentList.Add(assignment);
+            }
+
             using var process = Process.Start(start)!;
             var output = process.StandardOutput.ReadToEndAsync();
             var error = process.StandardError.ReadToEndAsync();

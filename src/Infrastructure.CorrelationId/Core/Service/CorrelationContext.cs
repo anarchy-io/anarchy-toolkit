@@ -31,12 +31,12 @@ public static partial class CorrelationContext
     /// <summary>
     /// Gets the correlation id of the current async flow, or <see langword="null"/> when none has been set.
     /// </summary>
-    public static string? CorrelationId => Values.Value?.CorrelationId;
+    public static string? CorrelationId => Values.Value?.CurrentCorrelationId;
 
     /// <summary>
     /// Gets the attempt id of the current async flow, or <see langword="null"/> when none has been set.
     /// </summary>
-    public static string? AttemptId => Values.Value?.AttemptId;
+    public static string? AttemptId => Values.Value?.CurrentAttemptId;
 
     /// <summary>
     /// Sets the correlation and attempt identifiers for the current async flow, replacing any previous values.
@@ -74,14 +74,17 @@ public static partial class CorrelationContext
         ArgumentException.ThrowIfNullOrWhiteSpace(correlationIdPropertyName);
         ArgumentException.ThrowIfNullOrWhiteSpace(attemptIdPropertyName);
         if (string.Equals(correlationIdPropertyName, attemptIdPropertyName, StringComparison.Ordinal))
+        {
             throw new ArgumentException("Correlation and attempt property names must be different.",
                 nameof(attemptIdPropertyName));
+        }
 
         var previousValues = Values.Value;
         var activity = System.Diagnostics.Activity.Current;
         var previousCorrelationTag = activity?.GetTagItem(correlationIdPropertyName);
         var previousAttemptTag = activity?.GetTagItem(attemptIdPropertyName);
-        var properties = new Dictionary<string, object?>(StringComparer.Ordinal) {
+        var properties = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
             [correlationIdPropertyName] = correlationId,
             [attemptIdPropertyName] = attemptId
         };
@@ -91,9 +94,14 @@ public static partial class CorrelationContext
         {
             SetCorrelationValues(correlationId, attemptId);
             if (correlationId is not null)
+            {
                 activity?.SetTag(correlationIdPropertyName, correlationId);
+            }
+
             if (attemptId is not null)
+            {
                 activity?.SetTag(attemptIdPropertyName, attemptId);
+            }
 
             return new CorrelationScope(previousValues, activity, correlationIdPropertyName, previousCorrelationTag,
                 attemptIdPropertyName, previousAttemptTag, loggingScope);
@@ -103,9 +111,14 @@ public static partial class CorrelationContext
             try
             {
                 if (correlationId is not null)
+                {
                     activity?.SetTag(correlationIdPropertyName, previousCorrelationTag);
+                }
+
                 if (attemptId is not null)
+                {
                     activity?.SetTag(attemptIdPropertyName, previousAttemptTag);
+                }
             }
             finally
             {
@@ -141,7 +154,9 @@ public static partial class CorrelationContext
         public void Dispose()
         {
             if (_disposed)
+            {
                 return;
+            }
 
             _disposed = true;
             try
@@ -153,9 +168,14 @@ public static partial class CorrelationContext
                 try
                 {
                     if (previousCorrelationTag is not null)
+                    {
                         activity?.SetTag(correlationIdPropertyName, previousCorrelationTag);
+                    }
+
                     if (previousAttemptTag is not null)
+                    {
                         activity?.SetTag(attemptIdPropertyName, previousAttemptTag);
+                    }
                 }
                 finally
                 {
@@ -165,15 +185,15 @@ public static partial class CorrelationContext
         }
     }
 
-    private class CorrelationValues
+    private sealed class CorrelationValues
     {
-        public string? CorrelationId { get; }
-        public string? AttemptId { get; }
+        public string? CurrentCorrelationId { get; }
+        public string? CurrentAttemptId { get; }
 
         public CorrelationValues(string? correlationId, string? attemptId)
         {
-            CorrelationId = correlationId;
-            AttemptId = attemptId;
+            CurrentCorrelationId = correlationId;
+            CurrentAttemptId = attemptId;
         }
     }
 }

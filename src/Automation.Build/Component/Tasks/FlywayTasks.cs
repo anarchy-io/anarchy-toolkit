@@ -8,17 +8,30 @@ internal static class FlywayTasks
         IReadOnlyList<string> configFiles, IReadOnlyList<string> locations, string command)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(image);
-        if (image.StartsWith('-')) throw new ArgumentException("Expected a Docker image name, not an option.", nameof(image));
-        if (configFiles.Count == 0) throw new InvalidOperationException("Set FlywayConfigFiles to at least one Flyway configuration file.");
+        if (image.StartsWith('-'))
+        {
+            throw new ArgumentException("Expected a Docker image name, not an option.", nameof(image));
+        }
+
+        if (configFiles.Count == 0)
+        {
+            throw new InvalidOperationException("Set FlywayConfigFiles to at least one Flyway configuration file.");
+        }
 
         var arguments = new List<string> { "run", "--rm" };
-        if (!string.IsNullOrWhiteSpace(network)) arguments.AddRange(["--network", network]);
+        if (!string.IsNullOrWhiteSpace(network))
+        {
+            arguments.AddRange(["--network", network]);
+        }
 
         var containerConfigFiles = new List<string>();
         foreach (var file in configFiles)
         {
             var source = Path.GetFullPath(file, root);
-            if (!File.Exists(source)) throw new InvalidOperationException($"Flyway configuration file not found: {source}");
+            if (!File.Exists(source))
+            {
+                throw new InvalidOperationException($"Flyway configuration file not found: {source}");
+            }
 
             // Flyway uses the file extension to distinguish TOML from classic .conf configuration.
             var destination = $"/flyway/anarchy/config/{containerConfigFiles.Count}{Path.GetExtension(source)}";
@@ -30,7 +43,10 @@ internal static class FlywayTasks
         foreach (var directory in locations)
         {
             var source = Path.GetFullPath(directory, root);
-            if (!Directory.Exists(source)) throw new InvalidOperationException($"Flyway migration directory not found: {source}");
+            if (!Directory.Exists(source))
+            {
+                throw new InvalidOperationException($"Flyway migration directory not found: {source}");
+            }
 
             var destination = $"/flyway/anarchy/sql/{containerLocations.Count}";
             AddMount(arguments, source, destination);
@@ -38,11 +54,18 @@ internal static class FlywayTasks
         }
 
         arguments.AddRange([image, $"-configFiles={string.Join(',', containerConfigFiles)}"]);
-        if (containerLocations.Count != 0) arguments.Add($"-locations={string.Join(',', containerLocations)}");
+        if (containerLocations.Count != 0)
+        {
+            arguments.Add($"-locations={string.Join(',', containerLocations)}");
+        }
+
         arguments.Add(command);
 
         var exitCode = cli.Stream("docker", arguments);
-        if (exitCode != 0) throw new InvalidOperationException($"Flyway {command} failed with exit code {exitCode}.");
+        if (exitCode != 0)
+        {
+            throw new InvalidOperationException($"Flyway {command} failed with exit code {exitCode}.");
+        }
     }
 
     private static void AddMount(List<string> arguments, string source, string destination) => arguments.AddRange([

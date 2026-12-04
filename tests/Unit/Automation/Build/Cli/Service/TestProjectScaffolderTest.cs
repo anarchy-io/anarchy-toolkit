@@ -97,7 +97,10 @@ public class TestProjectScaffolderTest
     [Fact]
     public void Plan_ForASymlinkEscapingSrc_ThrowsSourceProjectOutsideSrcException()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         using var root = new TemporaryRoot();
         using var outside = new TemporaryRoot();
@@ -115,7 +118,10 @@ public class TestProjectScaffolderTest
     [Fact]
     public void Plan_ForASymlinkedSourceRootOutsideSolution_ThrowsSourceProjectOutsideSrcException()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         using var root = new TemporaryRoot();
         using var outside = new TemporaryRoot();
@@ -157,7 +163,10 @@ public class TestProjectScaffolderTest
     [Fact]
     public void Plan_ForCommonProjectSymlinkEscape_ThrowsTestProjectPathOutsideRootException()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         using var root = new TemporaryRoot();
         using var outside = new TemporaryRoot();
@@ -174,7 +183,10 @@ public class TestProjectScaffolderTest
     [Fact]
     public void Plan_ForMirrorFolderSymlinkEscape_ThrowsTestProjectPathOutsideRootException()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
 
         using var root = new TemporaryRoot();
         using var outside = new TemporaryRoot();

@@ -42,7 +42,10 @@ public static class EndpointRouteBuilderExtensions
         /// <returns>The endpoint route builder, for chaining.</returns>
         public IEndpointRouteBuilder MapToolkitUiStaticAssets(params string[] fallbackApplicationNames)
         {
-            if (endpoints.DataSources.Any(source => source.GetType().Name == "StaticAssetsEndpointDataSource")) return endpoints;
+            if (endpoints.DataSources.Any(source => source.GetType().Name == "StaticAssetsEndpointDataSource"))
+            {
+                return endpoints;
+            }
 
             var applicationName = endpoints.ServiceProvider.GetService<IWebHostEnvironment>()?.ApplicationName;
             var manifest = new[] { applicationName }
@@ -50,7 +53,10 @@ public static class EndpointRouteBuilderExtensions
                 .OfType<string>()
                 .Select(name => Path.Combine(AppContext.BaseDirectory, $"{name}.staticwebassets.endpoints.json"))
                 .FirstOrDefault(File.Exists);
-            if (manifest is not null) endpoints.MapStaticAssets(manifest);
+            if (manifest is not null)
+            {
+                endpoints.MapStaticAssets(manifest);
+            }
 
             return endpoints;
         }

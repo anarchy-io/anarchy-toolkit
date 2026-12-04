@@ -84,7 +84,10 @@ public sealed class LocalEventBus(IServiceProvider serviceProvider, AppTelemetry
             {
                 telemetry.Log(LogLevel.Error, caller, ex, "Failed to process in-memory event");
 
-                if (!absorbErrors) throw;
+                if (!absorbErrors)
+                {
+                    throw;
+                }
             }
         }
     }

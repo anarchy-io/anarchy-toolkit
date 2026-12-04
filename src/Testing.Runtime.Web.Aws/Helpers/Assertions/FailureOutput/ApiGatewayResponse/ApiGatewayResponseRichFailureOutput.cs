@@ -41,7 +41,9 @@ public static class ApiGatewayResponseRichFailureOutput
     private static string PrettyPrintBody(string? body)
     {
         if (string.IsNullOrWhiteSpace(body))
+        {
             return "<null>";
+        }
 
         try
         {

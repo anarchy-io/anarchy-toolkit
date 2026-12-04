@@ -39,7 +39,9 @@ public static class EventEnvelopeMessageMapper
         if (attributes is not null)
         {
             foreach (var (key, value) in attributes)
+            {
                 messageAttributes[key] = value;
+            }
         }
 
         messageAttributes[nameof(IEventEnvelope.AggregateType)] = envelope.AggregateType;

@@ -17,7 +17,8 @@ public sealed class HybridSnapshotCache<T>(HybridCache cache, SnapshotCacheOptio
 {
     // A miss must neither run a factory nor write the shared layer. Local writes stay enabled so that a shared-layer
     // hit is kept in memory for the type's LocalCacheExpiration; a miss stores nothing because no value is produced.
-    private readonly HybridCacheEntryOptions _readOnly = new() {
+    private readonly HybridCacheEntryOptions _readOnly = new()
+    {
         Expiration = options.Expiration,
         LocalCacheExpiration = options.LocalCacheExpiration,
         Flags = HybridCacheEntryFlags.DisableUnderlyingData | HybridCacheEntryFlags.DisableDistributedCacheWrite
@@ -42,7 +43,8 @@ public sealed class HybridSnapshotCache<T>(HybridCache cache, SnapshotCacheOptio
     public async ValueTask<CacheSnapshot<T>> SetAsync(T value, CancellationToken cancellationToken = default)
     {
         var snapshot = new CacheSnapshot<T>(value, timeProvider.GetUtcNow());
-        await cache.SetAsync(options.Key, snapshot, new HybridCacheEntryOptions {
+        await cache.SetAsync(options.Key, snapshot, new HybridCacheEntryOptions
+        {
             Expiration = options.Expiration,
             LocalCacheExpiration = options.LocalCacheExpiration
         }, cancellationToken: cancellationToken);

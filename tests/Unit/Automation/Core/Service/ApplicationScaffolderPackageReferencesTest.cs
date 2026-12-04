@@ -6,7 +6,8 @@ namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Service;
 
 public class ApplicationScaffolderPackageReferencesTest
 {
-    private static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string> {
+    private static readonly ToolkitPackageVersions Versions = new(new Dictionary<string, string>
+    {
         ["Anarchy.Toolkit.Runtime.Web"] = "2.0.0",
         ["Anarchy.Toolkit.Runtime.Web.Swagger"] = "2.3.0"
     });
@@ -21,7 +22,10 @@ public class ApplicationScaffolderPackageReferencesTest
         {
             var props = Path.Combine(root, "Directory.Packages.props");
             if (central)
+            {
                 File.WriteAllText(props, "<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup></Project>");
+            }
+
             var app = new ApplicationSpec(ApplicationKind.Api, "Orders");
 
             ApplicationScaffolder.Create(root, SolutionLayout.Default, app, Versions, null, "MyApp");
@@ -64,10 +68,14 @@ public class ApplicationScaffolderPackageReferencesTest
             var startup = File.ReadAllText(Path.Combine(root, SolutionLayout.Default.ProjectDirectory(app), "Composition", "OrdersStartup.cs"));
             startup.Should().Contain(".AddToolkitSwagger(ApiName, AppSettings, Environment)");
             if (theme)
+            {
                 startup.Should().NotContain("SwaggerThemeOptions");
+            }
             else
+            {
                 startup.Should().Contain("using Anarchy.Toolkit.Runtime.Web.Swagger.Entity;")
                     .And.Contain("            .Configure<SwaggerThemeOptions>(theme => theme.Enabled = false);");
+            }
         }
         finally
         {

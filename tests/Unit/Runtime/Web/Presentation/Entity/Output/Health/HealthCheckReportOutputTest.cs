@@ -37,7 +37,7 @@ public class HealthCheckReportOutputTest : TestCaseBase
             mappedTest.Result.Should().Be("failed");
             mappedTest.Duration.Should().Be(TimeSpan.FromSeconds(1));
             mappedTest.Problem.Should().NotBeNull();
-            mappedTest.Problem!.FinalException.Should().Be("boom");
+            mappedTest.Problem.FinalException.Should().Be("boom");
             mappedTest.Problem.OriginalException.Should().Be("boom");
             mappedTest.Problem.Stack.Should().NotBeEmpty();
         }

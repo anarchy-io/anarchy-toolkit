@@ -23,7 +23,7 @@ namespace Anarchy.Toolkit.Automation.Core.Service;
 /// ApplicationScaffolder.Add(workspace, new ApplicationSpec(ApplicationKind.Api, "Orders"), versions, Console.WriteLine);
 /// </code>
 /// </example>
-public static class ApplicationScaffolder
+public static partial class ApplicationScaffolder
 {
     /// <summary>
     /// Why <paramref name="app"/> cannot join a solution with the <paramref name="taken"/> project names, or null if it can.
@@ -34,19 +34,56 @@ public static class ApplicationScaffolder
     /// <returns>An error message, or <see langword="null"/> when the application is valid.</returns>
     public static string? Validate(SolutionLayout layout, ApplicationSpec app, IEnumerable<string> taken)
     {
-        if (!NameRules.IsValidApplicationName(app.Name)) return $"'{app.Name}': {NameRules.ApplicationNameHelp}";
-        if (NameRules.ReservedApplicationNameHelp(app.Name) is { } reserved) return reserved;
-        if (UnsupportedCliOption(app) is { } cliOption) return new UnsupportedCliApplicationOptionException(cliOption).Message;
+        if (!NameRules.IsValidApplicationName(app.Name))
+        {
+            return $"'{app.Name}': {NameRules.ApplicationNameHelp}";
+        }
+
+        if (NameRules.ReservedApplicationNameHelp(app.Name) is { } reserved)
+        {
+            return reserved;
+        }
+
+        if (UnsupportedCliOption(app) is { } cliOption)
+        {
+            return new UnsupportedCliApplicationOptionException(cliOption).Message;
+        }
+
         if (app.Container && app.Kind == ApplicationKind.Job && app.JobMode != JobExecutionMode.Worker)
+        {
             return "A container job runs as a long-running worker; drop --job-mode once.";
-        if (app.ApiLambda && app.Kind != ApplicationKind.Api) return "API Gateway Lambda is only available for APIs.";
-        if (app.EventLambda && app.Kind != ApplicationKind.Job) return "Event Lambda is only available for jobs.";
-        if (!Enum.IsDefined(app.JobMode)) return "Invalid job execution mode.";
+        }
+
+        if (app.ApiLambda && app.Kind != ApplicationKind.Api)
+        {
+            return "API Gateway Lambda is only available for APIs.";
+        }
+
+        if (app.EventLambda && app.Kind != ApplicationKind.Job)
+        {
+            return "Event Lambda is only available for jobs.";
+        }
+
+        if (!Enum.IsDefined(app.JobMode))
+        {
+            return "Invalid job execution mode.";
+        }
+
         if (!layout.Layers.Contains(layout.ApplicationLayer))
+        {
             return $"A {app.Kind} belongs to the {layout.ApplicationLayer} layer, which the solution does not have.";
-        if (!layout.Supports(app.Kind)) return layout.MissingApplicationFolder(app.Kind);
+        }
+
+        if (!layout.Supports(app.Kind))
+        {
+            return layout.MissingApplicationFolder(app.Kind);
+        }
+
         if (layout.SingleApplicationName(app.Kind) is { } single && !string.Equals(app.Name, single, StringComparison.Ordinal))
+        {
             return $"A single-app solution's application is named after its configured runtime/project name: name it '{single}'.";
+        }
+
         var project = layout.ProjectName(app);
         return taken.Contains(project, StringComparer.OrdinalIgnoreCase) ? $"A project named {project} already exists." : null;
     }
@@ -89,22 +126,40 @@ public static class ApplicationScaffolder
         string solutionName, SharedAppSettings? sharedSettings, ScaffoldExtras extras)
     {
         ArgumentNullException.ThrowIfNull(extras);
-        if (UnsupportedCliOption(app) is { } cliOption) throw new UnsupportedCliApplicationOptionException(cliOption);
+        if (UnsupportedCliOption(app) is { } cliOption)
+        {
+            throw new UnsupportedCliApplicationOptionException(cliOption);
+        }
+
         app = app with { Heartbeat = app.Kind == ApplicationKind.Job && extras.Heartbeat };
         root = Path.GetFullPath(root);
         var directory = Path.Combine(root, layout.ProjectDirectory(app));
         if (Directory.Exists(directory) || File.Exists(directory))
+        {
             throw new InvalidOperationException($"{directory} already exists.");
+        }
 
         var library = layout.LibraryOf(app.Kind) is { } path && File.Exists(Path.Combine(root, path))
             ? Path.GetRelativePath(directory, Path.Combine(root, path)).Replace('\\', '/')
             : null;
         var central = CentralPackages.Find(directory);
         if (central is not null)
-            foreach (var packageId in app.PackageIds) CentralPackages.Ensure(central, packageId, versions[packageId]);
+        {
+            foreach (var packageId in app.PackageIds)
+            {
+                CentralPackages.Ensure(central, packageId, versions[packageId]);
+            }
+        }
+
         var presetPackages = extras.PackagesFor(app.Kind);
         if (central is not null)
-            foreach (var package in presetPackages) CentralPackages.Ensure(central, package.Id, package.Version);
+        {
+            foreach (var package in presetPackages)
+            {
+                CentralPackages.Ensure(central, package.Id, package.Version);
+            }
+        }
+
         var extraPackages = app.PackageIds.Skip(1).Where(id => id != ApplicationSpec.SwaggerPackageId)
             .Select(id => (id, central is null ? versions[id] : (string?)null))
             .Concat(presetPackages.Select(package => (package.Id, central is null ? package.Version : (string?)null)))
@@ -114,7 +169,8 @@ public static class ApplicationScaffolder
                 layout.LibraryNamespace(SolutionLayout.BootstrapLayer, solutionName))
             : null;
         var context = new ApplicationContext(app, layout.ProjectName(app), layout.RootNamespace(app, solutionName),
-            central is null ? versions[app.PackageId] : null, ports, library) {
+            central is null ? versions[app.PackageId] : null, ports, library)
+        {
             SwaggerPackageVersion = central is null && app.HasSwagger ? versions[ApplicationSpec.SwaggerPackageId] : null,
             LayeringMode = layout.Mode,
             SharedSettings = sharedSettings,
@@ -124,43 +180,74 @@ public static class ApplicationScaffolder
             ExtraPackages = extraPackages
         };
         var libraryFiles = ApplicationTemplates.RenderLibraries(context);
-        foreach (var layer in libraryFiles.Keys)
+        var missingLayer = libraryFiles.Keys.FirstOrDefault(layer =>
+            !layout.Layers.Contains(layer) || !File.Exists(Path.Combine(root, layout.LibraryProjectPath(layer))));
+        if (missingLayer is not null)
         {
-            if (!layout.Layers.Contains(layer) || !File.Exists(Path.Combine(root, layout.LibraryProjectPath(layer))))
-                throw new InvalidOperationException(
-                    $"A single-app solution's application keeps its settings in the {layer} library, but {layout.LibraryProjectPath(layer)} does not exist.");
+            throw new InvalidOperationException(
+                $"A single-app solution's application keeps its settings in the {missingLayer} library, but {layout.LibraryProjectPath(missingLayer)} does not exist.");
         }
 
         var applicationFiles = ApplicationTemplates.Render(context);
         if (sharedSettings is not null && app.Kind is (ApplicationKind.Api or ApplicationKind.Ui))
+        {
             EnsureSharedAuthService(root, layout, sharedSettings);
+        }
+
         foreach (var (file, content) in applicationFiles)
+        {
             FileHelper.WriteNewText(Path.Combine(directory, file), content);
-        if (libraries is not null) FileHelper.WriteNewText(Path.Combine(directory, "README.md"), ApplicationTemplates.ApplicationReadme(context, layout));
+        }
+
+        if (libraries is not null)
+        {
+            FileHelper.WriteNewText(Path.Combine(directory, "README.md"), ApplicationTemplates.ApplicationReadme(context, layout));
+        }
+
         var libraryPackages = ApplicationTemplates.LibraryPackages(context);
         foreach (var (layer, files) in libraryFiles)
         {
             var project = Path.Combine(root, layout.LibraryProjectPath(layer));
             foreach (var (file, content) in files)
+            {
                 FileHelper.WriteNewText(Path.Combine(Path.GetDirectoryName(project)!, file), content);
+            }
+
             foreach (var packageId in libraryPackages.TryGetValue(layer, out var ids) ? ids : [])
             {
-                if (central is not null) CentralPackages.Ensure(central, packageId, versions[packageId]);
+                if (central is not null)
+                {
+                    CentralPackages.Ensure(central, packageId, versions[packageId]);
+                }
+
                 ProjectPackageReferences.Ensure(project, packageId, central is null ? versions[packageId] : null);
             }
         }
-        MakeTargetFiles.Ensure(root, MakeTargetsFor(layout, app),
+        MakeTargetFiles.Ensure(root, MakeTargetsFor(app),
             layout.IsSingleApplication ? (layout.ProjectName(app), layout.ProjectPath(app)) : null, null);
         SolutionGuideFiles.RefreshReadmeMap(root);
     }
 
     // A command-line application has no web host, so no container, Lambda handler or Swagger.
-    private static string? UnsupportedCliOption(ApplicationSpec app) => app.Kind != ApplicationKind.Cli
-        ? null
-        : app.Container ? "container"
-        : app.ApiLambda ? "API Gateway Lambda"
-        : app.EventLambda ? "event Lambda"
-        : null;
+    private static string? UnsupportedCliOption(ApplicationSpec app)
+    {
+        if (app.Kind != ApplicationKind.Cli)
+        {
+            return null;
+        }
+
+        if (app.Container)
+        {
+            return "container";
+        }
+
+        if (app.ApiLambda)
+        {
+            return "API Gateway Lambda";
+        }
+
+        return app.EventLambda ? "event Lambda" : null;
+    }
 
     private static void EnsureSharedAuthService(string root, SolutionLayout layout, SharedAppSettings shared)
     {
@@ -171,18 +258,28 @@ public static class ApplicationScaffolder
         var moduleAppSettingsPath = Path.Combine(bootstrapDirectory, "DependencyInjection", "ModuleAppSettings.cs");
 
         if (!File.Exists(appSettingsPath))
+        {
             throw new SharedSettingsFileMissingException(Path.GetRelativePath(root, appSettingsPath));
+        }
+
         if (!File.Exists(moduleAppSettingsPath))
+        {
             throw new SharedSettingsFileMissingException(Path.GetRelativePath(root, moduleAppSettingsPath));
+        }
 
         var appSettings = File.ReadAllText(appSettingsPath);
         var authSettings = File.Exists(authSettingsPath) ? File.ReadAllText(authSettingsPath) : null;
         var hasAuthInAppSettings = DeclaresAuthServiceInterface(appSettings);
         var hasAuthInPartial = authSettings is not null && DeclaresAuthServiceInterface(authSettings);
         if (authSettings is not null && !hasAuthInPartial && !hasAuthInAppSettings)
+        {
             throw new SharedAuthSettingsFileConflictException(Path.GetRelativePath(root, authSettingsPath));
+        }
+
         if (!hasAuthInAppSettings && !DeclaresPartialAppSettings(appSettings))
+        {
             throw new SharedAppSettingsNotPartialException(Path.GetRelativePath(root, appSettingsPath));
+        }
 
         var moduleAppSettings = File.ReadAllText(moduleAppSettingsPath);
         var hasRegistration = moduleAppSettings.Contains("TryAddSingleton<IAuthServiceAppSettings>", StringComparison.Ordinal) ||
@@ -192,7 +289,9 @@ public static class ApplicationScaffolder
         if (hasAuthInAppSettings || hasAuthInPartial)
         {
             if (!hasRegistration)
+            {
                 throw new SharedAppSettingsModuleRegistrationMissingException(Path.GetRelativePath(root, moduleAppSettingsPath));
+            }
         }
         else if (!supportsConditionalRegistration)
         {
@@ -200,23 +299,34 @@ public static class ApplicationScaffolder
         }
 
         if (!hasAuthInAppSettings && !hasAuthInPartial)
+        {
             FileHelper.WriteNewText(authSettingsPath, SharedAppSettingsTemplates.AuthServiceAppSettings(shared));
+        }
     }
 
     private static bool DeclaresAuthServiceInterface(string content) =>
-        Regex.IsMatch(content, @"\bclass\s+AppSettings\b[^;{]*:\s*[^;{]*\bIAuthServiceAppSettings\b");
+        AuthServiceInterfacePattern().IsMatch(content);
 
     private static bool DeclaresPartialAppSettings(string content)
     {
-        var declarations = Regex.Matches(content, @"(?<partial>\bpartial\s+)?\bclass\s+AppSettings\b");
+        var declarations = AppSettingsDeclarationPattern().Matches(content);
         return declarations.Count == 1 && declarations[0].Groups["partial"].Success;
     }
 
+    [GeneratedRegex(@"\bclass\s+AppSettings\b[^;{]*:\s*[^;{]*\bIAuthServiceAppSettings\b", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex AuthServiceInterfacePattern();
+
+    [GeneratedRegex(@"(?<partial>\bpartial\s+)?\bclass\s+AppSettings\b", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex AppSettingsDeclarationPattern();
+
     // The make targets an application needs: running it, running several in a monorepo, and publishing its container.
-    private static IEnumerable<string> MakeTargetsFor(SolutionLayout layout, ApplicationSpec app)
+    private static IEnumerable<string> MakeTargetsFor(ApplicationSpec app)
     {
         yield return MakeTargetFiles.Application;
-        if (app.Container) yield return MakeTargetFiles.Container;
+        if (app.Container)
+        {
+            yield return MakeTargetFiles.Container;
+        }
     }
 
     /// <summary>
@@ -245,7 +355,10 @@ public static class ApplicationScaffolder
     public static bool UsesSharedSettings(string root)
     {
         if (AutomationPreferences.Read(root).Get<string>(SharedSettingsPreference) is { } saved)
+        {
             return saved == SharedSettingsValue;
+        }
+
         var props = Path.Combine(root, "Directory.Build.props");
         return File.Exists(props) && File.ReadAllText(props).Contains(SharedAppSettingsTemplates.DirectoryBuildPropsMarker, StringComparison.Ordinal);
     }
@@ -261,11 +374,17 @@ public static class ApplicationScaffolder
     public static SharedAppSettings SharedSettingsOf(string root, SolutionLayout layout, string solutionName)
     {
         if (!layout.SupportsSharedAppSettings)
+        {
             throw new InvalidOperationException($"{SharedSettingsPreference} is shared, but the layout has no separate {SolutionLayout.InfrastructureLayer} and {SolutionLayout.BootstrapLayer} libraries.");
+        }
+
         var infrastructure = layout.LibraryProjectPath(SolutionLayout.InfrastructureLayer);
         var settings = Path.Combine(root, infrastructure[..infrastructure.LastIndexOf('/')], SharedAppSettingsTemplates.AppSettingsPath);
         if (!File.Exists(settings))
+        {
             throw new InvalidOperationException($"{SharedSettingsPreference} is shared, but {Path.GetRelativePath(root, settings)} does not exist; create it or set {SharedSettingsPreference} to isolated.");
+        }
+
         return new SharedAppSettings(layout.LibraryNamespace(SolutionLayout.InfrastructureLayer, solutionName),
             layout.LibraryNamespace(SolutionLayout.BootstrapLayer, solutionName));
     }
@@ -280,7 +399,11 @@ public static class ApplicationScaffolder
     /// <exception cref="System.InvalidOperationException">Thrown when the application is invalid for the solution (see <see cref="Validate"/>), or when its directory already exists.</exception>
     public static void Add(SolutionWorkspace workspace, ApplicationSpec app, ToolkitPackageVersions versions, Action<string>? progress = null)
     {
-        if (Validate(workspace.Layout, app, workspace.ProjectNames) is { } error) throw new InvalidOperationException(error);
+        if (Validate(workspace.Layout, app, workspace.ProjectNames) is { } error)
+        {
+            throw new InvalidOperationException(error);
+        }
+
         var report = progress ?? (_ => { });
         var ports = LocalPorts.Assign(app.IsWebHost ? [app] : Array.Empty<ApplicationSpec>(), workspace.UsedPorts);
 
@@ -291,16 +414,23 @@ public static class ApplicationScaffolder
         var extras = Preset.PresetCatalog.ExtrasOf(workspace.Root);
         var composition = Path.Combine(workspace.Root, workspace.Layout.LibraryProjectPath(SolutionLayout.BootstrapLayer));
         if (shared is not null && File.Exists(Path.Combine(Path.GetDirectoryName(composition)!, LibraryCompositionPath)))
+        {
             extras = extras with { ModulesInLibrary = true, LibraryCompositionNamespace = $"{shared.BootstrapNamespace}.DependencyInjection" };
+        }
 
         var testDirectory = app.IsWebHost ? DependencyInjectionTestProject.Find(workspace.Root) : null;
         var testProject = testDirectory is null ? null : Path.Combine(workspace.Root, testDirectory, Path.GetFileName(testDirectory) + ".csproj");
         if (testDirectory is not null)
+        {
             DependencyInjectionTestProject.Preflight(workspace.Root, testDirectory, testProject!, workspace.Layout, app, solutionNamespace, versions);
+        }
 
         var commonProject = workspace.Layout.IsSingleApplication ? CommonTestProjectReference.Find(workspace.Root) : null;
         var applicationProject = Path.Combine(workspace.Root, workspace.Layout.ProjectPath(app));
-        if (commonProject is not null) CommonTestProjectReference.Preflight(commonProject, applicationProject);
+        if (commonProject is not null)
+        {
+            CommonTestProjectReference.Preflight(commonProject, applicationProject);
+        }
 
         report($"Creating {workspace.Layout.ProjectPath(app)}");
         Create(workspace.Root, workspace.Layout, app, versions, ports.TryGetValue(app, out var port) ? port : null, solutionNamespace, shared, extras);
@@ -313,6 +443,8 @@ public static class ApplicationScaffolder
         report($"Adding it to {Path.GetFileName(workspace.SolutionFile)}");
         SolutionFiles.Add(workspace.Root, workspace.SolutionFile, [workspace.Layout.ProjectPath(app)]);
         if (commonProject is not null && CommonTestProjectReference.Ensure(commonProject, applicationProject))
+        {
             report($"Adding a reference to {workspace.Layout.ProjectPath(app)} in {Path.GetRelativePath(workspace.Root, commonProject)}");
+        }
     }
 }

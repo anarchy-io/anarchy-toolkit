@@ -28,11 +28,19 @@ public static class CorrelationIdEnrichmentExtensions
     {
         ArgumentNullException.ThrowIfNull(enrichment);
         if (string.IsNullOrWhiteSpace(correlationIdPropertyName))
+        {
             throw new EmptyArgumentException(nameof(correlationIdPropertyName), "Property name cannot be empty.");
+        }
+
         if (string.IsNullOrWhiteSpace(attemptIdPropertyName))
+        {
             throw new EmptyArgumentException(nameof(attemptIdPropertyName), "Property name cannot be empty.");
+        }
+
         if (string.Equals(correlationIdPropertyName, attemptIdPropertyName, StringComparison.Ordinal))
+        {
             throw new ArgumentException("Correlation and attempt property names must be different.", nameof(attemptIdPropertyName));
+        }
 
         return enrichment.With(new CorrelationIdEnricher(correlationIdPropertyName, attemptIdPropertyName));
     }

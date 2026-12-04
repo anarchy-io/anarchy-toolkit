@@ -27,7 +27,8 @@ public class ApplicationTemplatesTest
     [InlineData(ApplicationKind.Cli, "OrdersStartup")]
     public void Render_InFolderMode_UsesApplicationSpecificStartup(ApplicationKind kind, string startup)
     {
-        var context = new ApplicationContext(new ApplicationSpec(kind, "Orders"), "Orders", "App.Orders", null, null, null) {
+        var context = new ApplicationContext(new ApplicationSpec(kind, "Orders"), "Orders", "App.Orders", null, null, null)
+        {
             LayeringMode = LayeringMode.Folder
         };
 
@@ -87,7 +88,8 @@ public class ApplicationTemplatesTest
     [Fact]
     public void RenderUi_MapsTheBlazorAppOfItsTemplateNamespace()
     {
-        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Ui, "Admin"), "Admin", "App.Admin", null, null, null) {
+        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Ui, "Admin"), "Admin", "App.Admin", null, null, null)
+        {
             LayeringMode = LayeringMode.Folder
         };
 
@@ -174,7 +176,8 @@ public class ApplicationTemplatesTest
     [Fact]
     public void RenderUi_InASingleApp_PutsTheSettingsAndFakeAuthInTheLibraries()
     {
-        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Ui, "WebUi"), "WebUi", "Acme.WebUi", null, null, "../Bootstrap/Bootstrap.csproj") {
+        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Ui, "WebUi"), "WebUi", "Acme.WebUi", null, null, "../Bootstrap/Bootstrap.csproj")
+        {
             LayeringMode = LayeringMode.Folder,
             Libraries = new SingleAppLibraries("Acme.Infrastructure", "Acme.Bootstrap"),
             InheritsBuildProperties = true
@@ -220,7 +223,8 @@ public class ApplicationTemplatesTest
     [Fact]
     public void RenderCli_InASingleApp_KeepsEverythingInTheApplication()
     {
-        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Cli, "Cli"), "Cli", "Acme.Cli", null, null, "../Bootstrap/Bootstrap.csproj") {
+        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Cli, "Cli"), "Cli", "Acme.Cli", null, null, "../Bootstrap/Bootstrap.csproj")
+        {
             LayeringMode = LayeringMode.Folder,
             Libraries = new SingleAppLibraries("Acme.Infrastructure", "Acme.Bootstrap")
         };

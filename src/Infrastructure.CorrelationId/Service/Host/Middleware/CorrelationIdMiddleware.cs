@@ -75,16 +75,22 @@ public class CorrelationIdMiddleware
         var correlationId = GetCorrelationId(request);
         var attemptId = GetAttemptId(request);
 
-        if (_options.Behavior == CorrelationIdBehavior.ThrowIfMissing)
+        if (_options.Behavior == CorrelationIdBehavior.ThrowIfMissing && (correlationId == null || attemptId == null))
         {
-            if (correlationId == null || attemptId == null)
-                throw new MissingCorrelationHeadersException(_options.CorrelationIdHeaderName, _options.AttemptIdHeaderName);
+            throw new MissingCorrelationHeadersException(_options.CorrelationIdHeaderName, _options.AttemptIdHeaderName);
         }
 
         if (_options.Behavior == CorrelationIdBehavior.GenerateValues)
         {
-            if (correlationId == null) correlationId = _generateId();
-            if (attemptId == null) attemptId = _generateId();
+            if (correlationId == null)
+            {
+                correlationId = _generateId();
+            }
+
+            if (attemptId == null)
+            {
+                attemptId = _generateId();
+            }
         }
 
         return (correlationId, attemptId);
@@ -110,7 +116,9 @@ public class CorrelationIdMiddleware
     private static string? ExtractFirstOfHeaderName(string headerName, Microsoft.Extensions.Primitives.StringValues values)
     {
         if (values.Count == 0)
+        {
             throw new EmptyArgumentException(headerName, $"Values empty for {headerName} headers.");
+        }
 
         return values[0];
     }

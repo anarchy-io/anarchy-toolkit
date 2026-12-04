@@ -15,8 +15,10 @@ public static class DomainEventHandlerMocker
             .Returns(canHandle);
 
         if (canHandle && fixtureResultModel is not null)
+        {
             mockResult.Setup(x => x.HandleAsync(It.IsAny<DomainEventEnvelope>(), It.IsAny<T?>(), It.IsAny<CancellationToken?>()))
                 .ReturnsAsync(fixtureResultModel);
+        }
 
         return mockResult;
     }

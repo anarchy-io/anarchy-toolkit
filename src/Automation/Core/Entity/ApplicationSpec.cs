@@ -77,7 +77,8 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
     /// reference no AWS package.
     /// </value>
     /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <see cref="Kind"/> is not a known value.</exception>
-    public string PackageId => Kind switch {
+    public string PackageId => Kind switch
+    {
         ApplicationKind.Api when ApiLambda => "Anarchy.Toolkit.Runtime.Web.Aws",
         ApplicationKind.Api => "Anarchy.Toolkit.Runtime.Web",
         ApplicationKind.Ui => "Anarchy.Toolkit.Runtime.Web.Ui",

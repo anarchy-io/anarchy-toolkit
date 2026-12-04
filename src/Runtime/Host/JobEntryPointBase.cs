@@ -79,7 +79,7 @@ public abstract class JobEntryPointBase<TJobStartup> : IDisposable, IAsyncDispos
     /// <exception cref="AppNameNotResolvedException">Thrown if the assembly name cannot be resolved.</exception>
     protected virtual string AppName {
         get =>
-            GetType().Assembly.GetName().Name?.Split(".").Last() ??
+            GetType().Assembly.GetName().Name?.Split(".")[^1] ??
             throw new AppNameNotResolvedException(GetType());
     }
 
@@ -88,8 +88,18 @@ public abstract class JobEntryPointBase<TJobStartup> : IDisposable, IAsyncDispos
     /// </summary>
     public void Dispose()
     {
-        App.Dispose();
+        Dispose(true);
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases the resources held by this instance.</summary>
+    /// <param name="disposing"><see langword="true"/> when called from <see cref="Dispose()"/>.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            App.Dispose();
+        }
     }
 
     /// <summary>

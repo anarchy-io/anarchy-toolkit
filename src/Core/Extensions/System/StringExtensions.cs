@@ -28,7 +28,8 @@ public static partial class StringExtensions
     /// </returns>
     public static string? Left(this string? value, int take, string? suffix = null)
     {
-        return value switch {
+        return value switch
+        {
             null => value,
             "" => string.Empty,
             _ => take >= value.Length ? value : value[..take] + (suffix ?? string.Empty)
@@ -126,7 +127,7 @@ public static partial class StringExtensions
         /// <returns>The sentence-case string.</returns>
         public string ToSentenceCase()
         {
-            return Regex.Replace(str, "[a-z][A-Z]", m => $"{m.Value[0]} {char.ToLower(m.Value[1])}");
+            return LowerUpperBoundaryRegex().Replace(str, m => $"{m.Value[0]} {char.ToLower(m.Value[1])}");
         }
 
         /// <summary>
@@ -136,7 +137,7 @@ public static partial class StringExtensions
         /// <returns>The title-cased sentence.</returns>
         public string ToTitleSentenceCase()
         {
-            return Regex.Replace(str.Trim(), "[a-z][A-Z]", m => $"{m.Value[0]} {m.Value[1]}")
+            return LowerUpperBoundaryRegex().Replace(str.Trim(), m => $"{m.Value[0]} {m.Value[1]}")
                 .ToUpperCaseFirstChar();
         }
 
@@ -174,7 +175,10 @@ public static partial class StringExtensions
         public string ObfuscateEmail()
         {
             var atSymbolIndex = str.IndexOf('@');
-            if (atSymbolIndex <= 2) return str;
+            if (atSymbolIndex <= 2)
+            {
+                return str;
+            }
 
             var lastCharBeforeAtSymbol = str[atSymbolIndex - 1];
             var domain = str[atSymbolIndex..];
@@ -185,4 +189,7 @@ public static partial class StringExtensions
 
     [GeneratedRegex(@"[^\u0020-\u007e\u00a0-\u00ff]+")]
     private static partial Regex SanitizationRegex();
+
+    [GeneratedRegex("[a-z][A-Z]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex LowerUpperBoundaryRegex();
 }

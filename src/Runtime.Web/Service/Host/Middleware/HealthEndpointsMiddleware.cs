@@ -77,7 +77,8 @@ public class HealthEndpointsMiddleware(RequestDelegate next)
 
         if (endpoint == HealthEndpoint.Services)
         {
-            telemetry?.RecordDuration(caller, timer.Elapsed, [new("success", response.StatusCode < 400)]);
+            telemetry?.RecordDuration(caller, timer.Elapsed,
+                new KeyValuePair<string, object?>("success", response.StatusCode < 400));
         }
 
         context.Response.StatusCode = response.StatusCode;

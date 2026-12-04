@@ -49,7 +49,10 @@ public class ScaffoldTestsForProjectTest(ToolkitSolutionFixture fixture)
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
         }
     }
 
@@ -57,7 +60,8 @@ public class ScaffoldTestsForProjectTest(ToolkitSolutionFixture fixture)
     public void Help_ListsTheForOption()
     {
         var output = new StringWriter();
-        var console = AnsiConsole.Create(new AnsiConsoleSettings {
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
             Out = new AnsiConsoleOutput(output),
             Ansi = AnsiSupport.No,
             Interactive = InteractionSupport.No,

@@ -36,7 +36,8 @@ public static class ToolCommandLine
     /// <summary>Usage for showing or editing preferences.</summary>
     public const string ConfigUsage = "anarchy-toolkit config show|set <section.property> <json-value>|unset <section.property>|configure [--output <solution-directory>]";
 
-    private static readonly JsonDocumentOptions JsonOptions = new() {
+    private static readonly JsonDocumentOptions JsonOptions = new()
+    {
         CommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
         AllowDuplicateProperties = false
@@ -45,7 +46,8 @@ public static class ToolCommandLine
     /// <summary>Parses arguments without the executable name; malformed input becomes an Invalid command.</summary>
     /// <param name="args">Arguments without the executable name.</param>
     /// <returns>The parsed command.</returns>
-    public static ToolCommand Parse(IReadOnlyList<string> args) => args switch {
+    public static ToolCommand Parse(IReadOnlyList<string> args) => args switch
+    {
         [] or ["--help" or "-h" or "help", ..] => new ToolCommand(ToolMode.Help),
         ["bootstrap", ..] => ParseBootstrap(args.Skip(1).ToArray()),
         ["scaffold", ..] => ParseScaffold(args.Skip(1).ToArray()),
@@ -58,8 +60,15 @@ public static class ToolCommandLine
 
     private static ToolCommand ParseBootstrap(IReadOnlyList<string> args)
     {
-        if (args.Count == 0) return new ToolCommand(ToolMode.Bootstrap);
-        if (args[0].StartsWith('-')) return Invalid("Usage: " + BootstrapUsage);
+        if (args.Count == 0)
+        {
+            return new ToolCommand(ToolMode.Bootstrap);
+        }
+
+        if (args[0].StartsWith('-'))
+        {
+            return Invalid("Usage: " + BootstrapUsage);
+        }
 
         string? output = null;
         var skills = false;
@@ -74,7 +83,8 @@ public static class ToolCommandLine
         ApplicationSpec? application = null;
         var presets = new List<string>();
         var overrides = new JsonObject();
-        for (var index = 1; index < args.Count; index++)
+        var index = 1;
+        while (index < args.Count)
         {
             switch (args[index])
             {
@@ -109,21 +119,35 @@ public static class ToolCommandLine
                     save = true;
                     break;
                 case "--layout" when preset is null && HasValue(args, index):
-                    if (!TryParsePreset(args[++index], out var parsedPreset)) return Invalid("--layout must be 'monorepo', 'single-app' or 'packages'.");
+                    if (!TryParsePreset(args[++index], out var parsedPreset))
+                    {
+                        return Invalid("--layout must be 'monorepo', 'single-app' or 'packages'.");
+                    }
+
                     preset = parsedPreset;
                     break;
                 case "--application-folder" when applicationFolder is null && HasValue(args, index):
                     applicationFolder = args[++index];
                     break;
                 default:
-                    if (!TryAddLayoutOption(args, ref index, overrides, BootstrapUsage, out var error)) return Invalid(error ?? "Usage: " + BootstrapUsage);
+                    if (!TryAddLayoutOption(args, ref index, overrides, BootstrapUsage, out var error))
+                    {
+                        return Invalid(error ?? "Usage: " + BootstrapUsage);
+                    }
+
                     break;
             }
+
+            index++;
         }
         if (applicationFolder is not null && preset != SolutionLayoutPreset.SingleApp)
+        {
             return Invalid("--application-folder can only be used with --layout single-app.");
+        }
+
         var layering = ParseLayeringMode(overrides["mode"]?.GetValue<string>());
-        return new ToolCommand(ToolMode.Bootstrap, args[0], output, application) {
+        return new ToolCommand(ToolMode.Bootstrap, args[0], output, application)
+        {
             AgentSkills = skills,
             TestProjects = !noTests,
             MockServer = mockServer,
@@ -141,7 +165,10 @@ public static class ToolCommandLine
 
     private static ToolCommand ParseScaffold(IReadOnlyList<string> args)
     {
-        if (args.Count == 0) return new ToolCommand(ToolMode.Scaffold);
+        if (args.Count == 0)
+        {
+            return new ToolCommand(ToolMode.Scaffold);
+        }
 
         ApplicationSpec? application = null;
         ScaffoldTarget target;
@@ -152,7 +179,11 @@ public static class ToolCommandLine
         if (args[0] == "library")
         {
             target = ScaffoldTarget.Library;
-            if (args.Count < 2 || args[1].StartsWith('-')) return Invalid("Usage: anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]");
+            if (args.Count < 2 || args[1].StartsWith('-'))
+            {
+                return Invalid("Usage: anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]");
+            }
+
             libraryName = args[1];
             index = 2;
         }
@@ -163,7 +194,10 @@ public static class ToolCommandLine
             if (index < args.Count && !args[index].StartsWith('-'))
             {
                 if (!TryParseTestKind(args[index], out testKind))
+                {
                     return Invalid("Test kind must be 'unit', 'integration' or 'endtoend'.");
+                }
+
                 index++;
             }
         }
@@ -175,7 +209,10 @@ public static class ToolCommandLine
                 application = new ApplicationSpec(kind, args[1]);
                 index = 2;
             }
-            else if (!args[0].StartsWith('-')) return Invalid("Usage: " + ScaffoldUsage);
+            else if (!args[0].StartsWith('-'))
+            {
+                return Invalid("Usage: " + ScaffoldUsage);
+            }
         }
 
         bool? swagger = null;
@@ -192,7 +229,7 @@ public static class ToolCommandLine
         string? rootNamespace = null;
         string? namespacePrefix = null;
         var overrides = new JsonObject();
-        for (; index < args.Count; index++)
+        while (index < args.Count)
         {
             switch (args[index])
             {
@@ -215,7 +252,10 @@ public static class ToolCommandLine
                     var requestedMode = args[++index];
                     if (!string.Equals(requestedMode, "worker", StringComparison.OrdinalIgnoreCase) &&
                         !string.Equals(requestedMode, "once", StringComparison.OrdinalIgnoreCase))
+                    {
                         return Invalid("--job-mode must be 'worker' or 'once'.");
+                    }
+
                     jobMode = string.Equals(requestedMode, "worker", StringComparison.OrdinalIgnoreCase)
                         ? JobExecutionMode.Worker
                         : JobExecutionMode.Once;
@@ -245,26 +285,54 @@ public static class ToolCommandLine
                     save = true;
                     break;
                 case "--layout" when preset is null && HasValue(args, index):
-                    if (!TryParsePreset(args[++index], out var parsedPreset)) return Invalid("--layout must be 'monorepo', 'single-app' or 'packages'.");
+                    if (!TryParsePreset(args[++index], out var parsedPreset))
+                    {
+                        return Invalid("--layout must be 'monorepo', 'single-app' or 'packages'.");
+                    }
+
                     preset = parsedPreset;
                     break;
                 case "--application-folder" when applicationFolder is null && HasValue(args, index):
                     applicationFolder = args[++index];
                     break;
                 default:
-                    if (!TryAddLayoutOption(args, ref index, overrides, ScaffoldUsage, out var error)) return Invalid(error ?? "Usage: " + ScaffoldUsage);
+                    if (!TryAddLayoutOption(args, ref index, overrides, ScaffoldUsage, out var error))
+                    {
+                        return Invalid(error ?? "Usage: " + ScaffoldUsage);
+                    }
+
                     break;
             }
+
+            index++;
         }
         if (swagger == false && swaggerTheme is not null)
+        {
             return Invalid($"{NoSwagger} cannot be combined with {SwaggerTheme} or {NoSwaggerTheme}.");
-        if (target == ScaffoldTarget.Library && layer is null) return Invalid("scaffold library requires --layer <Layer>.");
-        if (target != ScaffoldTarget.Library && layer is not null) return Invalid("--layer is only valid for scaffold library.");
+        }
+
+        if (target == ScaffoldTarget.Library && layer is null)
+        {
+            return Invalid("scaffold library requires --layer <Layer>.");
+        }
+
+        if (target != ScaffoldTarget.Library && layer is not null)
+        {
+            return Invalid("--layer is only valid for scaffold library.");
+        }
+
         if (applicationFolder is not null && preset != SolutionLayoutPreset.SingleApp)
+        {
             return Invalid("--application-folder can only be used with --layout single-app.");
+        }
+
         if (application is not null)
+        {
             application = application with { Container = container, ApiLambda = apiLambda, EventLambda = eventLambda, JobMode = jobMode ?? JobExecutionMode.Worker };
-        return new ToolCommand(ToolMode.Scaffold, Application: application) {
+        }
+
+        return new ToolCommand(ToolMode.Scaffold, Application: application)
+        {
             ScaffoldTarget = target,
             LibraryName = libraryName,
             LibraryLayer = layer,
@@ -285,9 +353,16 @@ public static class ToolCommandLine
 
     private static ToolCommand ParseConfig(IReadOnlyList<string> args)
     {
-        if (args.Count == 0) return Invalid("Usage: " + ConfigUsage);
+        if (args.Count == 0)
+        {
+            return Invalid("Usage: " + ConfigUsage);
+        }
+
         var action = args[0];
-        if (action is not ("show" or "set" or "unset" or "configure")) return Invalid("Usage: " + ConfigUsage);
+        if (action is not ("show" or "set" or "unset" or "configure"))
+        {
+            return Invalid("Usage: " + ConfigUsage);
+        }
 
         string? key = null;
         string? value = null;
@@ -295,11 +370,19 @@ public static class ToolCommandLine
         var index = 1;
         if (action is "set" or "unset")
         {
-            if (index >= args.Count) return Invalid("Usage: " + ConfigUsage);
+            if (index >= args.Count)
+            {
+                return Invalid("Usage: " + ConfigUsage);
+            }
+
             key = args[index++];
             if (action == "set")
             {
-                if (index >= args.Count) return Invalid("Usage: " + ConfigUsage);
+                if (index >= args.Count)
+                {
+                    return Invalid("Usage: " + ConfigUsage);
+                }
+
                 value = args[index++];
             }
         }
@@ -307,12 +390,23 @@ public static class ToolCommandLine
         {
             if ((args[index] is "--output" or "-o") && index + 1 < args.Count &&
                 !string.IsNullOrWhiteSpace(args[index + 1]) && !args[index + 1].StartsWith('-'))
+            {
                 output = args[index + 1];
-            else return Invalid("Usage: " + ConfigUsage);
+            }
+            else
+            {
+                return Invalid("Usage: " + ConfigUsage);
+            }
+
             index += 2;
         }
-        if (index != args.Count) return Invalid("Usage: " + ConfigUsage);
-        return new ToolCommand(ToolMode.Config, OutputDirectory: output) {
+        if (index != args.Count)
+        {
+            return Invalid("Usage: " + ConfigUsage);
+        }
+
+        return new ToolCommand(ToolMode.Config, OutputDirectory: output)
+        {
             ConfigAction = action,
             PreferenceKey = key,
             PreferenceValue = value
@@ -333,7 +427,8 @@ public static class ToolCommandLine
             error = $"{option} requires a value.";
             return false;
         }
-        var property = option switch {
+        var property = option switch
+        {
             "--layering" => "mode",
             "--layering-layers" => "layers",
             "--layering-root" => "root",
@@ -369,7 +464,10 @@ public static class ToolCommandLine
                 }
                 overrides[property] = parsed!.DeepClone();
             }
-            else overrides[property] = raw;
+            else
+            {
+                overrides[property] = raw;
+            }
         }
         catch (JsonException exception)
         {
@@ -381,10 +479,15 @@ public static class ToolCommandLine
 
     private static ToolCommand ParseSkills(IReadOnlyList<string> args)
     {
-        if (args is not ["install", ..]) return Invalid("Usage: " + SkillsUsage);
+        if (args is not ["install", ..])
+        {
+            return Invalid("Usage: " + SkillsUsage);
+        }
+
         string? output = null;
         var presets = new List<string>();
-        for (var index = 1; index < args.Count; index++)
+        var index = 1;
+        while (index < args.Count)
         {
             switch (args[index])
             {
@@ -397,11 +500,14 @@ public static class ToolCommandLine
                 default:
                     return Invalid("Usage: " + SkillsUsage);
             }
+
+            index++;
         }
         return new ToolCommand(ToolMode.Skills, OutputDirectory: output) { Presets = presets };
     }
 
-    private static ToolCommand ParseBoilerplate(IReadOnlyList<string> args) => args switch {
+    private static ToolCommand ParseBoilerplate(IReadOnlyList<string> args) => args switch
+    {
         ["list"] => new ToolCommand(ToolMode.Boilerplate) { BoilerplateAction = "list" },
         ["show", var path] when !path.StartsWith('-') => new ToolCommand(ToolMode.Boilerplate) { BoilerplateAction = "show", Paths = [path] },
         ["diff", ..] when args.Skip(1).All(path => !path.StartsWith('-')) =>
@@ -417,7 +523,8 @@ public static class ToolCommandLine
 
     private static bool TryParseTestKind(string value, out string? kind)
     {
-        kind = value.ToLowerInvariant() switch {
+        kind = value.ToLowerInvariant() switch
+        {
             "unit" => "Unit",
             "integration" => "Integration",
             "endtoend" => "EndToEnd",
@@ -426,7 +533,8 @@ public static class ToolCommandLine
         return kind is not null;
     }
 
-    private static LayeringMode? ParseLayeringMode(string? mode) => mode switch {
+    private static LayeringMode? ParseLayeringMode(string? mode) => mode switch
+    {
         "folder" => LayeringMode.Folder,
         "prefix" => LayeringMode.Prefix,
         _ => null
@@ -434,7 +542,8 @@ public static class ToolCommandLine
 
     private static bool TryParsePreset(string value, out SolutionLayoutPreset preset)
     {
-        preset = value.ToLowerInvariant() switch {
+        preset = value.ToLowerInvariant() switch
+        {
             "monorepo" => SolutionLayoutPreset.Monorepo,
             "single-app" => SolutionLayoutPreset.SingleApp,
             "packages" => SolutionLayoutPreset.Packages,

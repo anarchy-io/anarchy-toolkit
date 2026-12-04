@@ -30,13 +30,17 @@ public static class TestProjectScaffolder
             .Select(entry => entry.Alias).FirstOrDefault();
         var projectName = configuredAlias ?? canonicalKind;
         if (!NameRules.IsValidSolutionName(projectName))
+        {
             throw new InvalidOperationException($"TestKindAliases contains '{projectName}', which is not a valid project-name segment.");
+        }
 
         var testsRoot = GetString(parameters, "TestsRoot") ?? preferences.Get<string>("build.testsRoot") ?? "tests";
         var normalizedRoot = testsRoot.Replace('\\', '/');
         if (string.IsNullOrWhiteSpace(normalizedRoot) || Path.IsPathRooted(normalizedRoot) ||
             normalizedRoot.Split('/').Any(segment => segment is ".." or "."))
+        {
             throw new InvalidOperationException($"TestsRoot '{testsRoot}' must be a non-empty path inside the solution.");
+        }
 
         var relativeDirectory = $"{normalizedRoot.TrimEnd('/')}/{projectName}";
         var relativeProject = $"{relativeDirectory}/{projectName}.csproj";
@@ -44,9 +48,14 @@ public static class TestProjectScaffolder
         var physicalRoot = ResolvePhysicalPath(root);
         var physicalDirectory = ResolvePhysicalPath(Path.Combine(physicalRoot, Path.GetRelativePath(Path.GetFullPath(root), directory)));
         if (!IsWithin(root, directory))
+        {
             throw new InvalidOperationException($"TestsRoot '{testsRoot}' must be inside the solution.");
+        }
+
         if (!IsWithin(physicalRoot, physicalDirectory))
+        {
             throw new TestProjectPathOutsideRootException(directory, root);
+        }
 
         var testProjectPath = Path.Combine(directory, projectName + ".csproj");
         var testProjectExists = File.Exists(testProjectPath);
@@ -54,7 +63,11 @@ public static class TestProjectScaffolder
             (sourceProject is null && Directory.Exists(directory)) ||
             (sourceProject is not null && !testProjectExists))
         {
-            if (sourceProject is not null) throw new TestSuiteProjectNotFoundException(relativeProject);
+            if (sourceProject is not null)
+            {
+                throw new TestSuiteProjectNotFoundException(relativeProject);
+            }
+
             throw new InvalidOperationException($"{relativeDirectory} already exists.");
         }
 
@@ -65,24 +78,39 @@ public static class TestProjectScaffolder
                                         (!testProjectExists || !PathsEqual(path, testProjectPath)))
             : null;
         if (existingProject is not null)
+        {
             throw new InvalidOperationException($"A project named {projectName} already exists at {Path.GetRelativePath(root, existingProject)}.");
+        }
 
         var commonName = preferences.Get<string>("tests.commonProject") ?? SolutionPlan.DefaultCommonTestProject;
         if (!NameRules.IsValidSolutionName(commonName) || string.Equals(commonName, projectName, StringComparison.OrdinalIgnoreCase))
+        {
             throw new InvalidOperationException($"tests.commonProject '{commonName}' cannot name the common test project.");
+        }
+
         var commonDirectory = $"{normalizedRoot.TrimEnd('/')}/{commonName}";
         var commonProjectPath = Path.Combine(root, commonDirectory, commonName + ".csproj");
         if (!IsWithin(physicalRoot, ResolvePhysicalPath(commonProjectPath)))
+        {
             throw new TestProjectPathOutsideRootException(commonProjectPath, root);
+        }
+
         var commonExists = File.Exists(commonProjectPath);
         if (sourceProject is not null && !commonExists)
+        {
             throw new CommonTestProjectNotFoundException($"{commonDirectory}/{commonName}.csproj");
+        }
+
         var sourceProjectPath = sourceProject is null ? null : ResolveSourceProject(root, sourceProject);
         var sourceProjectFolder = sourceProjectPath is null ? null : ProjectFolder(sourceProjectPath);
         if (sourceProjectFolder is not null &&
             !IsWithin(physicalDirectory, ResolvePhysicalPath(Path.Combine(physicalDirectory, sourceProjectFolder))))
+        {
             throw new TestProjectPathOutsideRootException(Path.Combine(directory, sourceProjectFolder), directory);
-        return new TestProjectPlan(canonicalKind, projectName, relativeDirectory, relativeProject, directory) {
+        }
+
+        return new TestProjectPlan(canonicalKind, projectName, relativeDirectory, relativeProject, directory)
+        {
             CommonProjectName = commonName,
             RelativeCommonProjectPath = $"{commonDirectory}/{commonName}.csproj",
             CommonExists = commonExists,
@@ -114,22 +142,49 @@ public static class TestProjectScaffolder
             : [];
         var commonMainProject = workspace is null ? null : MainProjectPath(root, workspace);
         if (!plan.CommonExists && workspace is not null && commonMainProject is null)
+        {
             throw new CommonMainProjectNotFoundException();
+        }
+
         foreach (var app in applications)
-            DependencyInjectionTestProject.Preflight(root, plan.RelativeDirectory, testProject, workspace!.Layout, app, workspace!.Namespace, versions);
+        {
+            DependencyInjectionTestProject.Preflight(root, plan.RelativeDirectory, testProject, workspace!.Layout, app, workspace.Namespace, versions);
+        }
+
         var projectsToCreate = new List<string>();
-        if (!plan.CommonExists) projectsToCreate.Add(plan.RelativeCommonProjectPath);
-        if (!plan.TestProjectExists) projectsToCreate.Add(plan.RelativeProjectPath);
+        if (!plan.CommonExists)
+        {
+            projectsToCreate.Add(plan.RelativeCommonProjectPath);
+        }
+
+        if (!plan.TestProjectExists)
+        {
+            projectsToCreate.Add(plan.RelativeProjectPath);
+        }
+
         if (dryRun)
         {
             report("Dry run: nothing is written.");
-            foreach (var project in projectsToCreate) report($"Create: {project}");
+            foreach (var project in projectsToCreate)
+            {
+                report($"Create: {project}");
+            }
+
             if (commonMainProject is not null && (!plan.CommonExists || !HasProjectReference(Path.Combine(root, plan.RelativeCommonProjectPath), commonMainProject)))
+            {
                 report($"Add reference from {plan.RelativeCommonProjectPath} to {Path.GetRelativePath(root, commonMainProject)}");
+            }
+
             foreach (var app in applications)
+            {
                 report($"Create DI test for {workspace!.Layout.ProjectPath(app)} in {plan.RelativeDirectory}");
+            }
+
             if (projectsToCreate.Count > 0)
+            {
                 report($"Add {string.Join(" and ", projectsToCreate)} to {Path.GetFileName(solutionFile)}");
+            }
+
             if (plan.SourceProjectPath is { } sourceProject)
             {
                 report($"Add reference from {plan.RelativeProjectPath} to {Path.GetRelativePath(root, sourceProject)}");
@@ -145,7 +200,11 @@ public static class TestProjectScaffolder
             report($"Creating {plan.RelativeCommonProjectPath}");
             var central = CentralPackages.Find(commonDirectory);
             var packages = CommonPackages(root).Select(id => {
-                if (central is not null) CentralPackages.Ensure(central, id, versions[id]);
+                if (central is not null)
+                {
+                    CentralPackages.Ensure(central, id, versions[id]);
+                }
+
                 return (id, central is null ? versions[id] : null);
             }).ToArray();
             var references = commonMainProject is null
@@ -154,7 +213,9 @@ public static class TestProjectScaffolder
             foreach (var (file, content) in TestTemplates.Common(plan.CommonProjectName,
                          SolutionLayout.Namespace(solutionName, Path.GetDirectoryName(plan.RelativeCommonProjectPath)!), packages, references,
                          ApplicationTemplates.InheritsBuildProperties(root)))
+            {
                 FileHelper.WriteNewText(Path.Combine(commonDirectory, file), content);
+            }
         }
 
         if (!plan.TestProjectExists)
@@ -164,14 +225,17 @@ public static class TestProjectScaffolder
             foreach (var (file, content) in TestTemplates.TestProjectFiles(plan.Kind, plan.ProjectName,
                          SolutionLayout.Namespace(solutionName, plan.RelativeDirectory),
                          Path.GetRelativePath(plan.Directory, Path.Combine(root, plan.RelativeCommonProjectPath)).Replace('\\', '/'), [], inherit))
+            {
                 FileHelper.WriteNewText(Path.Combine(plan.Directory, file), content);
+            }
+
             SolutionGuideFiles.RefreshReadmeMap(root);
         }
 
         foreach (var app in applications)
         {
             report($"Adding a DI test for {workspace!.Layout.ProjectPath(app)}");
-            DependencyInjectionTestProject.Ensure(root, plan.RelativeDirectory, testProject, workspace!.Layout, app, workspace!.Namespace, versions);
+            DependencyInjectionTestProject.Ensure(root, plan.RelativeDirectory, testProject, workspace!.Layout, app, workspace.Namespace, versions);
         }
 
         if (projectsToCreate.Count > 0)
@@ -183,7 +247,10 @@ public static class TestProjectScaffolder
         var testProjectPath = Path.Combine(root, plan.RelativeProjectPath);
         var commonProjectPath = Path.Combine(root, plan.RelativeCommonProjectPath);
         if (commonMainProject is not null)
+        {
             EnsureProjectReference(root, commonProjectPath, commonMainProject, report);
+        }
+
         EnsureProjectReference(root, testProjectPath, commonProjectPath, report);
         if (plan.SourceProjectPath is { } source)
         {
@@ -208,9 +275,15 @@ public static class TestProjectScaffolder
             : [];
         var packages = new List<string> { TestTemplates.TestingPackage };
         if (projects.Any(path => File.ReadAllText(path).Contains("\"Anarchy.Toolkit.Runtime.Web", StringComparison.Ordinal)))
+        {
             packages.Add(TestTemplates.TestingWebPackage);
+        }
+
         if (projects.Any(path => Path.GetFileNameWithoutExtension(path).EndsWith(TestTemplates.MockServerProject, StringComparison.Ordinal)))
+        {
             packages.Add(TestTemplates.TestingMockServerPackage);
+        }
+
         return packages;
     }
 
@@ -226,13 +299,19 @@ public static class TestProjectScaffolder
                     .Where(path => LayeringTasks.GetLayer(Path.GetFileNameWithoutExtension(path), Path.GetRelativePath(root, path), layout) == layout.ApplicationLayer)
                     .ToArray()
                 : [];
-            if (applicationProjects.Length == 1) return applicationProjects[0];
+            if (applicationProjects.Length == 1)
+            {
+                return applicationProjects[0];
+            }
         }
 
         if (layout.LibraryLayers.LastOrDefault() is { } outermostLibrary)
         {
             var path = Path.Combine(root, layout.LibraryProjectPath(outermostLibrary));
-            if (File.Exists(path)) return path;
+            if (File.Exists(path))
+            {
+                return path;
+            }
         }
 
         return null;
@@ -241,25 +320,40 @@ public static class TestProjectScaffolder
     private static string ResolveSourceProject(string root, string sourceProject)
     {
         if (string.IsNullOrWhiteSpace(sourceProject))
+        {
             throw new EmptyArgumentException(nameof(sourceProject));
+        }
 
         var solutionRoot = Path.GetFullPath(root);
         var sourceRoot = Path.GetFullPath("src", solutionRoot);
         var projectPath = Path.GetFullPath(sourceProject, solutionRoot);
         if (!IsWithin(sourceRoot, projectPath))
+        {
             throw new SourceProjectOutsideSrcException(sourceProject);
+        }
+
         if (!string.Equals(Path.GetExtension(projectPath), ".csproj", StringComparison.OrdinalIgnoreCase))
+        {
             throw new InvalidSourceProjectExtensionException(sourceProject);
+        }
+
         if (!File.Exists(projectPath))
+        {
             throw new SourceProjectNotFoundException(sourceProject);
+        }
 
         var physicalSourceRoot = ResolvePhysicalPath(sourceRoot);
         if (!IsWithin(ResolvePhysicalPath(solutionRoot), physicalSourceRoot))
+        {
             throw new SourceProjectOutsideSrcException(sourceProject);
+        }
+
         var projectRelativePath = Path.GetRelativePath(sourceRoot, projectPath);
         var physicalProjectPath = ResolvePhysicalPath(Path.Combine(physicalSourceRoot, projectRelativePath));
         if (!IsWithin(physicalSourceRoot, physicalProjectPath))
+        {
             throw new SourceProjectOutsideSrcException(sourceProject);
+        }
 
         _ = ProjectFolder(projectPath);
         return projectPath;
@@ -273,7 +367,10 @@ public static class TestProjectScaffolder
                 segment.Length == 0 || segment.EndsWith(".", StringComparison.Ordinal) ||
                 segment is "." or ".." || IsReservedFileName(segment) ||
                 segment.Any(character => Path.GetInvalidFileNameChars().Contains(character))))
+        {
             throw new UnsafeSourceProjectNameException(name);
+        }
+
         return Path.Combine(segments);
     }
 
@@ -299,14 +396,20 @@ public static class TestProjectScaffolder
             current = Path.Combine(current, segment);
             FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
             if (info.Exists && info.LinkTarget is not null)
+            {
                 current = info.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? current;
+            }
         }
         return Path.GetFullPath(current);
     }
 
     private static void EnsureProjectReference(string root, string project, string referencedProject, Action<string> report)
     {
-        if (HasProjectReference(project, referencedProject)) return;
+        if (HasProjectReference(project, referencedProject))
+        {
+            return;
+        }
+
         report($"Adding project reference from {Path.GetRelativePath(root, project)} to {Path.GetRelativePath(root, referencedProject)}");
         AddProjectReference(project, referencedProject);
     }
@@ -329,7 +432,10 @@ public static class TestProjectScaffolder
                     trailing.AddBeforeSelf(new XText("\n  "));
                     trailing.AddBeforeSelf(itemGroup);
                 }
-                else root.Add(itemGroup);
+                else
+                {
+                    root.Add(itemGroup);
+                }
             }
             else if (itemGroup.Nodes().LastOrDefault() is XText trailing && string.IsNullOrWhiteSpace(trailing.Value))
             {
@@ -339,7 +445,10 @@ public static class TestProjectScaffolder
                 trailing.AddBeforeSelf(new XText(indentation));
                 trailing.AddBeforeSelf(reference);
             }
-            else itemGroup.Add(new XText("\n    "), reference, new XText("\n  "));
+            else
+            {
+                itemGroup.Add(new XText("\n    "), reference, new XText("\n  "));
+            }
 
             document.Save(projectPath, SaveOptions.DisableFormatting);
         }
@@ -381,16 +490,20 @@ public static class TestProjectScaffolder
     private static IReadOnlyList<(string Kind, string Alias)> ReadAliases(JsonObject parameters, AutomationPreferences preferences)
     {
         var configured = Find(parameters, "TestKindAliases");
-        var entries = configured is null
-            ? preferences.Get<string[]>("tests.kindAliases") ?? []
-            : configured is JsonArray array
-                ? array.Select(value => value?.GetValue<string>() ?? throw new InvalidOperationException("TestKindAliases entries must be strings.")).ToArray()
-                : throw new InvalidOperationException("TestKindAliases must be an array of Kind=Alias strings.");
+        var entries = configured switch
+        {
+            null => preferences.Get<string[]>("tests.kindAliases") ?? [],
+            JsonArray array => array.Select(value => value?.GetValue<string>() ?? throw new InvalidOperationException("TestKindAliases entries must be strings.")).ToArray(),
+            _ => throw new InvalidOperationException("TestKindAliases must be an array of Kind=Alias strings.")
+        };
 
         return entries.Select(entry => {
             var parts = entry.Split('=', 2, StringSplitOptions.TrimEntries);
             if (parts is not [{ Length: > 0 } kind, { Length: > 0 } alias])
+            {
                 throw new InvalidOperationException($"TestKindAliases entries must be Kind=Alias, e.g. EndToEnd=Acceptance; got '{entry}'.");
+            }
+
             return (kind, alias);
         }).ToArray();
     }

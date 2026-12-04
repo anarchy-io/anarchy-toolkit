@@ -55,12 +55,16 @@ public sealed class DescribableEnumJsonConverter : JsonConverterFactory
         public override TEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType != JsonTokenType.String)
+            {
                 throw new UnexpectedJsonTokenException(reader.TokenType, typeof(TEnum));
+            }
 
             var description = reader.GetString();
 
             if (string.IsNullOrWhiteSpace(description))
+            {
                 throw new EmptyJsonValueException(typeof(TEnum));
+            }
 
             return !description.TryToEnumValue<TEnum>(out var value) ?
                 throw new InvalidJsonValueException(description, typeof(TEnum)) :
@@ -86,15 +90,21 @@ public sealed class DescribableEnumJsonConverter : JsonConverterFactory
         public override TEnum? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType == JsonTokenType.Null)
+            {
                 return null;
+            }
 
             if (reader.TokenType != JsonTokenType.String)
+            {
                 throw new UnexpectedJsonTokenException(reader.TokenType, typeof(TEnum));
+            }
 
             var description = reader.GetString();
 
             if (string.IsNullOrWhiteSpace(description))
+            {
                 return null;
+            }
 
             return !description.TryToEnumValue<TEnum>(out var value) ?
                 throw new InvalidJsonValueException(description, typeof(TEnum)) :

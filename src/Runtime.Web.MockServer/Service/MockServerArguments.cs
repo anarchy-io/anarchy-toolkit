@@ -53,7 +53,8 @@ public static class MockServerArguments
         ApplyEnvironment(options, environment, errors);
         var expectationsFromArgs = new List<string>();
 
-        for (var i = 0; i < args.Length; i++)
+        var i = 0;
+        while (i < args.Length)
         {
             var arg = args[i];
             string? inline = null;
@@ -65,8 +66,16 @@ public static class MockServerArguments
 
             string? Value()
             {
-                if (inline is not null) return inline;
-                if (i + 1 < args.Length) return args[++i];
+                if (inline is not null)
+                {
+                    return inline;
+                }
+
+                if (i + 1 < args.Length)
+                {
+                    return args[++i];
+                }
+
                 errors.Add($"{arg} needs a value.");
                 return null;
             }
@@ -74,11 +83,11 @@ public static class MockServerArguments
             switch (arg)
             {
                 case "-p" or "--port": SetInt(Value(), arg, v => options.Port = v, errors, 0, 65535); break;
-                case "--host": if (Value() is { } host) options.Host = host; break;
-                case "-e" or "--expectations": if (Value() is { } path) expectationsFromArgs.Add(path); break;
+                case "--host": if (Value() is { } host) { options.Host = host; } break;
+                case "-e" or "--expectations": if (Value() is { } path) { expectationsFromArgs.Add(path); } break;
                 case "-w" or "--watch": options.WatchExpectations = true; break;
                 case "--strict": options.StrictExpectations = true; break;
-                case "-r" or "--record": if (Value() is { } file) options.RecordFile = file; break;
+                case "-r" or "--record": if (Value() is { } file) { options.RecordFile = file; } break;
                 case "--record-limit": SetInt(Value(), arg, v => options.RecordLimit = v, errors, 0); break;
                 case "--log-buffer": SetInt(Value(), arg, v => options.LogBuffer = v, errors, 0); break;
                 case "--no-ui": options.Ui = false; break;
@@ -90,9 +99,15 @@ public static class MockServerArguments
                 case "--no-color": options.NoColor = true; break;
                 case "-h" or "--help" or "-?": help = true; break;
                 default:
-                    if (!allowUnknown) errors.Add($"Unknown argument '{args[i]}'.");
+                    if (!allowUnknown)
+                    {
+                        errors.Add($"Unknown argument '{args[i]}'.");
+                    }
+
                     break;
             }
+
+            i++;
         }
 
         if (expectationsFromArgs.Count > 0)
@@ -110,7 +125,8 @@ public static class MockServerArguments
     /// <returns>Whether it was recognised.</returns>
     public static bool TryParseVerbosity(string? value, out MockServerVerbosity verbosity)
     {
-        MockServerVerbosity? parsed = value?.Trim().ToLowerInvariant() switch {
+        MockServerVerbosity? parsed = value?.Trim().ToLowerInvariant() switch
+        {
             "q" or "quiet" => MockServerVerbosity.Quiet,
             "m" or "minimal" => MockServerVerbosity.Minimal,
             "n" or "normal" => MockServerVerbosity.Normal,
@@ -125,36 +141,84 @@ public static class MockServerArguments
     private static void ApplyEnvironment(MockServerOptions options, Func<string, string?> environment, List<string> errors)
     {
         SetInt(environment("MOCKSERVER_PORT"), "MOCKSERVER_PORT", v => options.Port = v, errors, 0, 65535);
-        if (environment("MOCKSERVER_HOST") is { Length: > 0 } host) options.Host = host;
+        if (environment("MOCKSERVER_HOST") is { Length: > 0 } host)
+        {
+            options.Host = host;
+        }
+
         if (environment("MOCKSERVER_EXPECTATIONS") is { Length: > 0 } paths)
+        {
             options.ExpectationPaths.AddRange(paths.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-        if (IsTrue(environment("MOCKSERVER_WATCH"))) options.WatchExpectations = true;
-        if (IsTrue(environment("MOCKSERVER_STRICT"))) options.StrictExpectations = true;
-        if (environment("MOCKSERVER_RECORD") is { Length: > 0 } record) options.RecordFile = record;
+        }
+
+        if (IsTrue(environment("MOCKSERVER_WATCH")))
+        {
+            options.WatchExpectations = true;
+        }
+
+        if (IsTrue(environment("MOCKSERVER_STRICT")))
+        {
+            options.StrictExpectations = true;
+        }
+
+        if (environment("MOCKSERVER_RECORD") is { Length: > 0 } record)
+        {
+            options.RecordFile = record;
+        }
+
         SetInt(environment("MOCKSERVER_RECORD_LIMIT"), "MOCKSERVER_RECORD_LIMIT", v => options.RecordLimit = v, errors, 0);
         SetInt(environment("MOCKSERVER_LOG_BUFFER"), "MOCKSERVER_LOG_BUFFER", v => options.LogBuffer = v, errors, 0);
-        if (environment("MOCKSERVER_UI") is { Length: > 0 } ui) options.Ui = IsTrue(ui);
+        if (environment("MOCKSERVER_UI") is { Length: > 0 } ui)
+        {
+            options.Ui = IsTrue(ui);
+        }
+
         SetInt(environment("MOCKSERVER_KILL_TIMEOUT"), "MOCKSERVER_KILL_TIMEOUT", v => options.KillTimeout = v > 0 ? TimeSpan.FromSeconds(v) : null, errors, 0);
         SetInt(environment("MOCKSERVER_UNMATCHED_STATUS"), "MOCKSERVER_UNMATCHED_STATUS", v => options.UnmatchedStatusCode = v, errors, 100, 599);
-        if (environment("MOCKSERVER_VERBOSITY") is { Length: > 0 } verbosity) SetVerbosity(verbosity, options, errors);
-        if (environment("NO_COLOR") is { Length: > 0 }) options.NoColor = true;
+        if (environment("MOCKSERVER_VERBOSITY") is { Length: > 0 } verbosity)
+        {
+            SetVerbosity(verbosity, options, errors);
+        }
+
+        if (environment("NO_COLOR") is { Length: > 0 })
+        {
+            options.NoColor = true;
+        }
     }
 
     private static bool IsTrue(string? value) => value is "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
 
     private static void SetVerbosity(string? value, MockServerOptions options, List<string> errors)
     {
-        if (value is null) return;
-        if (TryParseVerbosity(value, out var verbosity)) options.Verbosity = verbosity;
-        else errors.Add($"Unknown verbosity '{value}'.");
+        if (value is null)
+        {
+            return;
+        }
+
+        if (TryParseVerbosity(value, out var verbosity))
+        {
+            options.Verbosity = verbosity;
+        }
+        else
+        {
+            errors.Add($"Unknown verbosity '{value}'.");
+        }
     }
 
     private static void SetInt(string? value, string name, Action<int> set, List<string> errors, int min, int max = int.MaxValue)
     {
-        if (string.IsNullOrEmpty(value)) return;
+        if (string.IsNullOrEmpty(value))
+        {
+            return;
+        }
+
         if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) && number >= min && number <= max)
+        {
             set(number);
+        }
         else
+        {
             errors.Add($"{name} must be a number between {min} and {max}, got '{value}'.");
+        }
     }
 }

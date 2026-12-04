@@ -101,7 +101,17 @@ public class ServiceHealthCheckWorker : IHostedService, IDisposable
     /// </summary>
     public void Dispose()
     {
-        _healthApi.Dispose();
+        Dispose(true);
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases the resources held by this instance.</summary>
+    /// <param name="disposing"><see langword="true"/> when called from <see cref="Dispose()"/>.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _healthApi.Dispose();
+        }
     }
 }

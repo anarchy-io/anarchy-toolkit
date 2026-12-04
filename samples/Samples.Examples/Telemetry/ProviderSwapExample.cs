@@ -13,11 +13,11 @@ public static class ProviderSwapExample
 {
     public static async Task RunAsync(TextWriter output)
     {
-        output.WriteLine("-- Microsoft logging provider");
+        await output.WriteLineAsync("-- Microsoft logging provider");
         await CheckoutAsync(services => services.AddLogging(logging =>
             logging.AddProvider(new TextWriterLoggerProvider(output))));
 
-        output.WriteLine("-- Serilog provider");
+        await output.WriteLineAsync("-- Serilog provider");
         await CheckoutAsync(services => services.AddSerilogTelemetry(configuration => configuration
             .WriteTo.Sink(new LineSink(output))));
     }

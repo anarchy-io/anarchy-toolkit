@@ -14,7 +14,11 @@ public class ManagedBlockTest
         {
             Directory.CreateDirectory(Path.Combine(root, "src"));
             File.WriteAllText(Path.Combine(root, "src", "appsettings.Development.json"), "{}");
-            if (LocalProcessTasks.Run(root, "git", ["init", "-q"]).ExitCode != 0) return;
+            if (LocalProcessTasks.Run(root, "git", ["init", "-q"]).ExitCode != 0)
+            {
+                return;
+            }
+
             LocalProcessTasks.Require(root, "git", "add", "src/appsettings.Development.json");
 
             var messages = new List<string>();

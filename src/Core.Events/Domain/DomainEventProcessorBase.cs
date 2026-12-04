@@ -122,7 +122,8 @@ public abstract class DomainEventProcessorBase<T>(DomainEventHandlerDispatcher<T
         catch (EmptyStateAfterHandlerDispatchException)
         {
             Telemetry.Log(LogLevel.Warning, caller, null, "No states were altered after processing event");
-            Telemetry.IncrementCounter(caller, "empty_state_after_handler_bus", 1, [new("success", false)]);
+            Telemetry.IncrementCounter(caller, "empty_state_after_handler_bus", 1,
+                new KeyValuePair<string, object?>("success", false));
 
             return default;
         }

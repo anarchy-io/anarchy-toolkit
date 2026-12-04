@@ -21,10 +21,16 @@ public class AdoptionAdvisorTest
 
         while (pending.TryPop(out var id))
         {
-            if (!reachable.Add(id)) continue;
+            if (!reachable.Add(id))
+            {
+                continue;
+            }
+
             byId.ContainsKey(id).Should().BeTrue($"the advisor can route to question '{id}'");
             foreach (var next in PossibleNextQuestions(byId[id], questions))
+            {
                 pending.Push(next);
+            }
         }
 
         reachable.Should().BeEquivalentTo(byId.Keys);
@@ -38,16 +44,20 @@ public class AdoptionAdvisorTest
         var root = RepositoryRoot();
 
         foreach (var question in document.RootElement.GetProperty("questions").EnumerateArray())
+        {
             foreach (var answer in question.GetProperty("answers").EnumerateArray())
+            {
                 foreach (var suggestion in answer.GetProperty("suggestions").EnumerateArray())
                 {
                     if (suggestion.TryGetProperty("packages", out var packages))
+                    {
                         foreach (var package in packages.EnumerateArray())
                         {
                             var packageId = package.GetString()!;
                             var project = Path.Combine(root, "src", packageId, packageId + ".csproj");
                             File.Exists(project).Should().BeTrue($"'{packageId}' should be a current toolkit package");
                         }
+                    }
 
                     if (suggestion.TryGetProperty("link", out var link))
                     {
@@ -59,6 +69,8 @@ public class AdoptionAdvisorTest
                         }
                     }
                 }
+            }
+        }
     }
 
     private static IEnumerable<string> PossibleNextQuestions(JsonElement question, JsonElement[] questions)
@@ -75,7 +87,9 @@ public class AdoptionAdvisorTest
             }
 
             if (next.ValueKind == JsonValueKind.String)
+            {
                 yield return next.GetString()!;
+            }
         }
 
         // The script checks selected answers in file order, then q.next, then the next question in the file.
@@ -85,14 +99,18 @@ public class AdoptionAdvisorTest
             if (question.TryGetProperty("next", out var questionNext))
             {
                 if (questionNext.ValueKind == JsonValueKind.String)
+                {
                     yield return questionNext.GetString()!;
+                }
             }
             else
             {
                 var questionId = question.GetProperty("id").GetString();
                 var index = Array.FindIndex(questions, candidate => candidate.GetProperty("id").GetString() == questionId);
                 if (index + 1 < questions.Length)
+                {
                     yield return questions[index + 1].GetProperty("id").GetString()!;
+                }
             }
         }
     }
@@ -104,11 +122,23 @@ public class AdoptionAdvisorTest
         HashSet<string> visiting,
         HashSet<string> visited)
     {
-        if (visited.Contains(id)) return false;
-        if (!visiting.Add(id)) return true;
+        if (visited.Contains(id))
+        {
+            return false;
+        }
+
+        if (!visiting.Add(id))
+        {
+            return true;
+        }
 
         foreach (var next in PossibleNextQuestions(byId[id], questions))
-            if (HasCycle(next, byId, questions, visiting, visited)) return true;
+        {
+            if (HasCycle(next, byId, questions, visiting, visited))
+            {
+                return true;
+            }
+        }
 
         visiting.Remove(id);
         visited.Add(id);
@@ -117,7 +147,11 @@ public class AdoptionAdvisorTest
 
     private static string ResolveDocumentationLink(string root, string link)
     {
-        if (Uri.TryCreate(link, UriKind.Absolute, out _)) return link;
+        if (Uri.TryCreate(link, UriKind.Absolute, out _))
+        {
+            return link;
+        }
+
         var path = link.Split('#')[0];
 
         if (path.StartsWith("packages/", StringComparison.Ordinal))
@@ -127,7 +161,11 @@ public class AdoptionAdvisorTest
         }
 
         var docsPath = Path.Combine(root, "docs", "portal", path.Replace('/', Path.DirectorySeparatorChar));
-        if (path.EndsWith("/", StringComparison.Ordinal)) return Path.Combine(docsPath, "README.md");
+        if (path.EndsWith("/", StringComparison.Ordinal))
+        {
+            return Path.Combine(docsPath, "README.md");
+        }
+
         return Path.ChangeExtension(docsPath, ".md");
     }
 

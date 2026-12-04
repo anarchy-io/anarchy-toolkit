@@ -11,14 +11,16 @@ namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Oracle.Servic
 
 public class OracleHealthReportWriterTest
 {
-    private OracleHealthReportWriter Sut(bool success = true)
+    private static OracleHealthReportWriter Sut(bool success = true)
     {
         var mockPolicy = new Mock<IStoragePolicy<OracleConnection>>();
 
         if (!success)
+        {
             mockPolicy.Setup(x => x.ExecuteAsync(It.IsAny<StoragePolicyCallback<OracleConnection, DateTime>>(),
                     It.IsAny<string?>(), It.IsAny<CancellationToken?>()))
                 .ThrowsAsync(new Exception("Mocked Behavior"));
+        }
 
         return new OracleHealthReportWriter(mockPolicy.Object, AppTelemetry.Null);
     }

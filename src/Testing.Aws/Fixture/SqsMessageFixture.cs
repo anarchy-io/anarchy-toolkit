@@ -45,7 +45,8 @@ public class SqsMessageFixture
     /// <returns>A new message.</returns>
     public static SQSEvent.SQSMessage BaseMessage(string? groupId = null, bool withRandomAttributes = true)
     {
-        return new SQSEvent.SQSMessage {
+        return new SQSEvent.SQSMessage
+        {
             MessageId = TestHelper.RandomId("Fixture"),
             ReceiptHandle = TestHelper.RandomId(),
             EventSourceArn = DefaultEventSourceArn,
@@ -88,15 +89,20 @@ public class SqsMessageFixture
     {
         var result = BaseMessage(groupId, withRandomAttributes);
 
-        if (payload is null) return result;
+        if (payload is null)
+        {
+            return result;
+        }
 
         result.MessageAttributes ??= new Dictionary<string, SQSEvent.MessageAttribute>();
-        result.MessageAttributes["CompressionType"] = new SQSEvent.MessageAttribute {
+        result.MessageAttributes["CompressionType"] = new SQSEvent.MessageAttribute
+        {
             DataType = "String",
             StringValue = CompressionType.Gzip.ToDescription()
         };
 
-        result.MessageAttributes["CompressionData"] = new SQSEvent.MessageAttribute {
+        result.MessageAttributes["CompressionData"] = new SQSEvent.MessageAttribute
+        {
             DataType = "Binary",
             BinaryValue = new MemoryStream(CompressionHelper.CompressFromUtf8(payload.ToJson(), CompressionType.Gzip))
         };
@@ -117,15 +123,20 @@ public class SqsMessageFixture
     {
         var result = BaseMessage(groupId, withRandomAttributes);
 
-        if (payload is null) return result;
+        if (payload is null)
+        {
+            return result;
+        }
 
         result.MessageAttributes ??= new Dictionary<string, SQSEvent.MessageAttribute>();
-        result.MessageAttributes["CompressionType"] = new SQSEvent.MessageAttribute {
+        result.MessageAttributes["CompressionType"] = new SQSEvent.MessageAttribute
+        {
             DataType = "String",
             StringValue = CompressionType.Zlib.ToDescription()
         };
 
-        result.MessageAttributes["CompressionData"] = new SQSEvent.MessageAttribute {
+        result.MessageAttributes["CompressionData"] = new SQSEvent.MessageAttribute
+        {
             DataType = "Binary",
             BinaryValue = new MemoryStream(CompressionHelper.CompressFromUtf8(payload.ToJson(), CompressionType.Zlib))
         };

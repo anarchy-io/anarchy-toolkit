@@ -8,7 +8,7 @@ namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Service.Stora
 
 public class DbAsyncRetryPolicyBuilderTest
 {
-    private DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect> Sut() =>
+    private static DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect> Sut() =>
         new(new DbResilienceOptions(RetryCount: 1));
 
     [Fact]
@@ -73,7 +73,8 @@ public class DbAsyncRetryPolicyBuilderTest
     [Fact]
     public void RetryDelay_UsesTheBackoffBaseAndCapsAtTheMaximum()
     {
-        var options = new DbResilienceOptions(5) {
+        var options = new DbResilienceOptions(5)
+        {
             BackoffBase = TimeSpan.FromMilliseconds(100),
             MaximumBackoff = TimeSpan.FromMilliseconds(300)
         };
@@ -102,7 +103,8 @@ public class DbAsyncRetryPolicyBuilderTest
     public async Task Build_RetriesTheAdditionalTransientErrors()
     {
         var attempts = 0;
-        var options = new DbResilienceOptions(1) {
+        var options = new DbResilienceOptions(1)
+        {
             BackoffBase = TimeSpan.Zero,
             AdditionalTransientErrors = [exception => exception is TimeoutException]
         };

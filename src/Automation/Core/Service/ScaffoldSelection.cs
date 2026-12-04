@@ -25,7 +25,9 @@ internal sealed class ScaffoldSelection
         foreach (var selector in _includes.Concat(_excludes).Where(selector => selector is not ("all" or "none")))
         {
             if (!available.Any(item => Matches(item, selector)))
+            {
                 throw new ArgumentException($"Unknown boilerplate item '{selector}'.");
+            }
         }
     }
 
@@ -39,10 +41,16 @@ internal sealed class ScaffoldSelection
 
     private static bool IsSkill(string item) => item.StartsWith(SkillsPath, StringComparison.Ordinal);
 
-    private static string[] Parse(string? value, bool defaultAll) => string.IsNullOrWhiteSpace(value)
-        ? defaultAll ? ["all"] : []
-        : value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    private static string[] Parse(string? value, bool defaultAll)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return defaultAll ? ["all"] : [];
+        }
+
+        return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(item => item.Replace('\\', '/').TrimEnd('/').ToLowerInvariant()).ToArray();
+    }
 
     private static bool Matches(string item, string selector) => selector == "all" ||
         (selector == Skills && IsSkill(item)) ||

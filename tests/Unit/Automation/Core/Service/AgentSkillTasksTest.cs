@@ -31,7 +31,10 @@ public class AgentSkillTasksTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -67,7 +70,8 @@ public class AgentSkillTasksTest
 
         actions.Select(action => (action.Name, action.Skill)).Should().Equal(
             ("first", "shop-tools"), ("own", "shop-other"), ("exempt", null), ("bare", "my-shop-my-tools"));
-        actions[0].Should().BeEquivalentTo(new AgentAction("first", "Does things", "my-tools", "shop-tools") {
+        actions[0].Should().BeEquivalentTo(new AgentAction("first", "Does things", "my-tools", "shop-tools")
+        {
             Aliases = ["second"],
             Parameters = [new AgentActionParameter("NAME", "str", "The name")],
             Warnings = ["Destroys data"]
@@ -122,7 +126,10 @@ public class AgentSkillTasksTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -147,7 +154,9 @@ public class AgentSkillTasksTest
             Write("a/empty/SKILL.md", "no front matter");
             Write("b/shop-x/SKILL.md", Skill("shop-x"));
             if (!OperatingSystem.IsWindows())
+            {
                 Directory.CreateSymbolicLink(Path.Combine(root, "b", "linked"), Path.Combine(root, "a", "shop-y"));
+            }
 
             var errors = AgentSkillTasks.Validate(
                 [Path.Combine(root, "a"), Path.Combine(root, "b"), Path.Combine(root, "missing")], actions);
@@ -165,7 +174,10 @@ public class AgentSkillTasksTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 }

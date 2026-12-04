@@ -29,7 +29,8 @@ public sealed class SampleUiStartup(IWebHostEnvironment environment, IConfigurat
     {
         var baseUrl = (Configuration.Get<AppSettings>() ?? new AppSettings()).StubBaseUrl;
 
-        return new UiAuthenticationOptions {
+        return new UiAuthenticationOptions
+        {
             Scope = "orders:admin",
             Environments = [
                 new UiEnvironment("Development", new Uri(baseUrl, "stub/auth/"),

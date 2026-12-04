@@ -14,7 +14,7 @@ public class ThreadHelperTest : TestCaseBase
             .Select(i => new[] { i * 10, i * 10 + 1 })
             .ToList();
 
-        async Task<IReadOnlyCollection<string>> DummyWorkAsync(int[] chunk)
+        static async Task<IReadOnlyCollection<string>> DummyWorkAsync(int[] chunk)
         {
             await Task.Delay(20);
             return [.. chunk.Select(x => $"Result-{x}")];
@@ -42,16 +42,19 @@ public class ThreadHelperTest : TestCaseBase
             .Select(i => new[] { i })
             .ToList();
 
-        async Task<IReadOnlyCollection<string>> MaybeFailAsync(int[] chunk)
+        static async Task<IReadOnlyCollection<string>> MaybeFailAsync(int[] chunk)
         {
             var id = chunk[0];
             await Task.Delay(10);
             if (id == 4)
+            {
                 throw new InvalidOperationException("Fail on 4");
+            }
+
             return [$"Processed-{id}"];
         }
 
-        var cts = new CancellationTokenSource();
+        using var cts = new CancellationTokenSource();
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () => {

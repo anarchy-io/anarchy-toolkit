@@ -180,7 +180,10 @@ public abstract class RestApiTestCaseBase<TStartup, TAppSettings>(
         bool includeAuthorizationToken = true,
         CancellationToken cancellationToken = default) where TParsedOutput : class
     {
-        if (includeAuthorizationToken) AddMockAuthorizationToken(requestFixture);
+        if (includeAuthorizationToken)
+        {
+            AddMockAuthorizationToken(requestFixture);
+        }
 
         var response = await Client.SendAsync(requestFixture, cancellationToken);
         response.StatusCode.Should().Be(expectedStatusCode);

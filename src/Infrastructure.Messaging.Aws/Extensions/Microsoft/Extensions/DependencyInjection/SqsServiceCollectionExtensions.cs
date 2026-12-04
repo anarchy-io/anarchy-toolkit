@@ -47,7 +47,8 @@ public static class SqsServiceCollectionExtensions
             var messagingOptions = sp.GetRequiredService<AwsMessagingOptions>();
             return string.IsNullOrWhiteSpace(messagingOptions.ServiceUrl)
                 ? new AmazonSQSClient()
-                : new AmazonSQSClient(new AmazonSQSConfig {
+                : new AmazonSQSClient(new AmazonSQSConfig
+                {
                     ServiceURL = messagingOptions.ServiceUrl,
                     AuthenticationRegion = messagingOptions.Region
                 });

@@ -23,6 +23,9 @@ public class FunctionTest
         using var _ = new EnvironmentVariableContext("DOTNET_ENVIRONMENT", "Development");
         using var __ = new EnvironmentVariableContext("Greeting", "Hi");
         await using var handler = new EntryPointScheduled();
-        await handler.HandleAsync();
+
+        var act = () => handler.HandleAsync();
+
+        await act.Should().NotThrowAsync();
     }
 }

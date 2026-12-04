@@ -475,7 +475,8 @@ public abstract class DbUnitOfWorkBase<TDbConnection, TDbTransaction>(
                     }
 
                     Telemetry?.Log(LogLevel.Information, caller, null, "Session finished successfully");
-                    Telemetry?.RecordDuration(caller, timer.Elapsed, [new("success", true)]);
+                    Telemetry?.RecordDuration(caller, timer.Elapsed,
+                        new KeyValuePair<string, object?>("success", true));
 
                     return sessionResult;
                 }
@@ -496,7 +497,8 @@ public abstract class DbUnitOfWorkBase<TDbConnection, TDbTransaction>(
                     }
 
                     Telemetry?.Log(LogLevel.Error, caller, ex, "Failed to execute session callback");
-                    Telemetry?.RecordDuration(caller, timer.Elapsed, [new("success", false)]);
+                    Telemetry?.RecordDuration(caller, timer.Elapsed,
+                        new KeyValuePair<string, object?>("success", false));
 
                     // Re-throw the error
                     if (ex is OperationCanceledException && cancellationToken?.IsCancellationRequested == true)
@@ -583,8 +585,14 @@ public abstract class DbUnitOfWorkBase<TDbConnection, TDbTransaction>(
         }
         catch (Exception exception)
         {
-            if (failure is null) failure = exception;
-            else failure.Data["UnitOfWork.ConnectionCleanupFailure"] = exception;
+            if (failure is null)
+            {
+                failure = exception;
+            }
+            else
+            {
+                failure.Data["UnitOfWork.ConnectionCleanupFailure"] = exception;
+            }
         }
 
         try
@@ -596,11 +604,20 @@ public abstract class DbUnitOfWorkBase<TDbConnection, TDbTransaction>(
         }
         catch (Exception exception)
         {
-            if (failure is null) failure = exception;
-            else failure.Data["UnitOfWork.ContextCleanupFailure"] = exception;
+            if (failure is null)
+            {
+                failure = exception;
+            }
+            else
+            {
+                failure.Data["UnitOfWork.ContextCleanupFailure"] = exception;
+            }
         }
 
-        if (failure is not null) throw new SessionFinishException(failure);
+        if (failure is not null)
+        {
+            throw new SessionFinishException(failure);
+        }
     }
 
     /// <summary>

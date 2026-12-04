@@ -50,7 +50,9 @@ public static class SolutionScaffolder
         var resources = BoilerplateCatalog.Resources().ToArray();
         var required = new[] { "Makefile", "scripts/build.anarchy.sh", ".gitignore", ".editorconfig", "global.json", "nuget.config" };
         if (required.Any(path => resources.All(resource => resource.Path != path)))
+        {
             throw new InvalidOperationException("The packaged boilerplate files are missing.");
+        }
 
         var selection = new ScaffoldSelection(resources.Select(resource => resource.Path), options);
         var selectedResources = resources.Where(resource => selection.Includes(resource.Path)).ToArray();
@@ -59,11 +61,16 @@ public static class SolutionScaffolder
         var createProps = selection.Includes("Directory.Build.props");
         var directories = new[] { "tests", "samples", "docs" }.Where(selection.Includes).ToArray();
         if (createSolution && !NameRules.IsValidSolutionName(solutionName))
+        {
             throw new ArgumentException("Supply --boilerplate-solution-name using letters, digits, dots, underscores or hyphens.");
+        }
 
         var skillDirectories = options.SkillDirectories ?? [AgentSkillTasks.DefaultDirectory];
         if (skillDirectories.Count == 0 && selectedResources.Any(resource => IsPackagedSkill(resource.Path)))
+        {
             throw new InvalidOperationException("Agent-skill installation needs at least one agentSkills.directories entry.");
+        }
+
         var generated = selectedResources.Select(resource => resource.Path)
             .Where(path => !IsPreserved(path))
             .Select(path => DestinationPath(path, skillDirectories))
@@ -78,7 +85,10 @@ public static class SolutionScaffolder
             .Select(path => FileHelper.ExistingEntryPath(root, path))
             .Where(Directory.Exists));
         if (createSolution)
+        {
             conflicts.AddRange(Directory.EnumerateFiles(root, "*.sln*", SearchOption.TopDirectoryOnly));
+        }
+
         if (options.DryRun)
         {
             ReportPlan(root, solutionName, options, selectedResources.Select(resource => resource.Path), conflicts,
@@ -86,7 +96,9 @@ public static class SolutionScaffolder
             return;
         }
         if (conflicts.Count > 0)
+        {
             throw new InvalidOperationException("Boilerplate would overwrite existing files: " + string.Join(", ", conflicts));
+        }
 
         var parametersPath = BuildEngineParameters.PathOf(root);
         var parameters = createSolution ? ReadParameters(root, parametersPath) : null;
@@ -126,7 +138,10 @@ public static class SolutionScaffolder
                     }
                     File.WriteAllText(destination, merged);
                     log($"Applied packaged settings to {destination}");
-                    if (resource.Path == ".gitignore") WarnAboutIgnoredTrackedFiles(root, log);
+                    if (resource.Path == ".gitignore")
+                    {
+                        WarnAboutIgnoredTrackedFiles(root, log);
+                    }
                 }
                 else if (options.AppendExisting && resource.Path == "global.json" &&
                          FileHelper.AddMissingJsonProperty(destination, input, "test"))
@@ -140,32 +155,62 @@ public static class SolutionScaffolder
                 continue;
             }
 
-            using (var output = new FileStream(destination, FileMode.CreateNew)) input.CopyTo(output);
-            if (resource.Path == ".gitignore") WarnAboutIgnoredTrackedFiles(root, log);
+            using (var output = new FileStream(destination, FileMode.CreateNew))
+            {
+                input.CopyTo(output);
+            }
+
+            if (resource.Path == ".gitignore")
+            {
+                WarnAboutIgnoredTrackedFiles(root, log);
+            }
+
             if (!OperatingSystem.IsWindows() && (destination.EndsWith(".sh", StringComparison.Ordinal) || destination.EndsWith(".ps1", StringComparison.Ordinal)))
+            {
                 File.SetUnixFileMode(destination, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
                     UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+            }
         }
 
         if (createCore)
+        {
             FileHelper.WriteNewText(Path.Combine(root, "src", "Core", "Core.csproj"), TemplateFiles.Render("Solution/Core.csproj"));
-        if (createCore) ReportStarterLayoutHint(log);
+        }
+
+        if (createCore)
+        {
+            ReportStarterLayoutHint(log);
+        }
+
         foreach (var directory in directories)
+        {
             FileHelper.WriteNewText(Path.Combine(root, directory, ".gitkeep"), "");
+        }
 
         var propsPath = FileHelper.ExistingEntryPath(root, "Directory.Build.props");
         if (createProps && !File.Exists(propsPath))
+        {
             FileHelper.WriteNewText(propsPath, TemplateFiles.Render("Solution/Directory.Build.props"));
+        }
         else if (createProps)
+        {
             log($"Preserving existing {propsPath}");
+        }
 
-        if (selectedResources.Any(resource => resource.Path == "Makefile")) MakeTargetFiles.PruneIncludes(root);
+        if (selectedResources.Any(resource => resource.Path == "Makefile"))
+        {
+            MakeTargetFiles.PruneIncludes(root);
+        }
 
         if (createSolution)
         {
             SolutionFiles.Create(root, solutionName!);
             SolutionFiles.Add(root, solutionName + ".sln", ["build/_build.csproj"], inRoot: true, includeInBuild: false);
-            if (createCore) SolutionFiles.Add(root, solutionName + ".sln", ["src/Core/Core.csproj"]);
+            if (createCore)
+            {
+                SolutionFiles.Add(root, solutionName + ".sln", ["src/Core/Core.csproj"]);
+            }
+
             Directory.CreateDirectory(Path.GetDirectoryName(parametersPath)!);
             parameters!["Solution"] = solutionName + ".sln";
             File.WriteAllText(parametersPath, parameters.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
@@ -178,36 +223,72 @@ public static class SolutionScaffolder
     {
         log("Dry run: nothing is written.");
         foreach (var conflict in conflicts)
+        {
             log($"Conflict: {Path.GetRelativePath(root, conflict)} already exists; the install would stop without writing anything");
+        }
+
         foreach (var path in paths)
         {
             var destinationPath = DestinationPath(path, skillDirectories);
             var existing = IsPreserved(path) ? FileHelper.ExistingEntryPath(root, path) : Path.Combine(root, destinationPath);
             if (!File.Exists(existing))
             {
-                if (!Directory.Exists(existing)) log($"Create: {destinationPath}");
+                if (!Directory.Exists(existing))
+                {
+                    log($"Create: {destinationPath}");
+                }
+
                 continue;
             }
             var packaged = BoilerplateCatalog.Read(path)!;
             var current = File.ReadAllText(existing);
-            var merged = options.AppendExisting && ManagedFiles.Find(path) is not null
-                ? Normalized(current) == Normalized(packaged) ? current : ManagedFiles.TryMerge(path, current, packaged)
-                : null;
+            string? merged = null;
+            if (options.AppendExisting && ManagedFiles.Find(path) is not null)
+            {
+                merged = Normalized(current) == Normalized(packaged) ? current : ManagedFiles.TryMerge(path, current, packaged);
+            }
+
             if (merged is not null)
             {
                 log(merged == current ? $"Up to date: {path}" : $"Update the managed block of {path}:\n{UnifiedDiff.Create(path, current, merged)}");
             }
-            else if (!IsPreserved(path)) continue;
+            else if (!IsPreserved(path))
+            {
+                continue;
+            }
             else if (options.AppendExisting && path == "global.json")
+            {
                 log($"Add the packaged test runner to {path} unless it has one");
+            }
             else
+            {
                 log($"Keep: {path}");
+            }
         }
-        if (createCore) log(File.Exists(Path.Combine(root, "src", "Core", "Core.csproj")) ? "Keep: src/Core/Core.csproj" : "Create: src/Core/Core.csproj");
-        if (createCore) ReportStarterLayoutHint(log);
-        foreach (var directory in directories) log($"Create: {directory}/.gitkeep");
-        if (createProps) log(File.Exists(FileHelper.ExistingEntryPath(root, "Directory.Build.props")) ? "Keep: Directory.Build.props" : "Create: Directory.Build.props");
-        if (createSolution) log($"Create: {solutionName}.sln, recorded in .fallout/parameters.json");
+        if (createCore)
+        {
+            log(File.Exists(Path.Combine(root, "src", "Core", "Core.csproj")) ? "Keep: src/Core/Core.csproj" : "Create: src/Core/Core.csproj");
+        }
+
+        if (createCore)
+        {
+            ReportStarterLayoutHint(log);
+        }
+
+        foreach (var directory in directories)
+        {
+            log($"Create: {directory}/.gitkeep");
+        }
+
+        if (createProps)
+        {
+            log(File.Exists(FileHelper.ExistingEntryPath(root, "Directory.Build.props")) ? "Keep: Directory.Build.props" : "Create: Directory.Build.props");
+        }
+
+        if (createSolution)
+        {
+            log($"Create: {solutionName}.sln, recorded in .fallout/parameters.json");
+        }
     }
 
     private static bool IsPreserved(string path) => Preserved.Contains(path, StringComparer.OrdinalIgnoreCase);
@@ -216,11 +297,23 @@ public static class SolutionScaffolder
     // managed block; a changed file without a block stays a conflict.
     private static bool CanSync(string path, string fullPath, ScaffoldOptions options)
     {
-        if (!options.AppendExisting || ManagedFiles.Find(path) is null) return false;
+        if (!options.AppendExisting || ManagedFiles.Find(path) is null)
+        {
+            return false;
+        }
+
         var packaged = BoilerplateCatalog.Read(path);
-        if (packaged is null) return false;
+        if (packaged is null)
+        {
+            return false;
+        }
+
         var existing = File.ReadAllText(fullPath);
-        if (MakeTargetFiles.IsSolutionOwned(path, existing)) return true;
+        if (MakeTargetFiles.IsSolutionOwned(path, existing))
+        {
+            return true;
+        }
+
         return Normalized(existing) == Normalized(packaged) || ManagedFiles.TryMerge(path, existing, packaged) is not null;
     }
 
@@ -234,9 +327,16 @@ public static class SolutionScaffolder
     private static string DestinationPath(string path, IReadOnlyList<string> skillDirectories)
     {
         const string packagedSkills = ".agents/skills/";
-        if (!IsPackagedSkill(path)) return path;
+        if (!IsPackagedSkill(path))
+        {
+            return path;
+        }
+
         if (skillDirectories.Count == 0)
+        {
             throw new InvalidOperationException("Agent-skill installation needs at least one agentSkills.directories entry.");
+        }
+
         var directory = AgentSkillTasks.NormalizeDirectory(skillDirectories[0]);
         return directory + "/" + path[packagedSkills.Length..];
     }
@@ -265,19 +365,27 @@ public static class SolutionScaffolder
     private static void WarnAboutIgnoredTrackedFiles(string root, Action<string> log)
     {
         foreach (var file in FindIgnoredTrackedFiles(root))
+        {
             log($"Warning: '{file}' is tracked but now matches .gitignore; untrack it (git rm --cached) or add '!{file}' below the managed block");
+        }
     }
 
     private static JsonObject ReadParameters(string root, string parametersPath)
     {
         if (!File.Exists(Path.Combine(root, "build", "_build.csproj")))
+        {
             throw new InvalidOperationException("Create build/_build.csproj before scaffolding a solution; see the Automation.Build README.");
+        }
+
         var parameters = File.Exists(parametersPath)
             ? JsonNode.Parse(File.ReadAllText(parametersPath)) as JsonObject
               ?? throw new InvalidOperationException("Fallout parameters.json must contain a JSON object.")
             : new JsonObject();
         if (parameters.Any(property => string.Equals(property.Key, "Solution", StringComparison.OrdinalIgnoreCase)))
+        {
             throw new InvalidOperationException("Fallout parameters.json already defines a solution; it will not be overwritten.");
+        }
+
         return parameters;
     }
 }

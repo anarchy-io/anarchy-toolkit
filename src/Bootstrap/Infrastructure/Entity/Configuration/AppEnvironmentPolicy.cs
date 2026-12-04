@@ -82,12 +82,9 @@ internal class AppEnvironmentPolicy
         ArgumentNullException.ThrowIfNull(options);
 
         var names = options.LocalEnvironments.ToArray();
-        foreach (var name in names)
+        if (names.Any(string.IsNullOrWhiteSpace))
         {
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                throw new EmptyArgumentException(nameof(options.LocalEnvironments));
-            }
+            throw new EmptyArgumentException(nameof(options.LocalEnvironments));
         }
 
         return names.Append(AppEnvironments.Development).ToFrozenSet(StringComparer.OrdinalIgnoreCase);

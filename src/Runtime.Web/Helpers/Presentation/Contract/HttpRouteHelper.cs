@@ -44,17 +44,27 @@ public static partial class HttpRouteHelper
     /// </exception>
     public static string FromTemplate(string routeRelative, string? routeBase = null, params object[] routeParameters)
     {
-        var resolvedRoute = routeRelative.StartsWith("/", StringComparison.Ordinal) ?
-            routeRelative :
-            string.IsNullOrEmpty(routeRelative) ?
-                routeBase?.TrimEnd('/') ?? string.Empty :
-                $"{routeBase?.TrimEnd('/')}/{routeRelative.TrimStart('/')}";
+        string resolvedRoute;
+        if (routeRelative.StartsWith("/", StringComparison.Ordinal))
+        {
+            resolvedRoute = routeRelative;
+        }
+        else if (string.IsNullOrEmpty(routeRelative))
+        {
+            resolvedRoute = routeBase?.TrimEnd('/') ?? string.Empty;
+        }
+        else
+        {
+            resolvedRoute = $"{routeBase?.TrimEnd('/')}/{routeRelative.TrimStart('/')}";
+        }
 
         var templateMatches = RouteParameterRegex().Matches(resolvedRoute);
         if (templateMatches.Count == 0)
+        {
             return routeParameters.Length == 0 ?
                 resolvedRoute :
                 string.Format(CultureInfo.InvariantCulture, resolvedRoute, routeParameters);
+        }
 
         var templateParameterNames = templateMatches
             .Select(match => match.Groups["name"].Value)
@@ -85,10 +95,14 @@ public static partial class HttpRouteHelper
             var parameterName = match.Groups["name"].Value;
 
             if (namedParameters.TryGetValue(parameterName, out var namedValue))
+            {
                 return Convert.ToString(namedValue, CultureInfo.InvariantCulture) ?? string.Empty;
+            }
 
             if (positionalIndex >= remainingPositionalParameters.Length)
+            {
                 throw new MissingRouteParameterException(resolvedRoute, parameterName);
+            }
 
             var positionalValue = remainingPositionalParameters[positionalIndex++];
             return Convert.ToString(positionalValue, CultureInfo.InvariantCulture) ?? string.Empty;
@@ -107,21 +121,27 @@ public static partial class HttpRouteHelper
         }
 
         if (routeParameter.GetType().IsPrimitive || routeParameter.GetType().IsEnum)
+        {
             return false;
+        }
 
         switch (routeParameter)
         {
             case IReadOnlyDictionary<string, object?> readOnlyDictionary:
                 {
                     foreach (var (key, value) in readOnlyDictionary)
+                    {
                         values[key] = value;
+                    }
 
                     return true;
                 }
             case IDictionary<string, object?> dictionary:
                 {
                     foreach (var (key, value) in dictionary)
+                    {
                         values[key] = value;
+                    }
 
                     return true;
                 }
@@ -133,10 +153,14 @@ public static partial class HttpRouteHelper
             .ToArray();
 
         if (publicProperties.Length == 0)
+        {
             return false;
+        }
 
         foreach (var property in publicProperties)
+        {
             values[property.Name] = property.GetValue(routeParameter);
+        }
 
         return true;
     }

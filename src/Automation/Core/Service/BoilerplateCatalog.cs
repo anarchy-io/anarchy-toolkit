@@ -54,7 +54,11 @@ public static class BoilerplateCatalog
     {
         var normalized = Normalize(path);
         var resource = Resources().FirstOrDefault(resource => string.Equals(resource.Path, normalized, StringComparison.OrdinalIgnoreCase));
-        if (resource.Name is null) return null;
+        if (resource.Name is null)
+        {
+            return null;
+        }
+
         using var input = typeof(BoilerplateCatalog).Assembly.GetManifestResourceStream(resource.Name)!;
         using var reader = new StreamReader(input);
         return reader.ReadToEnd();
@@ -84,12 +88,23 @@ public static class BoilerplateCatalog
         return selected.Select(path => {
             var packaged = Read(path)!;
             var local = FileHelper.ExistingEntryPath(Path.GetDirectoryName(Path.Combine(root, path))!, Path.GetFileName(path));
-            if (!File.Exists(local)) return new FileComparison(path, FileStatus.Missing, "");
+            if (!File.Exists(local))
+            {
+                return new FileComparison(path, FileStatus.Missing, "");
+            }
+
             var existing = File.ReadAllText(local);
-            if (MakeTargetFiles.IsSolutionOwned(path, existing)) return new FileComparison(path, FileStatus.Identical, "");
+            if (MakeTargetFiles.IsSolutionOwned(path, existing))
+            {
+                return new FileComparison(path, FileStatus.Identical, "");
+            }
+
             var expected = ManagedFiles.TryMerge(path, existing, packaged) ?? packaged;
             if (path == "Makefile")
+            {
                 expected = MakeTargetFiles.PruneIncludes(expected, file => File.Exists(Path.Combine(root, MakeTargetFiles.Folder, file)));
+            }
+
             return Normalized(existing) == Normalized(expected)
                 ? new FileComparison(path, FileStatus.Identical, "")
                 : new FileComparison(path, FileStatus.Different, UnifiedDiff.Create(path, existing, expected));

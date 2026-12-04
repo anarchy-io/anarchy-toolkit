@@ -24,7 +24,9 @@ public sealed class StatsDMetricRecorder : IMetricRecorder, IFlushableMetricReco
         _client = client ?? throw new ArgumentNullException(nameof(client));
         ArgumentNullException.ThrowIfNull(options);
         if (options.DurationUnit is not StatsDDurationUnit.Seconds and not StatsDDurationUnit.Milliseconds)
+        {
             throw new ArgumentOutOfRangeException(nameof(options), options.DurationUnit, "Unsupported duration unit.");
+        }
 
         _useDistributions = options.UseDistributions;
         _durationUnit = options.DurationUnit;
@@ -49,9 +51,13 @@ public sealed class StatsDMetricRecorder : IMetricRecorder, IFlushableMetricReco
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         if (_useDistributions)
+        {
             _client.Distribution(name, value, tags: FormatTags(tags));
+        }
         else
+        {
             _client.Histogram(name, value, tags: FormatTags(tags));
+        }
     }
 
     /// <inheritdoc />
@@ -64,7 +70,9 @@ public sealed class StatsDMetricRecorder : IMetricRecorder, IFlushableMetricReco
     public Task FlushAsync(CancellationToken? cancellationToken = null)
     {
         if (cancellationToken is { IsCancellationRequested: true } token)
+        {
             return Task.FromCanceled(token);
+        }
 
         try
         {
@@ -82,7 +90,8 @@ public sealed class StatsDMetricRecorder : IMetricRecorder, IFlushableMetricReco
             .Select(tag => $"{tag.Key}:{FormatValue(tag.Value!)}")
             .ToArray();
 
-    private static string FormatValue(object value) => value switch {
+    private static string FormatValue(object value) => value switch
+    {
         bool boolean => boolean ? "true" : "false",
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString() ?? string.Empty

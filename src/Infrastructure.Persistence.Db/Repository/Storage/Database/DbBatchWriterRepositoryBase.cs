@@ -130,7 +130,10 @@ public abstract class DbBatchWriterRepositoryBase<TDbConnection, TDialect, TNewE
     protected async Task<int> SaveAllAsync(string sqlFileName, IReadOnlyCollection<TNewEntity> entities,
                                            CancellationToken? cancellationToken = null)
     {
-        if (entities.Count < 1) throw new EmptyEntityListForBatchSaveStorageException();
+        if (entities.Count < 1)
+        {
+            throw new EmptyEntityListForBatchSaveStorageException();
+        }
 
         var inputs = new List<object>();
 
@@ -139,7 +142,10 @@ public abstract class DbBatchWriterRepositoryBase<TDbConnection, TDialect, TNewE
             inputs.Add(await ToSaveInput(entity, cancellationToken));
         }
 
-        if (inputs.Count < 1) throw new EmptyInputListForBatchSaveStorageException();
+        if (inputs.Count < 1)
+        {
+            throw new EmptyInputListForBatchSaveStorageException();
+        }
 
         var parameters = TDialect.ToBatchParameters(inputs);
 

@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Anarchy.Toolkit.Bootstrap.Aws.Telemetry;
 
 /// <summary>
@@ -18,7 +16,7 @@ public static class AmazonRequestContext
     /// Gets the trace id for the current async flow, or <c>"Unknown"</c> when not set.
     /// </summary>
     public static string AmazonTraceId {
-        get => Values.Value?.AmazonTraceId ?? "Unknown";
+        get => Values.Value?.TraceId ?? "Unknown";
     }
 
     /// <summary>
@@ -30,9 +28,8 @@ public static class AmazonRequestContext
         Values.Value = new AmazonRequestValues(amazonTraceId);
     }
 
-    private class AmazonRequestValues(string? amazonTraceId)
+    private sealed class AmazonRequestValues(string? amazonTraceId)
     {
-        [SuppressMessage("ReSharper", "MemberHidesStaticFromOuterClass")]
-        public string AmazonTraceId { get; } = amazonTraceId ?? "Unknown";
+        public string TraceId { get; } = amazonTraceId ?? "Unknown";
     }
 }

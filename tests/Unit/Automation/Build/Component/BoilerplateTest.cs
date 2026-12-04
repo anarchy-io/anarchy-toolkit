@@ -41,7 +41,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -71,7 +74,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -82,7 +88,8 @@ public class BoilerplateTest
         try
         {
             Directory.CreateDirectory(root);
-            var files = new Dictionary<string, string> {
+            var files = new Dictionary<string, string>
+            {
                 [".gitignore"] = "my-ignore",
                 [".editorconfig"] = "root = false\n[*]\nindent_size = 8",
                 ["global.json"] = "my-sdk",
@@ -90,16 +97,23 @@ public class BoilerplateTest
                 ["Directory.Build.props"] = "my-props"
             };
 
-            foreach (var (name, content) in files) File.WriteAllText(Path.Combine(root, name), content);
-            var options = new BoilerplateOptions {
+            foreach (var (name, content) in files)
+            {
+                File.WriteAllText(Path.Combine(root, name), content);
+            }
+
+            var options = new BoilerplateOptions
+            {
                 Items = ".gitignore,.editorconfig,global.json,nuget.config,Directory.Build.props"
             };
 
             BoilerplateTasks.Create(root, null, options);
             foreach (var (name, content) in files)
+            {
                 File.ReadAllText(Path.Combine(root, name))
                     .Should()
                     .Be(content);
+            }
 
             options.AppendExisting = true;
             BoilerplateTasks.Create(root, null, options);
@@ -118,7 +132,7 @@ public class BoilerplateTest
                 .StartWith("# >>> anarchy-toolkit")
                 .And.Contain("root = true")
                 .And.Contain("[*]\nindent_size = 8")
-                .And.Contain("resharper_sort_usings")
+                .And.Contain("resharper_braces_for_ifelse")
                 .And.NotContain("root = false");
 
             editorconfig.IndexOf("root = true", StringComparison.Ordinal)
@@ -130,9 +144,11 @@ public class BoilerplateTest
                          "NuGet.Config",
                          "Directory.Build.props"
                      })
+            {
                 File.ReadAllText(Path.Combine(root, name))
                     .Should()
                     .Be(files[name]);
+            }
 
             Directory.EnumerateFiles(root)
                 .Select(Path.GetFileName)
@@ -150,7 +166,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -166,7 +185,8 @@ public class BoilerplateTest
             File.WriteAllText(path, existing);
             var messages = new List<string>();
 
-            SolutionScaffolder.Create(root, null, new ScaffoldOptions {
+            SolutionScaffolder.Create(root, null, new ScaffoldOptions
+            {
                 Items = ".editorconfig",
                 AppendExisting = true,
                 DryRun = true,
@@ -199,7 +219,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -211,7 +234,8 @@ public class BoilerplateTest
         {
             Directory.CreateDirectory(root);
             var path = Path.Combine(root, "global.json");
-            var options = new BoilerplateOptions {
+            var options = new BoilerplateOptions
+            {
                 Items = "global.json",
                 AppendExisting = true
             };
@@ -249,7 +273,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -261,7 +288,8 @@ public class BoilerplateTest
         {
             Directory.CreateDirectory(root);
             File.WriteAllText(Path.Combine(root, "existing.sln"), "existing");
-            var options = new BoilerplateOptions {
+            var options = new BoilerplateOptions
+            {
                 Items = "scripts/console,.gitignore,Directory.Build.props",
                 Exclude = "scripts/console/banner-wide.sh,.gitignore"
             };
@@ -293,7 +321,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -304,7 +335,8 @@ public class BoilerplateTest
         try
         {
             Directory.CreateDirectory(root);
-            var create = () => BoilerplateTasks.Create(root, null, new BoilerplateOptions {
+            var create = () => BoilerplateTasks.Create(root, null, new BoilerplateOptions
+            {
                 Items = ".gitignore,not-an-item"
             });
 
@@ -318,7 +350,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 
@@ -338,7 +373,10 @@ public class BoilerplateTest
         }
         finally
         {
-            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
         }
     }
 }

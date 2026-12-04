@@ -22,7 +22,8 @@ public static class LambdaTriggerHttpRequestMessageExtensions
         {
             var (path, query, rawQuery, headers, body) = await request.ReadPartsAsync(cancellationToken);
 
-            return new APIGatewayHttpApiV2ProxyRequest {
+            return new APIGatewayHttpApiV2ProxyRequest
+            {
                 Version = "2.0",
                 RouteKey = "$default",
                 RawPath = path,
@@ -31,10 +32,12 @@ public static class LambdaTriggerHttpRequestMessageExtensions
                 Headers = headers.ToDictionary(h => h.Key.ToLowerInvariant(), h => h.Value),
                 Body = body,
                 IsBase64Encoded = false,
-                RequestContext = new APIGatewayHttpApiV2ProxyRequest.ProxyRequestContext {
+                RequestContext = new APIGatewayHttpApiV2ProxyRequest.ProxyRequestContext
+                {
                     DomainName = request.RequestUri!.Host,
                     Stage = "$default",
-                    Http = new APIGatewayHttpApiV2ProxyRequest.HttpDescription {
+                    Http = new APIGatewayHttpApiV2ProxyRequest.HttpDescription
+                    {
                         Method = request.Method.Method,
                         Path = path,
                         Protocol = "HTTP/1.1",
@@ -52,14 +55,16 @@ public static class LambdaTriggerHttpRequestMessageExtensions
         {
             var (path, query, _, headers, body) = await request.ReadPartsAsync(cancellationToken);
 
-            return new ApplicationLoadBalancerRequest {
+            return new ApplicationLoadBalancerRequest
+            {
                 HttpMethod = request.Method.Method,
                 Path = path,
                 QueryStringParameters = query,
                 Headers = headers.ToDictionary(h => h.Key.ToLowerInvariant(), h => h.Value),
                 Body = body,
                 IsBase64Encoded = false,
-                RequestContext = new ApplicationLoadBalancerRequest.ALBRequestContext {
+                RequestContext = new ApplicationLoadBalancerRequest.ALBRequestContext
+                {
                     Elb = new ApplicationLoadBalancerRequest.ElbInfo { TargetGroupArn = "arn:aws:elasticloadbalancing:test" }
                 }
             };
@@ -69,7 +74,9 @@ public static class LambdaTriggerHttpRequestMessageExtensions
             ReadPartsAsync(CancellationToken cancellationToken)
         {
             if (!request.RequestUri!.IsAbsoluteUri)
+            {
                 request.RequestUri = new Uri("http://localhost/" + request.RequestUri.ToString().TrimStart('/'), UriKind.Absolute);
+            }
 
             var query = QueryHelpers.ParseQuery(request.RequestUri.Query)
                 .ToDictionary(kvp => kvp.Key, kvp => string.Join(",", kvp.Value.ToArray()));
@@ -77,7 +84,9 @@ public static class LambdaTriggerHttpRequestMessageExtensions
             if (request.Content?.Headers != null)
             {
                 foreach (var header in request.Content.Headers)
+                {
                     headers[header.Key] = string.Join(",", header.Value);
+                }
             }
 
             var body = request.Content != null ? await request.Content.ReadAsStringAsync(cancellationToken) : null;

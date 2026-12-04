@@ -25,7 +25,8 @@ public static partial class ApplicationBuilderExtensions
                 ? new PhysicalFileProvider(root)
                 : null;
 
-            return app.UseStaticFiles(new StaticFileOptions {
+            return app.UseStaticFiles(new StaticFileOptions
+            {
                 FileProvider = webRoot is null ? embedded : new CompositeFileProvider(webRoot, embedded)
             });
         }

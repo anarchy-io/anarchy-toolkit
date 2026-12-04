@@ -9,14 +9,18 @@ using System.Xml.Linq;
 namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
 
 /// <summary>Compiles real generated applications against the checked-out toolkit, without a published package feed.</summary>
-public sealed class GeneratedEntryPointBuildTest
+public sealed partial class GeneratedEntryPointBuildTest
 {
     [Fact]
     public async Task Bootstrap_BuildHostCompilesAndRootPropsAreVisibleFromNestedProjects()
     {
         var root = Directory.CreateTempSubdirectory("anarchy-build-host-").FullName;
         // macOS links /var to /private/var; MSBuild must use one spelling for transitive project references.
-        if (root.StartsWith("/var/", StringComparison.Ordinal)) root = "/private" + root;
+        if (root.StartsWith("/var/", StringComparison.Ordinal))
+        {
+            root = "/private" + root;
+        }
+
         try
         {
             var application = new ToolApplication(new ScriptedPrompter(), Fixture.ToolkitSolutionFixture.Versions, root);
@@ -37,7 +41,7 @@ public sealed class GeneratedEntryPointBuildTest
             foreach (var library in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories))
             {
                 var text = await File.ReadAllTextAsync(library, TestContext.Current.CancellationToken);
-                text = Regex.Replace(text, "<PackageReference Include=\"Anarchy\\.Toolkit\\.([^\"]+)\" />", match =>
+                text = PackageReferenceRegex().Replace(text, match =>
                     $"<ProjectReference Include=\"{Path.Combine(FindRepository(), "src", match.Groups[1].Value, match.Groups[1].Value + ".csproj")}\" />");
                 await File.WriteAllTextAsync(library, text, TestContext.Current.CancellationToken);
             }
@@ -46,7 +50,10 @@ public sealed class GeneratedEntryPointBuildTest
             // Solution builds exclude the build host: building the solution compiles its libraries but not build/.
             var solutionStart = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var argument in new[] { "build", "Anarchy.Echoes.sln", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
+            {
                 solutionStart.ArgumentList.Add(argument);
+            }
+
             using (var solutionBuild = Process.Start(solutionStart) ?? throw new InvalidOperationException("Could not start dotnet build."))
             {
                 var solutionStdout = solutionBuild.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
@@ -60,7 +67,10 @@ public sealed class GeneratedEntryPointBuildTest
             // Running the build host still compiles it, with warnings as errors, and starts it.
             var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var argument in new[] { "run", "--project", "build/_build.csproj", "-c", "Release", "--property:TreatWarningsAsErrors=true", "--", "--help" })
+            {
                 start.ArgumentList.Add(argument);
+            }
+
             using var build = Process.Start(start) ?? throw new InvalidOperationException("Could not start dotnet run.");
             var stdout = build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
             var stderr = build.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
@@ -69,7 +79,11 @@ public sealed class GeneratedEntryPointBuildTest
             Directory.Exists(Path.Combine(root, "build", "bin")).Should().BeTrue();
 
             var query = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (var argument in new[] { "msbuild", "src/Library/Core/Core.csproj", "-getItem:Content" }) query.ArgumentList.Add(argument);
+            foreach (var argument in new[] { "msbuild", "src/Library/Core/Core.csproj", "-getItem:Content" })
+            {
+                query.ArgumentList.Add(argument);
+            }
+
             using var msbuild = Process.Start(query) ?? throw new InvalidOperationException("Could not start dotnet msbuild.");
             var output = msbuild.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
             var errors = msbuild.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
@@ -80,7 +94,8 @@ public sealed class GeneratedEntryPointBuildTest
                 .Single(item => item.GetProperty("Link").GetString() == "Directory.Packages.props");
             var actualPath = central.GetProperty("FullPath").GetString()!;
             actualPath.Should().EndWith(Path.Combine(Path.GetFileName(root), "Directory.Packages.props"));
-            File.ReadAllText(actualPath).Should().Be(File.ReadAllText(Path.Combine(root, "Directory.Packages.props")));
+            (await File.ReadAllTextAsync(actualPath, TestContext.Current.CancellationToken)).Should().Be(
+                await File.ReadAllTextAsync(Path.Combine(root, "Directory.Packages.props"), TestContext.Current.CancellationToken));
             central.GetProperty("Pack").GetString().Should().Be("false");
         }
         finally
@@ -94,7 +109,11 @@ public sealed class GeneratedEntryPointBuildTest
     {
         var root = Directory.CreateTempSubdirectory("anarchy-entrypoints-").FullName;
         // macOS links /var to /private/var; MSBuild must use one spelling for transitive project references.
-        if (root.StartsWith("/var/", StringComparison.Ordinal)) root = "/private" + root;
+        if (root.StartsWith("/var/", StringComparison.Ordinal))
+        {
+            root = "/private" + root;
+        }
+
         try
         {
             var repository = FindRepository();
@@ -116,7 +135,8 @@ public sealed class GeneratedEntryPointBuildTest
                     .. app.PackageIds.Skip(1).Where(id => id != ApplicationSpec.SwaggerPackageId).Select(id => (id, (string?)null)),
                     .. app.Name is "ContainerAws" or "ContainerWorkerAws" ? [("Anarchy.Toolkit.Bootstrap.Aws", (string?)null)] : Array.Empty<(string, string?)>()
                 ];
-                var context = new ApplicationContext(app, app.Name, $"App.{app.Name}", null, (5000, 5001), null) {
+                var context = new ApplicationContext(app, app.Name, $"App.{app.Name}", null, (5000, 5001), null)
+                {
                     LayeringMode = LayeringMode.Folder,
                     ExtraPackages = extraPackages
                 };
@@ -146,7 +166,10 @@ public sealed class GeneratedEntryPointBuildTest
             using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
             var process = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var argument in new[] { "build", "EntryPoints.slnx", "-c", "Release", "-p:TreatWarningsAsErrors=true" })
+            {
                 process.ArgumentList.Add(argument);
+            }
+
             using var build = Process.Start(process) ?? throw new InvalidOperationException("Could not start dotnet build.");
             var stdout = build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
             var stderr = build.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
@@ -166,14 +189,19 @@ public sealed class GeneratedEntryPointBuildTest
                 }
 
                 if (app.Kind == ApplicationKind.Api)
+                {
                     File.Exists(Path.Combine(output, "Swashbuckle.AspNetCore.SwaggerGen.dll"))
                         .Should().Be(app.Swagger, $"{app.Name} references Swashbuckle only with Swagger");
+                }
             }
 
             // The CLI application also runs: its help lists the sample command and exits successfully.
             var help = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var argument in new[] { Path.Combine(root, "Tool", "bin", "Release", "net10.0", "App.Tool.dll"), "--help" })
+            {
                 help.ArgumentList.Add(argument);
+            }
+
             using var cli = Process.Start(help) ?? throw new InvalidOperationException("Could not start the generated CLI.");
             var cliStdout = cli.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
             var cliStderr = cli.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
@@ -198,13 +226,15 @@ public sealed class GeneratedEntryPointBuildTest
             var application = new ToolApplication(prompter, Fixture.ToolkitSolutionFixture.Versions, root);
             application.Run(["bootstrap", "MyApp", "--output", root, "--no-tests"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
             foreach (var (kind, name) in new[] { ("api", "Orders"), ("job", "Reports"), ("ui", "Admin") })
+            {
                 application.Run(["scaffold", kind, name], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
+            }
 
             // Compile against the checked-out toolkit: each toolkit package reference becomes a project reference.
             foreach (var project in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories))
             {
-                var content = System.Text.RegularExpressions.Regex.Replace(await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken),
-                    "<PackageReference Include=\"Anarchy\\.Toolkit\\.([^\"]+)\" />",
+                var content = PackageReferenceRegex().Replace(
+                    await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken),
                     match => $"<ProjectReference Include=\"{Path.Combine(repository, "src", match.Groups[1].Value, match.Groups[1].Value + ".csproj")}\" />");
                 await File.WriteAllTextAsync(project, content, TestContext.Current.CancellationToken);
             }
@@ -215,7 +245,10 @@ public sealed class GeneratedEntryPointBuildTest
                 using var repositoryBuild = await RepositoryBuildLock.AcquireAsync(TestContext.Current.CancellationToken);
                 var process = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
                 foreach (var argument in new[] { "build", app, "-c", "Release", "-p:TreatWarningsAsErrors=true" })
+                {
                     process.ArgumentList.Add(argument);
+                }
+
                 using var build = Process.Start(process) ?? throw new InvalidOperationException("Could not start dotnet build.");
                 var stdout = build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
                 var stderr = build.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
@@ -245,7 +278,16 @@ public sealed class GeneratedEntryPointBuildTest
     private static string FindRepository()
     {
         for (var directory = new DirectoryInfo(Directory.GetCurrentDirectory()); directory is not null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, "Anarchy.Toolkit.sln"))) return directory.FullName;
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Anarchy.Toolkit.sln")))
+            {
+                return directory.FullName;
+            }
+        }
+
         throw new InvalidOperationException("The toolkit solution was not found.");
     }
+
+    [GeneratedRegex("<PackageReference Include=\"Anarchy\\.Toolkit\\.([^\"]+)\" />", RegexOptions.None, 1000)]
+    private static partial Regex PackageReferenceRegex();
 }
