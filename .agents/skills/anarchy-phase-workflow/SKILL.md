@@ -55,20 +55,25 @@ or change any global installation as part of repository work.
    exist: `make release_notes RELEASE_BASE=<base-commit>`. Review the complete branch entry, not just newly generated
    text; existing entries are not automatically refreshed. Fold notes into their owning commits. Skip bumps and notes
    when no package release is needed.
-6. **Validate the integrated plan once** using `anarchy-contribute`'s validation batch, starting with `make lint_fix`
-   directly. If solution-wide formatting could rewrite unrelated user work, use a clean isolated worktree containing
-   only intended commits, or ask first. Review its output and diff without discarding user edits; address any files or
-   diagnostics it could not fix automatically and rerun the affected formatting check when necessary. A successful
-   `lint_fix` covering the final inputs with no unresolved issues satisfies the local formatting gate: do not run
-   `make lint` or `Lint` again merely to duplicate it. Independently required CI checks still apply. Include relevant
-   generated outputs and run release validation against the same fixed base. Do not repeat the entire suite per task,
-   package or commit.
+6. **Validate the integrated plan once** using only checks applicable to its changes and affected inputs, as described
+   in `anarchy-contribute`, plus explicit plan and CI requirements. Documentation-only work does not require a Release
+   build, C# formatting, layering, hierarchy or tests unless it affects their inputs; skill changes require skill
+   validation. Projects, references, dependencies, build configuration and templates may require code checks even if
+   no C# file changed. Report skipped checks and why. If the work changes only non-C# files, skip `make lint_fix`; when
+   C# files are changed, start with `make lint_fix` directly. If solution-wide
+   formatting could rewrite unrelated user work, use a clean isolated worktree containing only intended commits, or ask
+   first. Review its output and diff without discarding user edits; address any files or diagnostics it could not fix
+   automatically and rerun the affected formatting check when necessary. A successful `lint_fix` covering the final
+   inputs with no unresolved issues satisfies the local formatting gate: do not run `make lint` or `Lint` again merely
+   to duplicate it. Independently required CI checks still apply. Include relevant generated outputs and run release
+   validation against the same fixed base. Do not repeat the entire suite per task, package or commit.
 7. **Finish history safely**: fold owned formatter, analyzer and review fixes into their originating branch commits,
    using fixups/autosquash only when the index/worktree and ownership permit it. Changes after validation invalidate
    affected results: rerun only the affected checks (and prerequisites when inputs changed). A history-only rewrite
    that preserves the final tree does not require rebuilding the final tree. Verify the final sequence is atomic and
-   dependency-ordered and each affected commit compiles, by building each commit or obtaining equivalent evidence;
-   report any unverified commit compilation without repeating unrelated full test suites. Then provide the PR title,
+   dependency-ordered and each affected commit compiles, by building each commit or obtaining equivalent evidence; for
+   documentation-only commits, reuse an existing valid build with unchanged build inputs instead of rebuilding. Report
+   any unverified commit compilation without repeating unrelated full test suites. Then provide the PR title,
    description and check summary.
 
 If the user prohibits checks or commits, stop before those steps and report exactly what remains unvalidated or

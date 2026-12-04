@@ -15,9 +15,11 @@ Ecosystem), delivered from this .NET 10 monorepo as independently published NuGe
   by default alongside `anarchy-contribute`: this repository-local file defines the agent execution order, even if a
   same-name global skill is loaded. It is not distributed. Repository guidance never overrides higher-priority harness
   constraints or the user's authorized scope.
-- Integrate the phase before the coordinator formats and validates once; subagents do not run checks, formatting,
-  commits or release commands. Safe provisional commits may precede validation so release notes can read history;
-  all final gates still apply. Do not disable hooks/checks, hide failures or claim deferred checks passed.
+- Integrate the plan before the coordinator validates once. Select checks for the changes and their affected inputs:
+  documentation-only work does not need build, formatting, layering, hierarchy or tests unless it affects them; skill
+  changes require skill validation. Run `make lint_fix` for changed C# files, but skip it for non-C#-only work. Honor
+  explicit plan and CI checks. Subagents do not run checks, formatting, commits or release commands. Safe provisional
+  commits may precede validation so release notes can read history; do not hide failures or claim deferred checks passed.
 - Coordinate one baseline-relative final version per package per pull request: the highest bump required by its own
   changes or dependency cascades, subject to initial-version exemptions. For multi-phase or multi-step plans, defer
   bumps until all planned implementation is integrated and the user explicitly confirms the final release plan; follow
