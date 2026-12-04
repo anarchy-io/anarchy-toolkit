@@ -56,9 +56,10 @@ harness constraints and the user's authorized scope still apply.
    each affected package's `RELEASE-NOTES.md`, dependents included. Review the complete branch notes: existing version
    entries are not automatically refreshed. Fold owned note changes into their owning commits. Skip bumps and notes when
    no package release is needed.
-6. Run the final integrated validation below, starting with `make lint_fix` directly. Review formatter changes, fix
-   failures and rerun only affected checks with their needed prerequisites. One successful pass over final inputs is
-   the goal, not permission to skip a failed gate.
+6. Select and run only checks applicable to the changed inputs as described below, plus explicit plan and CI
+   requirements. If C# files changed, start with `make lint_fix` directly and review formatter changes; if the work is
+   non-C# only, skip it. Fix failures and rerun only affected checks with their needed prerequisites. One successful
+   pass over final inputs is the goal, not permission to skip a failed gate.
 7. Fold owned formatter, analyzer and review fixes into their originating commits safely. Changes after validation
    require affected checks again; a history-only rewrite preserving the tree does not. Verify the final commits are
    atomic, dependency-ordered and individually compilable as described below. Provide the PR text and actual results
@@ -66,24 +67,32 @@ harness constraints and the user's authorized scope still apply.
 
 ## Final validation and generation
 
-- Run **`make lint_fix` directly**, not `make lint` first. Inspect safety before running a solution-wide formatter: if
-  unrelated user work could be rewritten, use a clean isolated worktree of the intended commits, or ask. Review its
-  output and diff, address files or diagnostics it could not fix automatically, and rerun the affected formatting check
-  when necessary. Stage only owned changes. A successful `lint_fix` covering the final inputs with no unresolved issues
-  satisfies the local formatting gate; do not run `make lint` or `Lint` again merely to duplicate it. Independently
-  required CI checks still apply.
+- Choose checks from the actual changes and affected inputs. Documentation-only work does not require C# formatting,
+  a Release build, layering, package hierarchy or tests unless the documentation is an input to those checks; validate
+  affected docs, generated copies and skills instead. Skill changes require `ValidateAgentSkills`. Project files,
+  references, dependencies, build configuration, templates and other non-C# inputs can affect compilation,
+  architecture or behavior: run the relevant checks when they do. Honor explicit plan and CI requirements, and report
+  skipped checks and why. Do not equate unrelated user work with the scope being validated.
+- If the work changes only non-C# files, skip `make lint_fix`: it formats C# code, not those files. When C# files are
+  changed, run **`make lint_fix` directly**, not `make lint` first. Inspect safety before running a solution-wide
+  formatter: if unrelated user work could be rewritten, use a clean isolated worktree of the intended commits, or ask.
+  Review its output and diff, address files or diagnostics it could not fix automatically, and rerun the affected
+  formatting check when necessary. Stage only owned changes. A successful `lint_fix` covering the final inputs with no
+  unresolved issues satisfies the local formatting gate; do not run `make lint` or `Lint` again merely to duplicate it.
+  Independently required CI checks still apply.
 - Before adding end-to-end tests for `Anarchy.Toolkit.Automation*`, apply CONTRIBUTING's end-to-end cost rule:
   anything that spawns `dotnet` is reserved for broad scenarios (a generated solution builds, a host answers, a Make
   target reaches the build). Business rules, plans, templates, generated files, options and validation get unit tests
   calling the CLI in process. Extend an existing end-to-end scenario rather than adding one, and justify any new
   end-to-end coverage (with its measured cost) in the pull request description.
-- Use one shared build invocation:
+- When all of the following checks are applicable, use one shared build invocation; otherwise include only the
+  applicable targets (for example, `ValidateAgentSkills` alone for skill-only changes):
 
   ```bash
   dotnet run --project build/_build.csproj -- CheckLayering CheckPackageHierarchy TestUnit --Configuration Release --TreatWarningsAsErrors true
   ```
 
-  `TestUnit` reaches `Compile`, so this includes the required Release warnings-as-errors build; do not also run a
+  `TestUnit` reaches `Compile`, so this includes the Release warnings-as-errors build when needed; do not also run a
   redundant standalone solution build. Append relevant `TestIntegration`/`TestEndToEnd` targets and plan/CI checks.
   For release work, append `ValidateLocalRelease --ReleaseBase <base-commit>`; alternatively run
   `make validate_release RELEASE_BASE=<base-commit>` once. Consolidate applicable targets rather than invoking Make
@@ -152,7 +161,8 @@ to initial-version exemptions. Repository-only contribution guidance needs no bu
   needs focused commits. Assign a shared dependent-package bump to one owning commit instead of duplicating it.
 - Make commits atomic and order dependencies before consumers. Each commit must compile independently as a complete
   tree at that point, not just after later commits. Verify the final commit sequence by building each affected commit or
-  obtaining equivalent evidence; avoid repeating unrelated full test suites. Report unverified commit compilation.
+  obtaining equivalent evidence; for documentation-only commits, reuse an existing valid build with unchanged build
+  inputs rather than rebuilding. Avoid repeating unrelated full test suites. Report unverified commit compilation.
 - Fold same-branch fixes (including formatting, analyzer findings, notes and review feedback) into their originating
   commits using `git commit --fixup=<commit>` and `git rebase -i --autosquash <base-commit>` only when the index,
   worktree and ownership permit it. Do not automatically stash user changes or rewrite shared history. If unsafe,
