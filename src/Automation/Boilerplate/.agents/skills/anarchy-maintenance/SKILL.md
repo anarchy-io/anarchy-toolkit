@@ -60,7 +60,8 @@ later with `anarchy-toolkit skills install --preset <reference>`.
 
 **Agent skills**: skills live in `.agents/skills/<name>/SKILL.md`. A `#@ <skill>` comment ties make targets to a skill:
 at the top of a `.mk` file for all its documented (`#?`) targets, or right below one target for just that one (`#@ -`
-exempts it; a bare `#@` means `<solution-prefix>-<file>`).
+exempts it; a bare `#@` means `<solution-prefix>-<file>`). Every `.mk` file under the solution is read, except build
+outputs, dependencies and files Git ignores; untracked files that are not ignored are read too.
 1. When adding a make target, document it with `#?` (and `#+ VAR|type|description` for its variables) and mark it.
 2. `make skills_sync` creates missing skills from a template and rewrites only the block between the
    `anarchy:commands` markers. Everything else in a skill is free text: replace the template's TODOs with when to use

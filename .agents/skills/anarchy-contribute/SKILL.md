@@ -97,13 +97,13 @@ harness constraints and the user's authorized scope still apply.
   description (up to 1024 characters). Workflow-only skills need no artificial command table.
 - Copied conventions, decisions or bundled guides changed: run `make skills_docs_sync` once after integration and
   include the generated references with their inputs.
-- `skills_validate` discovery can include ignored user-owned `.mk` target files (for example under
-  `samples/cli-tool-test/current-ui`) as well as ignored local `SKILL.md` files. Unrelated targets can pollute expected
-  command coverage; running `skills_sync` there can then contaminate distributed command tables. Never change, move,
-  delete or stage those user files, weaken validation or regenerate tables to include their unrelated targets. Report
-  the local failure and discovered inputs separately from validation in a clean isolated checkout of the intended
-  commits. An isolated pass can distinguish local contamination from a repository defect; it does not mean the
-  original worktree passed. Summarize successful checks concisely while keeping failure diagnostics and logs.
+- `skills_validate` skips Git-ignored `.mk` target files (untracked, non-ignored ones still count), but ignored local
+  `SKILL.md` files in skill directories can still be discovered. Unrelated skills can pollute validation; running
+  `skills_sync` there can then contaminate distributed command tables. Never change, move, delete or stage those user
+  files, weaken validation or regenerate tables to include unrelated content. Report the local failure and discovered
+  inputs separately from validation in a clean isolated checkout of the intended commits. An isolated pass can
+  distinguish local contamination from a repository defect; it does not mean the original worktree passed. Summarize
+  successful checks concisely while keeping failure diagnostics and logs.
 
 ## Versions: one coordinated release decision per branch
 

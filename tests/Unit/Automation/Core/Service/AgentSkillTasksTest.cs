@@ -36,6 +36,16 @@ public class AgentSkillTasksTest
     }
 
     [Fact]
+    public void ExcludeIgnored_SkipsIgnoredFilesAndKeepsAllWithoutGit()
+    {
+        var tracked = Path.GetFullPath(Path.Combine("repo", "build.mk"));
+        var ignored = Path.GetFullPath(Path.Combine("repo", "local", "user.mk"));
+
+        AgentSkillTasks.ExcludeIgnored([tracked, ignored], new HashSet<string> { ignored }).Should().Equal(tracked);
+        AgentSkillTasks.ExcludeIgnored([tracked, ignored], null).Should().Equal(tracked, ignored);
+    }
+
+    [Fact]
     public void ParseMakeTargets_ReadsTargetsAndTheirSkillMarkers()
     {
         var actions = AgentSkillTasks.ParseMakeTargets("""
