@@ -27,7 +27,7 @@ namespace Anarchy.Toolkit.Automation.Build.Component;
 ///   "layering": { "mode": "folder",
 ///   "layers": ["Core", "Infrastructure", "Bootstrap", "Runtime", "Apps"],
 ///   "libraryRoot": "src/Library",
-///   "applicationFolders": { "src/Apps/Apis": "Apps", "src/Apps/Jobs": "Apps", "src/Apps/Ui": "Apps" } }
+///   "applicationFolders": { "src/Apps/Apis": "Apps", "src/Apps/Jobs": "Apps", "src/Apps/Ui": "Apps", "src/Apps/Cli": "Apps" } }
 /// }
 /// </code>
 /// </example>
