@@ -28,8 +28,9 @@ Ecosystem), delivered from this .NET 10 monorepo as independently published NuGe
 - Be critical about end-to-end tests for `Anarchy.Toolkit.Automation*`: spawning `dotnet` is expensive. Unit test
   business rules in process; reserve end-to-end tests for broad scenarios, extending existing ones first (see
   CONTRIBUTING).
-- Once all owned changes are committed, write the pull request title and description, ready to paste; never include
-  unrelated user work merely to make the worktree clean.
+- Once all owned changes are committed, write the pull request title and description, ready to paste, each in a
+  fenced code block of raw Markdown following `.github/pull_request_template.md`; never include unrelated user work
+  merely to make the worktree clean.
 - Changing any public automation in-code default is a breaking change: require the appropriate major published-package
   version bump and dependent-package handling through the release tooling. Automation packages introduced or renamed
   on this branch remain at their initial `1.0.0`; document the breaking classification without bumping them.
