@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
+using Anarchy.Toolkit.Runtime.Cli.Wizard;
 
 namespace Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 

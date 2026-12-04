@@ -127,7 +127,7 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
             Interactive = interaction,
             Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false }
         });
-        var application = new ToolApplication(new SpectreWizardPrompter(console), Versions, TempRoot(), output);
+        var application = new ToolApplication(new SpectreToolPrompter(console), Versions, TempRoot(), output);
 
         application.Run(["boilerplate", "--help"], interactive).Should().Be(0);
 

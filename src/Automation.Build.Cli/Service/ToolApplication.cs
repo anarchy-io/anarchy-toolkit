@@ -8,6 +8,7 @@ using Anarchy.Toolkit.Automation.Core.Service.Preset;
 using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.Builds;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
+using Anarchy.Toolkit.Runtime.Cli.Command;
 using Spectre.Console;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -22,7 +23,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Service;
 /// <remarks>
 /// This is the entry point of the <c>anarchy-toolkit</c> .NET tool; <c>Program.cs</c> only calls
 /// <see cref="CreateDefault"/> and <see cref="Run"/>. Expected failures (invalid names, I/O errors while generating)
-/// are reported through the <see cref="IWizardPrompter"/> and turned into exit code <c>1</c> rather than thrown.
+/// are reported through the <see cref="IToolPrompter"/> and turned into exit code <c>1</c> rather than thrown.
 /// </remarks>
 /// <param name="prompter">The console interactions used for output, prompts and wizards.</param>
 /// <param name="versions">The toolkit package versions written into generated projects.</param>
@@ -39,7 +40,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Service;
 /// return ToolApplication.CreateDefault().Run(args, interactive: !Console.IsInputRedirected);
 /// </code>
 /// </example>
-public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVersions versions, string workingDirectory, TextWriter? output = null)
+public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersions versions, string workingDirectory, TextWriter? output = null)
 {
     private const string ReviewSettings = "Review each application's settings (auth service URLs, client IDs) before running it.";
     private static readonly JsonDocumentOptions PreferenceJsonOptions = new() {
@@ -52,9 +53,9 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
     /// Creates the application for the real console, the package versions embedded in this assembly and the current
     /// directory.
     /// </summary>
-    /// <returns>A new <see cref="ToolApplication"/> using <see cref="SpectreWizardPrompter"/> on <see cref="AnsiConsole.Console"/>.</returns>
+    /// <returns>A new <see cref="ToolApplication"/> using <see cref="SpectreToolPrompter"/> on <see cref="AnsiConsole.Console"/>.</returns>
     public static ToolApplication CreateDefault() => new(
-        new SpectreWizardPrompter(AnsiConsole.Console),
+        new SpectreToolPrompter(AnsiConsole.Console),
         ToolkitPackageVersionReader.FromAssembly(typeof(ToolApplication).Assembly),
         Directory.GetCurrentDirectory());
 
@@ -77,17 +78,17 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         if (command.Mode == ToolMode.Help)
         {
             prompter.ShowHelp();
-            return 0;
+            return CliExitCode.Success;
         }
         if (command.Mode == ToolMode.Invalid)
         {
             prompter.Error(command.Error!);
-            return 1;
+            return CliExitCode.Failure;
         }
         if (command.IsInteractive && !interactive)
         {
             prompter.Error($"Interactive input is unavailable. Usage: {ToolCommandLine.BootstrapUsage} or {ToolCommandLine.ScaffoldUsage}");
-            return 1;
+            return CliExitCode.Failure;
         }
 
         if (command.Mode == ToolMode.Config) return Configure(command);
@@ -147,7 +148,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         }
 
         if (SolutionBootstrapper.Validate(plan) is { } invalid) return Fail(invalid);
-        if (!TryRun($"Creating {plan.Name}", progress => SolutionBootstrapper.Create(plan, versions, progress))) return 1;
+        if (!TryRun($"Creating {plan.Name}", progress => SolutionBootstrapper.Create(plan, versions, progress))) return CliExitCode.Failure;
 
         try
         {
@@ -179,7 +180,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         steps.AddRange(plan.Applications.Where(app => app.IsWebHost).Select(app => $"dotnet run --project {plan.Layout.ProjectPath(app)}"));
         steps.Add("anarchy-toolkit scaffold    # add more APIs, jobs or UIs later");
         prompter.ShowNextSteps($"{plan.Name} is ready", steps, plan.Applications.Count > 0 ? ReviewSettings : null);
-        return 0;
+        return CliExitCode.Success;
     }
 
     private int Boilerplate(ToolCommand command)
@@ -191,12 +192,12 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             {
                 case "list":
                     foreach (var path in BoilerplateCatalog.List()) writer.WriteLine(path);
-                    return 0;
+                    return CliExitCode.Success;
                 case "show":
                     if (BoilerplateCatalog.Read(command.Paths[0]) is not { } text)
                         return Fail($"No packaged boilerplate file '{command.Paths[0]}'; 'anarchy-toolkit boilerplate list' lists them.");
                     writer.Write(text);
-                    return 0;
+                    return CliExitCode.Success;
                 default:
                     var root = SolutionWorkspace.FindRoot(workingDirectory) ?? workingDirectory;
                     var comparisons = BoilerplateCatalog.Compare(root, command.Paths);
@@ -205,7 +206,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
                         if (file.Status == BoilerplateCatalog.FileStatus.Different) writer.Write(file.Diff);
                         else writer.WriteLine($"{(file.Status == BoilerplateCatalog.FileStatus.Missing ? "missing" : "identical")}: {file.Path}");
                     }
-                    return comparisons.Any(file => file.Status != BoilerplateCatalog.FileStatus.Identical) ? 1 : 0;
+                    return comparisons.Any(file => file.Status != BoilerplateCatalog.FileStatus.Identical) ? CliExitCode.Failure : CliExitCode.Success;
             }
         }
         catch (ArgumentException exception)
@@ -233,7 +234,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             if (presets.Length > 0 && directories.Length > 0)
                 PresetCatalog.InstallSkills(Path.Combine(root, directories[0]), presets, progress);
         }))
-            return 1;
+            return CliExitCode.Failure;
 
         var destination = directories.FirstOrDefault() ?? "(no destination configured)";
         var customDirectories = !directories.SequenceEqual([AgentSkillTasks.DefaultDirectory], StringComparer.Ordinal);
@@ -250,7 +251,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             $"{validateSkills}    # check that the skills list the current make targets",
             $"{syncSkills}        # refresh commands and create skills for #@-marked targets"
         ], note);
-        return 0;
+        return CliExitCode.Success;
     }
 
     private int Scaffold(string root, ToolCommand command)
@@ -289,7 +290,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             };
         if (app is null) return Cancelled();
         if (ApplicationScaffolder.Validate(workspace.Layout, app, workspace.ProjectNames) is { } invalid) return Fail(invalid);
-        if (!TryRun($"Adding {app.Name}", progress => ApplicationScaffolder.Add(workspace, app, versions, progress))) return 1;
+        if (!TryRun($"Adding {app.Name}", progress => ApplicationScaffolder.Add(workspace, app, versions, progress))) return CliExitCode.Failure;
 
         var layoutPreferencesSaved = false;
         if (command.SavePreferences || wizard.SaveSwaggerPreferences)
@@ -337,7 +338,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         else steps.Add("make check_layering");
         if (app.IsWebHost) steps.Add($"dotnet run --project {path}");
         prompter.ShowNextSteps($"{path} is ready", steps, ReviewSettings);
-        return 0;
+        return CliExitCode.Success;
     }
 
     private int ScaffoldLibrary(string root, SolutionWorkspace workspace, AutomationPreferences preferences, ToolCommand command)
@@ -350,8 +351,8 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         }
 
         if (!TryRun(command.DryRun ? $"Previewing {plan.ProjectName}" : $"Adding {plan.ProjectName}",
-                progress => LibraryProjectScaffolder.Add(workspace, plan, command.DryRun, progress))) return 1;
-        if (command.DryRun) return 0;
+                progress => LibraryProjectScaffolder.Add(workspace, plan, command.DryRun, progress))) return CliExitCode.Failure;
+        if (command.DryRun) return CliExitCode.Success;
 
         if (command.SavePreferences && (command.LayoutPreset is not null || command.LayeringOverrides is { Count: > 0 }))
         {
@@ -379,7 +380,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         }
         else steps.Add("make check_layering");
         prompter.ShowNextSteps($"{path} is ready", steps, null);
-        return 0;
+        return CliExitCode.Success;
     }
 
     private int ScaffoldTests(string root, SolutionWorkspace workspace, ToolCommand command)
@@ -399,8 +400,8 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         }
 
         if (!TryRun(command.DryRun ? $"Previewing {plan.Kind} tests" : $"Adding {plan.ProjectName}",
-                progress => TestProjectScaffolder.Add(root, workspace.SolutionFile, plan, command.DryRun, versions, progress, workspace))) return 1;
-        if (command.DryRun) return 0;
+                progress => TestProjectScaffolder.Add(root, workspace.SolutionFile, plan, command.DryRun, versions, progress, workspace))) return CliExitCode.Failure;
+        if (command.DryRun) return CliExitCode.Success;
 
         if (command.SavePreferences && (command.LayoutPreset is not null || command.LayeringOverrides is { Count: > 0 }))
         {
@@ -422,7 +423,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             _ => "test_end_to_end"
         };
         prompter.ShowNextSteps($"{plan.RelativeProjectPath} is ready", ["make compile", $"make {testTarget}"], null);
-        return 0;
+        return CliExitCode.Success;
     }
 
     private int Configure(ToolCommand command)
@@ -440,15 +441,15 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
             {
                 case "show":
                     (output ?? Console.Out).WriteLine(preferences.Describe());
-                    return 0;
+                    return CliExitCode.Success;
                 case "set":
                     preferences.With(command.PreferenceKey!, command.PreferenceValue!).Save(root);
                     prompter.Info($"Saved {command.PreferenceKey} in {Path.Combine(root, AutomationPreferences.FileName)}.");
-                    return 0;
+                    return CliExitCode.Success;
                 case "unset":
                     preferences.With(command.PreferenceKey!, null).Save(root);
                     prompter.Info($"Removed {command.PreferenceKey} from saved preferences.");
-                    return 0;
+                    return CliExitCode.Success;
                 case "configure":
                     return ConfigureInteractively(root, preferences);
                 default:
@@ -468,7 +469,7 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         if (selected.Count == 0)
         {
             prompter.Info("No preferences selected; nothing was written.");
-            return 0;
+            return CliExitCode.Success;
         }
 
         var edits = new Dictionary<string, string?>(StringComparer.Ordinal);
@@ -488,11 +489,11 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
         if (!prompter.Confirm("Write these preferences?", false))
         {
             prompter.Info("Cancelled; no preferences were written.");
-            return 0;
+            return CliExitCode.Success;
         }
         proposed.Save(root);
         prompter.Info($"Saved preferences to {Path.Combine(root, AutomationPreferences.FileName)}.");
-        return 0;
+        return CliExitCode.Success;
     }
 
     private static void SaveLayoutPreferences(string root, JsonObject selected)
@@ -636,13 +637,13 @@ public sealed class ToolApplication(IWizardPrompter prompter, ToolkitPackageVers
     private int Cancelled()
     {
         prompter.Info("Cancelled; no files were created.");
-        return 1;
+        return CliExitCode.Failure;
     }
 
     private int Fail(string message)
     {
         prompter.Error(message);
-        return 1;
+        return CliExitCode.Failure;
     }
 
     // A preset folder is saved relative to the new solution, so the solution stays movable; a package id as given.
