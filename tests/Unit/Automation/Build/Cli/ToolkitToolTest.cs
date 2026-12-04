@@ -402,7 +402,13 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .And.Contain("global.json = global.json").And.Contain("nuget.config = nuget.config")
                 .And.Contain("Directory.Build.props = Directory.Build.props")
                 .And.Contain("Directory.Packages.props = Directory.Packages.props")
-                .And.Contain(".editorconfig = .editorconfig").And.NotContain(".anarchy-toolkit.json = ");
+                .And.Contain(".editorconfig = .editorconfig").And.Contain("SonarLint.xml = SonarLint.xml")
+                .And.NotContain(".anarchy-toolkit.json = ");
+            File.Exists(Path.Combine(root, "SonarLint.xml")).Should().BeTrue();
+            File.ReadAllText(Path.Combine(root, "Directory.Build.props"))
+                .Should().Contain("<PackageReference Include=\"SonarAnalyzer.CSharp\" PrivateAssets=\"all\" IncludeAssets=\"analyzers\" />")
+                .And.Contain("<AdditionalFiles Include=\"$(MSBuildThisFileDirectory)SonarLint.xml\" Link=\"SonarLint.xml\" Visible=\"false\" />")
+                .And.Contain("<Target Name=\"RemoveSonarAnalyzersFromBuild\"");
             foreach (var kind in SolutionPlan.AllTestKinds)
             {
                 File.Exists(Path.Combine(root, "tests", kind, kind + ".csproj")).Should().BeTrue();
@@ -413,6 +419,7 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .And.Contain("<PackageVersion Include=\"Anarchy.Toolkit.Automation.Build\" Version=\"1.2.3\" />")
                 .And.Contain("<PackageVersion Include=\"Anarchy.Toolkit.Runtime.Web\" Version=\"2.0.0\" />")
                 .And.Contain("<PackageVersion Include=\"Anarchy.Toolkit.Runtime\" Version=\"3.0.0\" />")
+                .And.MatchRegex("<PackageVersion Include=\"SonarAnalyzer.CSharp\" Version=\"[0-9.]+\" />")
                 .And.NotContain("Anarchy.Toolkit.Runtime.Web.Ui");
             File.ReadAllText(Path.Combine(root, "build", "_build.csproj"))
                 .Should().Contain("<PackageReference Include=\"Anarchy.Toolkit.Automation.Build\" />").And.NotContain("Version=")
