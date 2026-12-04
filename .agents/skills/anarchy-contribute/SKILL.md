@@ -172,5 +172,7 @@ to initial-version exemptions. Repository-only contribution guidance needs no bu
 
 After all owned changes are committed, provide a ready-to-paste conventional scoped title and description following
 `.github/pull_request_template.md`: what and why, actual validation results, and each checklist item ticked or
-explained. Distinguish skipped, blocked and failed checks from passes. Preserve unrelated work and do not imply that
-provisional commits bypass final gates.
+explained. Always output the description as raw Markdown inside a fenced code block (use a fence longer than any fence
+it contains, e.g. four backticks), so it can be copied without rendering; give the title in its own code block.
+Distinguish skipped, blocked and failed checks from passes. Preserve unrelated work and do not imply that provisional
+commits bypass final gates.
