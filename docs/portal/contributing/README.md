@@ -43,6 +43,12 @@ Each [adopter convention](../conventions/README.md) applies in full, without its
 ### Tests
 
 - Unit tests run on xUnit v3 and [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro) in `tests/Unit/`, with folders mirroring the `src/` projects; tests that drive real tools (Git, the .NET SDK) go to `tests/Integration/`, and those that run a user-facing entry point (the CLI, the packaged Makefile and scripts) to `tests/EndToEnd/`.
+- Be critical about end-to-end coverage for `Anarchy.Toolkit.Automation*`: each test that spawns `dotnet` (building or
+  running a generated solution, the build host or the CLI as a process) costs tens of seconds, and builds of repository
+  projects are serialized. Cover business rules, plans, templates, generated files, options and validation with unit
+  tests (`ToolkitSolutionFixture`, `ScriptedPrompter`, fakes) that call the CLI in process. Keep end-to-end tests for
+  broad scenarios only a real process proves (a generated solution builds, a host answers, a Make target reaches the
+  build); extend an existing scenario before adding one, and justify any new one in the pull request.
 - Pass `TestContext.Current.CancellationToken` to calls that accept a token ([xUnit1051](https://xunit.net/xunit.analyzers/rules/xUnit1051)).
 
 ### Generated files and skills
