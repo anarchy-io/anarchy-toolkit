@@ -287,6 +287,8 @@ public static class SolutionBootstrapper
         {
             report("Listing the solution's make targets in the agent skills");
             MakeTargetFiles.SyncSkills(root);
+            report("Adding the root AGENTS.md and README.md");
+            SolutionGuideFiles.WriteIfMissing(root, plan.Name, AgentSkillTasks.DefaultDirectory, report);
         }
     }
 
