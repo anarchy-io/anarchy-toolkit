@@ -30,6 +30,25 @@ public class SolutionBootstrapperTest
         SolutionBootstrapper.RequiresAuthService(plan).Should().BeTrue();
     }
 
+    [Fact]
+    public void RequiresAuthService_CliOnlyPlan_ReturnsFalse()
+    {
+        var plan = new SolutionPlan("Shop", ".", SolutionLayout.Default, [new ApplicationSpec(ApplicationKind.Cli, "Admin")]);
+
+        SolutionBootstrapper.RequiresAuthService(plan).Should().BeFalse();
+        plan.Ports.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(LayeringMode.Folder, "src/Tool/Tool.csproj")]
+    [InlineData(LayeringMode.Prefix, "src/Apps.Tool/Apps.Tool.csproj")]
+    public void MainProjectPath_SingleAppCli_IsTheCombinedApplication(LayeringMode mode, string expected)
+    {
+        var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Cli, "Tool", mode: mode);
+
+        SolutionBootstrapper.MainProjectPath(layout, [new ApplicationSpec(ApplicationKind.Cli, "Tool")]).Should().Be(expected);
+    }
+
     [Theory]
     [InlineData(LayeringMode.Folder, false, "src/Library/Runtime/Runtime.csproj")]
     [InlineData(LayeringMode.Prefix, false, "src/Library.Runtime/Library.Runtime.csproj")]

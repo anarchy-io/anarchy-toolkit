@@ -45,4 +45,12 @@ public class DependencyInjectionTestTemplatesTest
 
         DependencyInjectionTestTemplates.Render(SolutionLayout.Default, app, "Shop", "tests/Integration").Should().BeEmpty();
     }
+
+    [Fact]
+    public void Render_Cli_DoesNotGenerateWebFactoryTest()
+    {
+        var app = new ApplicationSpec(ApplicationKind.Cli, "Admin");
+
+        DependencyInjectionTestTemplates.Render(SolutionLayout.Default, app, "Shop", "tests/Integration").Should().BeEmpty();
+    }
 }

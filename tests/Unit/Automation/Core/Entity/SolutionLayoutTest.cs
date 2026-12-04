@@ -10,6 +10,7 @@ public class SolutionLayoutTest
     [InlineData(ApplicationKind.Api)]
     [InlineData(ApplicationKind.Job)]
     [InlineData(ApplicationKind.Ui)]
+    [InlineData(ApplicationKind.Cli)]
     public void SingleApp_PlacesTheApplicationInItsFolderNamedAfterIt(ApplicationKind kind)
     {
         var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, kind, "Shop");
@@ -25,6 +26,7 @@ public class SolutionLayoutTest
     [InlineData(ApplicationKind.Api, "WebApi")]
     [InlineData(ApplicationKind.Job, "Worker")]
     [InlineData(ApplicationKind.Ui, "WebUi")]
+    [InlineData(ApplicationKind.Cli, "Cli")]
     public void SingleApp_NamesTheApplicationAfterItsTypeInTheRuntimeLayer(ApplicationKind kind, string name)
     {
         var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, kind);
@@ -35,6 +37,30 @@ public class SolutionLayoutTest
         ApplicationScaffolder.Validate(layout, new ApplicationSpec(kind, "Orders"), layout.Layers)
             .Should().Contain($"name it '{name}'");
         ApplicationScaffolder.Validate(layout, new ApplicationSpec(kind, name), layout.Layers).Should().BeNull();
+    }
+
+    [Fact]
+    public void Cli_GoesToItsOwnApplicationFolderOrPrefix()
+    {
+        var app = new ApplicationSpec(ApplicationKind.Cli, "Admin");
+        var prefix = new SolutionLayout(LayeringMode.Prefix, SolutionLayout.DefaultLayers);
+
+        SolutionLayout.FolderOf(ApplicationKind.Cli).Should().Be("Cli");
+        SolutionLayout.Default.Supports(ApplicationKind.Cli).Should().BeTrue();
+        SolutionLayout.Default.ProjectPath(app).Should().Be("src/Apps/Cli/Admin/Admin.csproj");
+        SolutionLayout.Default.RootNamespace(app, "Shop").Should().Be("Shop.Apps.Cli.Admin");
+        SolutionLayout.Default.LibraryOf(ApplicationKind.Cli).Should().Be("src/Library/Runtime/Runtime.csproj");
+        prefix.ProjectPath(app).Should().Be("src/Apps.Cli.Admin/Apps.Cli.Admin.csproj");
+    }
+
+    [Fact]
+    public void SingleAppPrefix_CombinesACliWithApps()
+    {
+        var layout = SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Cli, "Tool", mode: LayeringMode.Prefix);
+        var app = new ApplicationSpec(ApplicationKind.Cli, "Tool");
+
+        layout.ProjectPath(app).Should().Be("src/Apps.Tool/Apps.Tool.csproj");
+        ApplicationScaffolder.Validate(layout, app, layout.Layers).Should().BeNull();
     }
 
     [Fact]

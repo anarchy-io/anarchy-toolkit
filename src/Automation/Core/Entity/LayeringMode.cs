@@ -7,7 +7,7 @@ public enum LayeringMode
 {
     /// <summary>
     /// By folder: libraries live in <c>src/Library/&lt;Layer&gt;</c> and applications in <c>src/Apps/Apis</c>,
-    /// <c>src/Apps/Jobs</c> and <c>src/Apps/Ui</c>, which map to the <c>Apps</c> layer.
+    /// <c>src/Apps/Jobs</c>, <c>src/Apps/Ui</c> and <c>src/Apps/Cli</c>, which map to the <c>Apps</c> layer.
     /// </summary>
     Folder,
 

@@ -48,6 +48,9 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
     /// </summary>
     public bool Heartbeat { get; init; }
 
+    /// <summary>The package a command-line application is built on.</summary>
+    public const string CliPackageId = "Anarchy.Toolkit.Runtime.Cli";
+
     /// <summary>The package of the heartbeat and of the in-process worker health.</summary>
     public const string WorkersPackageId = "Anarchy.Toolkit.Runtime.Workers";
 
@@ -69,7 +72,8 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
     /// <value>
     /// <c>Anarchy.Toolkit.Runtime.Web</c> for an API (<c>Anarchy.Toolkit.Runtime.Web.Aws</c> with <see cref="ApiLambda"/>),
     /// <c>Anarchy.Toolkit.Runtime.Web.Ui</c> for a UI, <c>Anarchy.Toolkit.Runtime</c> for a job
-    /// (<c>Anarchy.Toolkit.Runtime.Aws</c> with <see cref="EventLambda"/>). Applications without a Lambda entry point
+    /// (<c>Anarchy.Toolkit.Runtime.Aws</c> with <see cref="EventLambda"/>), <c>Anarchy.Toolkit.Runtime.Cli</c> for a
+    /// command-line application. Applications without a Lambda entry point
     /// reference no AWS package.
     /// </value>
     /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <see cref="Kind"/> is not a known value.</exception>
@@ -79,6 +83,7 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
         ApplicationKind.Ui => "Anarchy.Toolkit.Runtime.Web.Ui",
         ApplicationKind.Job when EventLambda => "Anarchy.Toolkit.Runtime.Aws",
         ApplicationKind.Job => "Anarchy.Toolkit.Runtime",
+        ApplicationKind.Cli => CliPackageId,
         _ => throw new ArgumentOutOfRangeException(nameof(Kind), Kind, null)
     };
 

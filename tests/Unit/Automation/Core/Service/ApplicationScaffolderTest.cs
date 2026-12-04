@@ -172,6 +172,45 @@ public class ApplicationScaffolderTest
         return new SharedPaths(appSettings, authSettings, moduleAppSettings, json);
     }
 
+    [Theory]
+    [InlineData(true, false, false, "container")]
+    [InlineData(false, true, false, "API Gateway Lambda")]
+    [InlineData(false, false, true, "event Lambda")]
+    public void Validate_CliWithAHostOption_RejectsIt(bool container, bool apiLambda, bool eventLambda, string option)
+    {
+        var app = new ApplicationSpec(ApplicationKind.Cli, "Admin") { Container = container, ApiLambda = apiLambda, EventLambda = eventLambda };
+
+        ApplicationScaffolder.Validate(SolutionLayout.Default, app, [])
+            .Should().Be(new UnsupportedCliApplicationOptionException(option).Message);
+        var create = () => ApplicationScaffolder.Create(Path.GetTempPath(), SolutionLayout.Default, app, Versions(app), null, "Shop");
+        create.Should().Throw<UnsupportedCliApplicationOptionException>().Which.Option.Should().Be(option);
+    }
+
+    [Fact]
+    public void Create_Cli_WritesTheApplicationWithoutSharedAuthOrSettings()
+    {
+        var root = Directory.CreateTempSubdirectory("cli-scaffold-").FullName;
+        try
+        {
+            var app = new ApplicationSpec(ApplicationKind.Cli, "Admin");
+
+            ApplicationScaffolder.Validate(SolutionLayout.Default, app, []).Should().BeNull();
+            ApplicationScaffolder.Create(root, SolutionLayout.Default, app, Versions(app), null, "Shop", Shared);
+
+            var directory = Path.Combine(root, "src", "Apps", "Cli", "Admin");
+            Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+                .Select(file => Path.GetRelativePath(directory, file).Replace('\\', '/'))
+                .Should().BeEquivalentTo("Admin.csproj", "EntryPoint.cs", "Composition/AdminStartup.cs", "Presentation/Command/HelloCommand.cs");
+            File.ReadAllText(Path.Combine(directory, "Admin.csproj"))
+                .Should().Contain("<PackageReference Include=\"Anarchy.Toolkit.Runtime.Cli\" Version=\"1.2.3\" />");
+            File.Exists(Path.Combine(root, "src", "Library", "Infrastructure", SharedAppSettingsTemplates.AuthServiceAppSettingsPath)).Should().BeFalse();
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static ApplicationSpec Application(ApplicationKind kind) =>
         new(kind, kind == ApplicationKind.Api ? "Orders" : "Admin") { Swagger = false };
 

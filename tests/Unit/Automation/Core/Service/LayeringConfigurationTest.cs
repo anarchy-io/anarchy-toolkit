@@ -34,7 +34,8 @@ public class LayeringConfigurationTest
         layout.ApplicationFolders.Should().BeEquivalentTo(new Dictionary<string, string> {
             ["code/Apps/Apis"] = "Apps",
             ["code/Apps/Jobs"] = "Apps",
-            ["code/Apps/Ui"] = "Apps"
+            ["code/Apps/Ui"] = "Apps",
+            ["code/Apps/Cli"] = "Apps"
         });
     }
 

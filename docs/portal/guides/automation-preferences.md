@@ -40,8 +40,8 @@ put a repeatable build-host setting in Fallout's parameter file; put a reusable 
 
 Layering follows the same explicit-override → saved-override → default model. With nothing saved or passed, the
 effective baseline is folder mode under `src`: standard layers (`Core`, `Infrastructure`, `Bootstrap`, `Runtime`,
-`Apps`), libraries under `src/Library`, and standard application folders `src/Apps/Apis`, `src/Apps/Jobs` and
-`src/Apps/Ui` (all in the `Apps` layer). The effective layout is validated before use. The tool does not guess a mode from
+`Apps`), libraries under `src/Library`, and standard application folders `src/Apps/Apis`, `src/Apps/Jobs`,
+`src/Apps/Ui` and `src/Apps/Cli` (all in the `Apps` layer). The effective layout is validated before use. The tool does not guess a mode from
 project names or folders. Select prefix mode explicitly when needed; folder-only defaults are suppressed for prefix
 mode. A single-application bootstrap can use `--layout single-app` (or explicitly set `libraryRoot: "src"` and one
 application-folder mapping) without changing the global baseline. In prefix mode, the single-app intent is explicit:

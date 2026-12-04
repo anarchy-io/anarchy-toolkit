@@ -12,7 +12,7 @@
     "layering": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Defaults to folder mode, standard layers, src/Library and src/Apps/Apis, src/Apps/Jobs, src/Apps/Ui. Effective layouts must be valid; prefix mode cannot contain explicit folder settings.",
+      "description": "Defaults to folder mode, standard layers, src/Library and src/Apps/Apis, src/Apps/Jobs, src/Apps/Ui, src/Apps/Cli. Effective layouts must be valid; prefix mode cannot contain explicit folder settings.",
       "dependentSchemas": {
         "mode": {
           "if": {
