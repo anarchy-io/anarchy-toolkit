@@ -1,16 +1,17 @@
 ---
 name: anarchy-phase-workflow
-description: "Repository-only agent execution order for Anarchy Toolkit: coordinate parallel ownership, integrate before validation, format once, plan deterministic cascading release bumps, commit before release notes, and fold same-branch fixes safely."
+description: "Use by default for every multi-phase or multi-step plan in the Anarchy Toolkit repository: coordinate ownership, integrate before validation, minimize context and duplicated checks, plan releases, and produce atomic, dependency-ordered, individually compilable commits."
 ---
 
 # Anarchy phase workflow
 
-Use this skill by default for multi-item phases **in this monorepo only**, together with `anarchy-contribute`.
-`.github/CONTRIBUTING.md` is authoritative contribution policy; its agent order deliberately differs from the human
-order. `AGENTS.md` selects this repository-local file over a same-name global skill. Higher-priority harness constraints
-and the user's authorized scope still apply. The active plan sets scope and additional checks, not permission to bypass
-required gates. Do not copy this skill into `src/Automation/Boilerplate` or change any global installation as part of
-repository work.
+For every multi-phase or multi-step plan **in this monorepo only**, read and follow this repository-local skill by
+default together with `anarchy-contribute`, even for a serial plan. `AGENTS.md` selects this file over a same-name
+global skill. `.github/CONTRIBUTING.md` sets the shared final contribution requirements; this skill specifies the
+agent execution order to keep context low and avoid duplicated validation, not an exemption from those requirements.
+Higher-priority harness constraints and the user's authorized scope still apply. The active plan sets scope and
+additional checks, not permission to bypass required gates. Do not copy this skill into `src/Automation/Boilerplate`
+or change any global installation as part of repository work.
 
 ## Ownership and parallel work
 
@@ -29,9 +30,11 @@ repository work.
 
 ## Agent order
 
-1. **Plan**: record the fixed base commit (normally the branch's merge base with `main`), ownership, required checks and
-   a release ledger: each directly changed package, justification, baseline/current version, transitive dependents,
-   prior branch bumps, proposed final version and owning commit. Repository-only guidance changes need no package bump.
+1. **Plan**: inspect the branch and, before committing, create a branch from `main` if not already on an appropriate
+   work branch; never commit directly on `main`. Record the fixed base commit (normally the branch's merge base with
+   `main`), ownership, required checks and a release ledger: each directly changed package, justification,
+   baseline/current version, transitive dependents, prior branch bumps, proposed final version and owning commit.
+   Repository-only guidance changes need no package bump.
 2. **Implement and integrate** all phase tasks, tests and documentation. Do not run checks after each item or commit.
    Inspect diffs as you work. Update hand-written make-target skill guidance if applicable; keep generated tables
    generator-owned. The coordinator runs the necessary generators once the inputs are integrated.
@@ -42,19 +45,27 @@ repository work.
 4. **Apply the agreed release plan** once for the integrated branch, not once per task. Review generated version hunks
    against the ledger, including packages changed only by a cascade and packages that must stay at their initial
    version. Reuse an adequate prior bump; stop for a revised plan if it is insufficient. No hand-edited versions.
-5. **Commit implementation and versions provisionally**, when committing is authorized. Use conventional scoped titles
-   and the required project/layer boundaries. Generate release notes only after their source commits and versions exist:
+5. **Commit implementation and versions provisionally**, when committing is authorized. Use conventional scoped titles,
+   a mandatory explanatory body for medium or large commits, and at least one focused commit per project changed or
+   introduced and per layer touched. Plan atomic commits in dependency order, each compilable as a complete tree at that
+   point. Generate release notes only after their source commits and versions exist:
    `make release_notes RELEASE_BASE=<base-commit>`. Review the complete branch entry, not just newly generated text;
    existing entries are not automatically refreshed. Fold notes into their owning commits.
 6. **Validate the integrated phase once** using `anarchy-contribute`'s validation batch, starting with `make lint_fix`
    directly. If solution-wide formatting could rewrite unrelated user work, use a clean isolated worktree containing
-   only intended commits, or ask first. Review formatter changes without discarding user edits, include all relevant
-   generated outputs, and run release validation against the same fixed base. Do not repeat the entire suite per task,
+   only intended commits, or ask first. Review its output and diff without discarding user edits; address any files or
+   diagnostics it could not fix automatically and rerun the affected formatting check when necessary. A successful
+   `lint_fix` covering the final inputs with no unresolved issues satisfies the local formatting gate: do not run
+   `make lint` or `Lint` again merely to duplicate it. Independently required CI checks still apply. Include relevant
+   generated outputs and run release validation against the same fixed base. Do not repeat the entire suite per task,
    package or commit.
 7. **Finish history safely**: fold owned formatter, analyzer and review fixes into their originating branch commits,
    using fixups/autosquash only when the index/worktree and ownership permit it. Changes after validation invalidate
    affected results: rerun only the affected checks (and prerequisites when inputs changed). A history-only rewrite
-   that preserves the final tree does not require rebuilding. Then provide the PR title, description and check summary.
+   that preserves the final tree does not require rebuilding the final tree. Verify the final sequence is atomic and
+   dependency-ordered and each affected commit compiles, by building each commit or obtaining equivalent evidence;
+   report any unverified commit compilation without repeating unrelated full test suites. Then provide the PR title,
+   description and check summary.
 
 If the user prohibits checks or commits, stop before those steps and report exactly what remains unvalidated or
 uncommitted. Provisional commits are not a claim that validation passed and must not be pushed as a way around gates.
