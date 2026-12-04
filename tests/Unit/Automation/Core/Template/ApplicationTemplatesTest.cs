@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
+using Anarchy.Toolkit.Automation.Core.Service;
 using Anarchy.Toolkit.Automation.Core.Template;
 using AwesomeAssertions;
 
@@ -23,6 +24,7 @@ public class ApplicationTemplatesTest
     [InlineData(ApplicationKind.Api, "OrdersStartup")]
     [InlineData(ApplicationKind.Ui, "OrdersStartup")]
     [InlineData(ApplicationKind.Job, "OrdersStartup")]
+    [InlineData(ApplicationKind.Cli, "OrdersStartup")]
     public void Render_InFolderMode_UsesApplicationSpecificStartup(ApplicationKind kind, string startup)
     {
         var context = new ApplicationContext(new ApplicationSpec(kind, "Orders"), "Orders", "App.Orders", null, null, null) {
@@ -191,6 +193,42 @@ public class ApplicationTemplatesTest
         libraries["Bootstrap"]["Composition/DependencyInjection/ModuleAppSettings.cs"].Should()
             .Contain("namespace Acme.Bootstrap.Composition.DependencyInjection;");
         ApplicationTemplates.LibraryPackages(context)["Bootstrap"].Should().Equal("Anarchy.Toolkit.Bootstrap", "Anarchy.Toolkit.Runtime.Web.Ui");
+    }
+
+    [Fact]
+    public void RenderCli_GeneratesAnExecutableWithASampleCommand()
+    {
+        var app = new ApplicationSpec(ApplicationKind.Cli, "AdminTool");
+        var context = new ApplicationContext(app, "AdminTool", "App.AdminTool", "3.3.0", null, null);
+
+        var files = ApplicationTemplates.Render(context);
+
+        files.Keys.Should().BeEquivalentTo("AdminTool.csproj", "EntryPoint.cs", "Composition/Startup.cs", "Presentation/Command/HelloCommand.cs");
+        files["AdminTool.csproj"].Should().Contain("<Project Sdk=\"Microsoft.NET.Sdk\">")
+            .And.Contain("<OutputType>Exe</OutputType>")
+            .And.Contain("<StartupObject>App.AdminTool.EntryPoint</StartupObject>")
+            .And.Contain("<PackageReference Include=\"Anarchy.Toolkit.Runtime.Cli\" Version=\"3.3.0\" />")
+            .And.NotContain("Swagger");
+        files["EntryPoint.cs"].Should().Contain("public static Task<int> Main(string[] args) => CliEntryPoint.RunAsync<Startup>(args);");
+        files["Composition/Startup.cs"].Should().Contain("public sealed class Startup : IDependencyInjectionModule")
+            .And.Contain(".AddCli(new CliApplicationOptions(\"admin-tool\"))")
+            .And.Contain(".AddCliCommand<HelloCommand>()");
+        files["Presentation/Command/HelloCommand.cs"].Should().Contain("namespace App.AdminTool.Presentation.Command;")
+            .And.Contain("public sealed class HelloCommand(IWizardPrompter prompter) : ICliCommand");
+    }
+
+    [Fact]
+    public void RenderCli_InASingleApp_KeepsEverythingInTheApplication()
+    {
+        var context = new ApplicationContext(new ApplicationSpec(ApplicationKind.Cli, "Cli"), "Cli", "Acme.Cli", null, null, "../Bootstrap/Bootstrap.csproj") {
+            LayeringMode = LayeringMode.Folder,
+            Libraries = new SingleAppLibraries("Acme.Infrastructure", "Acme.Bootstrap")
+        };
+
+        ApplicationTemplates.RenderLibraries(context).Should().BeEmpty();
+        ApplicationTemplates.Render(context)["Cli.csproj"].Should().Contain("<ProjectReference Include=\"..\\Bootstrap\\Bootstrap.csproj\" />");
+        ApplicationTemplates.ApplicationReadme(context, SolutionLayoutPresets.Create(SolutionLayoutPreset.SingleApp, ApplicationKind.Cli)).Should().Contain("Anarchy.Toolkit.Runtime.Cli")
+            .And.Contain("AddCliCommand").And.Contain("`Presentation/Command/`").And.NotContain("AddSerilogTelemetry");
     }
 
     [Fact]

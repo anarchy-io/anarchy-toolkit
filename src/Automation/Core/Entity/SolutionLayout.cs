@@ -25,7 +25,7 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     public const string DefaultRoot = "src";
 
     /// <summary>
-    /// The layer applications (APIs, jobs and UIs) belong to. It has no library project: applications reference
+    /// The layer applications (APIs, jobs, UIs and CLIs) belong to. It has no library project: applications reference
     /// the library of the layer below it.
     /// </summary>
     public const string AppsLayer = "Apps";
@@ -55,7 +55,7 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// <summary>
     /// Every <see cref="ApplicationKind"/>, in the order their application folders are configured.
     /// </summary>
-    public static IReadOnlyList<ApplicationKind> Kinds { get; } = [ApplicationKind.Api, ApplicationKind.Job, ApplicationKind.Ui];
+    public static IReadOnlyList<ApplicationKind> Kinds { get; } = [ApplicationKind.Api, ApplicationKind.Job, ApplicationKind.Ui, ApplicationKind.Cli];
 
     /// <summary>
     /// The layout of a new solution: <see cref="LayeringMode.Folder"/> over the <see cref="DefaultLayers"/>.
@@ -123,12 +123,13 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
     /// The name of the application folder that holds the applications of a kind in <see cref="LayeringMode.Folder"/>.
     /// </summary>
     /// <param name="kind">The application kind.</param>
-    /// <returns><c>Apis</c>, <c>Jobs</c> or <c>Ui</c>.</returns>
+    /// <returns><c>Apis</c>, <c>Jobs</c>, <c>Ui</c> or <c>Cli</c>.</returns>
     /// <exception cref="System.ArgumentOutOfRangeException">Thrown when <paramref name="kind"/> is not a known value.</exception>
     public static string FolderOf(ApplicationKind kind) => kind switch {
         ApplicationKind.Api => "Apis",
         ApplicationKind.Job => "Jobs",
         ApplicationKind.Ui => "Ui",
+        ApplicationKind.Cli => "Cli",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 
@@ -136,6 +137,7 @@ public sealed record SolutionLayout(LayeringMode Mode, IReadOnlyList<string> Lay
         ApplicationKind.Api => "Api",
         ApplicationKind.Job => "Job",
         ApplicationKind.Ui => "Ui",
+        ApplicationKind.Cli => "Cli",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 

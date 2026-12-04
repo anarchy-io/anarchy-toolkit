@@ -1,6 +1,6 @@
 ---
 name: anarchy
-description: "Start here in any .NET solution built on Anarchy Toolkit (a Makefile, build/_build.csproj and Anarchy.Toolkit.* packages), or to create one: the anarchy-toolkit CLI (bootstrap a solution, scaffold APIs, jobs and UIs, install these skills), the solution layout and the rules, plus which anarchy-* skill to load for building, testing, running, releasing or maintaining it."
+description: "Start here in any .NET solution built on Anarchy Toolkit (a Makefile, build/_build.csproj and Anarchy.Toolkit.* packages), or to create one: the anarchy-toolkit CLI (bootstrap a solution, scaffold APIs, jobs, UIs and CLIs, install these skills), the solution layout and the rules, plus which anarchy-* skill to load for building, testing, running, releasing or maintaining it."
 ---
 
 # Anarchy Toolkit
@@ -30,7 +30,7 @@ Docs: https://anarchy-io.github.io/anarchy-toolkit/
 - In a monorepo, prefer shared library dependencies and DI modules or wrappers, but let the developer weigh reuse against
   unused transitive assemblies and larger artifacts. Shared runtime libraries are optional; single applications can place
   their layer projects directly under `src/`. Folder mode puts libraries under `src/Library/<Layer>` and applications
-  under `src/Apps/{Apis,Jobs,Ui}/<Name>`; prefix mode uses `src/Library.<Layer>` and `src/Apps.<Api|Job|Ui>.<Name>`.
+  under `src/Apps/{Apis,Jobs,Ui,Cli}/<Name>`; prefix mode uses `src/Library.<Layer>` and `src/Apps.<Api|Job|Ui|Cli>.<Name>`.
   Customize the solution's automation in `build/_build.csproj` (entry point `build/Build.cs`; custom logic in
   `build/Build.*.cs`). It only runs the build: new solutions exclude it from solution builds and it is never packed, so
   never put application or library code there, and do not re-enable its build in the solution.
@@ -65,8 +65,8 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
 
 | Command | What it does |
 |---|---|
-| `anarchy-toolkit bootstrap <Name> --output <dir> [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo\|single-app] [--application-folder <name>] [--root-namespace <Ns>] [--namespace-prefix <Prefix>] [--preset <path\|id[@version]>] [layout options] [--save-preferences]` | Creates a layered solution in an empty or new directory, with unit, integration and end-to-end test projects unless `--no-tests`, and a mock server host with `--with-mock-server`. `monorepo` keeps shared `src/Library` and shares one `AppSettings` between applications unless `--isolated-app-settings`; `single-app` puts libraries under `src` and maps one application folder. Preference saving is opt-in. |
-| `anarchy-toolkit scaffold api\|job\|ui <Name> [--layout monorepo\|single-app] [--application-folder <name>] [layout options] [--save-preferences]` | Adds a REST API (`Runtime.Web`, plus `Runtime.Web.Swagger` unless `--no-swagger`), job (`Runtime`) or Blazor UI (`Runtime.Web.Ui`) using explicit, saved or default layout values. |
+| `anarchy-toolkit bootstrap <Name> --output <dir> [--cli <Name>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo\|single-app] [--application-folder <name>] [--root-namespace <Ns>] [--namespace-prefix <Prefix>] [--preset <path\|id[@version]>] [layout options] [--save-preferences]` | Creates a layered solution in an empty or new directory, with unit, integration and end-to-end test projects unless `--no-tests`, and a mock server host with `--with-mock-server`. `monorepo` keeps shared `src/Library` and shares one `AppSettings` between applications unless `--isolated-app-settings`; `single-app` puts libraries under `src` and maps one application folder. `--cli <Name>` starts it with a command-line application. Preference saving is opt-in. |
+| `anarchy-toolkit scaffold api\|job\|ui\|cli <Name> [--layout monorepo\|single-app] [--application-folder <name>] [layout options] [--save-preferences]` | Adds a REST API (`Runtime.Web`, plus `Runtime.Web.Swagger` unless `--no-swagger`), job (`Runtime`), Blazor UI (`Runtime.Web.Ui`) or command-line application (`Runtime.Cli`, a sample `hello` command; no container, Lambda or Swagger options) using explicit, saved or default layout values. |
 | `anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]` | Adds a library to the effective folder or prefix layout, referencing the next lower layer when present. |
 | `anarchy-toolkit scaffold tests [unit\|integration\|endtoend] [--for <src-project.csproj>] [--dry-run] [--save-preferences]` | Creates the shared test project for a kind, honoring `TestKindAliases`; with `--for`, adds the source reference and mirror folder to an existing test project. No kind starts an interactive choice. |
 | `anarchy-toolkit scaffold api <Name> [--swagger\|--no-swagger] [--swagger-theme\|--no-swagger-theme]` | Explicitly includes or leaves out Swagger, and enables or disables Swagger UI's theme, for the generated API; the defaults come from `scaffolding.swagger` and `scaffolding.swaggerTheme`. |

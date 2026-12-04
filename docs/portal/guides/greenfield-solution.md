@@ -44,7 +44,7 @@ layering, preferences can override where the libraries live and which layer each
   "layering": {
     "mode": "folder",
     "libraryRoot": "src/Library",
-    "applicationFolders": { "src/Apps/Apis": "Apps", "src/Apps/Jobs": "Apps", "src/Apps/Ui": "Apps" }
+    "applicationFolders": { "src/Apps/Apis": "Apps", "src/Apps/Jobs": "Apps", "src/Apps/Ui": "Apps", "src/Apps/Cli": "Apps" }
   }
 }
 ```
@@ -59,7 +59,7 @@ anarchy-toolkit scaffold api Shop --layout single-app --application-folder Shop
 ```
 
 `single-app` puts the layer libraries under `src/` and adds the application as the final layer's only project, named after its folder and, by default, its type: `src/WebApi/WebApi.csproj`, `src/WebUi/WebUi.csproj` or `src/Worker/Worker.csproj`, or `src/Shop/Shop.csproj` with
-`--application-folder Shop`. With `--layering prefix`, the combined application is `src/Apps.Shop/Apps.Shop.csproj`; there is no separate `Library.Runtime` project. Add `--save-preferences` to retain the explicit prefix single-app layout for later commands. `monorepo` keeps the standard shared `src/Library` and `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` layout.
+`--application-folder Shop`. With `--layering prefix`, the combined application is `src/Apps.Shop/Apps.Shop.csproj`; there is no separate `Library.Runtime` project. Add `--save-preferences` to retain the explicit prefix single-app layout for later commands. `monorepo` keeps the standard shared `src/Library` and `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui`, `src/Apps/Cli` layout.
 `packages` creates a package monorepo like the toolkit itself: prefix layering saved as `layering.packages`, one package per layer (`src/Core/Core.csproj`, versioned
 with its `RELEASE-NOTES.md`), no applications, and the `IPackageHierarchyBuild` check. `--namespace-prefix Acme` puts the organization's name before every namespace and package ID
 (`Acme.Shop.Core`), and `anarchy-toolkit scaffold library Health --layer Core` adds `src/Core.Health`:
@@ -84,9 +84,10 @@ artifacts; the solution developer decides when application-local dependencies ar
 ```bash
 anarchy-toolkit scaffold api Orders
 anarchy-toolkit scaffold job InvoiceCleanup
+anarchy-toolkit scaffold cli Admin
 ```
 
-APIs include Swagger and its theme unless you pass `--no-swagger` or `--no-swagger-theme` (or save `scaffolding.swagger` / `scaffolding.swaggerTheme` as `false`). `--container` adds a container image to an API or UI, `--lambda-api` makes an API an AWS Lambda, `--lambda-event` makes a job an event-driven Lambda, and `--job-mode worker|once` picks a long-running worker or a run-once job. New applications follow the `scaffolding.appSettings` preference (`shared` or `isolated`).
+APIs include Swagger and its theme unless you pass `--no-swagger` or `--no-swagger-theme` (or save `scaffolding.swagger` / `scaffolding.swaggerTheme` as `false`). `--container` adds a container image to an API or UI, `--lambda-api` makes an API an AWS Lambda, `--lambda-event` makes a job an event-driven Lambda, and `--job-mode worker|once` picks a long-running worker or a run-once job. A CLI (`scaffold cli`, or `bootstrap --cli <Name>`) is a command-line executable on `Anarchy.Toolkit.Runtime.Cli` with a sample `hello` command; it has no web host, so the container, Lambda and Swagger options are rejected for it. New applications follow the `scaffolding.appSettings` preference (`shared` or `isolated`).
 
 Each application is a thin entry point: a `Program`, a `Startup` choosing modules, and settings. The logic goes in the libraries. Describe the settings once in an `AppSettings` class validated on start, and list the keys a developer must provide in `appsettings.json.template`; `make appsettings` asks for them. See [Dependency Injection](../conventions/dependency-injection.md).
 

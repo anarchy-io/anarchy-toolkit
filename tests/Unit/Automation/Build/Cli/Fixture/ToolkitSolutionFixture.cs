@@ -20,6 +20,7 @@ public sealed class ToolkitSolutionFixture : IDisposable
         ["Anarchy.Toolkit.Runtime"] = "3.0.0",
         ["Anarchy.Toolkit.Runtime.Aws"] = "3.1.0",
         ["Anarchy.Toolkit.Runtime.Workers"] = "3.2.0",
+        ["Anarchy.Toolkit.Runtime.Cli"] = "3.3.0",
         ["Anarchy.Toolkit.Bootstrap"] = "4.0.0",
         ["Anarchy.Toolkit.Runtime.Web.MockServer.Ui"] = "5.0.0",
         ["Anarchy.Toolkit.Testing"] = "6.0.0",

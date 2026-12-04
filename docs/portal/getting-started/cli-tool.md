@@ -37,11 +37,11 @@ It asks for:
 It then shows the plan, including each web application's local ports, and writes nothing until you confirm. To skip the questions and create the baseline solution only:
 
 ```bash
-anarchy-toolkit bootstrap MyApp --output ./MyApp [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app] [--application-folder MyApp] [--root-namespace Acme.MyApp] [--namespace-prefix Acme] [--preset <path|id[@version]>] [layout options] [--save-preferences]
+anarchy-toolkit bootstrap MyApp --output ./MyApp [--cli <Name>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app] [--application-folder MyApp] [--root-namespace Acme.MyApp] [--namespace-prefix Acme] [--preset <path|id[@version]>] [layout options] [--save-preferences]
 ```
 
 `--layout monorepo` keeps shared libraries under `src/`, grouped in `src/Library`, with applications in
-`src/Apps/Apis`, `src/Apps/Jobs` and `src/Apps/Ui`; `--layout single-app` puts them directly under `src` and maps one
+`src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` and `src/Apps/Cli`; `--layout single-app` puts them directly under `src` and maps one
 application folder to the `Apps` layer. `--no-tests` skips the test projects, `--with-mock-server` adds the mock
 server host, and `--isolated-app-settings` gives each application its own settings instead of the shared ones. The folder defaults to the application's type (`WebApi`, `WebUi` or `Worker`);
 choose names such as `Api`, `Job`, `Cli` or the solution name with `--application-folder`. Use `--layering prefix` to
@@ -84,7 +84,7 @@ flowchart LR
     subgraph Solution["MyApp/"]
         direction TB
         Libs["src/Library/&lt;Layer&gt;/<br/>one library per layer"]
-        Apps["src/Apps/Apis · src/Apps/Jobs · src/Apps/Ui<br/>your applications"]
+        Apps["src/Apps/Apis · src/Apps/Jobs · src/Apps/Ui · src/Apps/Cli<br/>your applications"]
         Tests["tests/Unit · Integration · EndToEnd · Common<br/>optional tests/MockServer"]
         Build["build/_build.csproj · build/Build.cs<br/>Anarchy build host"]
         Tooling["Makefile · scripts/<br/>.fallout/parameters.json · optional .anarchy-toolkit.json"]
@@ -100,6 +100,7 @@ flowchart LR
 | API | [`Runtime.Web`](../packages/Runtime.Web/README.md), plus [`Runtime.Web.Swagger`](../packages/Runtime.Web.Swagger/README.md) unless left out (`--no-swagger`, `scaffolding.swagger`) | A REST API with JWT authorization and a `/ping` endpoint. |
 | Job | [`Runtime`](../packages/Runtime/README.md) | A job entry point (a local worker or a one-off run) and a service. |
 | UI | [`Runtime.Web.Ui`](../packages/Runtime.Web.Ui/README.md) | A Blazor UI with cookie-session login and a home page. |
+| CLI | [`Runtime.Cli`](../packages/Runtime.Cli/README.md) | A command-line executable with a sample `hello` command; no web host, container or Lambda. |
 
 APIs, jobs and UIs all belong to the `Apps` layer. Lambda entry points add [`Runtime.Web.Aws`](../packages/Runtime.Web.Aws/README.md) for an API or [`Runtime.Aws`](../packages/Runtime.Aws/README.md) for a job; presets can add other packages, including AWS packages, to any application. Namespaces start with the solution name (e.g. `MyApp.Apps.Apis.Orders`), the solution-level files are listed in a `solution items` solution folder, and no `samples` folder is created. Package versions are managed centrally in `Directory.Packages.props`. Existing source and generated files are not overwritten; project references and package versions may be updated.
 
@@ -123,6 +124,7 @@ From anywhere inside the solution:
 anarchy-toolkit scaffold          # guided
 anarchy-toolkit scaffold api Users
 anarchy-toolkit scaffold job ClientSync
+anarchy-toolkit scaffold cli Admin
 anarchy-toolkit scaffold ui UserAdmin
 anarchy-toolkit scaffold library Reports --layer Infrastructure
 anarchy-toolkit scaffold tests unit

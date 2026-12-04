@@ -62,6 +62,7 @@ public static class ApplicationTemplates
         ApplicationKind.Api => ApiTemplate.Render(context),
         ApplicationKind.Ui => UiTemplate.Render(context),
         ApplicationKind.Job => JobTemplate.Render(context),
+        ApplicationKind.Cli => CliTemplate.Render(context),
         _ => throw new ArgumentOutOfRangeException(nameof(context), context.App.Kind, null)
     };
 
@@ -172,14 +173,17 @@ public static class ApplicationTemplates
             ["Layer"] = layer,
             ["Layers"] = string.Join(" < ", layers),
             ["Lower"] = index > 0 ? layers[index - 1] : "no library",
+            ["Composition"] = TemplateFiles.Render(kind == ApplicationKind.Cli ? "Readme/Composition/Cli.md" : "Readme/Composition/Host.md"),
             ["Extra"] = kind switch {
                 ApplicationKind.Api => ", the controllers under `Presentation/` and its `appsettings.json`",
                 ApplicationKind.Ui => " and the Blazor components under `Template/`",
+                ApplicationKind.Cli => " and the commands under `Presentation/Command/`",
                 _ => " and the services only this job runs"
             },
             ["Links"] = kind switch {
                 ApplicationKind.Ui => $"- [Building UIs]({DocumentationUrl}guides/building-uis.html).\n",
                 ApplicationKind.Api => $"- [Endpoints]({DocumentationUrl}conventions/endpoints.html).\n",
+                ApplicationKind.Cli => $"- [Runtime.Cli]({DocumentationUrl}packages/Runtime.Cli/): commands, help and exit codes.\n",
                 _ => ""
             }
         });

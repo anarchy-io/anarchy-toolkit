@@ -25,7 +25,7 @@ printf '{ "Solution": "MyApp.sln" }\n' > .fallout/parameters.json
 
 `.fallout/` is Fallout's folder (its root marker, parameters and generated schema). No toolkit preferences file is
 required: layering defaults to folder mode over `Core < Infrastructure < Bootstrap < Runtime < Apps`, with libraries under
-`src/Library/<Layer>` and applications under `src/Apps/Apis`, `src/Apps/Jobs` and `src/Apps/Ui`. For a single
+`src/Library/<Layer>` and applications under `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` and `src/Apps/Cli`. For a single
 application whose layer projects sit directly under `src/`, pass the layout arguments to operations or explicitly
 save `{ "layering": { "libraryRoot": "src", "applicationFolders": { "src/WebApi": "Runtime" } } }` in
 `.anarchy-toolkit.json`. See [Layering](../conventions/layering.md#choose-one-project-layering-mode) for monorepos and

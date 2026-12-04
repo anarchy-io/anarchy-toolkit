@@ -19,7 +19,7 @@ public static class SolutionLayoutPresets
 
     /// <summary>
     /// The default project (and folder) name of a single-app solution's application, named after its type:
-    /// <c>WebApi</c>, <c>WebUi</c>, or <c>Worker</c> for a job (<c>Job</c> when it runs once).
+    /// <c>WebApi</c>, <c>WebUi</c>, <c>Cli</c>, or <c>Worker</c> for a job (<c>Job</c> when it runs once).
     /// </summary>
     /// <param name="kind">The application's kind.</param>
     /// <param name="jobMode">How a job runs; ignored for other kinds.</param>
@@ -28,6 +28,7 @@ public static class SolutionLayoutPresets
         ApplicationKind.Api => "WebApi",
         ApplicationKind.Ui => "WebUi",
         ApplicationKind.Job => jobMode == JobExecutionMode.Worker ? "Worker" : "Job",
+        ApplicationKind.Cli => "Cli",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 

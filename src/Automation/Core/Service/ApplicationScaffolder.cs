@@ -36,6 +36,7 @@ public static class ApplicationScaffolder
     {
         if (!NameRules.IsValidApplicationName(app.Name)) return $"'{app.Name}': {NameRules.ApplicationNameHelp}";
         if (NameRules.ReservedApplicationNameHelp(app.Name) is { } reserved) return reserved;
+        if (UnsupportedCliOption(app) is { } cliOption) return new UnsupportedCliApplicationOptionException(cliOption).Message;
         if (app.Container && app.Kind == ApplicationKind.Job && app.JobMode != JobExecutionMode.Worker)
             return "A container job runs as a long-running worker; drop --job-mode once.";
         if (app.ApiLambda && app.Kind != ApplicationKind.Api) return "API Gateway Lambda is only available for APIs.";
@@ -66,6 +67,7 @@ public static class ApplicationScaffolder
     /// The libraries holding the solution's shared settings, or <see langword="null"/> for the application's own.
     /// </param>
     /// <exception cref="System.InvalidOperationException">Thrown when the project directory already exists.</exception>
+    /// <exception cref="UnsupportedCliApplicationOptionException">Thrown when a CLI application asks for a container or a Lambda handler.</exception>
     public static void Create(string root, SolutionLayout layout, ApplicationSpec app, ToolkitPackageVersions versions, (int Http, int Https)? ports,
         string solutionName, SharedAppSettings? sharedSettings = null) =>
         Create(root, layout, app, versions, ports, solutionName, sharedSettings, ScaffoldExtras.None);
@@ -82,10 +84,12 @@ public static class ApplicationScaffolder
     /// <param name="solutionName">The namespace root.</param>
     /// <param name="sharedSettings">The libraries holding shared settings, or <see langword="null"/>.</param>
     /// <param name="extras">The preferences' and presets' contributions.</param>
+    /// <exception cref="UnsupportedCliApplicationOptionException">Thrown when a CLI application asks for a container or a Lambda handler.</exception>
     public static void Create(string root, SolutionLayout layout, ApplicationSpec app, ToolkitPackageVersions versions, (int Http, int Https)? ports,
         string solutionName, SharedAppSettings? sharedSettings, ScaffoldExtras extras)
     {
         ArgumentNullException.ThrowIfNull(extras);
+        if (UnsupportedCliOption(app) is { } cliOption) throw new UnsupportedCliApplicationOptionException(cliOption);
         app = app with { Heartbeat = app.Kind == ApplicationKind.Job && extras.Heartbeat };
         root = Path.GetFullPath(root);
         var directory = Path.Combine(root, layout.ProjectDirectory(app));
@@ -148,6 +152,14 @@ public static class ApplicationScaffolder
         MakeTargetFiles.Ensure(root, MakeTargetsFor(layout, app),
             layout.IsSingleApplication ? (layout.ProjectName(app), layout.ProjectPath(app)) : null, null);
     }
+
+    // A command-line application has no web host, so no container, Lambda handler or Swagger.
+    private static string? UnsupportedCliOption(ApplicationSpec app) => app.Kind != ApplicationKind.Cli
+        ? null
+        : app.Container ? "container"
+        : app.ApiLambda ? "API Gateway Lambda"
+        : app.EventLambda ? "event Lambda"
+        : null;
 
     private static void EnsureSharedAuthService(string root, SolutionLayout layout, SharedAppSettings shared)
     {

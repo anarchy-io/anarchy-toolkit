@@ -17,12 +17,12 @@ The first chain is the default `layers` for a solution: `Apps` holds the APIs, j
 
 For adopters, the recommended layout determines a project's layer from its folder: for example,
 `src/Library/Core/Core.csproj` and `src/Library/Infrastructure/Infrastructure.csproj`, with applications under
-`src/Apps/Apis/<Name>`, `src/Apps/Jobs/<Name>` and `src/Apps/Ui/<Name>`. A single-application solution
+`src/Apps/Apis/<Name>`, `src/Apps/Jobs/<Name>`, `src/Apps/Ui/<Name>` and `src/Apps/Cli/<Name>`. A single-application solution
 can put its layer projects directly under `src/`. See [Code Organization](code-organization.md) for the layouts and
 the trade-offs of shared library dependencies.
 
 The alternative is project-name prefixes, such as `Core.Orders` and `Infrastructure.Orders.Postgres` (bootstrapped as
-`src/Library.<Layer>` and `src/Apps.Api.<Name>`, `src/Apps.Job.<Name>`, `src/Apps.Ui.<Name>`). The toolkit
+`src/Library.<Layer>` and `src/Apps.Api.<Name>`, `src/Apps.Job.<Name>`, `src/Apps.Ui.<Name>`, `src/Apps.Cli.<Name>`). The toolkit
 itself uses this mode, which is useful for separately distributed packages but available to any solution.
 
 Choose one mode for the whole solution. Folder mode determines layers from configured paths; prefix mode determines
@@ -41,7 +41,7 @@ The solution can save its choice in the optional root `.anarchy-toolkit.json` ([
 
 `layering` is only one optional section in the shared file. Its optional `mode` is `folder` or `prefix`; the default
 is `folder`. `layers` (innermost first) defaults to the chain above; `root` defaults to `src`. Folder mode defaults
-`libraryRoot` to `src/Library` and maps the standard application folders (`src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui`) to
+`libraryRoot` to `src/Library` and maps the standard application folders (`src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui`, `src/Apps/Cli`) to
 the `Apps` layer. A single-application layout can explicitly set `libraryRoot` to `src` and map its app folder. Prefix mode
 suppresses folder-mode fallbacks and uses project names. All properties may be omitted; consult the
 [schema](../schemas/anarchy-toolkit.schema.json) for the complete preference file.

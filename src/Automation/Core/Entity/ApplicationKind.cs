@@ -18,5 +18,11 @@ public enum ApplicationKind
     /// <summary>
     /// An interactive-server Blazor UI on <c>Anarchy.Toolkit.Runtime.Web.Ui</c>.
     /// </summary>
-    Ui
+    Ui,
+
+    /// <summary>
+    /// A command-line executable on <c>Anarchy.Toolkit.Runtime.Cli</c>: no web host, health endpoint, container or
+    /// Lambda entry point.
+    /// </summary>
+    Cli
 }
