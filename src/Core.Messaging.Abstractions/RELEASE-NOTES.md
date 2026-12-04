@@ -1,5 +1,11 @@
 ## Releases
 
+### 4.1.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 4.1.0
 
 - Add outbound message enrichment and publisher service keys.

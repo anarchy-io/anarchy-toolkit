@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.2.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 3.2.0
 
 - Add `CorrelationMessageEnricher` and `AddCorrelationMessageEnricher()`, moved from `Infrastructure.Messaging.Aws` so any broker (Kafka included) can carry the correlation attributes. The package now references `Core.Messaging.Abstractions`.

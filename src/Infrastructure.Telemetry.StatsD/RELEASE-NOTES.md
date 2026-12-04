@@ -1,5 +1,11 @@
 ## Releases
 
+### 2.2.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 2.2.0
 
 - Document that the toolkit's Lambda entry points and hosts flush the recorder; `FlushMetricsAsync` is the never-throwing way to flush elsewhere.

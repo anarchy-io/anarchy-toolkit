@@ -1,5 +1,11 @@
 ## Releases
 
+### 4.0.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 4.0.0
 
 - **Breaking:** the UI is served at the site root and its endpoints under `/__backend` (`UiRoutingOptions.UiRoutePrefix` defaults to empty, `EndpointRoutePrefix` to `__backend`).

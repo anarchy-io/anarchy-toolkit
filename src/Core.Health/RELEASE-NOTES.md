@@ -1,5 +1,11 @@
 ## Releases
 
+### 4.1.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 4.1.0
 
 - `AddMicrosoftHealthCheck` registers a check name once: repeated calls with the same name no longer duplicate the check.

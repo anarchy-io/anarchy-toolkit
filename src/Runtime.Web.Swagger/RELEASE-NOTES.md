@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.1.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 3.1.0
 
 - Follows `Runtime.Web` 3.1.0 and `Bootstrap` 2.2.0.

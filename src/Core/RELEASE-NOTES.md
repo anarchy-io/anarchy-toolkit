@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.0.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 3.0.0
 
 - **Breaking:** extension classes take the `Extensions` suffix under `Extensions/<extended namespace>/` and helpers live in `Helpers/<Subject>/`, with namespaces following their folders (for example `Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection`): update `using` directives.

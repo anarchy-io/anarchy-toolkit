@@ -4,7 +4,7 @@
     <AssemblyName>Anarchy.Toolkit.Runtime.Aws</AssemblyName>
     <PackageId>Anarchy.Toolkit.Runtime.Aws</PackageId>
     <RootNamespace>Anarchy.Toolkit.Runtime.Aws</RootNamespace>
-    <Version>2.2.0</Version>
+    <Version>2.2.1</Version>
     <Description>Opt-in AWS Lambda hosting for Jobs and event handlers: LambdaJobEntryPointBase, which carries the X-Ray trace id of each invocation into the toolkit's request context.</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>

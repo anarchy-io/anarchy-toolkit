@@ -4,7 +4,7 @@
     <AssemblyName>Anarchy.Toolkit.Runtime.Workers</AssemblyName>
     <PackageId>Anarchy.Toolkit.Runtime.Workers</PackageId>
     <RootNamespace>Anarchy.Toolkit.Runtime.Workers</RootNamespace>
-    <Version>3.1.1</Version>
+    <Version>3.1.2</Version>
     <Description>Worker pipeline: monitored/resilient background workers, heartbeat, and a self-hosted health API (service health reports, build metadata) for workers.</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>
