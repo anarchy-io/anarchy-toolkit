@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.0.2
+
+- build(deps): Upgrade AWS SDK, Docfx, identity, Serilog and Sonar dependencies
+  > Patch and minor upgrades of AWSSDK.*, Docfx.App, Microsoft.Identity.Client, the IdentityModel token packages, Serilog, Serilog.Sinks.Console and SonarAnalyzer.CSharp (embedded by Automation for bootstrapped solutions). Packages referencing them and their dependents get a patch release.
+
 ### 4.0.1
 
 - feature(linting): Configure Sonar globally

@@ -8,11 +8,11 @@
   <ItemGroup>
     <PackageVersion Include="AWS.AspNetCore.DistributedCacheProvider" Version="1.0.3" />
     <PackageVersion Include="AWS.Logger.SeriLog" Version="4.0.2" />
-    <PackageVersion Include="AWSSDK.Core" Version="4.1.1.2" />
-    <PackageVersion Include="AWSSDK.KeyManagementService" Version="4.1.1.1" />
-    <PackageVersion Include="AWSSDK.SQS" Version="4.1.0.2" />
-    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.2" />
-    <PackageVersion Include="AWSSDK.SimpleNotificationService" Version="4.1.0.2" />
+    <PackageVersion Include="AWSSDK.Core" Version="4.1.1.3" />
+    <PackageVersion Include="AWSSDK.KeyManagementService" Version="4.1.1.2" />
+    <PackageVersion Include="AWSSDK.SQS" Version="4.1.0.3" />
+    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.3" />
+    <PackageVersion Include="AWSSDK.SimpleNotificationService" Version="4.1.0.3" />
     <PackageVersion Include="Amazon.Extensions.Configuration.SystemsManager" Version="7.1.1" />
     <PackageVersion Include="Amazon.Lambda.AspNetCoreServer" Version="10.3.2" />
     <PackageVersion Include="Amazon.Lambda.APIGatewayEvents" Version="3.0.1" />
@@ -24,7 +24,7 @@
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
     <!-- Latest Dapper version (2.1.89) has introduced a few data mapping bugs, pinning to last working version -->
     <PackageVersion Include="Dapper" Version="[2.1.79]" />
-    <PackageVersion Include="Docfx.App" Version="2.81.0" />
+    <PackageVersion Include="Docfx.App" Version="2.82.0" />
     <PackageVersion Include="DogStatsD-CSharp-Client" Version="9.2.1" />
     <PackageVersion Include="Fallout.Common" Version="11.0.18" />
     <PackageVersion Include="Fallout.Tooling.Generator" Version="11.0.18" />
@@ -51,8 +51,8 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.Identity.Client" Version="4.92.0" />
-    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
+    <PackageVersion Include="Microsoft.Identity.Client" Version="4.93.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Microsoft.OpenApi" Version="3.11.1" />
     <PackageVersion Include="Microsoft.OpenApi.YamlReader" Version="3.11.1" />
@@ -65,13 +65,13 @@
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <PackageVersion Include="Polly.Core" Version="8.9.1" />
-    <PackageVersion Include="Serilog" Version="4.4.0" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
-    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
+    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1" />
-    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.15" />
     <PackageVersion Include="UUIDNext" Version="4.2.4" />
