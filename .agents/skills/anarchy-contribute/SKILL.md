@@ -39,18 +39,23 @@ harness constraints and the user's authorized scope still apply.
    never commit directly on `main`. Record scope, file ownership, required checks and a fixed base commit (normally the
    merge base with `main`). Inspect earlier branch bumps and collect direct package impacts plus transitive dependents
    in one coordinator-owned ledger.
-2. Implement and integrate the entire phase, including tests and documentation. Do not check after every item or
+2. Implement and integrate the plan's phases, including tests and documentation. Do not check after every item or
    commit. Perform necessary generation after the inputs are integrated, before checks consuming those artifacts.
-3. Plan versions using [CONTRIBUTING's cascade procedure](../../../.github/CONTRIBUTING.md#plan-deterministic-cascades-before-applying-them).
-   Resolve overlaps, initial-version exemptions and insufficient earlier bumps before release commands. A command
-   requiring a clean committed head may need focused provisional commits or a clean isolated worktree; never include
-   unrelated user changes just to satisfy that precondition.
-4. Apply the agreed baseline-relative release plan and review the complete generated version diff against the ledger.
-   Reuse sufficient earlier bumps, including dependent bumps. Do not run a release increment for every task or package.
-5. Commit implementation and versions provisionally, when authorized, with the project/layer boundaries below. Then
-   `make release_notes RELEASE_BASE=<base-commit>` reads those commits and adds missing entries to each affected
-   package's `RELEASE-NOTES.md`, dependents included. Review the complete branch notes: existing version entries are
-   not automatically refreshed. Fold owned note changes into their owning commits.
+3. Maintain the release ledger throughout the plan using [CONTRIBUTING's cascade procedure](../../../.github/CONTRIBUTING.md#plan-deterministic-cascades-before-applying-them).
+   For a multi-phase or multi-step plan, do not bump at individual phase boundaries: wait until all planned implementation
+   is integrated, resolve overlaps, initial-version exemptions and earlier bumps, and present the final baseline-relative
+   plan for the user's explicit confirmation. Without confirmation, stop before bumping and report the remaining work.
+   If scope changes after confirmation, pause and obtain renewed confirmation for a revised plan. A command requiring a
+   clean committed head may need focused provisional commits or a clean isolated worktree; never include unrelated user
+   changes just to satisfy that precondition.
+4. At the end of a multi-phase or multi-step plan, after the user's confirmation, apply the agreed baseline-relative
+   release plan and review the complete generated version diff against the ledger. Reuse sufficient earlier bumps,
+   including dependent bumps; do not run a release increment for every task or package.
+5. Commit implementation and versions provisionally, when authorized, with the project/layer boundaries below. As the
+   next release step, `make release_notes RELEASE_BASE=<base-commit>` reads those commits and adds missing entries to
+   each affected package's `RELEASE-NOTES.md`, dependents included. Review the complete branch notes: existing version
+   entries are not automatically refreshed. Fold owned note changes into their owning commits. Skip bumps and notes when
+   no package release is needed.
 6. Run the final integrated validation below, starting with `make lint_fix` directly. Review formatter changes, fix
    failures and rerun only affected checks with their needed prerequisites. One successful pass over final inputs is
    the goal, not permission to skip a failed gate.
@@ -108,7 +113,9 @@ harness constraints and the user's authorized scope still apply.
 ## Versions: one coordinated release decision per branch
 
 Use the release ledger to record baseline/current/final versions, publication status, required bump kind and reason,
-transitive dependents, prior branch bumps and owning commits. Repository-only contribution guidance needs no bump.
+transitive dependents, prior branch bumps and owning commits. For each package, select one final bump relative to the
+pull request base: the highest required by any of its own changes or applicable transitive dependency cascades, subject
+to initial-version exemptions. Repository-only contribution guidance needs no bump.
 
 - Prefer deterministic cascades using `make release_bump RELEASE_PROJECT=<Project> RELEASE_BUMP=patch|minor|major`.
   A single root covering the full plan needs only one call. Disjoint cascades use dependency-first ordering with
@@ -122,9 +129,11 @@ transitive dependents, prior branch bumps and owning commits. Repository-only co
   `validate_release` (or `--ReleaseExempt` to `ValidateLocalRelease`). If a plan cannot be applied safely, stop for a
   revision;
   do not hand-edit XML, blindly stack increments or reset user work.
-- “Once” means one justified final version relative to the branch base, not one increment per change and not a promise
-  of one physical file write. Later phases reuse adequate bumps; any needed correction is coordinated and reviewed
-  against the original base. The final validation must cover dependent propagation.
+- “Once” means one justified final version relative to the pull request base, not one increment per change and not a
+  promise of one physical file write. In a multi-phase or multi-step plan, defer bumps until all planned implementation
+  is integrated and the user explicitly confirms the final plan; follow the bump with release notes. If scope changes
+  after confirmation, pause for renewed confirmation of a revised plan and reuse adequate bumps rather than stacking
+  increments. The final validation must cover dependent propagation.
 
 ## Branch and commits
 

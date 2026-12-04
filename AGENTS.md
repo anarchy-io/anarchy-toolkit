@@ -18,9 +18,11 @@ Ecosystem), delivered from this .NET 10 monorepo as independently published NuGe
 - Integrate the phase before the coordinator formats and validates once; subagents do not run checks, formatting,
   commits or release commands. Safe provisional commits may precede validation so release notes can read history;
   all final gates still apply. Do not disable hooks/checks, hide failures or claim deferred checks passed.
-- Coordinate one baseline-relative final version per package per branch, including dependent cascades. Reuse adequate
-  prior bumps, resolve overlapping roots before release commands, and never inflate a major to simplify coordination.
-  Follow CONTRIBUTING's supported-tooling limits; do not stack blind increments or hand-edit versions.
+- Coordinate one baseline-relative final version per package per pull request: the highest bump required by its own
+  changes or dependency cascades, subject to initial-version exemptions. For multi-phase or multi-step plans, defer
+  bumps until all planned implementation is integrated and the user explicitly confirms the final release plan; follow
+  with release notes. Reuse adequate prior bumps, resolve overlapping roots and never inflate a major to simplify
+  coordination. Follow CONTRIBUTING's supported-tooling limits; do not stack blind increments or hand-edit versions.
 - Be critical about end-to-end tests for `Anarchy.Toolkit.Automation*`: spawning `dotnet` is expensive. Unit test
   business rules in process; reserve end-to-end tests for broad scenarios, extending existing ones first (see
   CONTRIBUTING).

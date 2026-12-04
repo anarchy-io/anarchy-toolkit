@@ -35,23 +35,27 @@ or change any global installation as part of repository work.
    `main`), ownership, required checks and a release ledger: each directly changed package, justification,
    baseline/current version, transitive dependents, prior branch bumps, proposed final version and owning commit.
    Repository-only guidance changes need no package bump.
-2. **Implement and integrate** all phase tasks, tests and documentation. Do not run checks after each item or commit.
-   Inspect diffs as you work. Update hand-written make-target skill guidance if applicable; keep generated tables
-   generator-owned. The coordinator runs the necessary generators once the inputs are integrated.
-3. **Prepare the release plan** using CONTRIBUTING's cascading-bump rules. Resolve overlapping roots and previous
-   branch bumps before any release command. Never use a major merely to simplify coordination. If automation requires
-   a clean committed head, make focused provisional commits of owned work first, or use a clean isolated worktree
-   containing only the intended commits. Do not stash or commit user work to satisfy that precondition.
-4. **Apply the agreed release plan** once for the integrated branch, not once per task. Review generated version hunks
-   against the ledger, including packages changed only by a cascade and packages that must stay at their initial
-   version. Reuse an adequate prior bump; stop for a revised plan if it is insufficient. No hand-edited versions.
+2. **Implement and integrate** each phase's tasks, tests and documentation across the entire plan. Do not run checks
+   after each item or commit. Inspect diffs as you work. Update hand-written make-target skill guidance if applicable;
+   keep generated tables generator-owned. The coordinator runs necessary generators once their inputs are integrated.
+3. **Prepare and confirm the final release plan** using CONTRIBUTING's cascading-bump rules. Maintain the ledger as
+   requirements evolve, but do not bump after individual steps or phases. Wait until all planned implementation is
+   integrated, resolve overlapping roots and prior bumps, and present the final baseline-relative plan for the user's
+   explicit confirmation before applying any bump. Without confirmation, stop before bumping and report remaining work.
+   If scope changes after confirmation, pause and obtain renewed confirmation for a revised plan. Never use a major
+   merely to simplify coordination. If automation requires a clean committed head, make focused provisional commits of
+   owned work first, or use a clean isolated worktree containing only intended commits; do not stash or commit user work.
+4. **Apply the confirmed release plan** at the end of the plan, not once per task or phase. Review generated version
+   hunks against the ledger, including cascade-only packages and those that must stay at their initial version. Reuse an
+   adequate prior bump; stop for a revised plan if it is insufficient. No hand-edited versions.
 5. **Commit implementation and versions provisionally**, when committing is authorized. Use conventional scoped titles,
    a mandatory explanatory body for medium or large commits, and at least one focused commit per project changed or
    introduced and per layer touched. Plan atomic commits in dependency order, each compilable as a complete tree at that
-   point. Generate release notes only after their source commits and versions exist:
-   `make release_notes RELEASE_BASE=<base-commit>`. Review the complete branch entry, not just newly generated text;
-   existing entries are not automatically refreshed. Fold notes into their owning commits.
-6. **Validate the integrated phase once** using `anarchy-contribute`'s validation batch, starting with `make lint_fix`
+   point. As the next release step after the bump, generate release notes only after their source commits and versions
+   exist: `make release_notes RELEASE_BASE=<base-commit>`. Review the complete branch entry, not just newly generated
+   text; existing entries are not automatically refreshed. Fold notes into their owning commits. Skip bumps and notes
+   when no package release is needed.
+6. **Validate the integrated plan once** using `anarchy-contribute`'s validation batch, starting with `make lint_fix`
    directly. If solution-wide formatting could rewrite unrelated user work, use a clean isolated worktree containing
    only intended commits, or ask first. Review its output and diff without discarding user edits; address any files or
    diagnostics it could not fix automatically and rerun the affected formatting check when necessary. A successful
@@ -74,8 +78,11 @@ check passed. Publishing, pushing and opening a PR still require the user's auth
 
 ## Cascades and the once-per-branch rule
 
-“Once” means one coordinated final release decision per package relative to the fixed base, not one bump per change
-or a promise that current tooling can write every file only once. Count dependent bumps as bumps. Prefer a single
+For each package, select one final bump relative to the pull request base: the highest required by any of its own
+changes or applicable transitive dependency cascades, subject to initial-version exemptions. “Once” means one
+coordinated final version, not one bump per change or a promise that current tooling can write every file only once.
+Defer bumps until all planned implementation is integrated and the user explicitly confirms the final release plan;
+follow with release notes. Count dependent bumps as bumps. Prefer a single
 `make release_bump RELEASE_PROJECT=<Project> RELEASE_BUMP=patch|minor|major` when that root's cascade covers the plan;
 otherwise follow CONTRIBUTING's union/overlap procedure. Do not run a separate bump for a package already covered by
 that cascade. For disjoint cascades, use a stable dependency-first order with project-name tie breaking.
