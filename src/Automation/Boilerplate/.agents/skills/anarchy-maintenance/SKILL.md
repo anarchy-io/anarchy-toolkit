@@ -69,7 +69,11 @@ outputs, dependencies and files Git ignores; untracked files that are not ignore
 3. `make skills_validate` (run in CI) fails on missing skills, placeholder descriptions, missing `## When to use` or
    `## Commands` sections, or outdated commands.
 
-`make install_skills` (or `anarchy-toolkit skills install`) installs the toolkit's skills; existing files are kept.
+`make install_skills` (or `anarchy-toolkit skills install`) installs the toolkit's skills; existing files are kept. It also
+adds a root `AGENTS.md` (the toolkit's role, layers, build host, skills and managed files, for coding agents) and a
+root `README.md` mapping the project READMEs, each only when absent; both then belong to the solution. Only the README's
+map between the `<!-- >>> anarchy-toolkit readmes` markers is regenerated, when scaffolding adds projects; a README
+without the markers is never touched.
 
 **Write a skill for your own Make targets**: add `#?` descriptions (and `#+ NAME|type|description` for parameters) to
 each documented target. Put `#@ <skill-name>` at the top of a `.mk` file to assign all its documented targets, or

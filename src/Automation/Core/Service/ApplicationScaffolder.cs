@@ -151,6 +151,7 @@ public static class ApplicationScaffolder
         }
         MakeTargetFiles.Ensure(root, MakeTargetsFor(layout, app),
             layout.IsSingleApplication ? (layout.ProjectName(app), layout.ProjectPath(app)) : null, null);
+        SolutionGuideFiles.RefreshReadmeMap(root);
     }
 
     // A command-line application has no web host, so no container, Lambda handler or Swagger.
