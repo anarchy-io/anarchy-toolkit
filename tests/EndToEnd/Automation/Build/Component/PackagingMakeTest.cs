@@ -22,6 +22,12 @@ public class PackagingMakeTest
         result.Arguments.Should().Equal("GeneratePlannedRelease", "--ReleasePlan", plan, "--ReleaseBase", baseline,
             "--ReleaseExempt", exempt);
         AssertNoUnknownTarget(result);
+
+        var validation = fixture.RunTarget("validate_release", "RELEASE_BASE=v1", $"RELEASE_EXEMPT={exempt}");
+
+        validation.ExitCode.Should().Be(0, validation.Output + validation.Error);
+        validation.Arguments.Should().Equal("ValidateLocalRelease", "--ReleaseBase", "v1", "--ReleaseExempt", exempt);
+        AssertNoUnknownTarget(validation);
     }
 
     [Fact]
@@ -166,16 +172,18 @@ public class PackagingMakeTest
                 """);
         }
 
-        public MakeResult Run(params string[] assignments) => RunMake(null, assignments);
+        public MakeResult Run(params string[] assignments) => RunMake(null, "release_bump", assignments);
+
+        public MakeResult RunTarget(string target, params string[] assignments) => RunMake(null, target, assignments);
 
         public MakeResult RunWithMakefileVariables(string variables)
         {
             const string wrapper = "Wrapper.mk";
             File.WriteAllText(Path.Combine(_root, wrapper), variables + "\ninclude Makefile\n");
-            return RunMake(wrapper, []);
+            return RunMake(wrapper, "release_bump", []);
         }
 
-        private MakeResult RunMake(string? makefile, string[] assignments)
+        private MakeResult RunMake(string? makefile, string target, string[] assignments)
         {
             var start = new ProcessStartInfo("make") {
                 WorkingDirectory = _root,
@@ -195,7 +203,7 @@ public class PackagingMakeTest
                 start.ArgumentList.Add("-f");
                 start.ArgumentList.Add(makefile);
             }
-            start.ArgumentList.Add("release_bump");
+            start.ArgumentList.Add(target);
             foreach (var assignment in assignments) start.ArgumentList.Add(assignment);
             using var process = Process.Start(start)!;
             var output = process.StandardOutput.ReadToEndAsync();

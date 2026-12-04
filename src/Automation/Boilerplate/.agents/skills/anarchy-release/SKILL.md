@@ -23,9 +23,9 @@ fixes, minor for features, major for breaking changes). It also bumps every pack
   fail before writing. `RELEASE_PLAN` cannot be combined with `RELEASE_PROJECT` or `RELEASE_BUMP`.
 - Publication status is not inferred. Review affected packages against the feed and explicitly list never-published
   initial-version packages as `RELEASE_EXEMPT='NewPackage,OtherPackage'`; missing-baseline packages otherwise fail.
-  Exemptions retain their unchanged version but do not stop propagation. The separate `validate_release` command does
-  not accept exemptions and may reject an unchanged exempt project that exists at the baseline. Review the complete
-  resulting diff and resolve any validation conflict with a maintainer.
+  Exemptions retain their unchanged version but do not stop propagation. Pass the same `RELEASE_EXEMPT` to
+  `validate_release` so exempt dependents are not required to be bumped; it rejects an exemption naming an unknown
+  project or one whose version differs from the baseline. Review the complete resulting diff.
 - For committed changes at one severity, `make release_bump_changed RELEASE_BASE=main` bumps affected packages; it has
   different handling for prior bumps and new packages, so review them before running it.
 
@@ -64,5 +64,5 @@ preset add it (its `build.interfaces`), together with build packages and a compa
 | `make release_bump_changed` | Bumps packages affected by changes between Git commits | `RELEASE_BASE` (str): Base Git commit or ref (default: saved release.base)<br>`RELEASE_HEAD` (str): Head Git commit (defaults to HEAD; must be checked out)<br>`RELEASE_BUMP` (str): Version increment: patch (default), minor or major |
 | `make release_notes` | Adds missing release notes to each package's RELEASE-NOTES.md from its commits | `RELEASE_BASE` (str): Base Git commit or ref (default: saved release.base)<br>`RELEASE_HEAD` (str): Head Git commit (defaults to HEAD; must be checked out) |
 | `make publish` | Packs and pushes all packages to the NuGet feed | `API_KEY` (str): API key for the feed<br>`SOURCE` (str): NuGet feed URL (required) |
-| `make validate_release` | Checks that changed packages and their dependents have the version bumps they need | `RELEASE_BASE` (str): Base Git commit or ref (default: saved release.base)<br>`RELEASE_HEAD` (str): Head Git commit (defaults to HEAD) |
+| `make validate_release` | Checks that changed packages and their dependents have the version bumps they need | `RELEASE_BASE` (str): Base Git commit or ref (default: saved release.base)<br>`RELEASE_HEAD` (str): Head Git commit (defaults to HEAD)<br>`RELEASE_EXEMPT` (str): Reviewed initial-version projects that need no dependent bump, comma-separated |
 <!-- anarchy:commands:end -->

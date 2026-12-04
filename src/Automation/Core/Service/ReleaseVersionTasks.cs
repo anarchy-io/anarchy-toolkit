@@ -331,6 +331,34 @@ public static class ReleaseVersionTasks
     }
 
     /// <summary>
+    /// Checks the versions like <see cref="Validate(IReadOnlyCollection{Project}, IReadOnlyDictionary{string, string})"/>,
+    /// but an explicitly reviewed exemption need not be bumped as a dependent. Each exemption must name exactly one
+    /// project that is new or still at its baseline (initial) version; without exemptions the behaviour is identical.
+    /// </summary>
+    /// <param name="projects">The projects, as read by <see cref="ReadProjects"/>.</param>
+    /// <param name="baseline">The previous versions, keyed by project path (see <see cref="ReadBaseline"/>).</param>
+    /// <param name="exemptions">Initial-version project names confirmed by the caller, or null when none.</param>
+    /// <returns>The error messages; empty when the versions are consistent.</returns>
+    /// <exception cref="InvalidReleasePlanExemptionException">An exemption names an unknown or already bumped project.</exception>
+    public static IReadOnlyList<string> Validate(IReadOnlyCollection<Project> projects, IReadOnlyDictionary<string, string> baseline,
+        IReadOnlySet<string>? exemptions)
+    {
+        if (exemptions == null || exemptions.Count == 0) return Validate(projects, baseline);
+        var exempt = new HashSet<string>(exemptions, StringComparer.OrdinalIgnoreCase);
+        foreach (var name in exempt.Order(StringComparer.Ordinal))
+        {
+            var matches = projects.Where(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (matches.Length != 1 ||
+                (baseline.TryGetValue(matches[0].Path, out var old) && Parse(old) != Parse(matches[0].Version)))
+                throw new InvalidReleasePlanExemptionException(name);
+        }
+        var checkedBaseline = baseline.Where(pair => !projects.Any(p => exempt.Contains(p.Name) &&
+            string.Equals(p.Path, pair.Key, StringComparison.OrdinalIgnoreCase)))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+        return Validate(projects, checkedBaseline);
+    }
+
+    /// <summary>
     /// Reads the versions of the projects at a Git revision, keyed by full project path. Projects not tracked at that
     /// revision are new and left out.
     /// </summary>
