@@ -14,7 +14,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 /// are validated as they are entered, so the returned plan has already passed name, directory and layer checks.
 /// </remarks>
 /// <param name="prompter">The console interactions to run the wizard through.</param>
-public sealed class BootstrapWizard(IWizardPrompter prompter)
+public sealed class BootstrapWizard(IToolPrompter prompter)
 {
     /// <summary>
     /// Asks for the solution's settings, shows the resulting plan and asks for confirmation.

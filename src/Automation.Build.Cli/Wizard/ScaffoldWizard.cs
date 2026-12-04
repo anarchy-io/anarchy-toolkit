@@ -10,7 +10,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 /// <see cref="Service.ToolApplication"/> runs it for <c>anarchy-toolkit scaffold</c> when no application is given.
 /// </remarks>
 /// <param name="prompter">The console interactions to run the wizard through.</param>
-public sealed class ScaffoldWizard(IWizardPrompter prompter)
+public sealed class ScaffoldWizard(IToolPrompter prompter)
 {
     /// <summary>Whether the user opted to save the Swagger choices made in this wizard.</summary>
     public bool SaveSwaggerPreferences { get; private set; }

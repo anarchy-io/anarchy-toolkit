@@ -63,7 +63,7 @@ public class ScaffoldTestsForProjectTest(ToolkitSolutionFixture fixture)
             Interactive = InteractionSupport.No,
             Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false }
         });
-        var application = new ToolApplication(new SpectreWizardPrompter(console), ToolkitSolutionFixture.Versions, Path.GetTempPath(), output);
+        var application = new ToolApplication(new SpectreToolPrompter(console), ToolkitSolutionFixture.Versions, Path.GetTempPath(), output);
 
         application.Run(["--help"], interactive: false).Should().Be(0);
 

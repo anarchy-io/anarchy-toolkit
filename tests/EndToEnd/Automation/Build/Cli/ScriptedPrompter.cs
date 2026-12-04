@@ -5,7 +5,7 @@ using Anarchy.Toolkit.Automation.Core.Service;
 namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
 
 /// <summary>Answers the wizards from a script and records what they showed.</summary>
-internal sealed class ScriptedPrompter(params object[] answers) : IWizardPrompter
+internal sealed class ScriptedPrompter(params object[] answers) : IToolPrompter
 {
     private readonly Queue<object> _answers = new(answers);
 

@@ -18,6 +18,7 @@
   <ItemGroup>
     <PackageReference Include="Spectre.Console" />
     <ProjectReference Include="..\Automation\Automation.csproj" />
+    <ProjectReference Include="..\Runtime.Cli\Runtime.Cli.csproj" />
   </ItemGroup>
 
   <ItemGroup>
