@@ -5,7 +5,7 @@ using Anarchy.Toolkit.Automation.Core.Validation;
 namespace Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 
 /// <summary>
-/// Guides the user through naming the solution, choosing its directory and layering, adding APIs, jobs and UIs, the
+/// Guides the user through naming the solution, choosing its directory and layering, adding APIs, jobs, UIs and CLIs, the
 /// settings (shared by default in a monorepo), the test projects (all of them by default), an optional mock server host,
 /// and optionally installing the agent skills.
 /// </summary>
@@ -23,7 +23,7 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
     public SolutionPlan? Run()
     {
         prompter.ShowWelcome("Anarchy solution bootstrap",
-            "Creates a solution with Anarchy automation (powered by Fallout Build), layered libraries and the APIs, jobs and UIs you choose.");
+            "Creates a solution with Anarchy automation (powered by Fallout Build), layered libraries and the APIs, jobs, UIs and CLIs you choose.");
 
         prompter.ShowSection("1 / 5 · Solution", "Name the solution and choose where it will be created.");
         var name = prompter.Ask("Solution name", null,

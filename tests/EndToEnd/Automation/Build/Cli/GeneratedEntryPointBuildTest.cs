@@ -105,7 +105,8 @@ public sealed class GeneratedEntryPointBuildTest
                 new ApplicationSpec(ApplicationKind.Ui, "Admin") { Container = true },
                 new ApplicationSpec(ApplicationKind.Job, "Once") { JobMode = JobExecutionMode.Once, EventLambda = true },
                 new ApplicationSpec(ApplicationKind.Job, "Worker") { JobMode = JobExecutionMode.Worker, EventLambda = true },
-                new ApplicationSpec(ApplicationKind.Job, "ContainerWorkerAws") { JobMode = JobExecutionMode.Worker, Container = true }
+                new ApplicationSpec(ApplicationKind.Job, "ContainerWorkerAws") { JobMode = JobExecutionMode.Worker, Container = true },
+                new ApplicationSpec(ApplicationKind.Cli, "Tool")
             };
             var generatedApplications = new List<(ApplicationSpec App, bool UsesParameterStore)>();
             foreach (var app in applications)
@@ -168,6 +169,17 @@ public sealed class GeneratedEntryPointBuildTest
                     File.Exists(Path.Combine(output, "Swashbuckle.AspNetCore.SwaggerGen.dll"))
                         .Should().Be(app.Swagger, $"{app.Name} references Swashbuckle only with Swagger");
             }
+
+            // The CLI application also runs: its help lists the sample command and exits successfully.
+            var help = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var argument in new[] { Path.Combine(root, "Tool", "bin", "Release", "net10.0", "App.Tool.dll"), "--help" })
+                help.ArgumentList.Add(argument);
+            using var cli = Process.Start(help) ?? throw new InvalidOperationException("Could not start the generated CLI.");
+            var cliStdout = cli.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+            var cliStderr = cli.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+            await cli.WaitForExitAsync(TestContext.Current.CancellationToken);
+            cli.ExitCode.Should().Be(0, $"the generated CLI must show its help: {await cliStdout}\n{await cliStderr}");
+            (await cliStdout + await cliStderr).Should().Contain("hello");
         }
         finally
         {

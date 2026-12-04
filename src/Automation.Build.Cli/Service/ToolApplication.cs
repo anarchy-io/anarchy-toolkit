@@ -123,14 +123,14 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             {
                 presets = command.Presets.Select(reference => PresetCatalog.Load(reference, workingDirectory)).ToArray();
                 presetPreferences = AutomationPreferences.Parse("{}").WithEdits(PresetCatalog.Preferences(presets));
-                var overrides = LayoutOverrides(command, ApplicationKind.Api, presetPreferences.ResolveLayout());
+                var overrides = LayoutOverrides(command, command.Application?.Kind ?? ApplicationKind.Api, presetPreferences.ResolveLayout());
                 layout = presetPreferences.ResolveLayout(overrides);
             }
             catch (Exception exception) when (exception is InvalidOperationException or JsonException or ArgumentException)
             {
                 return Fail(exception.Message);
             }
-            plan = new SolutionPlan(command.SolutionName, rootDirectory, layout, []) {
+            plan = new SolutionPlan(command.SolutionName, rootDirectory, layout, command.Application is { } cliApplication ? [cliApplication] : []) {
                 AgentSkills = command.AgentSkills,
                 TestKinds = command.TestProjects ? SolutionPlan.AllTestKinds : [],
                 MockServer = command.MockServer,
@@ -178,7 +178,8 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         }
         else steps.Add("make check_layering");
         steps.AddRange(plan.Applications.Where(app => app.IsWebHost).Select(app => $"dotnet run --project {plan.Layout.ProjectPath(app)}"));
-        steps.Add("anarchy-toolkit scaffold    # add more APIs, jobs or UIs later");
+        steps.AddRange(plan.Applications.Where(app => app.Kind == ApplicationKind.Cli).Select(app => $"dotnet run --project {plan.Layout.ProjectPath(app)} -- --help"));
+        steps.Add("anarchy-toolkit scaffold    # add more APIs, jobs, UIs or CLIs later");
         prompter.ShowNextSteps($"{plan.Name} is ready", steps, plan.Applications.Count > 0 ? ReviewSettings : null);
         return CliExitCode.Success;
     }
@@ -337,6 +338,7 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         }
         else steps.Add("make check_layering");
         if (app.IsWebHost) steps.Add($"dotnet run --project {path}");
+        else if (app.Kind == ApplicationKind.Cli) steps.Add($"dotnet run --project {path} -- --help");
         prompter.ShowNextSteps($"{path} is ready", steps, ReviewSettings);
         return CliExitCode.Success;
     }

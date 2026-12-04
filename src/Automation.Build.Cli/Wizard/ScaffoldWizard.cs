@@ -4,7 +4,7 @@ using Anarchy.Toolkit.Automation.Core.Service;
 namespace Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 
 /// <summary>
-/// Guides the user through adding an API, job or UI to an existing solution.
+/// Guides the user through adding an API, job, UI or CLI to an existing solution.
 /// </summary>
 /// <remarks>
 /// <see cref="Service.ToolApplication"/> runs it for <c>anarchy-toolkit scaffold</c> when no application is given.
@@ -27,7 +27,7 @@ public sealed class ScaffoldWizard(IToolPrompter prompter)
     public ApplicationSpec? Run(SolutionWorkspace workspace, bool defaultSwaggerTheme = true, bool defaultSwagger = true)
     {
         prompter.ShowWelcome("Anarchy application scaffold",
-            $"Adds an API, job or UI to {Path.GetFileName(workspace.SolutionFile)}, following its layering.");
+            $"Adds an API, job, UI or CLI to {Path.GetFileName(workspace.SolutionFile)}, following its layering.");
 
         var kinds = SolutionLayout.Kinds.Where(workspace.Layout.Supports).ToArray();
         if (kinds.Length == 0)
