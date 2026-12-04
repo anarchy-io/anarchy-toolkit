@@ -154,7 +154,8 @@ public class ToolkitToolTest(ToolkitSolutionFixture fixture)
         SolutionLayout.Default.ApplicationFolders.Should().Equal(new Dictionary<string, string> {
             ["src/Apps/Apis"] = "Apps",
             ["src/Apps/Jobs"] = "Apps",
-            ["src/Apps/Ui"] = "Apps"
+            ["src/Apps/Ui"] = "Apps",
+            ["src/Apps/Cli"] = "Apps"
         });
         SolutionLayout.Default.LibraryLayers.Should().Equal("Core", "Infrastructure", "Bootstrap", "Runtime");
         SolutionLayout.Default.LibraryOf(ApplicationKind.Api).Should().Be("src/Library/Runtime/Runtime.csproj");

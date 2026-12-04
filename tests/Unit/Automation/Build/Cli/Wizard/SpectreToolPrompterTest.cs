@@ -22,7 +22,7 @@ public class SpectreToolPrompterTest
         var text = output.ToString();
         text.Should().Contain("anarchy-toolkit bootstrap <name> [--output <dir>]")
             .And.Contain("--isolated-app-settings").And.Contain("--no-tests")
-            .And.Contain("anarchy-toolkit scaffold api|job|ui <Name>")
+            .And.Contain("anarchy-toolkit scaffold api|job|ui|cli <Name>")
             .And.Contain("Layout options: --layout monorepo|single-app|packages")
             .And.Contain("--layering-application-folders <JSON object>")
             .And.NotContain("\u001b[").And.NotContain("╭").And.NotContain("[bold");

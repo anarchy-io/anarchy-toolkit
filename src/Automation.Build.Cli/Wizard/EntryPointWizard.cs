@@ -8,6 +8,9 @@ internal static class EntryPointWizard
 {
     public static ApplicationSpec Ask(IWizardPrompter prompter, ApplicationSpec app)
     {
+        // A command-line application has a single entry point: no container or Lambda to choose.
+        if (app.Kind == ApplicationKind.Cli) return app;
+
         if (app.Kind == ApplicationKind.Ui)
         {
             var container = prompter.SelectOne("Which entry point should the UI use?", [false, true],

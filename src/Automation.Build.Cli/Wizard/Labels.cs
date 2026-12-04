@@ -8,7 +8,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 public static class Labels
 {
     /// <summary>
-    /// The short name of <paramref name="kind"/>, as used in sentences (<c>API</c>, <c>job</c>, <c>UI</c>).
+    /// The short name of <paramref name="kind"/>, as used in sentences (<c>API</c>, <c>job</c>, <c>UI</c>, <c>CLI</c>).
     /// </summary>
     /// <param name="kind">The application kind.</param>
     /// <returns>The short name; the enum name for unknown values.</returns>
@@ -16,6 +16,7 @@ public static class Labels
         ApplicationKind.Api => "API",
         ApplicationKind.Job => "job",
         ApplicationKind.Ui => "UI",
+        ApplicationKind.Cli => "CLI",
         _ => kind.ToString()
     };
 
@@ -28,6 +29,7 @@ public static class Labels
         ApplicationKind.Api => "API - a REST API on Anarchy.Toolkit.Runtime.Web",
         ApplicationKind.Job => "Job - a background job (or AWS Lambda function) on Anarchy.Toolkit.Runtime",
         ApplicationKind.Ui => "UI - a Blazor WebApp on Anarchy.Toolkit.Runtime.Web.Ui",
+        ApplicationKind.Cli => "CLI - a command-line executable on Anarchy.Toolkit.Runtime.Cli",
         _ => kind.ToString()
     };
 

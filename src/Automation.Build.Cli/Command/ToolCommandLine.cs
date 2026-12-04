@@ -8,7 +8,9 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Command;
 public static class ToolCommandLine
 {
     /// <summary>Usage for bootstrap, including optional layout overrides and preference saving.</summary>
-    public const string BootstrapUsage = "anarchy-toolkit bootstrap [<solution-name> [--output <empty-directory>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app|packages] [--application-folder <name>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--preset <path|id[@version]>]... [layout options] [--save-preferences]]";
+    public const string BootstrapUsage = "anarchy-toolkit bootstrap [<solution-name> [--output <empty-directory>] [--cli <Name>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [--layout monorepo|single-app|packages] [--application-folder <name>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--preset <path|id[@version]>]... [layout options] [--save-preferences]]";
+    /// <summary>Option naming a command-line application to bootstrap the solution with.</summary>
+    public const string WithCli = "--cli";
     /// <summary>Flag to install the toolkit's agent skills while bootstrapping.</summary>
     public const string WithSkills = "--with-skills";
     /// <summary>Flag to bootstrap without the Unit, Integration and EndToEnd test projects.</summary>
@@ -30,7 +32,7 @@ public static class ToolCommandLine
     /// <summary>Flag to enable the toolkit's Swagger UI theme for a scaffolded API.</summary>
     public const string SwaggerTheme = "--swagger-theme";
     /// <summary>Usage for application, library and test-project scaffolding.</summary>
-    public const string ScaffoldUsage = "anarchy-toolkit scaffold api|job|ui <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] | library <Name> --layer <Layer> | tests [unit|integration|endtoend] [--for <src-project.csproj>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--dry-run] [--save-preferences]";
+    public const string ScaffoldUsage = "anarchy-toolkit scaffold api|job|ui|cli <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] | library <Name> --layer <Layer> | tests [unit|integration|endtoend] [--for <src-project.csproj>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--dry-run] [--save-preferences]";
     /// <summary>Usage for showing or editing preferences.</summary>
     public const string ConfigUsage = "anarchy-toolkit config show|set <section.property> <json-value>|unset <section.property>|configure [--output <solution-directory>]";
 
@@ -69,6 +71,7 @@ public static class ToolCommandLine
         string? applicationFolder = null;
         string? rootNamespace = null;
         string? namespacePrefix = null;
+        ApplicationSpec? application = null;
         var presets = new List<string>();
         var overrides = new JsonObject();
         for (var index = 1; index < args.Count; index++)
@@ -77,6 +80,9 @@ public static class ToolCommandLine
             {
                 case "--output" or "-o" when output is null && HasValue(args, index):
                     output = args[++index];
+                    break;
+                case WithCli when application is null && HasValue(args, index):
+                    application = new ApplicationSpec(ApplicationKind.Cli, args[++index]);
                     break;
                 case "--root-namespace" when rootNamespace is null && HasValue(args, index):
                     rootNamespace = args[++index];
@@ -117,7 +123,7 @@ public static class ToolCommandLine
         if (applicationFolder is not null && preset != SolutionLayoutPreset.SingleApp)
             return Invalid("--application-folder can only be used with --layout single-app.");
         var layering = ParseLayeringMode(overrides["mode"]?.GetValue<string>());
-        return new ToolCommand(ToolMode.Bootstrap, args[0], output) {
+        return new ToolCommand(ToolMode.Bootstrap, args[0], output, application) {
             AgentSkills = skills,
             TestProjects = !noTests,
             MockServer = mockServer,

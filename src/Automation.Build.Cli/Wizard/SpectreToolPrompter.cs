@@ -29,9 +29,9 @@ public sealed class SpectreToolPrompter(IAnsiConsole console) : SpectreWizardPro
         "Anarchy toolkit commands",
         [
             new("anarchy-toolkit bootstrap", "Guided setup of a new solution."),
-            new("anarchy-toolkit bootstrap <name> [--output <dir>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [layout options] [--save-preferences]", "Create a solution without prompts."),
-            new("anarchy-toolkit scaffold", "Guided addition of an API, job, UI or test project."),
-            new("anarchy-toolkit scaffold api|job|ui <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] [layout options] [--save-preferences]", "Add an application without prompts; options apply to supported kinds."),
+            new("anarchy-toolkit bootstrap <name> [--output <dir>] [--cli <Name>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [layout options] [--save-preferences]", "Create a solution without prompts."),
+            new("anarchy-toolkit scaffold", "Guided addition of an API, job, UI, CLI or test project."),
+            new("anarchy-toolkit scaffold api|job|ui|cli <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] [layout options] [--save-preferences]", "Add an application without prompts; options apply to supported kinds."),
             new("anarchy-toolkit scaffold library <Name> --layer <Layer> [layout options] [--dry-run] [--save-preferences]", "Add a library in a configured layer."),
             new("anarchy-toolkit scaffold tests [unit|integration|endtoend] [--for <src-project.csproj>] [layout options] [--dry-run] [--save-preferences]", "Add a test project or extend a test suite with a source-project reference."),
             new("anarchy-toolkit config show|set <key> <json-value>|unset <key>|configure [--output <dir>]", "Show or edit optional solution preferences."),
@@ -97,5 +97,5 @@ public sealed class SpectreToolPrompter(IAnsiConsole console) : SpectreWizardPro
             Markup.Escape(layout.ProjectPath(app)),
             layout.ApplicationLayer,
             port is { } p ? $"http://localhost:{p.Http}, https://localhost:{p.Https}" : "",
-            Markup.Escape(string.Join(", ", new[] { app.Kind == ApplicationKind.Job ? app.JobMode.ToString() : "local", app.Container ? "container" : null, app.ApiLambda ? "API Lambda" : null, app.EventLambda ? "scheduled Lambda" : null }.OfType<string>())));
+            Markup.Escape(string.Join(", ", new[] { app.Kind == ApplicationKind.Job ? app.JobMode.ToString() : app.Kind == ApplicationKind.Cli ? "command line" : "local", app.Container ? "container" : null, app.ApiLambda ? "API Lambda" : null, app.EventLambda ? "scheduled Lambda" : null }.OfType<string>())));
 }

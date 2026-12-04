@@ -9,7 +9,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Command;
 /// <param name="Mode">The command to run.</param>
 /// <param name="SolutionName">The solution name given to <c>bootstrap</c>.</param>
 /// <param name="OutputDirectory">The <c>--output</c> directory for bootstrap, skills install or config editing.</param>
-/// <param name="Application">The application given to <c>scaffold</c>.</param>
+/// <param name="Application">The application given to <c>scaffold</c>, or the CLI application given to <c>bootstrap --cli</c>.</param>
 /// <param name="Error">Why the command line is invalid, when <paramref name="Mode"/> is <see cref="ToolMode.Invalid"/>.</param>
 public sealed record ToolCommand(
     ToolMode Mode,

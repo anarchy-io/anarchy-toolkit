@@ -34,4 +34,51 @@ public class ToolCommandLineTest
     {
         ToolCommandLine.ScaffoldUsage.Should().Contain("--for <src-project.csproj>");
     }
+
+    [Fact]
+    public void Parse_ScaffoldCli_ReturnsACliApplication()
+    {
+        var command = ToolCommandLine.Parse(["scaffold", "cli", "Admin"]);
+
+        command.Mode.Should().Be(ToolMode.Scaffold);
+        command.Application.Should().Be(new ApplicationSpec(ApplicationKind.Cli, "Admin"));
+    }
+
+    [Theory]
+    [InlineData("scaffold cli Admin --container")]
+    [InlineData("scaffold cli Admin --lambda-api")]
+    [InlineData("scaffold cli Admin --lambda-event")]
+    [InlineData("scaffold cli Admin --job-mode once")]
+    [InlineData("scaffold cli Admin --no-swagger")]
+    [InlineData("scaffold cli Admin --swagger-theme")]
+    public void Parse_ScaffoldCliWithAHostOption_IsInvalid(string args)
+    {
+        ToolCommandLine.Parse(args.Split(' ')).Mode.Should().Be(ToolMode.Invalid);
+    }
+
+    [Fact]
+    public void Parse_BootstrapWithCli_PlansACliApplication()
+    {
+        var command = ToolCommandLine.Parse(["bootstrap", "Shop", "--cli", "Admin", "--no-tests"]);
+
+        command.Mode.Should().Be(ToolMode.Bootstrap);
+        command.SolutionName.Should().Be("Shop");
+        command.Application.Should().Be(new ApplicationSpec(ApplicationKind.Cli, "Admin"));
+        command.TestProjects.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("bootstrap Shop --cli")]
+    [InlineData("bootstrap Shop --cli Admin --cli Other")]
+    public void Parse_BootstrapCliWithoutOneName_IsInvalid(string args)
+    {
+        ToolCommandLine.Parse(args.Split(' ')).Mode.Should().Be(ToolMode.Invalid);
+    }
+
+    [Fact]
+    public void Usages_ListTheCliKind()
+    {
+        ToolCommandLine.ScaffoldUsage.Should().Contain("api|job|ui|cli <Name>");
+        ToolCommandLine.BootstrapUsage.Should().Contain("--cli <Name>");
+    }
 }
