@@ -171,8 +171,18 @@ targets and parameters, use `dotnet run --project build/_build.csproj -- --help`
 These targets (`Compile`, the test targets, `Lint`, `CheckLayering` and `Pack`) run on Windows without Bash, directly or through `scripts/build.anarchy.ps1`. Every Make
 target still needs GNU Make and Bash (macOS, Linux or WSL); in particular, `install`, `install_dev_env`, `install_sdk`,
 `rebuild` and generated Git hooks use the distributed shell scripts. Docker-related targets additionally need the
-Docker CLI/Compose; registry publishing also needs the adopter's registry login. The pull-request workflow exercises
-the supported targets directly on a Windows runner, without Make or Bash.
+Docker CLI/Compose; registry publishing also needs the adopter's registry login.
+
+In Windows CI, call `scripts/build.anarchy.ps1` rather than `dotnet run --project build/_build.csproj`: it applies the
+same environment defaults, log level and `DOTNET_EXE` check as local runs, and accepts several targets in one
+invocation so they share restore and compilation. This repository's pull-request workflow runs its Windows checks
+this way, without Make or Bash:
+
+```yaml
+- name: Windows checks
+  shell: pwsh
+  run: ./scripts/build.anarchy.ps1 CheckLayering Lint TestUnit
+```
 
 ### Container registry login
 
