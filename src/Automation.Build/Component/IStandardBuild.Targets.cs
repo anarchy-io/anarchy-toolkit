@@ -80,22 +80,23 @@ public partial interface IStandardBuild
         .DependsOn(TestUnit, TestIntegration, TestEndToEnd);
 
     /// <summary>
-    /// Verifies with <c>dotnet format --verify-no-changes</c> that the solution needs no formatting or analyzer fixes of
-    /// warning severity or above, failing otherwise.
+    /// Verifies with <c>dotnet format --verify-no-changes</c> that the solution, and the build host
+    /// (<c>build/_build.csproj</c>, which solution builds exclude), need no formatting or analyzer fixes of warning
+    /// severity or above, failing otherwise.
     /// </summary>
     Target Lint => d => d
         .Description("Runs linter analysis on the whole solution")
         .DependsOn(Restore)
-        .Executes(() => DotNet("format " + LintFlags() + " --verify-no-changes", RootDirectory));
+        .Executes(() => Format(" --verify-no-changes"));
 
     /// <summary>
-    /// Applies <c>dotnet format</c> fixes of warning severity or above, re-staging them when
+    /// Applies <c>dotnet format</c> fixes of warning severity or above to the solution and the build host, re-staging them when
     /// <see cref="AutoStageLintFixes"/> is set.
     /// </summary>
     Target LintFix => d => d
         .Description("Runs the linter auto-fixer on the whole solution")
         .DependsOn(Restore)
-        .Executes(() => LintStagingTasks.Run(RootDirectory, AutoStageLintFixes, () => DotNet("format " + LintFlags(), RootDirectory)));
+        .Executes(() => LintStagingTasks.Run(RootDirectory, AutoStageLintFixes, () => Format("")));
 
     /// <summary>
     /// Validates a pull request: lints, checks the layering (when the build implements
@@ -106,6 +107,18 @@ public partial interface IStandardBuild
         .DependsOn(Lint)
         .TryDependsOn<ILayeringBuild>(x => x.CheckLayering)
         .DependsOn(TestAll);
+
+    /// <summary>
+    /// Runs <c>dotnet format</c> on the solution, then on <c>build/_build.csproj</c> when it exists: the solution
+    /// workspace only loads the projects its configuration builds, and solution builds exclude the build host.
+    /// </summary>
+    /// <param name="options">Extra options, each with a leading space.</param>
+    private void Format(string options)
+    {
+        DotNet("format " + LintFlags() + options, RootDirectory);
+        if (File.Exists(RootDirectory / "build" / "_build.csproj"))
+            DotNet("format build/_build.csproj " + LintFlags() + options, RootDirectory);
+    }
 
     /// <summary>
     /// The <c>dotnet format</c> options shared by <see cref="Lint"/> and <see cref="LintFix"/>.

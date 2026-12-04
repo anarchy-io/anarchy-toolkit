@@ -146,7 +146,7 @@ make compile
 make check_layering
 ```
 
-By default, scaffolding creates a solution containing the build and a starter `src/Core` project, along with `tests/`, `samples/`, `docs/`, `Makefile`, scripts and configuration files. It does not create an automation preferences file unless explicitly asked to save preferences. Review the supplied .NET SDK and test-runner settings and enable or adapt the optional Make targets for your build components and tools.
+By default, scaffolding creates a solution containing the build, excluded from solution builds (running a target compiles it; it is never packed), a `build/README.md` unless one exists, and a starter `src/Core` project, along with `tests/`, `samples/`, `docs/`, `Makefile`, scripts and configuration files. It does not create an automation preferences file unless explicitly asked to save preferences. Review the supplied .NET SDK and test-runner settings and enable or adapt the optional Make targets for your build components and tools.
 
 ### Choosing what to install
 

@@ -311,4 +311,24 @@ public class BoilerplateTest
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void Create_GivenSolution_ExcludesTheBuildHostFromSolutionBuilds()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "anarchy-boilerplate-" + Guid.NewGuid());
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "build"));
+            File.WriteAllText(Path.Combine(root, "build", "_build.csproj"), "<Project />");
+
+            BoilerplateTasks.Create(root, "OnlyBuild", new BoilerplateOptions { Items = "solution" });
+
+            var solution = File.ReadAllText(Path.Combine(root, "OnlyBuild.sln"));
+            solution.Should().Contain("_build.csproj").And.Contain(".ActiveCfg").And.NotContain(".Build.0");
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
+    }
 }
