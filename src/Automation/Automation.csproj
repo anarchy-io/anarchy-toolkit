@@ -54,6 +54,17 @@
     </ItemGroup>
   </Target>
 
+  <!-- Bootstrapped solutions lint with the same Sonar analyzer version as the toolkit. -->
+  <Target Name="EmbedLintingPackageVersions" BeforeTargets="GetAssemblyAttributes">
+    <XmlPeek XmlInputPath="$(MSBuildThisFileDirectory)..\..\Directory.Packages.props" Query="/Project/ItemGroup/PackageVersion[@Include='SonarAnalyzer.CSharp']/@Version">
+      <Output TaskParameter="Result" PropertyName="_LintingSonarVersion" />
+    </XmlPeek>
+    <Error Condition="'$(_LintingSonarVersion)' == ''" Text="The SonarAnalyzer.CSharp version is missing." />
+    <ItemGroup>
+      <AssemblyMetadata Include="AnarchyLintingPackage:SonarAnalyzer.CSharp" Value="$(_LintingSonarVersion)" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <!-- The scaffolding templates (Templates/<path>.tpl), read by Core/Template/TemplateFiles at runtime. -->
     <None Remove="Templates\**" />

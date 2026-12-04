@@ -1,11 +1,13 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Entity.Preset;
+using Anarchy.Toolkit.Automation.Core.Service.Exceptions;
 using Anarchy.Toolkit.Automation.Core.Service.Preset;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.Files;
 using Anarchy.Toolkit.Automation.Helpers.Packages;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
+using System.Reflection;
 using System.Text.Json.Nodes;
 
 namespace Anarchy.Toolkit.Automation.Core.Service;
@@ -19,7 +21,8 @@ namespace Anarchy.Toolkit.Automation.Core.Service;
 /// one <c>AppSettings</c> (later scaffolds detect it from <c>Directory.Build.props</c>; the
 /// <c>scaffolding.appSettings</c> preference is saved too when preferences are saved). Preferences are saved only when
 /// the caller explicitly requests it. Generated namespaces start with <see cref="SolutionPlan.Namespace"/>.
-/// Package versions are always managed centrally, in the root <c>Directory.Packages.props</c>.
+/// Package versions are always managed centrally, in the root <c>Directory.Packages.props</c>. The solution lints with
+/// the Sonar analyzers, configured by the root <c>SonarLint.xml</c> and kept out of compiler builds.
 /// </summary>
 /// <example>
 /// <code language="csharp">
@@ -37,7 +40,7 @@ public static class SolutionBootstrapper
     /// </summary>
     public static IReadOnlyList<string> SolutionItemPaths { get; } = [
         "scripts", "Makefile", AutomationPreferences.FileName, "global.json", "nuget.config", "Directory.Build.props",
-        CentralPackages.FileName, ".editorconfig"
+        CentralPackages.FileName, ".editorconfig", "SonarLint.xml"
     ];
 
     /// <summary>
@@ -185,6 +188,8 @@ public static class SolutionBootstrapper
             packageVersions[package.Id] = package.Version;
         }
 
+        packageVersions[SonarPackage] = LintingPackageVersion(SonarPackage);
+
         report("Creating the central package versions");
         FileHelper.WriteNewText(Path.Combine(root, CentralPackages.FileName), CentralPackages.Render(packageVersions));
 
@@ -230,6 +235,9 @@ public static class SolutionBootstrapper
 
             AutomationPreferences.Read(root).WithEdits(edits).Save(root);
         }
+        report("Linting with the Sonar analyzers through Directory.Build.props and SonarLint.xml");
+        InsertIntoDirectoryBuildProps(root, TemplateFiles.Render("Solution/SonarProps.xml"));
+
         report($"Creating the {string.Join(", ", layout.LibraryLayers)} libraries");
         var shared = plan.SharedAppSettings
             ? new SharedAppSettings(layout.LibraryNamespace(SolutionLayout.InfrastructureLayer, plan.Namespace),
@@ -375,6 +383,17 @@ public static class SolutionBootstrapper
     }
 
     private const string PackageHierarchyBuild = "IPackageHierarchyBuild";
+
+    /// <summary>The Sonar analyzer package every bootstrapped solution lints with.</summary>
+    public const string SonarPackage = "SonarAnalyzer.CSharp";
+
+    private static string LintingPackageVersion(string package)
+    {
+        var key = "AnarchyLintingPackage:" + package;
+        return typeof(SolutionBootstrapper).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                   .FirstOrDefault(attribute => attribute.Key == key && !string.IsNullOrWhiteSpace(attribute.Value))?.Value
+               ?? throw new LintingPackageVersionMissingException(package);
+    }
 
     internal static bool RequiresAuthService(SolutionPlan plan) =>
         plan.Applications.Any(application => application.Kind is ApplicationKind.Api or ApplicationKind.Ui);
