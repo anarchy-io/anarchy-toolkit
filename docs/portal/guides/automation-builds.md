@@ -344,6 +344,15 @@ whose `Build` class derives from `AnarchyBuild` and lists the components `INuGet
 `IAgentSkillsBuild` and `IBuildTelemetry`. Its namespace is `<root namespace>.Build`. Next to them, `build/README.md`
 (never overwritten) explains the project's role.
 
+Installing the agent skills (`anarchy-toolkit skills install`, `make install_skills`, bootstrapping with agent skills,
+or `SetupBoilerplate` with the `skills` item) also adds two root files when absent, and never replaces them:
+`AGENTS.md`, which tells coding agents the role Anarchy Toolkit plays in the solution (packages and layers, where code
+goes, the Makefile and build host, the skills in the first configured skill directory, the optional
+`.anarchy-toolkit.json`, and which files the toolkit manages), and `README.md`, which links every project README under
+`src/` and `tests/` plus `build/README.md`. Both belong to the solution afterwards; only the README's link list between
+the `<!-- >>> anarchy-toolkit readmes` and `<!-- <<< anarchy-toolkit readmes` markers is regenerated when scaffolding
+adds projects, and a README without those markers is left untouched.
+
 The build host only runs the build, so it is listed in the solution but excluded from the solution build: no solution
 configuration builds it (no `Build.0` entries in a `.sln`, `<Build Project="false" />` in a `.slnx`), and `Compile`,
 the test targets and `Pack` never compile or pack it. Running any target (`make`, `scripts/build.anarchy.sh|ps1` or

@@ -58,7 +58,9 @@ public interface IBoilerplateBuild : IAutomationPreferencesBuild
     /// <summary>
     /// Creates the starter solution, scripts and Makefile in <see cref="FalloutBuild.RootDirectory"/>
     /// through <see cref="Tasks.BoilerplateTasks.Create(string, string?, Tasks.BoilerplateOptions)"/>, then
-    /// <c>build/README.md</c> (see <see cref="BuildHostScaffolder.CreateReadme"/>). Existing files are not replaced.
+    /// <c>build/README.md</c> (see <see cref="BuildHostScaffolder.CreateReadme"/>). When the agent skills are selected,
+    /// it also adds the root <c>AGENTS.md</c> and <c>README.md</c> when absent (see
+    /// <see cref="SolutionGuideFiles.WriteIfMissing"/>). Existing files are not replaced.
     /// </summary>
     Target SetupBoilerplate => d => d
         .Description("Creates an Anarchy-style starter solution, scripts and Makefile")
@@ -70,8 +72,19 @@ public interface IBoilerplateBuild : IAutomationPreferencesBuild
                 SkillDirectories = AgentSkillsDirectories,
                 DryRun = BoilerplateDryRun
             });
-            if (!BoilerplateDryRun) BuildHostScaffolder.CreateReadme(RootDirectory);
+            if (BoilerplateDryRun) return;
+            BuildHostScaffolder.CreateReadme(RootDirectory);
+            if (SelectsSkills(BoilerplateItems))
+                SolutionGuideFiles.WriteIfMissing(RootDirectory, BoilerplateSolutionName,
+                    AgentSkillsDirectories.FirstOrDefault() ?? AgentSkillTasks.DefaultDirectory, message => Serilog.Log.Information("{Message}", message));
         });
+
+    /// <summary>Whether boilerplate items select the agent skills (an explicit <c>skills</c> item).</summary>
+    /// <param name="items">The comma-separated items; <see langword="null"/> selects all but the skills.</param>
+    /// <returns><see langword="true"/> when <c>skills</c> is listed.</returns>
+    static bool SelectsSkills(string? items) => items is not null &&
+        items.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(item => string.Equals(item, "skills", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Shows how the solution's copies of the packaged boilerplate files (those selected by
