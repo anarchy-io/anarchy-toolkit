@@ -68,7 +68,9 @@ public sealed class SampleHealthResponseWriter(IServiceProvider services) : IHea
             ["correlationHeader"] = services.GetRequiredService<CorrelationIdOptions>().CorrelationIdHeaderName,
             ["writer"] = nameof(SampleHealthResponseWriter),
             ["heartbeat"] = services.GetKeyedService<string>(MetricSuffixes.HeartbeatServiceKey) is not null,
-            ["hook"] = Environment.GetEnvironmentVariable("SAMPLE_PRESET_HOOK")
+            ["hook"] = Environment.GetEnvironmentVariable("SAMPLE_PRESET_HOOK"),
+            ["parameterStoreSources"] = (services.GetRequiredService<IConfiguration>() as IConfigurationRoot)?.Providers
+                .Count(provider => provider.GetType().Name == "SystemsManagerConfigurationProvider") ?? -1
         }, cancellationToken: cancellationToken);
         return 200;
     }
