@@ -63,7 +63,10 @@ public interface INuGetBuild : IStandardBuild
     [Parameter("Release plan: project=major|minor|patch pairs separated by commas")]
     string? ReleasePlan => TryGetValue(() => ReleasePlan);
 
-    /// <summary>Comma-separated affected initial-version projects explicitly exempted from a release plan.</summary>
+    /// <summary>
+    /// Comma-separated affected initial-version projects explicitly exempted from a release plan
+    /// (<see cref="GeneratePlannedRelease"/>) and from dependent-bump checks (<see cref="ValidateLocalRelease"/>).
+    /// </summary>
     [Parameter("Reviewed initial-version projects exempted from a release plan, separated by commas")]
     string? ReleaseExempt => TryGetValue(() => ReleaseExempt);
 
@@ -247,15 +250,17 @@ public interface INuGetBuild : IStandardBuild
 
     /// <summary>
     /// Checks that the versions of packages and their dependents were bumped consistently against
-    /// <see cref="ReleaseBase"/>, failing the build on any violation.
+    /// <see cref="ReleaseBase"/>, failing the build on any violation. Reviewed initial-version projects named by
+    /// <see cref="ReleaseExempt"/> need not be bumped as dependents.
     /// </summary>
     Target ValidateLocalRelease => d => d
         .Description("Checks version bumps of package dependents against a Git baseline")
         .Requires(() => ReleaseBase)
         .Executes(() => {
+            var exemptions = ReleaseVersionTasks.ParseReleaseExemptions(ReleaseExempt);
             var projects = ReleaseVersionTasks.ReadProjects(NuGetProjects.Select(p => p.ToString()), File.ReadAllText);
             var baseline = ReleaseVersionTasks.ReadBaseline(RootDirectory, projects.Select(p => p.Path), ReleaseBase!);
-            var errors = ReleaseVersionTasks.Validate(projects, baseline);
+            var errors = ReleaseVersionTasks.Validate(projects, baseline, exemptions);
             foreach (var error in errors) Log.Error("{Violation}", error);
             if (errors.Count > 0) Assert.Fail($"{errors.Count} release version violations");
             Log.Information("Release versions validated against {Base}", ReleaseBase);

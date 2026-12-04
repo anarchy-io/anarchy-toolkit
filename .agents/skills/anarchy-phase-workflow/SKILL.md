@@ -83,17 +83,17 @@ that cascade. For disjoint cascades, use a stable dependency-first order with pr
 For overlapping roots, `make release_bump RELEASE_PLAN='A=major,B=minor' RELEASE_BASE=<base-commit>` computes the
 strongest cascade per package against the baseline. It retains sufficient prior bumps and rejects insufficient ones.
 The caller must review publication status and supply `RELEASE_EXEMPT` only for confirmed never-published packages;
-`validate_release` does not yet recognize exemptions, so report any resulting blocker. Never solve a failed plan by
-stacking commands, inflating a major, resetting other people's versions or hand-editing XML.
+pass the same `RELEASE_EXEMPT` to `validate_release` (`--ReleaseExempt` in a shared build invocation). Never solve a
+failed plan by stacking commands, inflating a major, resetting other people's versions or hand-editing XML.
 
 ## Output and generated-file safety
 
 Keep successful check output to a concise summary; retain full failure diagnostics and logs. Batch independent build
 targets into one invocation rather than repeated Make wrappers. Never suppress nonzero exit status or hide a failure.
-`skills_validate` discovery can include ignored user-owned `.mk` target files (for example under
-`samples/cli-tool-test/current-ui`) as well as ignored local `SKILL.md` files. Unrelated targets can pollute expected
-command coverage; `skills_sync` in that worktree can then contaminate distributed command tables. Never modify,
-move, delete or stage those user files, weaken validation or regenerate tables to include their unrelated targets.
-Report the local failure and its discovered inputs separately; use an isolated clean checkout of the intended commits
-to distinguish repository failures if needed. Report its result as isolated: an isolated success does not make the
-original worktree pass. Do not add a generated command table to this skill: it owns no Make targets.
+`skills_validate` skips Git-ignored `.mk` target files (untracked, non-ignored ones still count), but ignored local
+`SKILL.md` files in skill directories can still be discovered. Unrelated skills can pollute validation; `skills_sync`
+in that worktree can then contaminate distributed command tables. Never modify, move, delete or stage those user
+files, weaken validation or regenerate tables to include unrelated content. Report the local failure and its
+discovered inputs separately; use an isolated clean checkout of the intended commits to distinguish repository
+failures if needed. Report its result as isolated: an isolated success does not make the original worktree pass. Do
+not add a generated command table to this skill: it owns no Make targets.

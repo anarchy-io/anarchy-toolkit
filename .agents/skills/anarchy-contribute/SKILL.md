@@ -118,8 +118,9 @@ transitive dependents, prior branch bumps and owning commits. Repository-only co
   cascade: each dependent gets the strongest applicable bump. The tool retains sufficient prior bumps and rejects
   insufficient ones. Do not use a whole-branch major for an unrelated package's breaking change.
 - Keep never-published packages at their initial version, including exempt dependent packages. Verify publication
-  status yourself and pass reviewed project names via `RELEASE_EXEMPT`; the separate release validator does not yet
-  recognize exemptions, so report any resulting blocker. If a plan cannot be applied safely, stop for a revision;
+  status yourself and pass reviewed project names via `RELEASE_EXEMPT`; pass the same `RELEASE_EXEMPT` to
+  `validate_release` (or `--ReleaseExempt` to `ValidateLocalRelease`). If a plan cannot be applied safely, stop for a
+  revision;
   do not hand-edit XML, blindly stack increments or reset user work.
 - “Once” means one justified final version relative to the branch base, not one increment per change and not a promise
   of one physical file write. Later phases reuse adequate bumps; any needed correction is coordinated and reviewed
