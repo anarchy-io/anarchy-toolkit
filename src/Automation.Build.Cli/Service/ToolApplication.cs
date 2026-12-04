@@ -234,6 +234,7 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             var presets = presetReferences.Select(reference => PresetCatalog.Load(reference, workingDirectory)).ToArray();
             if (presets.Length > 0 && directories.Length > 0)
                 PresetCatalog.InstallSkills(Path.Combine(root, directories[0]), presets, progress);
+            SolutionGuideFiles.WriteIfMissing(root, null, directories.FirstOrDefault() ?? AgentSkillTasks.DefaultDirectory, progress);
         }))
             return CliExitCode.Failure;
 

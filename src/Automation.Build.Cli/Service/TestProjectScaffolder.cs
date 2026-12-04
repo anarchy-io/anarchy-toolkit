@@ -165,6 +165,7 @@ public static class TestProjectScaffolder
                          SolutionLayout.Namespace(solutionName, plan.RelativeDirectory),
                          Path.GetRelativePath(plan.Directory, Path.Combine(root, plan.RelativeCommonProjectPath)).Replace('\\', '/'), [], inherit))
                 FileHelper.WriteNewText(Path.Combine(plan.Directory, file), content);
+            SolutionGuideFiles.RefreshReadmeMap(root);
         }
 
         foreach (var app in applications)
