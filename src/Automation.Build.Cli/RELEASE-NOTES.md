@@ -1,5 +1,58 @@
 ## Releases
 
+### 8.1.0
+
+- perf(Automation): Create and edit solutions in process
+  > Bootstrap and scaffolding write solutions with Microsoft.VisualStudio.SolutionPersistence, following the dotnet sln add folder rules, instead of starting a dotnet process per change.
+- perf(Automation.Build): Start the test environment in the background
+  > StartTestEnvironment pulls and starts Compose before restore and layering checks; WaitForTestEnvironment joins it after Lint and TestUnit. End-to-end tests run after integration tests; TestIntegrationAndEndToEnd is an opt-in target that runs both in parallel.
+- feat(Automation): Accept release exemptions when validating versions
+  > 'ReleaseVersionTasks' gains a Validate overload taking reviewed exemptions: an exempt project that is new or still
+  > at its baseline version no longer forces its dependents' bump check, and an exemption naming any other project fails.
+  > make validate_release forwards RELEASE_EXEMPT, so a branch planned with exemptions validates with the same list.
+- feat(Automation.Build): Pass release exemptions to ValidateLocalRelease
+  > ValidateLocalRelease parses --ReleaseExempt like GeneratePlannedRelease, so release validation agrees with a release
+  > plan that kept reviewed initial-version packages unchanged. The guide and contribution rules now pass the same list.
+- fix(Automation): Skip Git-ignored make target files when discovering skill commands
+  > Ignored local .mk files made skills_validate fail locally while CI passed. Discovery now asks Git once for ignored
+  > files and leaves them out; untracked files that are not ignored still count, and outside a Git repository discovery
+  > is unchanged.
+- docs(Automation): Recommend build.anarchy.ps1 for Windows CI and clarify adoption of the build project
+- feat(Automation): Exclude the build host from solution builds of new solutions
+  > 'SolutionFiles' can add a project without building it, and new solutions add build/_build.csproj that way, with a
+  > build/README.md explaining that the build host only runs the build and is never packed or deployed. New solutions no
+  > longer compile the build host in solution builds; existing solutions and scaffolding into them are unchanged.
+- feat(Automation.Build): Format the excluded build host and write its README during setup
+  > Lint and LintFix format build/_build.csproj on its own, since solution workspaces skip projects the solution does not
+  > build. SetupBoilerplate writes build/README.md when it is missing.
+- feat(Runtime.Cli): Add console-application hosting with commands and guided prompts
+  > New package for command-line applications: CliEntryPoint.RunAsync composes ICliCommand implementations from a
+  > dependency-injection module, dispatches them with --help, and maps failures and Ctrl+C to CliExitCode values.
+  > IWizardPrompter and its Spectre.Console implementation provide questions, selections, progress and usage output.
+  > The generic parts come from the anarchy-toolkit tool, which now builds on this package.
+- refactor(Automation.Build.Cli): Build the anarchy-toolkit host on Runtime.Cli
+  > The tool keeps its commands and output; its prompter is IToolPrompter, extending the generic Runtime.Cli prompter
+  > with the banner, help, plan and scaffold views, and its exit codes come from CliExitCode. The package ships only as a
+  > .NET tool, so the renamed types have no library consumers.
+- feat(Automation): Add the Cli application kind
+  > ApplicationKind.Cli generates an Apps/Cli/<Name> executable on Runtime.Cli: an entry point calling
+  > CliEntryPoint.RunAsync, a startup registering a sample hello command, and a README. Container, Lambda and Swagger
+  > options are rejected with UnsupportedCliApplicationOptionException, and no web dependency-injection test is generated.
+  >
+  > src/Apps/Cli joins the default folder-mode application folders; solutions that saved an explicit applicationFolders
+  > list add it to scaffold CLI apps. Presets do not apply to CLI apps, which have no ModuleLibBootstrap line.
+- feat(Automation.Build.Cli): Scaffold command-line applications
+  > anarchy-toolkit scaffold cli <Name> and bootstrap --cli <Name> create Runtime.Cli applications, with the wizards and
+  > help listing the new kind. The tool embeds the Runtime.Cli version for scaffolding, and the generated-entry-point
+  > end-to-end scenario also builds a CLI app and runs it with --help.
+- docs(Automation.Build): List src/Apps/Cli in the layering preferences example
+- feat(Automation): Add a root AGENTS.md and README map when installing agent skills
+  > 'SolutionGuideFiles' writes AGENTS.md, explaining the toolkit's role in the solution to coding agents, and a README.md
+  > mapping the project READMEs, each only when the solution has none. Bootstrap with skills writes them once the projects
+  > exist; scaffolding applications refreshes only the README's marked map and never touches a README without it.
+- feat(Automation.Build): Add the root AGENTS.md and README map when SetupBoilerplate installs skills
+- feat(Automation.Build.Cli): Add the root AGENTS.md and README map when installing skills
+
 ### 8.0.0
 
 - feat(Automation)!: Scaffold test suites, single-app prefix layouts and multi-trigger Lambda APIs

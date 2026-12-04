@@ -1,5 +1,36 @@
 ## Releases
 
+### 8.1.0
+
+- perf(Automation): Create and edit solutions in process
+  > Bootstrap and scaffolding write solutions with Microsoft.VisualStudio.SolutionPersistence, following the dotnet sln add folder rules, instead of starting a dotnet process per change.
+- perf(Automation.Build): Start the test environment in the background
+  > StartTestEnvironment pulls and starts Compose before restore and layering checks; WaitForTestEnvironment joins it after Lint and TestUnit. End-to-end tests run after integration tests; TestIntegrationAndEndToEnd is an opt-in target that runs both in parallel.
+- feat(Automation): Accept release exemptions when validating versions
+  > 'ReleaseVersionTasks' gains a Validate overload taking reviewed exemptions: an exempt project that is new or still
+  > at its baseline version no longer forces its dependents' bump check, and an exemption naming any other project fails.
+  > make validate_release forwards RELEASE_EXEMPT, so a branch planned with exemptions validates with the same list.
+- fix(Automation): Skip Git-ignored make target files when discovering skill commands
+  > Ignored local .mk files made skills_validate fail locally while CI passed. Discovery now asks Git once for ignored
+  > files and leaves them out; untracked files that are not ignored still count, and outside a Git repository discovery
+  > is unchanged.
+- docs(Automation): Recommend build.anarchy.ps1 for Windows CI and clarify adoption of the build project
+- feat(Automation): Exclude the build host from solution builds of new solutions
+  > 'SolutionFiles' can add a project without building it, and new solutions add build/_build.csproj that way, with a
+  > build/README.md explaining that the build host only runs the build and is never packed or deployed. New solutions no
+  > longer compile the build host in solution builds; existing solutions and scaffolding into them are unchanged.
+- feat(Automation): Add the Cli application kind
+  > ApplicationKind.Cli generates an Apps/Cli/<Name> executable on Runtime.Cli: an entry point calling
+  > CliEntryPoint.RunAsync, a startup registering a sample hello command, and a README. Container, Lambda and Swagger
+  > options are rejected with UnsupportedCliApplicationOptionException, and no web dependency-injection test is generated.
+  >
+  > src/Apps/Cli joins the default folder-mode application folders; solutions that saved an explicit applicationFolders
+  > list add it to scaffold CLI apps. Presets do not apply to CLI apps, which have no ModuleLibBootstrap line.
+- feat(Automation): Add a root AGENTS.md and README map when installing agent skills
+  > 'SolutionGuideFiles' writes AGENTS.md, explaining the toolkit's role in the solution to coding agents, and a README.md
+  > mapping the project READMEs, each only when the solution has none. Bootstrap with skills writes them once the projects
+  > exist; scaffolding applications refreshes only the README's marked map and never touches a README without it.
+
 ### 8.0.0
 
 - feat(Automation)!: Scaffold test suites, single-app prefix layouts and multi-trigger Lambda APIs
