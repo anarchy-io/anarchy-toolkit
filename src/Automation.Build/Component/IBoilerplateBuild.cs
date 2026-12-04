@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Automation.Build.Component.Tasks;
+using Anarchy.Toolkit.Automation.Core.Service;
 using Fallout.Common;
 
 namespace Anarchy.Toolkit.Automation.Build.Component;
@@ -56,18 +57,21 @@ public interface IBoilerplateBuild : IAutomationPreferencesBuild
 
     /// <summary>
     /// Creates the starter solution, scripts and Makefile in <see cref="FalloutBuild.RootDirectory"/>
-    /// through <see cref="Tasks.BoilerplateTasks.Create(string, string?, Tasks.BoilerplateOptions)"/>. Existing files are
-    /// not replaced.
+    /// through <see cref="Tasks.BoilerplateTasks.Create(string, string?, Tasks.BoilerplateOptions)"/>, then
+    /// <c>build/README.md</c> (see <see cref="BuildHostScaffolder.CreateReadme"/>). Existing files are not replaced.
     /// </summary>
     Target SetupBoilerplate => d => d
         .Description("Creates an Anarchy-style starter solution, scripts and Makefile")
-        .Executes(() => BoilerplateTasks.Create(RootDirectory, BoilerplateSolutionName, new BoilerplateOptions {
-            Items = BoilerplateItems,
-            Exclude = BoilerplateExclude,
-            AppendExisting = AppendExisting || ApendExisting,
-            SkillDirectories = AgentSkillsDirectories,
-            DryRun = BoilerplateDryRun
-        }));
+        .Executes(() => {
+            BoilerplateTasks.Create(RootDirectory, BoilerplateSolutionName, new BoilerplateOptions {
+                Items = BoilerplateItems,
+                Exclude = BoilerplateExclude,
+                AppendExisting = AppendExisting || ApendExisting,
+                SkillDirectories = AgentSkillsDirectories,
+                DryRun = BoilerplateDryRun
+            });
+            if (!BoilerplateDryRun) BuildHostScaffolder.CreateReadme(RootDirectory);
+        });
 
     /// <summary>
     /// Shows how the solution's copies of the packaged boilerplate files (those selected by

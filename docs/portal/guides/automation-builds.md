@@ -341,7 +341,16 @@ A component can also replace a target of a component it extends with an explicit
 The generated build host is `build/_build.csproj`, referencing `Anarchy.Toolkit.Automation.Build`, and `build/Build.cs`,
 whose `Build` class derives from `AnarchyBuild` and lists the components `INuGetBuild`, `ILayeringBuild`,
 `IDependencyMapBuild`, `IDependencyUpgradeBuild`, `IGitHooksBuild`, `IBoilerplateBuild`, `IDockerBuild`,
-`IAgentSkillsBuild` and `IBuildTelemetry`. Its namespace is `<root namespace>.Build`.
+`IAgentSkillsBuild` and `IBuildTelemetry`. Its namespace is `<root namespace>.Build`. Next to them, `build/README.md`
+(never overwritten) explains the project's role.
+
+The build host only runs the build, so it is listed in the solution but excluded from the solution build: no solution
+configuration builds it (no `Build.0` entries in a `.sln`, `<Build Project="false" />` in a `.slnx`), and `Compile`,
+the test targets and `Pack` never compile or pack it. Running any target (`make`, `scripts/build.anarchy.sh|ps1` or
+`dotnet run --project build/_build.csproj`) compiles it on demand. `Lint` and `LintFix` format it separately, since
+`dotnet format` only loads the projects the solution builds; `CheckLayering` ignores it as before. Solutions bootstrapped
+or created by `SetupBoilerplate` get the exclusion; existing solutions keep their build project as it is. Keep
+application and library code under the source root, and put custom build logic in `build/Build.*.cs` files.
 
 A company can ship its own components and targets in a package: a `class AcmeBuild : AnarchyBuild` base with company
 defaults, or interfaces such as `IAcmeDeployBuild : IContainerBuild` with extra targets. Reference the package from
