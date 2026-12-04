@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Testing.Runtime.Web</PackageId>
     <AssemblyName>Anarchy.Toolkit.Testing.Runtime.Web</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Runtime.Web</RootNamespace>
-    <Version>3.2.0</Version>
+    <Version>3.2.1</Version>
     <Description>Web end-to-end test base (RestApiTestCaseBase exercising the native Kestrel pipeline) and HTTP request helpers; the AWS Lambda pipeline is tested with Anarchy.Toolkit.Testing.Runtime.Web.Aws.</Description>
     <IsPackable>true</IsPackable>
     <OutputType>Library</OutputType>

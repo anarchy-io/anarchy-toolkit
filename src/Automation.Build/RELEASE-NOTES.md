@@ -1,5 +1,19 @@
 ## Releases
 
+### 8.2.0
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- feat(Automation): Bootstrap solutions with the Sonar analyzers
+  > 'SolutionBootstrapper' now pins 'SonarAnalyzer.CSharp' in 'Directory.Packages.props' at the toolkit's own version
+  > (embedded at build time), references it from 'Directory.Build.props' with the packaged 'SonarLint.xml', keeps it out of
+  > compiler builds the same way this repository does, and lists 'SonarLint.xml' among the solution items. Existing
+  > solutions are not touched.
+  >
+  > The Sonar rule severities move into the packaged '.editorconfig' managed block (with the switch-section braces comment
+  > it was missing), so bootstrapped solutions lint like this repository and '--append-existing' keeps syncing them.
+- chore(release): Bump the reformatted packages and Automation
+
 ### 8.1.0
 
 - perf(Automation): Create and edit solutions in process

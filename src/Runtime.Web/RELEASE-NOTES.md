@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.1.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 3.1.0
 
 - Add `WebAppEntryPoint.Run`, the single entry point that runs the container host when `RUNTIME_HOST` is `container` and the local host otherwise, with an overload taking host-builder hooks and configuration sources, and `IsContainerHost`.

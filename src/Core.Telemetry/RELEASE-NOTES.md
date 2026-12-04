@@ -1,5 +1,11 @@
 ## Releases
 
+### 2.2.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 2.2.0
 
 - Add `IServiceProvider.FlushMetricsAsync()`: flushes the active recorder when it is an `IFlushableMetricRecorder`, and logs a failure instead of throwing.

@@ -1,5 +1,11 @@
 ## Releases
 
+### 3.2.1
+
+- feature(linting): Configure Sonar globally
+- patch: Reformat all packages according to new linting extensions
+- chore(release): Bump the reformatted packages and Automation
+
 ### 3.2.0
 
 - feat(Automation)!: Scaffold test suites, single-app prefix layouts and multi-trigger Lambda APIs
