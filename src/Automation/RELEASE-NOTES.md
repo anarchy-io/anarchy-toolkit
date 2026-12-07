@@ -1,5 +1,13 @@
 ## Releases
 
+### 8.3.0
+
+- feat(Automation): Embed dotnet-outdated and add boilerplate synchronization
+  > `DependencyUpgrader` finds and upgrades outdated packages with `DotNetOutdatedTool.Core`, the library behind [dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated), so no global tool is needed; central transitive pins are still upgraded in `Directory.Packages.props`. Every NuGet client library is pinned to 8.0.0 to stay aligned with `NuGet.Packaging`.
+  >
+  > `BoilerplateSync` brings an existing solution's boilerplate up to date by rewriting only the content between the anarchy-toolkit markers and creating missing packaged files, exposed through the new `make boilerplate_sync` target. `FileHelper.ExistingEntryPath` no longer fails when the directory is missing, which broke boilerplate comparisons for solutions lacking a packaged folder. The new `boilerplate.preserve` preference lists solution-relative files or folders the sync never rewrites or creates.
+- chore(release): Bump Automation, Automation.Build and Automation.Build.Cli to 8.3.0
+
 ### 8.2.1
 
 - build(deps): Upgrade AWS SDK, Docfx, identity, Serilog and Sonar dependencies
