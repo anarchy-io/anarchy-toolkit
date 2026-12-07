@@ -9,7 +9,7 @@ public class LocalAutomationTasksTest
     [Fact]
     public void DependencyUpgrade_RejectsInvalidVersionLockBeforeStartingTools()
     {
-        ((Action)(() => DependencyUpgradeTasks.Run(".", "test.sln", "invalid", false, false, false,
+        ((Action)(() => DependencyUpgradeTasks.Run("test.sln", "invalid", false, false,
                 verbosity: DotNetVerbosity.quiet)))
             .Should()
             .Throw<ArgumentException>();

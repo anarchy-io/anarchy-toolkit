@@ -71,4 +71,50 @@ public static class BoilerplateTasks
         }
         return comparisons.Count(file => file.Status != BoilerplateCatalog.FileStatus.Identical);
     }
+
+    /// <summary>
+    /// Adopts the newest packaged boilerplate in an existing solution: rewrites the content between the
+    /// <c>anarchy-toolkit</c> markers of managed files and creates packaged files the solution lacks; see
+    /// <see cref="BoilerplateSync"/>. Files that differ without markers are reported and left as is.
+    /// </summary>
+    /// <param name="root">The solution root.</param>
+    /// <param name="paths">Comma-separated packaged paths or folders; <see langword="null"/> for every file but the agent skills.</param>
+    /// <param name="dryRun">Whether to only log the planned changes and their diffs.</param>
+    /// <returns>The number of files written, or that would be written in a dry run.</returns>
+    public static int Sync(string root, string? paths, bool dryRun)
+    {
+        var selected = paths?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var plan = BoilerplateSync.Plan(root, selected);
+        foreach (var change in plan)
+        {
+            switch (change.Kind)
+            {
+                case BoilerplateSync.ChangeKind.Preserved:
+                    Log.Information("{Path}: preserved by boilerplate.preserve; not synchronized", change.Path);
+                    break;
+                case BoilerplateSync.ChangeKind.Skip:
+                    Log.Warning("{Path}: differs but has no anarchy-toolkit markers; left as is (see DiffBoilerplate)", change.Path);
+                    break;
+                case BoilerplateSync.ChangeKind.UpdateBlock when dryRun:
+                    Log.Information("{Path}: the managed block would be synchronized\n{Diff}", change.Path, change.Diff);
+                    break;
+                case BoilerplateSync.ChangeKind.Create when dryRun:
+                    Log.Information("{Path}: would be created", change.Path);
+                    break;
+            }
+        }
+
+        var writable = plan.Where(change => change.IsWritable).ToArray();
+        if (!dryRun)
+        {
+            BoilerplateSync.Apply(root, writable, message => Log.Information("{Message}", message));
+        }
+
+        if (writable.Length == 0)
+        {
+            Log.Information("The boilerplate is up to date.");
+        }
+
+        return writable.Length;
+    }
 }
