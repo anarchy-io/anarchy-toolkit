@@ -401,6 +401,15 @@
         "exclude": {
           "type": "string",
           "description": "No exclusions by default."
+        },
+        "preserve": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "default": [],
+          "description": "Solution-relative paths (files, or folders ending with '/') that boilerplate synchronization never rewrites or creates."
         }
       }
     },

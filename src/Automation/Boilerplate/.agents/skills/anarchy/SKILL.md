@@ -75,6 +75,7 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
 | `anarchy-toolkit config show\|set\|unset\|configure` | Inspect effective preferences and their saved/default source, edit a typed JSON override, remove an override or use the interactive editor. |
 | `anarchy-toolkit skills install [--output <dir>] [--preset <reference>]` | Installs these skills, and a preset's skills, into the solution's `.agents/skills`. Also adds a root `AGENTS.md` and a `README.md` mapping the project READMEs, each only when absent; both belong to the solution, and only the README's map between the `<!-- >>> anarchy-toolkit readmes` markers is regenerated when scaffolding adds projects. |
 | `anarchy-toolkit boilerplate list\|show <path>\|diff [<path>...]` | Lists or prints the packaged Makefile, scripts and settings files, or diffs the solution's copies against them, without installing anything. |
+| `anarchy-toolkit upgrade [--yes] [--dry-run] [--skip-packages] [--skip-boilerplate]` | Upgrades the solution's `Anarchy.Toolkit.*` packages (you pick which) and re-synchronizes the `anarchy-toolkit` blocks of the boilerplate. The tool also offers to update itself when a newer version is published. |
 
 - Generated Lambda APIs use `AwsWebAppMultiTriggerEntryPointBase`; select the appropriate trigger-specific handler
   (`RestApiHandlerAsync`, `HttpApiV2HandlerAsync` or `AlbHandlerAsync`) when deploying.

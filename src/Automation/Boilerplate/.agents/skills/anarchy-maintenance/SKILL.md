@@ -14,8 +14,9 @@ description: "Maintaining an Anarchy Toolkit solution's tooling: upgrade NuGet d
 
 ## Workflows
 
-**Update dependencies**: `make upgrade_dependencies INSTALL_TOOL=true` lists outdated packages; with the user's
-agreement, add `UPGRADE=true`. Respect the compatibility notes in `Directory.Packages.props`, then run
+**Update dependencies**: `make upgrade_dependencies` lists outdated packages with the embedded
+[dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated) library (no global tool; `INSTALL_TOOL` is
+deprecated and ignored); with the user's agreement, add `UPGRADE=true`. Respect the compatibility notes in `Directory.Packages.props`, then run
 `make test_unit` (it compiles first). Without the flags it prompts, which fails in non-interactive shells.
 
 **Renamed toolkit packages**: old IDs get no new releases (`Configuration` → `Bootstrap`, `Hosting` → `Runtime`,
@@ -52,7 +53,16 @@ never overwrites: on a conflict it writes nothing and lists the files. Look befo
   changes. Put the solution's own targets, script lines and package sources outside the block. A changed copy
   without the markers is still a conflict.
 
-To pick up a newer Makefile or scripts, diff them and propose the changes to the user.
+To pick up a newer Makefile or scripts, preview with `make boilerplate_sync DRY_RUN=true` (or
+`anarchy-toolkit upgrade --skip-packages --dry-run`), then, with the user's agreement, `make boilerplate_sync`: it
+rewrites only the content between the markers and adds missing packaged files, except the paths listed in the
+`boilerplate.preserve` preference of `.anarchy-toolkit.json`. For files without markers, diff them and
+propose the changes to the user.
+
+**Upgrade Anarchy itself**: `anarchy-toolkit upgrade` lists newer `Anarchy.Toolkit.*` packages (found with the embedded
+[dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated) library), lets the user pick which to upgrade and
+offers to re-synchronize the boilerplate. `--dry-run` only reports; `--yes` applies everything without prompting, so
+use it only with the user's agreement. Then run `make compile` and the tests, and read the packages' release notes.
 
 **Presets**: a solution bootstrapped with a preset lists it in the top-level `presets` of `.anarchy-toolkit.json`;
 `scaffold` reapplies its modules, host-builder lines and packages to new applications. Install a preset's skills
@@ -91,7 +101,7 @@ the generated skill's TODO text with the workflow and cautions, and run `make sk
 | `make api_reference` | Generates the DocFX API reference website from the compiled packages (needs IApiReferenceBuild) |  |
 | `make anarchy` or `make nuke` | Runs any target via the build project (nuke is a compatibility alias) | `TARGET` (str): Name of the target defined in the build project<br>`ENV` (str): Set to "ci" to run it as a CI build (--IsCiBuild true)<br>`ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
 | `make anarchy_help` | Prints the build project's help information | `ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
-| `make upgrade_dependencies` | Allows for upgrading all solution dependencies at once | `LOCK` (str): Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".<br>`INSTALL_TOOL` (bool): Allow installing or reinstalling dotnet-outdated without prompting (DEFAULT=false)<br>`UPGRADE` (bool): Allow upgrading without prompting (DEFAULT=false) |
+| `make upgrade_dependencies` | Allows for upgrading all solution dependencies at once (powered by dotnet-outdated, https://github.com/dotnet-outdated/dotnet-outdated) | `LOCK` (str): Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".<br>`INSTALL_TOOL` (bool): DEPRECATED and ignored: dotnet-outdated is embedded, no global tool is installed (DEFAULT=false)<br>`UPGRADE` (bool): Allow upgrading without prompting (DEFAULT=false) |
 | `make git_get_head_sha` | Gets the current HEAD SHA of the Git repository |  |
 | `make git_hooks_enable` | Sets up a GIT hook | `OPTIONS` (str): Set to "--help" for options, including --no-skip-* overrides for saved hook preferences |
 | `make config_show` | Shows saved Anarchy preferences separately from effective defaults |  |
@@ -102,4 +112,5 @@ the generated skill's TODO text with the workflow and cautions, and run `make sk
 | `make git_hooks_show` | Shows content of a configured Git Hook | `HOOK_TYPE` (str): Name of the hook (default: all) |
 | `make boilerplate` | Installs selected boilerplate items (Makefile, scripts, settings files...) without overwriting files | `ITEMS` (str): Comma-separated items, e.g. Makefile,scripts (DEFAULT=all but the agent skills)<br>`EXCLUDE` (str): Comma-separated items to leave out<br>`APPEND` (bool): Sync the managed block of existing settings files, Makefile, make targets, scripts and nuget.config (DEFAULT=false)<br>`DRY_RUN` (bool): Only report what would be created, kept, updated or conflict (DEFAULT=false) |
 | `make boilerplate_diff` | Shows how the solution's boilerplate files differ from the packaged ones, without writing | `ITEMS` (str): Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills) |
+| `make boilerplate_sync` | Adopts the newest packaged boilerplate: rewrites the anarchy-toolkit blocks and adds missing files | `ITEMS` (str): Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills)<br>`DRY_RUN` (bool): Only show the planned changes and their diffs (DEFAULT=false) |
 <!-- anarchy:commands:end -->

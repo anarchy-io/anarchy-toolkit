@@ -1,0 +1,59 @@
+using Anarchy.Toolkit.Automation.Core.Entity;
+using Anarchy.Toolkit.Automation.Core.Service;
+using AwesomeAssertions;
+
+namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Service;
+
+public sealed class BoilerplateSyncTest : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("anarchy-sync-").FullName;
+
+    public void Dispose() => Directory.Delete(_root, true);
+
+    [Fact]
+    public void PlanAndApply_RewriteManagedBlocksAndCreateMissingFilesOnly()
+    {
+        SolutionScaffolder.Create(_root, null, new ScaffoldOptions { Items = "Makefile,scripts/console" });
+        var makefile = Path.Combine(_root, "Makefile");
+        var packaged = File.ReadAllText(makefile);
+        var end = packaged.IndexOf("# <<< anarchy-toolkit", StringComparison.Ordinal);
+        File.WriteAllText(makefile, packaged[..end] + "stale: ;\n" + packaged[end..] + "mine: ;\n");
+        var title = Path.Combine(_root, "scripts", "console", "title.sh");
+        File.AppendAllText(title, "echo mine\n");
+        File.Delete(Path.Combine(_root, "scripts", "console", BoilerplateCatalog.List()
+            .First(path => path.StartsWith("scripts/console/", StringComparison.Ordinal) && path != "scripts/console/title.sh")["scripts/console/".Length..]));
+
+        var plan = BoilerplateSync.Plan(_root, ["Makefile", "scripts/console"]);
+
+        plan.Single(change => change.Path == "Makefile").Kind.Should().Be(BoilerplateSync.ChangeKind.UpdateBlock);
+        plan.Single(change => change.Path == "scripts/console/title.sh").Kind.Should().Be(BoilerplateSync.ChangeKind.Skip);
+        plan.Should().ContainSingle(change => change.Kind == BoilerplateSync.ChangeKind.Create);
+
+        BoilerplateSync.Apply(_root, plan, _ => { });
+
+        File.ReadAllText(makefile).Should().NotContain("stale:").And.Contain("mine: ;");
+        File.ReadAllText(title).Should().Contain("echo mine");
+        BoilerplateSync.Plan(_root, ["Makefile", "scripts/console"]).Should().ContainSingle()
+            .Which.Kind.Should().Be(BoilerplateSync.ChangeKind.Skip);
+    }
+
+    [Fact]
+    public void Plan_NeverWritesPreservedFilesOrFolders()
+    {
+        SolutionScaffolder.Create(_root, null, new ScaffoldOptions { Items = "Makefile" });
+        var makefile = Path.Combine(_root, "Makefile");
+        var stale = File.ReadAllText(makefile).Replace("# <<< anarchy-toolkit", "stale: ;\n# <<< anarchy-toolkit", StringComparison.Ordinal);
+        File.WriteAllText(makefile, stale);
+        File.WriteAllText(Path.Combine(_root, AutomationPreferences.FileName),
+            """{ "boilerplate": { "preserve": ["./Makefile", "scripts\\console\\"] } }""");
+
+        var plan = BoilerplateSync.Plan(_root, ["Makefile", "scripts/console"]);
+
+        plan.Should().OnlyContain(change => change.Kind == BoilerplateSync.ChangeKind.Preserved && !change.IsWritable)
+            .And.Contain(change => change.Path == "Makefile")
+            .And.Contain(change => change.Path.StartsWith("scripts/console/", StringComparison.Ordinal));
+        BoilerplateSync.Apply(_root, plan, _ => { });
+        File.ReadAllText(makefile).Should().Be(stale);
+        Directory.Exists(Path.Combine(_root, "scripts", "console")).Should().BeFalse();
+    }
+}

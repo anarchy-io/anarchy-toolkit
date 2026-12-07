@@ -24,11 +24,11 @@ public static class FileHelper
     /// <summary>
     /// The existing entry of a directory matching a name case-insensitively, or the path it would have.
     /// </summary>
-    /// <param name="directory">The directory, which must exist.</param>
+    /// <param name="directory">The directory; when it does not exist, the path the entry would have is returned.</param>
     /// <param name="name">The file or folder name.</param>
     /// <returns>The existing entry's path, or <paramref name="name"/> combined with <paramref name="directory"/>.</returns>
     public static string ExistingEntryPath(string directory, string name) =>
-        Directory.EnumerateFileSystemEntries(directory)
+        (Directory.Exists(directory) ? Directory.EnumerateFileSystemEntries(directory) : [])
             .FirstOrDefault(path => string.Equals(Path.GetFileName(path), name, StringComparison.OrdinalIgnoreCase))
         ?? Path.Combine(directory, name);
 

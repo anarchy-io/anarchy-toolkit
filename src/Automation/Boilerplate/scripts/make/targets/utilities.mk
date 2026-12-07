@@ -31,9 +31,9 @@ anarchy_help: #? Prints the build project's help information
 	ANARCHY_RELOAD_ENV="$(ANARCHY_RELOAD_ENV)" $(SCRIPTS_DIR)/build.anarchy.sh --help
 
 .PHONY: upgrade_dependencies
-upgrade_dependencies: #? Allows for upgrading all solution dependencies at once
+upgrade_dependencies: #? Allows for upgrading all solution dependencies at once (powered by dotnet-outdated, https://github.com/dotnet-outdated/dotnet-outdated)
 #+ LOCK|str|Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".
-#+ INSTALL_TOOL|bool|Allow installing or reinstalling dotnet-outdated without prompting (DEFAULT=false)
+#+ INSTALL_TOOL|bool|DEPRECATED and ignored: dotnet-outdated is embedded, no global tool is installed (DEFAULT=false)
 #+ UPGRADE|bool|Allow upgrading without prompting (DEFAULT=false)
 	@$(SCRIPTS_DIR)/console/title.sh 'blue' 'UPGRADE DEPENDENCIES'
 	${MAKE} anarchy SKIP_TITLE=true TARGET="UpgradeDependencies$(if $(LOCK), --DependencyVersionLock $(LOCK),)$(if $(filter true,$(INSTALL_TOOL)), --DependencyInstallTool true,)$(if $(filter true,$(UPGRADE)), --DependencyUpgrade true,)"
@@ -111,4 +111,10 @@ boilerplate: #? Installs selected boilerplate items (Makefile, scripts, settings
 boilerplate_diff: #? Shows how the solution's boilerplate files differ from the packaged ones, without writing
 #+ ITEMS|str|Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills)
 	${MAKE} anarchy SKIP_TITLE=true TARGET="DiffBoilerplate$(if $(ITEMS), --BoilerplateItems $(ITEMS),)"
+
+.PHONY: boilerplate_sync
+boilerplate_sync: #? Adopts the newest packaged boilerplate: rewrites the anarchy-toolkit blocks and adds missing files
+#+ ITEMS|str|Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills)
+#+ DRY_RUN|bool|Only show the planned changes and their diffs (DEFAULT=false)
+	${MAKE} anarchy SKIP_TITLE=true TARGET="SyncBoilerplate$(if $(ITEMS), --BoilerplateItems $(ITEMS),)$(if $(filter true,$(DRY_RUN)), --BoilerplateDryRun true,)"
 # <<< anarchy-toolkit <<<

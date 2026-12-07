@@ -26,6 +26,7 @@
     <PackageVersion Include="Dapper" Version="[2.1.79]" />
     <PackageVersion Include="Docfx.App" Version="2.82.0" />
     <PackageVersion Include="DogStatsD-CSharp-Client" Version="9.2.1" />
+    <PackageVersion Include="DotNetOutdatedTool.Core" Version="4.9.0" />
     <PackageVersion Include="Fallout.Common" Version="11.0.18" />
     <PackageVersion Include="Fallout.Tooling.Generator" Version="11.0.18" />
     <PackageVersion Include="GraphQL" Version="8.8.5" />
@@ -61,6 +62,12 @@
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="NuGet.Packaging" Version="8.0.0" />
+    <!-- DotNetOutdatedTool.Core asks for NuGet 7.9: keep every NuGet client library on the same version as NuGet.Packaging. -->
+    <PackageVersion Include="NuGet.Configuration" Version="8.0.0" />
+    <PackageVersion Include="NuGet.Credentials" Version="8.0.0" />
+    <PackageVersion Include="NuGet.ProjectModel" Version="8.0.0" />
+    <PackageVersion Include="NuGet.Protocol" Version="8.0.0" />
+    <PackageVersion Include="NuGet.Versioning" Version="8.0.0" />
     <PackageVersion Include="Npgsql" Version="10.0.4" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
