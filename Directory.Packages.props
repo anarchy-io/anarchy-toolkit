@@ -22,8 +22,7 @@
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <PackageVersion Include="CloudNative.CloudEvents.NewtonsoftJson" Version="2.9.0" />
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
-    <!-- Latest Dapper version (2.1.89) has introduced a few data mapping bugs, pinning to last working version -->
-    <PackageVersion Include="Dapper" Version="[2.1.79]" />
+    <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Docfx.App" Version="2.82.0" />
     <PackageVersion Include="DogStatsD-CSharp-Client" Version="9.2.1" />
     <PackageVersion Include="DotNetOutdatedTool.Core" Version="4.9.0" />
@@ -82,9 +81,9 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.15" />
     <PackageVersion Include="UUIDNext" Version="4.2.4" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
-    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1">
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageVersion>
