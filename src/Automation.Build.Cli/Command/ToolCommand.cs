@@ -68,7 +68,7 @@ public sealed record ToolCommand(
     /// <summary>The source project to reference from a test project (<c>scaffold tests --for</c>).</summary>
     public string? ForProject { get; init; }
 
-    /// <summary>Whether scaffolding only previews the project without writing files or preferences.</summary>
+    /// <summary>Whether scaffolding or <c>upgrade</c> only previews the changes without writing files or preferences.</summary>
     public bool DryRun { get; init; }
 
     /// <summary>Explicit Swagger choice; null means use saved preferences or the toolkit default.</summary>
@@ -107,6 +107,15 @@ public sealed record ToolCommand(
     /// The packaged paths given to <c>boilerplate show</c> (exactly one) or <c>boilerplate diff</c> (any).
     /// </summary>
     public IReadOnlyList<string> Paths { get; init; } = [];
+
+    /// <summary>Whether <c>upgrade</c> applies every change without asking (<c>--yes</c>).</summary>
+    public bool AssumeYes { get; init; }
+
+    /// <summary>Whether <c>upgrade</c> leaves the toolkit packages alone (<c>--skip-packages</c>).</summary>
+    public bool SkipPackages { get; init; }
+
+    /// <summary>Whether <c>upgrade</c> leaves the boilerplate alone (<c>--skip-boilerplate</c>).</summary>
+    public bool SkipBoilerplate { get; init; }
 
     /// <summary>
     /// Whether the command needs a wizard, and therefore interactive input.

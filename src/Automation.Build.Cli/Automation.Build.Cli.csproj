@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="Spectre.Console" />
+    <PackageReference Include="NuGet.Protocol" />
     <ProjectReference Include="..\Automation\Automation.csproj" />
     <!-- The tool runs on Runtime.Cli, and generated CLI applications reference it too (see the version embedding below). -->
     <ProjectReference Include="..\Runtime.Cli\Runtime.Cli.csproj" ToolkitPackage="true" />

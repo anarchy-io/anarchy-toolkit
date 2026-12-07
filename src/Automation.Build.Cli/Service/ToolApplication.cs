@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Automation.Build.Cli.Command;
 using Anarchy.Toolkit.Automation.Build.Cli.Service.Exceptions;
+using Anarchy.Toolkit.Automation.Build.Cli.Service.SelfUpdate;
 using Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Entity.Preset;
@@ -43,6 +44,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Service;
 public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersions versions, string workingDirectory, TextWriter? output = null)
 {
     private const string ReviewSettings = "Review each application's settings (auth service URLs, client IDs) before running it.";
+    private const string ToolkitPackagePrefix = "Anarchy.Toolkit.";
     private static readonly JsonDocumentOptions PreferenceJsonOptions = new()
     {
         CommentHandling = JsonCommentHandling.Skip,
@@ -58,7 +60,22 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
     public static ToolApplication CreateDefault() => new(
         new SpectreToolPrompter(AnsiConsole.Console),
         ToolkitPackageVersionReader.FromAssembly(typeof(ToolApplication).Assembly),
-        Directory.GetCurrentDirectory());
+        Directory.GetCurrentDirectory())
+    {
+        SelfUpdater = ToolSelfUpdater.CreateDefault(Directory.GetCurrentDirectory())
+    };
+
+    /// <summary>
+    /// Checks NuGet for a newer version of the tool before each command and offers to update; <see langword="null"/>
+    /// (the default outside <see cref="CreateDefault"/>) skips the check.
+    /// </summary>
+    public ToolSelfUpdater? SelfUpdater { get; init; }
+
+    /// <summary>
+    /// Creates the <see cref="DependencyUpgrader"/> <c>upgrade</c> uses for the toolkit packages; the default runs the
+    /// <c>dotnet</c> on the <c>PATH</c> against the solution's NuGet sources.
+    /// </summary>
+    public Func<DependencyUpgrader> DependencyUpgraderFactory { get; init; } = () => DependencyUpgrader.CreateDefault();
 
     /// <summary>
     /// Runs the command given by <paramref name="args"/>.
@@ -81,6 +98,10 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         if (command.Mode != ToolMode.Invalid && !(command.Mode == ToolMode.Config && command.ConfigAction == "show"))
         {
             prompter.ShowBanner();
+            if (SelfUpdater?.Run(prompter, args, interactive) is { } rerunExitCode)
+            {
+                return rerunExitCode;
+            }
         }
 
         if (command.Mode == ToolMode.Help)
@@ -112,6 +133,7 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
                 ? Path.GetFullPath(outputDirectory, workingDirectory)
                 : root ?? workingDirectory, command.Presets),
             _ when root is null => Fail("No Anarchy solution (.fallout/parameters.json with a Solution) found here or above; run 'anarchy-toolkit bootstrap' first."),
+            ToolMode.Upgrade => Upgrade(root, command, interactive),
             _ => Scaffold(root, command)
         };
     }
@@ -638,6 +660,121 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
         }
         proposed.Save(root);
         prompter.Info($"Saved preferences to {Path.Combine(root, AutomationPreferences.FileName)}.");
+        return CliExitCode.Success;
+    }
+
+    private int Upgrade(string root, ToolCommand command, bool interactive)
+    {
+        var apply = !command.DryRun;
+        bool Accept(string question) => apply && (command.AssumeYes || (interactive && prompter.Confirm(question, true)));
+        var changed = false;
+        if (!command.SkipPackages)
+        {
+            string solution;
+            try
+            {
+                solution = BuildEngineParameters.GetString(BuildEngineParameters.Read(root), "Solution") is { Length: > 0 } name
+                    ? Path.Combine(root, name)
+                    : throw new InvalidOperationException("No Solution in .fallout/parameters.json.");
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or JsonException)
+            {
+                return Fail(exception.Message);
+            }
+
+            var upgrader = DependencyUpgraderFactory();
+            IReadOnlyList<OutdatedPackage> outdated = [];
+            if (!TryRun("Looking for newer Anarchy.Toolkit packages", _ => outdated = upgrader.FindOutdatedAsync(solution, new OutdatedPackageQuery
+            {
+                VersionLock = DependencyVersionLock.None,
+                Include = name => name.StartsWith(ToolkitPackagePrefix, StringComparison.OrdinalIgnoreCase)
+            }, CancellationToken.None).GetAwaiter().GetResult()))
+            {
+                return CliExitCode.Failure;
+            }
+
+            if (outdated.Count == 0)
+            {
+                prompter.Info("The Anarchy.Toolkit packages are up to date.");
+            }
+            else
+            {
+                foreach (var package in outdated)
+                {
+                    prompter.Info($"{package.Name}: {package.Current} -> {package.Latest}");
+                }
+
+                var selected = !apply ? []
+                    : command.AssumeYes ? outdated
+                    : interactive ? prompter.SelectMany("Which packages should be upgraded?", outdated, package => $"{package.Name} {package.Current} -> {package.Latest}")
+                    : [];
+                if (apply && !command.AssumeYes && !interactive)
+                {
+                    prompter.Info("Pass --yes to upgrade them without prompting.");
+                }
+
+                if (selected.Count > 0)
+                {
+                    if (!TryRun("Upgrading the Anarchy.Toolkit packages", progress => upgrader.Upgrade(solution, selected, progress)))
+                    {
+                        return CliExitCode.Failure;
+                    }
+
+                    changed = true;
+                }
+            }
+        }
+
+        if (!command.SkipBoilerplate)
+        {
+            IReadOnlyList<BoilerplateSync.Change> plan;
+            try { plan = BoilerplateSync.Plan(root); }
+            catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+            {
+                return Fail(exception.Message);
+            }
+
+            foreach (var change in plan)
+            {
+                prompter.Info(change.Kind switch
+                {
+                    BoilerplateSync.ChangeKind.UpdateBlock => $"Update the anarchy-toolkit block of {change.Path}",
+                    BoilerplateSync.ChangeKind.Create => $"Create {change.Path}",
+                    BoilerplateSync.ChangeKind.Preserved => $"Keep {change.Path}: listed in boilerplate.preserve",
+                    _ => $"Leave {change.Path} as is: it differs but has no anarchy-toolkit markers (anarchy-toolkit boilerplate diff {change.Path})"
+                });
+                if (command.DryRun && change.Kind == BoilerplateSync.ChangeKind.UpdateBlock)
+                {
+                    (output ?? Console.Out).Write(change.Diff);
+                }
+            }
+
+            var writable = plan.Where(change => change.IsWritable).ToArray();
+            if (writable.Length == 0)
+            {
+                prompter.Info("The boilerplate is up to date.");
+            }
+            else if (Accept("Re-synchronize the boilerplate (rewrite the content between the anarchy-toolkit markers)?"))
+            {
+                if (!TryRun("Re-synchronizing the boilerplate", progress => BoilerplateSync.Apply(root, writable, progress)))
+                {
+                    return CliExitCode.Failure;
+                }
+
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            prompter.ShowNextSteps("Anarchy upgraded", ["git diff    # review the changes", "make compile", "make test_unit"],
+                "Read the RELEASE-NOTES.md of the upgraded packages for breaking changes.");
+        }
+        else if (command.DryRun)
+        {
+            prompter.Info("Dry run: nothing was written.");
+        }
+
         return CliExitCode.Success;
     }
 
