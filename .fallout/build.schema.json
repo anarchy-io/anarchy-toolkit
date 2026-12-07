@@ -212,7 +212,7 @@
         },
         "DependencyInstallTool": {
           "type": "boolean",
-          "description": "Allow installing or reinstalling dotnet-outdated without prompting"
+          "description": "Deprecated and ignored: dotnet-outdated is embedded, no global tool is installed"
         },
         "DependencyMapOutput": {
           "type": "string",

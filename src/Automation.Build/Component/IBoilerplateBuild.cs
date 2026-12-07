@@ -101,4 +101,16 @@ public interface IBoilerplateBuild : IAutomationPreferencesBuild
     Target DiffBoilerplate => d => d
         .Description("Shows how the solution's boilerplate files differ from the packaged ones")
         .Executes(() => { BoilerplateTasks.Diff(RootDirectory, BoilerplateItems); });
+
+    /// <summary>
+    /// Adopts the newest packaged boilerplate after the initial bootstrap: rewrites the content between the
+    /// <c>anarchy-toolkit</c> markers of the managed files (Makefile, make targets, top-level scripts, settings files,
+    /// <c>nuget.config</c>) and creates packaged files the solution is missing, limited to <see cref="BoilerplateItems"/>
+    /// when set (packaged paths or folders). Content outside the markers is kept; files that differ without markers are
+    /// reported and left as is. With <see cref="BoilerplateDryRun"/>, only the planned changes and their diffs are shown.
+    /// See <see cref="Tasks.BoilerplateTasks.Sync"/>.
+    /// </summary>
+    Target SyncBoilerplate => d => d
+        .Description("Adopts the newest packaged boilerplate: syncs the anarchy-toolkit blocks and adds missing files")
+        .Executes(() => { BoilerplateTasks.Sync(RootDirectory, BoilerplateItems, BoilerplateDryRun); });
 }

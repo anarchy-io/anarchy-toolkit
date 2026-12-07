@@ -111,10 +111,10 @@ Every project carries its own `<Version>`. A `ProjectReference` between toolkit 
 ### Upgrading dependencies
 
 ```bash
-make upgrade_dependencies  # bump centrally managed package versions (dotnet-outdated)
+make upgrade_dependencies  # bump centrally managed package versions
 ```
 
-Upgrades ask for confirmation. `LOCK=Major` (the default), `Minor` or `None` controls the version lock; in non-interactive use, `INSTALL_TOOL=true` and `UPGRADE=true` explicitly permit installing the tool and applying upgrades. The upgrade also updates literal, unconditional versions in the root `Directory.Packages.props` for outdated transitive dependencies, then restores the solution to catch incompatible pins. Explicit version ranges, conditional versions and nested central files may need manual updates if the restore fails. Review all changes before committing.
+`UpgradeDependencies` is powered by [dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated), embedded as a library: no global tool is installed. Upgrades ask for confirmation. `LOCK=Major` (the default), `Minor` or `None` controls the version lock; in non-interactive use, `UPGRADE=true` explicitly permits applying upgrades (`INSTALL_TOOL` is deprecated and ignored). The upgrade also updates literal, unconditional versions in the root `Directory.Packages.props` for outdated transitive dependencies, then restores the solution to catch incompatible pins. Explicit version ranges, conditional versions and nested central files may need manual updates if the restore fails. Review all changes before committing.
 
 ## Repository layout
 
