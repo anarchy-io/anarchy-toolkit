@@ -9,6 +9,7 @@
   "build.treatWarningsAsErrors": true,
   "tests.commonProject": "Common",
   "tests.kindAliases": [],
+  "boilerplate.preserve": [],
   "docker.composeFile": "docker/docker-compose.yml",
   "docker.waitFor": [],
   "docker.waitForHealthy": false,
