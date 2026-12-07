@@ -1,5 +1,21 @@
 ## Releases
 
+### 8.3.0
+
+- feat(Automation): Embed dotnet-outdated and add boilerplate synchronization
+  > `DependencyUpgrader` finds and upgrades outdated packages with `DotNetOutdatedTool.Core`, the library behind [dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated), so no global tool is needed; central transitive pins are still upgraded in `Directory.Packages.props`. Every NuGet client library is pinned to 8.0.0 to stay aligned with `NuGet.Packaging`.
+  >
+  > `BoilerplateSync` brings an existing solution's boilerplate up to date by rewriting only the content between the anarchy-toolkit markers and creating missing packaged files, exposed through the new `make boilerplate_sync` target. `FileHelper.ExistingEntryPath` no longer fails when the directory is missing, which broke boilerplate comparisons for solutions lacking a packaged folder.
+- feat(Automation.Build): Upgrade dependencies without the global tool and sync boilerplate
+  > `UpgradeDependencies` now runs on the embedded dotnet-outdated library through `DependencyUpgrader` instead of installing and invoking the global `dotnet-outdated-tool`; `--dependency-install-tool` (`INSTALL_TOOL`) is obsolete and ignored with a warning. The tests faking the global tool are replaced by unit tests of the upgrader.
+  >
+  > The new `SyncBoilerplate` target lets a solution adopt the newest packaged boilerplate after the initial bootstrap, rewriting the anarchy-toolkit blocks and adding missing files, with a dry-run mode.
+- feat(Automation.Build.Cli): Add self-upgrade and the upgrade command
+  > Each command first checks the tool's NuGet sources for a newer `anarchy-toolkit` and offers to update, not now, or ignore that version (remembered under `$DOTNET_CLI_HOME/.dotnet/anarchy-toolkit`). Accepting updates the global, tool-path or local tool and re-runs the command; lookup failures only print a short note, and CI or `ANARCHY_TOOLKIT_NO_UPDATE_CHECK=1` skip the check.
+  >
+  > `anarchy-toolkit upgrade` lists newer `Anarchy.Toolkit.*` packages through the embedded dotnet-outdated library, upgrades the selected ones, then offers to re-synchronize the boilerplate's anarchy-toolkit blocks; `--dry-run`, `--yes`, `--skip-packages` and `--skip-boilerplate` control it.
+- chore(release): Bump Automation, Automation.Build and Automation.Build.Cli to 8.3.0
+
 ### 8.2.1
 
 - build(deps): Upgrade AWS SDK, Docfx, identity, Serilog and Sonar dependencies
