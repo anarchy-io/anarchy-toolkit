@@ -34,6 +34,11 @@ public enum ToolMode
     Config,
 
     /// <summary>
+    /// <c>upgrade</c>: upgrade a bootstrapped solution's toolkit packages and re-synchronize its boilerplate.
+    /// </summary>
+    Upgrade,
+
+    /// <summary>
     /// An unknown command or malformed arguments; <see cref="ToolCommand.Error"/> says why.
     /// </summary>
     Invalid

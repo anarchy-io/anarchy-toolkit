@@ -23,6 +23,8 @@ public static class ToolCommandLine
     public const string SkillsUsage = "anarchy-toolkit skills install [--output <solution-directory>] [--preset <path|id[@version]>]...";
     /// <summary>Usage for inspecting packaged boilerplate.</summary>
     public const string BoilerplateUsage = "anarchy-toolkit boilerplate list|show <path>|diff [<path>...]";
+    /// <summary>Usage for upgrading a bootstrapped solution to the latest toolkit.</summary>
+    public const string UpgradeUsage = "anarchy-toolkit upgrade [--yes] [--dry-run] [--skip-packages] [--skip-boilerplate]";
     /// <summary>Flag to scaffold an API without Swagger (<c>Anarchy.Toolkit.Runtime.Web.Swagger</c>).</summary>
     public const string NoSwagger = "--no-swagger";
     /// <summary>Flag to scaffold an API with Swagger, overriding a saved preference.</summary>
@@ -55,6 +57,8 @@ public static class ToolCommandLine
         ["config", ..] => ParseConfig(args.Skip(1).ToArray()),
         ["boilerplate", "--help" or "-h" or "help"] => new ToolCommand(ToolMode.Help),
         ["boilerplate", ..] => ParseBoilerplate(args.Skip(1).ToArray()),
+        ["upgrade", "--help" or "-h" or "help"] => new ToolCommand(ToolMode.Help),
+        ["upgrade", ..] => ParseUpgrade(args.Skip(1).ToArray()),
         [var command, ..] => Invalid($"Unknown command '{command}'.")
     };
 
@@ -475,6 +479,41 @@ public static class ToolCommandLine
             return false;
         }
         return true;
+    }
+
+    private static ToolCommand ParseUpgrade(IReadOnlyList<string> args)
+    {
+        bool yes = false, dryRun = false, skipPackages = false, skipBoilerplate = false;
+        foreach (var arg in args)
+        {
+            switch (arg)
+            {
+                case "--yes" or "-y" when !yes:
+                    yes = true;
+                    break;
+                case "--dry-run" when !dryRun:
+                    dryRun = true;
+                    break;
+                case "--skip-packages" when !skipPackages:
+                    skipPackages = true;
+                    break;
+                case "--skip-boilerplate" when !skipBoilerplate:
+                    skipBoilerplate = true;
+                    break;
+                default:
+                    return Invalid("Usage: " + UpgradeUsage);
+            }
+        }
+
+        return skipPackages && skipBoilerplate
+            ? Invalid("--skip-packages and --skip-boilerplate together leave nothing to upgrade.")
+            : new ToolCommand(ToolMode.Upgrade)
+            {
+                AssumeYes = yes,
+                DryRun = dryRun,
+                SkipPackages = skipPackages,
+                SkipBoilerplate = skipBoilerplate
+            };
     }
 
     private static ToolCommand ParseSkills(IReadOnlyList<string> args)

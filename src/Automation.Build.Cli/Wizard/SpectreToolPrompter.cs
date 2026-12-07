@@ -39,9 +39,10 @@ public sealed class SpectreToolPrompter(IAnsiConsole console) : SpectreWizardPro
             new("anarchy-toolkit boilerplate list", "List packaged boilerplate files."),
             new("anarchy-toolkit boilerplate show <path>", "Print a packaged file."),
             new("anarchy-toolkit boilerplate diff [<path>...]", "Compare solution files with the packaged copies; exit 1 if different."),
+            new("anarchy-toolkit upgrade [--yes] [--dry-run] [--skip-packages] [--skip-boilerplate]", "Upgrade the solution's Anarchy.Toolkit packages and re-synchronize the anarchy-toolkit blocks of its boilerplate."),
             new("anarchy-toolkit [--help]", "Show this help.")
         ],
-        "Existing files are never overwritten. Preferences are saved only when requested. The .NET 10 SDK is required.")
+        "Existing files are never overwritten, except the anarchy-toolkit blocks rewritten by upgrade. Preferences are saved only when requested. The tool checks NuGet for newer versions of itself (set ANARCHY_TOOLKIT_NO_UPDATE_CHECK=1 to skip). The .NET 10 SDK is required.")
     {
         Sections = [
             new("Layout options", "--layout monorepo|single-app|packages, --application-folder <name>, --layering folder|prefix, --layering-layers <JSON array>, --layering-root <path>, --layering-library-root <path>, --layering-application-folders <JSON object>")

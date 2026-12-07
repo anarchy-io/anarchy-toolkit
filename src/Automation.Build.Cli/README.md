@@ -27,6 +27,29 @@ Without a command (or with `--help`), the tool shows its usage. Interactive help
 | `anarchy-toolkit boilerplate list` | Lists the packaged boilerplate files (Makefile, scripts, settings files, agent skills). |
 | `anarchy-toolkit boilerplate show <path>` | Prints a packaged file without installing it. |
 | `anarchy-toolkit boilerplate diff [<path>...]` | Prints a unified diff from the solution's copies to the packaged files (`missing:` or `identical:` otherwise); exits with `1` when any file is missing or differs. Folders such as `scripts` select every file below them. Managed files (`.gitignore`, `.editorconfig`, `Makefile`, `scripts/make/**/*.mk`, `scripts/*.sh`, `nuget.config`) that hold a managed block only compare the block. |
+| `anarchy-toolkit upgrade [--yes] [--dry-run] [--skip-packages] [--skip-boilerplate]` | Brings the solution to the latest Anarchy: lists newer `Anarchy.Toolkit.*` packages and upgrades those you select, then offers to re-synchronize the boilerplate (rewriting only the content between the `anarchy-toolkit` markers and adding missing packaged files). |
+
+## Upgrade
+
+`upgrade` finds the solution from the current directory, restores it and looks up newer `Anarchy.Toolkit.*` versions on
+the solution's NuGet sources with the embedded [dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated)
+library (any version, including a new major). You pick the packages to upgrade; their central versions (or project
+references) are rewritten and the solution is restored, so transitive toolkit packages follow. It then shows the
+boilerplate changes of this tool's version and asks before rewriting the `anarchy-toolkit` blocks and creating missing
+files; files without markers are reported and left alone, and so are the paths listed in the `boilerplate.preserve`
+preference (`anarchy-toolkit config set boilerplate.preserve '["Makefile", "scripts/make/"]'`). `--dry-run` writes nothing; `--yes` applies everything without
+prompting; without a terminal and without `--yes`, nothing is written. Review the diff, then `make compile` and the
+tests, and read the upgraded packages' release notes. Update the tool first so its boilerplate is the newest.
+
+## Self-update
+
+Each command first checks the tool's NuGet sources for a newer `anarchy-toolkit` (a few seconds at most). When there is
+one, you choose **Yes** (update the global, tool-path or local tool and re-run the same command on the new version),
+**Not now**, or **Ignore this version** (remembered in `$DOTNET_CLI_HOME/.dotnet/anarchy-toolkit/settings.json`, the user
+profile when `DOTNET_CLI_HOME` is unset, until a newer version is published). If NuGet cannot be reached, a short note is
+printed and the command continues. Without a terminal, the update command is only printed; on Windows, a global or
+tool-path update is printed rather than run, since the running tool is locked. The check is skipped on CI and when
+`ANARCHY_TOOLKIT_NO_UPDATE_CHECK=1`.
 
 ## Bootstrap
 
