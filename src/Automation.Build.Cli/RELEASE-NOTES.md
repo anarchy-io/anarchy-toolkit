@@ -1,5 +1,11 @@
 ## Releases
 
+### 8.3.1
+
+- build(deps): Upgrade Dapper and xUnit
+  > Upgrades Dapper to 2.1.100, removing the 2.1.79 pin, and xUnit v3 to 4.0.4 with its Visual Studio runner at 4.0.2.
+- chore(release): Bump packages depending on Dapper and xUnit
+
 ### 8.3.0
 
 - feat(Automation): Embed dotnet-outdated and add boilerplate synchronization
