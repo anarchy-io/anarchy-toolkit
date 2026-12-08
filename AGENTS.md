@@ -99,7 +99,7 @@ and ADRs.
 ## Practical notes
 
 - The build that matters is Release with warnings as errors:
-  `dotnet build Anarchy.Toolkit.sln -c Release -p:TreatWarningsAsErrors=true`. Analyzer findings (e.g. xUnit1051: pass
+  `dotnet build Anarchy.Toolkit.sln -c Release`. Analyzer findings (e.g. xUnit1051: pass
   `TestContext.Current.CancellationToken` to calls that accept a token) only show up there.
 - Unit tests run on Microsoft.Testing.Platform: `cd tests/Unit && dotnet run -c Release --no-build -- -class "*MyTest"`
   (or `-namespace "…"`). Their folders mirror the `src/` projects.

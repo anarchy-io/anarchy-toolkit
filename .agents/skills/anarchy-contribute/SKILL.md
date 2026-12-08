@@ -89,7 +89,7 @@ harness constraints and the user's authorized scope still apply.
   applicable targets (for example, `ValidateAgentSkills` alone for skill-only changes):
 
   ```bash
-  dotnet run --project build/_build.csproj -- CheckLayering CheckPackageHierarchy TestUnit --Configuration Release --TreatWarningsAsErrors true
+  dotnet run --project build/_build.csproj -- CheckLayering CheckPackageHierarchy TestUnit --Configuration Release
   ```
 
   `TestUnit` reaches `Compile`, so this includes the Release warnings-as-errors build when needed; do not also run a
