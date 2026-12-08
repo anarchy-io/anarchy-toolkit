@@ -56,6 +56,10 @@ settled, start a fresh session to carry it out; bring only the agreed plan and n
   `Acme.Shop.Library.Core`, `Acme.Shop.Apps.Apis.Orders`). The root is the solution name unless
   `--root-namespace`/`scaffolding.rootNamespace` says otherwise; `--namespace-prefix`/`scaffolding.namespacePrefix`
   puts a prefix before it.
+- Choose test kits by both adopter convenience and transitive dependency cost. `Testing.Core` groups provider-neutral
+  resources for related Core contracts; install provider-specific kits such as `Testing.Db.*`, `Testing.Aws` or
+  `Testing.Kafka` only when those technologies are used in tests. Reference kits from test projects, not shipped apps.
+  See the [package and telemetry recipe](references/packages-and-telemetry.md) and [Testing convention](https://anarchy-io.github.io/anarchy-toolkit/conventions/testing.html).
 - A company layer plugs in without forking: environment names through `AppEnvironments.Configure` in the entry point's
   host-builder hook, services registered before the toolkit modules (they use `TryAdd`), health contract through
   `IHealthResponseWriter`, telemetry through `ICoreTelemetry`/`IMetricRecorder`. See

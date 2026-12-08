@@ -35,3 +35,4 @@ Architectural decision records, in reading order: architecture and code organiza
 | [0011](0011-fallout-build.md) | [Fallout](https://fallout.build/) for the build, without deployment components |
 | [0012](0012-optional-automation-preferences.md) | Optional automation preferences, precedence and stable public defaults |
 | [0013](0013-solution-scaffolding.md) | What a bootstrapped solution contains |
+| [0014](0014-testing-kit-distribution.md) | Balance test-kit package boundaries by dependency profile |
