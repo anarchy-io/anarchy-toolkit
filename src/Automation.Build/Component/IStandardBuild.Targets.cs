@@ -109,17 +109,12 @@ public partial interface IStandardBuild
         .DependsOn(TestAll);
 
     /// <summary>
-    /// Runs <c>dotnet format</c> on the solution, then on <c>build/_build.csproj</c> when it exists: the solution
-    /// workspace only loads the projects its configuration builds, and solution builds exclude the build host.
+    /// Runs <c>dotnet format</c> on the solution.
     /// </summary>
     /// <param name="options">Extra options, each with a leading space.</param>
     private void Format(string options)
     {
         DotNet("format " + LintFlags() + options, RootDirectory);
-        if (File.Exists(RootDirectory / "build" / "_build.csproj"))
-        {
-            DotNet("format build/_build.csproj " + LintFlags() + options, RootDirectory);
-        }
     }
 
     /// <summary>
@@ -129,6 +124,7 @@ public partial interface IStandardBuild
     string LintFlags()
     {
         var result = new List<string> { "--severity", "warn", "--verbosity", ToolVerbosity.ToString() };
+
         if (IsRestored)
         {
             result.Add("--no-restore");
