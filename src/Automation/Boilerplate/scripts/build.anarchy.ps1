@@ -23,7 +23,7 @@ Write-Subtitle 'Reload environment variables:'
 if ($env:ANARCHY_RELOAD_ENV -eq 'false') {
     Write-Host 'Skipping reloading as ANARCHY_RELOAD_ENV is set to false...' -ForegroundColor Yellow
 }
-elseif ($IsWindows -or $PSVersionTable.PSEdition -eq 'Desktop') {
+elseif ($PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows) {
     $machine = [Environment]::GetEnvironmentVariable('PATH', 'Machine')
     $user = [Environment]::GetEnvironmentVariable('PATH', 'User')
     $env:PATH = (@($env:PATH, $user, $machine) | Where-Object { $_ }) -join [IO.Path]::PathSeparator
