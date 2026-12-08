@@ -1,6 +1,8 @@
 using Anarchy.Toolkit.Core.Events.Envelopes;
+using Anarchy.Toolkit.Core.Extensions.System;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Entity.MessageBroker;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker.Exceptions;
+using Anarchy.Toolkit.Testing.Core.Messaging.Fixture;
 using Anarchy.Toolkit.Testing.Helpers.Tests;
 using Anarchy.Toolkit.Tests.Unit.Core.Events.Dummy;
 using Anarchy.Toolkit.Tests.Unit.Core.Events.Fixture;
@@ -14,7 +16,7 @@ public class EventEnvelopeParserTest
     [Fact]
     public async Task FromInboundMessage_ForEvent_WhenPayloadIsInvalid_ThrowsException()
     {
-        var fixtureInboundMessage = new InboundMessageFixture().Build();
+        var fixtureInboundMessage = new InboundMessageFixture().Build(message: "{");
 
         var result = async () =>
             await new EventEnvelopeParser<InboundMessage, DomainEventEnvelope>().FromInboundMessage(fixtureInboundMessage);
@@ -25,8 +27,8 @@ public class EventEnvelopeParserTest
     [Fact]
     public async Task FromInboundMessage_ForEvent_WhenPayloadIsValid_ReturnsValidEvent()
     {
-        var fixtureEvent = new DomainEventEnvelopeFixture().Build();
-        var fixtureInboundMessage = new InboundMessageFixture(fixtureEvent).Build();
+        var fixtureEvent = DummyDomainEventEnvelopeFixture.CreateForReadyOrder();
+        var fixtureInboundMessage = new InboundMessageFixture().Build(message: fixtureEvent.ToJson());
 
         var result =
             await new EventEnvelopeParser<InboundMessage, DomainEventEnvelope>().FromInboundMessage(fixtureInboundMessage);
@@ -43,7 +45,7 @@ public class EventEnvelopeParserTest
     [Fact]
     public async Task FromInboundMessage_WithPersistedDomainEvent_WhenPayloadIsInvalid_ThrowsException()
     {
-        var fixtureInboundMessage = new InboundMessageFixture().Build();
+        var fixtureInboundMessage = new InboundMessageFixture().Build(message: "{");
 
         var result = async () =>
             await new EventEnvelopeParser<InboundMessage, PersistedDomainEvent>().FromInboundMessage(fixtureInboundMessage);
@@ -60,7 +62,7 @@ public class EventEnvelopeParserTest
             TestHelper.RandomId("Test.AggregateId"),
             DummyTypeEvent.DummyOrderCreated,
             time: TestHelper.LowPrecisionNow());
-        var fixtureInboundMessage = new InboundMessageFixture(fixtureEvent).Build();
+        var fixtureInboundMessage = new InboundMessageFixture().Build(message: fixtureEvent.ToJson());
 
         var result =
             await new EventEnvelopeParser<InboundMessage, PersistedDomainEvent>().FromInboundMessage(fixtureInboundMessage);

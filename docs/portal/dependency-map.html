@@ -147,8 +147,8 @@ pre.mermaid { margin: 0; font-family: var(--font-sans); }
   <a href="https://fallout.build/">Fallout Build</a>. Dependencies only point
   down the layers: Core &lt; Infrastructure &lt; Bootstrap &lt; Runtime &lt; Automation.</p>
   <ul class="stats">
-    <li><strong>59</strong> projects</li>
-    <li><strong>192</strong> references</li>
+    <li><strong>60</strong> projects</li>
+    <li><strong>197</strong> references</li>
     <li class=""><strong>0</strong> layering violations</li>
   </ul>
 </header>
@@ -159,7 +159,7 @@ pre.mermaid { margin: 0; font-family: var(--font-sans); }
   <div class="explorer" data-view="overview">
     <div class="overview">
       <svg class="onion" viewBox="0 0 360 360" width="360" height="360" role="group" aria-label="Layers from the innermost (Core) to the outermost (Automation)"><g class="ring" data-group="Automation" data-zoom="1" role="button" tabindex="0" aria-label="Zoom into Automation: 3 projects"><path d="M5 180 a175 175 0 1 0 350 0 a175 175 0 1 0 -350 0 Z M40 180 a140 140 0 1 0 280 0 a140 140 0 1 0 -280 0 Z" fill-rule="evenodd" fill="var(--series-4)"><title>Automation: 3 projects</title></path><circle cx="180" cy="180" r="175" fill="none" stroke="var(--series-4)" stroke-width="2"/></g><g class="ring" data-group="Runtime" data-zoom="1.25" role="button" tabindex="0" aria-label="Zoom into Runtime: 12 projects"><path d="M40 180 a140 140 0 1 0 280 0 a140 140 0 1 0 -280 0 Z M75 180 a105 105 0 1 0 210 0 a105 105 0 1 0 -210 0 Z" fill-rule="evenodd" fill="var(--series-3)"><title>Runtime: 12 projects</title></path><circle cx="180" cy="180" r="140" fill="none" stroke="var(--series-3)" stroke-width="2"/></g><g class="ring" data-group="Bootstrap" data-zoom="1.67" role="button" tabindex="0" aria-label="Zoom into Bootstrap: 2 projects"><path d="M75 180 a105 105 0 1 0 210 0 a105 105 0 1 0 -210 0 Z M110 180 a70 70 0 1 0 140 0 a70 70 0 1 0 -140 0 Z" fill-rule="evenodd" fill="var(--series-2)"><title>Bootstrap: 2 projects</title></path><circle cx="180" cy="180" r="105" fill="none" stroke="var(--series-2)" stroke-width="2"/></g><g class="ring" data-group="Infrastructure" data-zoom="2.5" role="button" tabindex="0" aria-label="Zoom into Infrastructure: 16 projects"><path d="M110 180 a70 70 0 1 0 140 0 a70 70 0 1 0 -140 0 Z M145 180 a35 35 0 1 0 70 0 a35 35 0 1 0 -70 0 Z" fill-rule="evenodd" fill="var(--series-1)"><title>Infrastructure: 16 projects</title></path><circle cx="180" cy="180" r="70" fill="none" stroke="var(--series-1)" stroke-width="2"/></g><g class="ring" data-group="Core" data-zoom="5" role="button" tabindex="0" aria-label="Zoom into Core: 6 projects"><path d="M145 180 a35 35 0 1 0 70 0 a35 35 0 1 0 -70 0 Z" fill-rule="evenodd" fill="var(--series-0)"><title>Core: 6 projects</title></path><circle cx="180" cy="180" r="35" fill="none" stroke="var(--series-0)" stroke-width="2"/></g><text x="180" y="26.5" text-anchor="middle">Automation (3)</text><text x="180" y="61.5" text-anchor="middle">Runtime (12)</text><text x="180" y="96.5" text-anchor="middle">Bootstrap (2)</text><text x="180" y="131.5" text-anchor="middle">Infrastructure (16)</text><text x="180" y="184" text-anchor="middle">Core (6)</text></svg>
-      <p class="muted">Outside the chain: <button type="button" data-group="Samples">Samples (7)</button> <button type="button" data-group="Testing">Testing (10)</button> <button type="button" data-group="Tests">Tests (3)</button></p>
+      <p class="muted">Outside the chain: <button type="button" data-group="Samples">Samples (7)</button> <button type="button" data-group="Testing">Testing (11)</button> <button type="button" data-group="Tests">Tests (3)</button></p>
     </div>
     <div class="detail">
       <div class="detail-head"><button type="button" class="back">← All layers</button><h3></h3></div>
@@ -167,7 +167,7 @@ pre.mermaid { margin: 0; font-family: var(--font-sans); }
     </div>
   </div>
   <ul class="legend"><li><span class="swatch" style="background: var(--series-0)"></span>Core</li><li><span class="swatch" style="background: var(--series-1)"></span>Infrastructure</li><li><span class="swatch" style="background: var(--series-2)"></span>Bootstrap</li><li><span class="swatch" style="background: var(--series-3)"></span>Runtime</li><li><span class="swatch" style="background: var(--series-4)"></span>Automation</li><li><span class="swatch" style="background: var(--series-5)"></span>Samples</li><li><span class="swatch" style="background: var(--series-6)"></span>Testing</li><li><span class="swatch" style="background: var(--series-7)"></span>Tests</li></ul>
-  <div class="table-wrap"><table><thead><tr><th>Group</th><th class="num">Projects</th><th class="num">Files</th><th class="num">Lines</th><th class="num">Share</th><th>Projects</th></tr></thead><tbody><tr><td>Core</td><td class="num">6</td><td class="num">167</td><td class="num">6,862</td><td class="num">8.1%</td><td><code>Core</code>, <code>Core.Events</code>, <code>Core.Health</code>, <code>Core.Messaging.Abstractions</code>, <code>Core.Persistence.Abstractions</code>, <code>Core.Telemetry</code></td></tr><tr><td>Infrastructure</td><td class="num">16</td><td class="num">201</td><td class="num">9,620</td><td class="num">11.3%</td><td><code>Infrastructure.Caching</code>, <code>Infrastructure.Caching.DynamoDb</code>, <code>Infrastructure.Caching.Redis</code>, <code>Infrastructure.CorrelationId</code>, <code>Infrastructure.Http</code>, <code>Infrastructure.Http.Msal</code>, <code>Infrastructure.Messaging.Aws</code>, <code>Infrastructure.Messaging.CloudEvents</code>, <code>Infrastructure.Messaging.Kafka</code>, <code>Infrastructure.Persistence.Db</code>, <code>Infrastructure.Persistence.Db.Events</code>, <code>Infrastructure.Persistence.Db.Mysql</code>, <code>Infrastructure.Persistence.Db.Oracle</code>, <code>Infrastructure.Persistence.Db.Postgres</code>, <code>Infrastructure.Telemetry.Serilog</code>, <code>Infrastructure.Telemetry.StatsD</code></td></tr><tr><td>Bootstrap</td><td class="num">2</td><td class="num">40</td><td class="num">1,506</td><td class="num">1.8%</td><td><code>Bootstrap</code>, <code>Bootstrap.Aws</code></td></tr><tr><td>Runtime</td><td class="num">12</td><td class="num">191</td><td class="num">11,978</td><td class="num">14.1%</td><td><code>Runtime</code>, <code>Runtime.Aws</code>, <code>Runtime.Cli</code>, <code>Runtime.Web</code>, <code>Runtime.Web.Aws</code>, <code>Runtime.Web.GraphQL</code>, <code>Runtime.Web.MockServer</code>, <code>Runtime.Web.MockServer.Ui</code>, <code>Runtime.Web.Swagger</code>, <code>Runtime.Web.Ui</code>, <code>Runtime.Workers</code>, <code>Runtime.Workers.Caching</code></td></tr><tr><td>Automation</td><td class="num">3</td><td class="num">198</td><td class="num">18,958</td><td class="num">22.3%</td><td><code>Automation</code>, <code>Automation.Build</code>, <code>Automation.Build.Cli</code></td></tr><tr><td>Samples <span class="muted">(outside)</span></td><td class="num">7</td><td class="num">65</td><td class="num">1,839</td><td class="num">2.2%</td><td><code>Samples.Api</code>, <code>Samples.Examples</code>, <code>Samples.Job</code>, <code>Samples.MockServer</code>, <code>Samples.Testing</code>, <code>Samples.Ui</code>, <code>Samples.Worker</code></td></tr><tr><td>Testing <span class="muted">(outside)</span></td><td class="num">10</td><td class="num">53</td><td class="num">4,881</td><td class="num">5.7%</td><td><code>Testing</code>, <code>Testing.Aws</code>, <code>Testing.Db</code>, <code>Testing.Db.Mysql</code>, <code>Testing.Db.Oracle</code>, <code>Testing.Db.Postgres</code>, <code>Testing.Kafka</code>, <code>Testing.MockServer</code>, <code>Testing.Runtime.Web</code>, <code>Testing.Runtime.Web.Aws</code></td></tr><tr><td>Tests <span class="muted">(outside)</span></td><td class="num">3</td><td class="num">308</td><td class="num">29,269</td><td class="num">34.5%</td><td><code>EndToEnd</code>, <code>Integration</code>, <code>Unit</code></td></tr></tbody></table></div>
+  <div class="table-wrap"><table><thead><tr><th>Group</th><th class="num">Projects</th><th class="num">Files</th><th class="num">Lines</th><th class="num">Share</th><th>Projects</th></tr></thead><tbody><tr><td>Core</td><td class="num">6</td><td class="num">167</td><td class="num">6,862</td><td class="num">8%</td><td><code>Core</code>, <code>Core.Events</code>, <code>Core.Health</code>, <code>Core.Messaging.Abstractions</code>, <code>Core.Persistence.Abstractions</code>, <code>Core.Telemetry</code></td></tr><tr><td>Infrastructure</td><td class="num">16</td><td class="num">201</td><td class="num">9,620</td><td class="num">11.2%</td><td><code>Infrastructure.Caching</code>, <code>Infrastructure.Caching.DynamoDb</code>, <code>Infrastructure.Caching.Redis</code>, <code>Infrastructure.CorrelationId</code>, <code>Infrastructure.Http</code>, <code>Infrastructure.Http.Msal</code>, <code>Infrastructure.Messaging.Aws</code>, <code>Infrastructure.Messaging.CloudEvents</code>, <code>Infrastructure.Messaging.Kafka</code>, <code>Infrastructure.Persistence.Db</code>, <code>Infrastructure.Persistence.Db.Events</code>, <code>Infrastructure.Persistence.Db.Mysql</code>, <code>Infrastructure.Persistence.Db.Oracle</code>, <code>Infrastructure.Persistence.Db.Postgres</code>, <code>Infrastructure.Telemetry.Serilog</code>, <code>Infrastructure.Telemetry.StatsD</code></td></tr><tr><td>Bootstrap</td><td class="num">2</td><td class="num">40</td><td class="num">1,506</td><td class="num">1.8%</td><td><code>Bootstrap</code>, <code>Bootstrap.Aws</code></td></tr><tr><td>Runtime</td><td class="num">12</td><td class="num">191</td><td class="num">11,978</td><td class="num">13.9%</td><td><code>Runtime</code>, <code>Runtime.Aws</code>, <code>Runtime.Cli</code>, <code>Runtime.Web</code>, <code>Runtime.Web.Aws</code>, <code>Runtime.Web.GraphQL</code>, <code>Runtime.Web.MockServer</code>, <code>Runtime.Web.MockServer.Ui</code>, <code>Runtime.Web.Swagger</code>, <code>Runtime.Web.Ui</code>, <code>Runtime.Workers</code>, <code>Runtime.Workers.Caching</code></td></tr><tr><td>Automation</td><td class="num">3</td><td class="num">198</td><td class="num">18,990</td><td class="num">22.1%</td><td><code>Automation</code>, <code>Automation.Build</code>, <code>Automation.Build.Cli</code></td></tr><tr><td>Samples <span class="muted">(outside)</span></td><td class="num">7</td><td class="num">65</td><td class="num">1,839</td><td class="num">2.1%</td><td><code>Samples.Api</code>, <code>Samples.Examples</code>, <code>Samples.Job</code>, <code>Samples.MockServer</code>, <code>Samples.Testing</code>, <code>Samples.Ui</code>, <code>Samples.Worker</code></td></tr><tr><td>Testing <span class="muted">(outside)</span></td><td class="num">11</td><td class="num">73</td><td class="num">5,646</td><td class="num">6.6%</td><td><code>Testing</code>, <code>Testing.Aws</code>, <code>Testing.Core</code>, <code>Testing.Db</code>, <code>Testing.Db.Mysql</code>, <code>Testing.Db.Oracle</code>, <code>Testing.Db.Postgres</code>, <code>Testing.Kafka</code>, <code>Testing.MockServer</code>, <code>Testing.Runtime.Web</code>, <code>Testing.Runtime.Web.Aws</code></td></tr><tr><td>Tests <span class="muted">(outside)</span></td><td class="num">3</td><td class="num">320</td><td class="num">29,596</td><td class="num">34.4%</td><td><code>EndToEnd</code>, <code>Integration</code>, <code>Unit</code></td></tr></tbody></table></div>
 </section>
 
 <section>
@@ -225,17 +225,18 @@ flowchart RL
   p45[&quot;Samples.Worker&quot;]:::c5
   p46[&quot;Testing&quot;]:::c6
   p47[&quot;Testing.Aws&quot;]:::c6
-  p48[&quot;Testing.Db&quot;]:::c6
-  p49[&quot;Testing.Db.Mysql&quot;]:::c6
-  p50[&quot;Testing.Db.Oracle&quot;]:::c6
-  p51[&quot;Testing.Db.Postgres&quot;]:::c6
-  p52[&quot;Testing.Kafka&quot;]:::c6
-  p53[&quot;Testing.MockServer&quot;]:::c6
-  p54[&quot;Testing.Runtime.Web&quot;]:::c6
-  p55[&quot;Testing.Runtime.Web.Aws&quot;]:::c6
-  p56[&quot;EndToEnd&quot;]:::c7
-  p57[&quot;Integration&quot;]:::c7
-  p58[&quot;Unit&quot;]:::c7
+  p48[&quot;Testing.Core&quot;]:::c6
+  p49[&quot;Testing.Db&quot;]:::c6
+  p50[&quot;Testing.Db.Mysql&quot;]:::c6
+  p51[&quot;Testing.Db.Oracle&quot;]:::c6
+  p52[&quot;Testing.Db.Postgres&quot;]:::c6
+  p53[&quot;Testing.Kafka&quot;]:::c6
+  p54[&quot;Testing.MockServer&quot;]:::c6
+  p55[&quot;Testing.Runtime.Web&quot;]:::c6
+  p56[&quot;Testing.Runtime.Web.Aws&quot;]:::c6
+  p57[&quot;EndToEnd&quot;]:::c7
+  p58[&quot;Integration&quot;]:::c7
+  p59[&quot;Unit&quot;]:::c7
   p36 --&gt; p0
   p37 --&gt; p36
   p37 --&gt; p20
@@ -250,10 +251,10 @@ flowchart RL
   p3 --&gt; p0
   p4 --&gt; p0
   p5 --&gt; p0
-  p56 --&gt; p37
-  p56 --&gt; p38
-  p56 --&gt; p30
-  p56 --&gt; p46
+  p57 --&gt; p37
+  p57 --&gt; p38
+  p57 --&gt; p30
+  p57 --&gt; p46
   p6 --&gt; p2
   p6 --&gt; p5
   p7 --&gt; p6
@@ -276,14 +277,14 @@ flowchart RL
   p20 --&gt; p5
   p20 --&gt; p9
   p21 --&gt; p5
-  p57 --&gt; p37
-  p57 --&gt; p7
-  p57 --&gt; p8
-  p57 --&gt; p16
-  p57 --&gt; p21
-  p57 --&gt; p35
-  p57 --&gt; p39
-  p57 --&gt; p47
+  p58 --&gt; p37
+  p58 --&gt; p7
+  p58 --&gt; p8
+  p58 --&gt; p16
+  p58 --&gt; p21
+  p58 --&gt; p35
+  p58 --&gt; p39
+  p58 --&gt; p47
   p24 --&gt; p22
   p25 --&gt; p23
   p25 --&gt; p24
@@ -320,8 +321,8 @@ flowchart RL
   p43 --&gt; p42
   p43 --&gt; p44
   p43 --&gt; p45
-  p43 --&gt; p53
-  p43 --&gt; p55
+  p43 --&gt; p54
+  p43 --&gt; p56
   p44 --&gt; p33
   p45 --&gt; p23
   p45 --&gt; p24
@@ -330,42 +331,45 @@ flowchart RL
   p47 --&gt; p23
   p47 --&gt; p12
   p47 --&gt; p46
-  p48 --&gt; p22
-  p48 --&gt; p15
-  p49 --&gt; p17
-  p49 --&gt; p46
-  p49 --&gt; p48
-  p50 --&gt; p18
+  p48 --&gt; p1
+  p48 --&gt; p2
+  p49 --&gt; p22
+  p49 --&gt; p15
+  p50 --&gt; p17
   p50 --&gt; p46
-  p50 --&gt; p48
-  p51 --&gt; p19
+  p50 --&gt; p49
+  p51 --&gt; p18
   p51 --&gt; p46
-  p51 --&gt; p48
-  p52 --&gt; p14
-  p53 --&gt; p30
-  p53 --&gt; p46
-  p54 --&gt; p27
+  p51 --&gt; p49
+  p52 --&gt; p19
+  p52 --&gt; p46
+  p52 --&gt; p49
+  p53 --&gt; p14
+  p54 --&gt; p30
   p54 --&gt; p46
-  p55 --&gt; p28
-  p55 --&gt; p54
-  p58 --&gt; p37
-  p58 --&gt; p38
-  p58 --&gt; p7
-  p58 --&gt; p8
-  p58 --&gt; p13
-  p58 --&gt; p16
-  p58 --&gt; p18
-  p58 --&gt; p19
-  p58 --&gt; p21
-  p58 --&gt; p25
-  p58 --&gt; p31
-  p58 --&gt; p32
-  p58 --&gt; p35
-  p58 --&gt; p47
-  p58 --&gt; p49
-  p58 --&gt; p52
-  p58 --&gt; p53
-  p58 --&gt; p55
+  p55 --&gt; p27
+  p55 --&gt; p46
+  p56 --&gt; p28
+  p56 --&gt; p55
+  p59 --&gt; p37
+  p59 --&gt; p38
+  p59 --&gt; p7
+  p59 --&gt; p8
+  p59 --&gt; p13
+  p59 --&gt; p16
+  p59 --&gt; p18
+  p59 --&gt; p19
+  p59 --&gt; p21
+  p59 --&gt; p25
+  p59 --&gt; p31
+  p59 --&gt; p32
+  p59 --&gt; p35
+  p59 --&gt; p47
+  p59 --&gt; p48
+  p59 --&gt; p50
+  p59 --&gt; p53
+  p59 --&gt; p54
+  p59 --&gt; p56
   classDef c0 stroke:#FF751F,stroke-width:2px
   classDef c1 stroke:#2F6FD0,stroke-width:2px
   classDef c2 stroke:#1A9E6E,stroke-width:2px
@@ -486,7 +490,7 @@ flowchart RL
   classDef c5 stroke:#C2417A,stroke-width:2px
   classDef c6 stroke:#0F8A9E,stroke-width:2px
   classDef c7 stroke:#5C5C66,stroke-width:2px
-</pre></div><div class="table-wrap"><table><thead><tr><th>Project</th><th class="num">Lines</th><th>References in Automation</th><th>Referenced by in Automation</th><th>References elsewhere</th></tr></thead><tbody><tr><td><code>Automation</code></td><td class="num">11,441</td><td>—</td><td><code>Automation.Build</code>, <code>Automation.Build.Cli</code></td><td><code>Core</code> <span class="muted">(Core)</span></td></tr><tr><td><code>Automation.Build</code></td><td class="num">4,076</td><td><code>Automation</code></td><td>—</td><td><code>Infrastructure.Telemetry.Serilog</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Automation.Build.Cli</code></td><td class="num">3,441</td><td><code>Automation</code></td><td>—</td><td><code>Runtime.Cli</code> <span class="muted">(Runtime)</span></td></tr></tbody></table></div></template>
+</pre></div><div class="table-wrap"><table><thead><tr><th>Project</th><th class="num">Lines</th><th>References in Automation</th><th>Referenced by in Automation</th><th>References elsewhere</th></tr></thead><tbody><tr><td><code>Automation</code></td><td class="num">11,464</td><td>—</td><td><code>Automation.Build</code>, <code>Automation.Build.Cli</code></td><td><code>Core</code> <span class="muted">(Core)</span></td></tr><tr><td><code>Automation.Build</code></td><td class="num">4,079</td><td><code>Automation</code></td><td>—</td><td><code>Infrastructure.Telemetry.Serilog</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Automation.Build.Cli</code></td><td class="num">3,447</td><td><code>Automation</code></td><td>—</td><td><code>Runtime.Cli</code> <span class="muted">(Runtime)</span></td></tr></tbody></table></div></template>
 <template data-group="Samples"><p class="muted">7 projects, 6 references between them.</p><div class="graph"><pre class="mermaid">flowchart RL
   p0[&quot;Samples.Api&quot;]:::c5
   p1[&quot;Samples.Examples&quot;]:::c5
@@ -510,7 +514,7 @@ flowchart RL
   classDef c6 stroke:#0F8A9E,stroke-width:2px
   classDef c7 stroke:#5C5C66,stroke-width:2px
 </pre></div><div class="table-wrap"><table><thead><tr><th>Project</th><th class="num">Lines</th><th>References in Samples</th><th>Referenced by in Samples</th><th>References elsewhere</th></tr></thead><tbody><tr><td><code>Samples.Api</code></td><td class="num">122</td><td>—</td><td><code>Samples.Testing</code></td><td><code>Infrastructure.Persistence.Db.Mysql</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Oracle</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Postgres</code> <span class="muted">(Infrastructure)</span>, <code>Runtime.Web.Aws</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.Swagger</code> <span class="muted">(Runtime)</span></td></tr><tr><td><code>Samples.Examples</code></td><td class="num">597</td><td>—</td><td><code>Samples.Testing</code></td><td><code>Bootstrap</code> <span class="muted">(Bootstrap)</span>, <code>Core.Persistence.Abstractions</code> <span class="muted">(Core)</span>, <code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Telemetry.Serilog</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Samples.Job</code></td><td class="num">101</td><td>—</td><td><code>Samples.Testing</code></td><td><code>Runtime.Aws</code> <span class="muted">(Runtime)</span></td></tr><tr><td><code>Samples.MockServer</code></td><td class="num">59</td><td>—</td><td><code>Samples.Testing</code></td><td><code>Runtime.Web.MockServer.Ui</code> <span class="muted">(Runtime)</span></td></tr><tr><td><code>Samples.Testing</code></td><td class="num">525</td><td><code>Samples.Api</code>, <code>Samples.Examples</code>, <code>Samples.Job</code>, <code>Samples.MockServer</code>, <code>Samples.Ui</code>, <code>Samples.Worker</code></td><td>—</td><td><code>Testing</code> <span class="muted">(Testing)</span>, <code>Testing.MockServer</code> <span class="muted">(Testing)</span>, <code>Testing.Runtime.Web</code> <span class="muted">(Testing)</span>, <code>Testing.Runtime.Web.Aws</code> <span class="muted">(Testing)</span></td></tr><tr><td><code>Samples.Ui</code></td><td class="num">358</td><td>—</td><td><code>Samples.Testing</code></td><td><code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Runtime.Web.Ui</code> <span class="muted">(Runtime)</span></td></tr><tr><td><code>Samples.Worker</code></td><td class="num">77</td><td>—</td><td><code>Samples.Testing</code></td><td><code>Bootstrap.Aws</code> <span class="muted">(Bootstrap)</span>, <code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Runtime</code> <span class="muted">(Runtime)</span>, <code>Runtime.Workers</code> <span class="muted">(Runtime)</span></td></tr></tbody></table></div></template>
-<template data-group="Testing"><p class="muted">10 projects, 10 references between them.</p><div class="graph"><pre class="mermaid">flowchart RL
+<template data-group="Testing"><p class="muted">11 projects, 10 references between them.</p><div class="graph"><pre class="mermaid">flowchart RL
   p0[&quot;Testing&quot;]:::c6
   p1[&quot;Testing.Aws&quot;]:::c6
   p2[&quot;Testing.Db&quot;]:::c6
@@ -538,8 +542,8 @@ flowchart RL
   classDef c5 stroke:#C2417A,stroke-width:2px
   classDef c6 stroke:#0F8A9E,stroke-width:2px
   classDef c7 stroke:#5C5C66,stroke-width:2px
-</pre></div><p>Not referencing or referenced by the others: <code>Testing.Kafka</code>.</p><div class="table-wrap"><table><thead><tr><th>Project</th><th class="num">Lines</th><th>References in Testing</th><th>Referenced by in Testing</th><th>References elsewhere</th></tr></thead><tbody><tr><td><code>Testing</code></td><td class="num">1,240</td><td>—</td><td><code>Testing.Aws</code>, <code>Testing.Db.Mysql</code>, <code>Testing.Db.Oracle</code>, <code>Testing.Db.Postgres</code>, <code>Testing.MockServer</code>, <code>Testing.Runtime.Web</code></td><td><code>Bootstrap</code> <span class="muted">(Bootstrap)</span>, <code>Core</code> <span class="muted">(Core)</span>, <code>Core.Telemetry</code> <span class="muted">(Core)</span></td></tr><tr><td><code>Testing.Aws</code></td><td class="num">826</td><td><code>Testing</code></td><td>—</td><td><code>Bootstrap.Aws</code> <span class="muted">(Bootstrap)</span>, <code>Infrastructure.Messaging.Aws</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Db</code></td><td class="num">115</td><td>—</td><td><code>Testing.Db.Mysql</code>, <code>Testing.Db.Oracle</code>, <code>Testing.Db.Postgres</code></td><td><code>Bootstrap</code> <span class="muted">(Bootstrap)</span>, <code>Infrastructure.Persistence.Db</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Db.Mysql</code></td><td class="num">289</td><td><code>Testing</code>, <code>Testing.Db</code></td><td>—</td><td><code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Persistence.Db.Mysql</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Db.Oracle</code></td><td class="num">342</td><td><code>Testing</code>, <code>Testing.Db</code></td><td>—</td><td><code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Persistence.Db.Oracle</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Db.Postgres</code></td><td class="num">341</td><td><code>Testing</code>, <code>Testing.Db</code></td><td>—</td><td><code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Persistence.Db.Postgres</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Kafka</code></td><td class="num">61</td><td>—</td><td>—</td><td><code>Infrastructure.Messaging.Kafka</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.MockServer</code></td><td class="num">678</td><td><code>Testing</code></td><td>—</td><td><code>Runtime.Web.MockServer</code> <span class="muted">(Runtime)</span></td></tr><tr><td><code>Testing.Runtime.Web</code></td><td class="num">317</td><td><code>Testing</code></td><td><code>Testing.Runtime.Web.Aws</code></td><td><code>Runtime.Web</code> <span class="muted">(Runtime)</span></td></tr><tr><td><code>Testing.Runtime.Web.Aws</code></td><td class="num">672</td><td><code>Testing.Runtime.Web</code></td><td>—</td><td><code>Runtime.Web.Aws</code> <span class="muted">(Runtime)</span></td></tr></tbody></table></div></template>
-<template data-group="Tests"><p class="muted">3 projects, 0 references between them.</p><p>None of them reference each other: <code>EndToEnd</code>, <code>Integration</code>, <code>Unit</code>.</p><div class="table-wrap"><table><thead><tr><th>Project</th><th class="num">Lines</th><th>References in Tests</th><th>Referenced by in Tests</th><th>References elsewhere</th></tr></thead><tbody><tr><td><code>EndToEnd</code></td><td class="num">1,534</td><td>—</td><td>—</td><td><code>Automation.Build</code> <span class="muted">(Automation)</span>, <code>Automation.Build.Cli</code> <span class="muted">(Automation)</span>, <code>Runtime.Web.MockServer</code> <span class="muted">(Runtime)</span>, <code>Testing</code> <span class="muted">(Testing)</span></td></tr><tr><td><code>Integration</code></td><td class="num">1,735</td><td>—</td><td>—</td><td><code>Automation.Build</code> <span class="muted">(Automation)</span>, <code>Infrastructure.Caching.DynamoDb</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Caching.Redis</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Events</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Mysql</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Oracle</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Postgres</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Telemetry.StatsD</code> <span class="muted">(Infrastructure)</span>, <code>Runtime.Workers.Caching</code> <span class="muted">(Runtime)</span>, <code>Samples.Api</code> <span class="muted">(Samples)</span>, <code>Testing</code> <span class="muted">(Testing)</span>, <code>Testing.Aws</code> <span class="muted">(Testing)</span></td></tr><tr><td><code>Unit</code></td><td class="num">26,000</td><td>—</td><td>—</td><td><code>Automation</code> <span class="muted">(Automation)</span>, <code>Automation.Build</code> <span class="muted">(Automation)</span>, <code>Automation.Build.Cli</code> <span class="muted">(Automation)</span>, <code>Bootstrap</code> <span class="muted">(Bootstrap)</span>, <code>Bootstrap.Aws</code> <span class="muted">(Bootstrap)</span>, <code>Core</code> <span class="muted">(Core)</span>, <code>Core.Events</code> <span class="muted">(Core)</span>, <code>Core.Health</code> <span class="muted">(Core)</span>, <code>Core.Messaging.Abstractions</code> <span class="muted">(Core)</span>, <code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Caching</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Caching.DynamoDb</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Caching.Redis</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.CorrelationId</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Messaging.Aws</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Messaging.CloudEvents</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Messaging.Kafka</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Events</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Mysql</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Oracle</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Postgres</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Telemetry.Serilog</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Telemetry.StatsD</code> <span class="muted">(Infrastructure)</span>, <code>Runtime.Aws</code> <span class="muted">(Runtime)</span>, <code>Runtime.Cli</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.Aws</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.MockServer</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.MockServer.Ui</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.Swagger</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.Ui</code> <span class="muted">(Runtime)</span>, <code>Runtime.Workers</code> <span class="muted">(Runtime)</span>, <code>Runtime.Workers.Caching</code> <span class="muted">(Runtime)</span>, <code>Testing</code> <span class="muted">(Testing)</span>, <code>Testing.Aws</code> <span class="muted">(Testing)</span>, <code>Testing.Db.Mysql</code> <span class="muted">(Testing)</span>, <code>Testing.Kafka</code> <span class="muted">(Testing)</span>, <code>Testing.MockServer</code> <span class="muted">(Testing)</span>, <code>Testing.Runtime.Web.Aws</code> <span class="muted">(Testing)</span></td></tr></tbody></table></div></template>
+</pre></div><p>Not referencing or referenced by the others: <code>Testing.Core</code>, <code>Testing.Kafka</code>.</p><div class="table-wrap"><table><thead><tr><th>Project</th><th class="num">Lines</th><th>References in Testing</th><th>Referenced by in Testing</th><th>References elsewhere</th></tr></thead><tbody><tr><td><code>Testing</code></td><td class="num">1,321</td><td>—</td><td><code>Testing.Aws</code>, <code>Testing.Db.Mysql</code>, <code>Testing.Db.Oracle</code>, <code>Testing.Db.Postgres</code>, <code>Testing.MockServer</code>, <code>Testing.Runtime.Web</code></td><td><code>Bootstrap</code> <span class="muted">(Bootstrap)</span>, <code>Core</code> <span class="muted">(Core)</span>, <code>Core.Telemetry</code> <span class="muted">(Core)</span></td></tr><tr><td><code>Testing.Aws</code></td><td class="num">919</td><td><code>Testing</code></td><td>—</td><td><code>Bootstrap.Aws</code> <span class="muted">(Bootstrap)</span>, <code>Infrastructure.Messaging.Aws</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Core</code></td><td class="num">342</td><td>—</td><td>—</td><td><code>Core.Events</code> <span class="muted">(Core)</span>, <code>Core.Health</code> <span class="muted">(Core)</span>, <code>Core.Messaging.Abstractions</code> <span class="muted">(Core)</span></td></tr><tr><td><code>Testing.Db</code></td><td class="num">327</td><td>—</td><td><code>Testing.Db.Mysql</code>, <code>Testing.Db.Oracle</code>, <code>Testing.Db.Postgres</code></td><td><code>Bootstrap</code> <span class="muted">(Bootstrap)</span>, <code>Infrastructure.Persistence.Db</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Db.Mysql</code></td><td class="num">289</td><td><code>Testing</code>, <code>Testing.Db</code></td><td>—</td><td><code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Persistence.Db.Mysql</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Db.Oracle</code></td><td class="num">342</td><td><code>Testing</code>, <code>Testing.Db</code></td><td>—</td><td><code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Persistence.Db.Oracle</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Db.Postgres</code></td><td class="num">341</td><td><code>Testing</code>, <code>Testing.Db</code></td><td>—</td><td><code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Persistence.Db.Postgres</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.Kafka</code></td><td class="num">98</td><td>—</td><td>—</td><td><code>Infrastructure.Messaging.Kafka</code> <span class="muted">(Infrastructure)</span></td></tr><tr><td><code>Testing.MockServer</code></td><td class="num">678</td><td><code>Testing</code></td><td>—</td><td><code>Runtime.Web.MockServer</code> <span class="muted">(Runtime)</span></td></tr><tr><td><code>Testing.Runtime.Web</code></td><td class="num">317</td><td><code>Testing</code></td><td><code>Testing.Runtime.Web.Aws</code></td><td><code>Runtime.Web</code> <span class="muted">(Runtime)</span></td></tr><tr><td><code>Testing.Runtime.Web.Aws</code></td><td class="num">672</td><td><code>Testing.Runtime.Web</code></td><td>—</td><td><code>Runtime.Web.Aws</code> <span class="muted">(Runtime)</span></td></tr></tbody></table></div></template>
+<template data-group="Tests"><p class="muted">3 projects, 0 references between them.</p><p>None of them reference each other: <code>EndToEnd</code>, <code>Integration</code>, <code>Unit</code>.</p><div class="table-wrap"><table><thead><tr><th>Project</th><th class="num">Lines</th><th>References in Tests</th><th>Referenced by in Tests</th><th>References elsewhere</th></tr></thead><tbody><tr><td><code>EndToEnd</code></td><td class="num">1,534</td><td>—</td><td>—</td><td><code>Automation.Build</code> <span class="muted">(Automation)</span>, <code>Automation.Build.Cli</code> <span class="muted">(Automation)</span>, <code>Runtime.Web.MockServer</code> <span class="muted">(Runtime)</span>, <code>Testing</code> <span class="muted">(Testing)</span></td></tr><tr><td><code>Integration</code></td><td class="num">1,735</td><td>—</td><td>—</td><td><code>Automation.Build</code> <span class="muted">(Automation)</span>, <code>Infrastructure.Caching.DynamoDb</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Caching.Redis</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Events</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Mysql</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Oracle</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Postgres</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Telemetry.StatsD</code> <span class="muted">(Infrastructure)</span>, <code>Runtime.Workers.Caching</code> <span class="muted">(Runtime)</span>, <code>Samples.Api</code> <span class="muted">(Samples)</span>, <code>Testing</code> <span class="muted">(Testing)</span>, <code>Testing.Aws</code> <span class="muted">(Testing)</span></td></tr><tr><td><code>Unit</code></td><td class="num">26,327</td><td>—</td><td>—</td><td><code>Automation</code> <span class="muted">(Automation)</span>, <code>Automation.Build</code> <span class="muted">(Automation)</span>, <code>Automation.Build.Cli</code> <span class="muted">(Automation)</span>, <code>Bootstrap</code> <span class="muted">(Bootstrap)</span>, <code>Bootstrap.Aws</code> <span class="muted">(Bootstrap)</span>, <code>Core</code> <span class="muted">(Core)</span>, <code>Core.Events</code> <span class="muted">(Core)</span>, <code>Core.Health</code> <span class="muted">(Core)</span>, <code>Core.Messaging.Abstractions</code> <span class="muted">(Core)</span>, <code>Core.Telemetry</code> <span class="muted">(Core)</span>, <code>Infrastructure.Caching</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Caching.DynamoDb</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Caching.Redis</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.CorrelationId</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Messaging.Aws</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Messaging.CloudEvents</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Messaging.Kafka</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Events</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Mysql</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Oracle</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Persistence.Db.Postgres</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Telemetry.Serilog</code> <span class="muted">(Infrastructure)</span>, <code>Infrastructure.Telemetry.StatsD</code> <span class="muted">(Infrastructure)</span>, <code>Runtime.Aws</code> <span class="muted">(Runtime)</span>, <code>Runtime.Cli</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.Aws</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.MockServer</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.MockServer.Ui</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.Swagger</code> <span class="muted">(Runtime)</span>, <code>Runtime.Web.Ui</code> <span class="muted">(Runtime)</span>, <code>Runtime.Workers</code> <span class="muted">(Runtime)</span>, <code>Runtime.Workers.Caching</code> <span class="muted">(Runtime)</span>, <code>Testing</code> <span class="muted">(Testing)</span>, <code>Testing.Aws</code> <span class="muted">(Testing)</span>, <code>Testing.Core</code> <span class="muted">(Testing)</span>, <code>Testing.Db</code> <span class="muted">(Testing)</span>, <code>Testing.Db.Mysql</code> <span class="muted">(Testing)</span>, <code>Testing.Kafka</code> <span class="muted">(Testing)</span>, <code>Testing.MockServer</code> <span class="muted">(Testing)</span>, <code>Testing.Runtime.Web.Aws</code> <span class="muted">(Testing)</span></td></tr></tbody></table></div></template>
 </main>
 <script type="module">
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";

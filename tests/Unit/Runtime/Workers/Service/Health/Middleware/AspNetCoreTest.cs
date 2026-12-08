@@ -1,9 +1,8 @@
 using Anarchy.Toolkit.Core.Health.Checks;
-using Anarchy.Toolkit.Core.Health.Service.Health;
 using Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.AspNetCore.Builder;
 using Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Testing.Core.Health.Fake;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestAssemblies;
-using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestHelpers;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -136,7 +135,7 @@ public class AspNetCoreTest : AspNetCoreBaseTest
         public override void ConfigureServices(IServiceCollection services)
         {
             services.AddSingleton<IReadOnlyCollection<IHealthCheck>>(
-                [new StubServiceHealthReport("Health test", HealthCheckResult.Failed)]);
+                [new HealthCheckFake("Health test", HealthCheckResult.Failed)]);
             services.AddApplicationHealthEndpoints(WithMetadataHelper.Assembly);
 
             base.ConfigureServices(services);
@@ -156,7 +155,7 @@ public class AspNetCoreTest : AspNetCoreBaseTest
         {
             app.UseApplicationHealthEndpointsWithCustomMetadata(
                 Array.Empty<IHealthCheck>(),
-                new DummyBuildMetadata(),
+                new BuildMetadataFake(string.Empty, string.Empty),
                 DateTimeOffset.Now
             );
 
@@ -164,16 +163,4 @@ public class AspNetCoreTest : AspNetCoreBaseTest
         }
     }
 
-    private class DummyBuildMetadata : IBuildMetadata
-    {
-        public string ApplicationName { get; } = string.Empty;
-        public string ApplicationVersion { get; } = string.Empty;
-        public string? TargetFramework { get; }
-        public string? BuildNumber { get; }
-        public string? BuildMachineName { get; }
-        public string? BuildUsername { get; }
-        public DateTimeOffset? BuildTimestamp { get; }
-        public string? BuildCommitHash { get; }
-        public string? RunbookUri { get; }
-    }
 }
