@@ -8,14 +8,33 @@ AWS messaging helpers for SNS/SQS integration tests, typically against [Moto](ht
 dotnet add package Anarchy.Toolkit.Testing.Aws
 ```
 
-- Use `SqsHelper` and `AwsMessageBrokerHelper` to work with test queues and messaging resources.
+- Use the Moq-based `SqsClientMocker` and `SnsClientMocker` for unit tests that need captured SDK requests and configurable outcomes without contacting AWS or Moto.
+- Use `SqsHelper` and `AwsMessageBrokerHelper` to work with real test queues and messaging resources.
 - `SqsMessageFixture` builds SQS messages, including gzip/zlib-compressed payloads.
 - `LambdaContextFixture` is an `ILambdaContext` to pass to Lambda handlers under test.
 - Supply a suitable AWS or Moto endpoint and resources for your integration tests.
 
+## Unit-test AWS request mapping
+
+`SqsClientMocker` and `SnsClientMocker` expose loose Moq clients, capture single and batch request attempts, and accept callbacks for configuring response, failure or cancellation. Their defaults return successful SDK response objects without contacting AWS:
+
+```csharp
+using Amazon.SQS.Model;
+using Anarchy.Toolkit.Testing.Aws.Mock.MessageBroker;
+
+const string queueUrl = "https://example.test/queue";
+var client = new SqsClientMocker();
+await client.Mock.Object.SendMessageAsync(
+    new SendMessageRequest { QueueUrl = queueUrl, MessageBody = "payload" },
+    TestContext.Current.CancellationToken);
+var request = client.SendRequests.Single();
+```
+
+Captured requests establish what the unit under test attempted to send, not that AWS accepted or delivered it. Use Moto or a test AWS account for those integration guarantees.
+
 ## When to use it
 
-Use this test-only package to exercise SNS/SQS publishing or message processing against a controlled AWS-compatible environment, or to construct SQS event fixtures without a live broker. It does not start Moto or provision infrastructure automatically for the whole test suite.
+Use the client mockers for isolated unit tests of AWS publisher request mapping, then use the real helpers to exercise publishing or message processing against a controlled AWS-compatible environment. The mockers capture attempts and permit response, failure and cancellation callbacks; they do not prove delivery. The package does not start Moto or provision infrastructure automatically for the whole test suite.
 
 ## How to use it
 
