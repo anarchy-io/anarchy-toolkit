@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Anarchy.Toolkit.Testing.Runtime.Web;
