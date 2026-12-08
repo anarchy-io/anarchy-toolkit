@@ -21,8 +21,7 @@ public class SwaggerTest(WebApplicationFactory<SampleApiStartup> factory) : ICla
         html.Should().Contain("css/swagger-colors.css")
             .And.Contain("css/swagger-theme.css")
             .And.Contain("js/swagger-theme.js")
-            .And.Contain("images/logo.png")
-            .And.Contain("images/logo-dark.png")
+            .And.Contain("--swagger-theme-logo: url('/images/logo-dark.png')")
             .And.Contain("favicon.png")
             .And.Contain("favicon.svg");
     }

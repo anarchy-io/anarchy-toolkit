@@ -1,5 +1,4 @@
 using Anarchy.Toolkit.Automation.Build.Component.Tasks;
-using Anarchy.Toolkit.Automation.Core.Service;
 using AwesomeAssertions;
 using System.Diagnostics;
 

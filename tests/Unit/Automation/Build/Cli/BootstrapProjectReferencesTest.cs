@@ -1,5 +1,4 @@
 using Anarchy.Toolkit.Automation.Build.Cli.Service;
-using Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
 using Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;

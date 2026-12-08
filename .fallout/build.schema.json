@@ -75,6 +75,7 @@
         "TestIntegration",
         "TestIntegrationAndEndToEnd",
         "TestIntegrationWithMockServer",
+        "TestSamples",
         "TestUnit",
         "UnsetAnarchyPreference",
         "UpgradeDependencies",
