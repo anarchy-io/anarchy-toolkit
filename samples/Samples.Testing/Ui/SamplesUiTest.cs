@@ -23,7 +23,7 @@ public class SamplesUiTest(WebApplicationFactory<SampleUiStartup> factory) : ICl
     [Fact]
     public async Task LoginPage_RendersTheShellWithToolkitAndAppStylesheets()
     {
-        var html = await _client.GetStringAsync("ui/login", TestContext.Current.CancellationToken);
+        var html = await _client.GetStringAsync("login", TestContext.Current.CancellationToken);
 
         html.Should().Contain("css/toolkit-ui.css").And.Contain("css/samples-ui.css").And.Contain("_framework/blazor.web.js");
     }

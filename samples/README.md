@@ -67,4 +67,4 @@ dotnet run --project samples/Samples.MockServer -- --verbosity detailed --record
 # then open http://localhost:6001/__mock/ui/ (or pass --no-ui)
 ```
 
-`Samples.Testing` is compiled with the solution, so CI proves it builds against the Testing packages, but it is not part of the regular test run (`make test_unit`). Run it on demand with `cd samples/Samples.Testing && dotnet run -c Release`. Its `MockServerTests` spawn it on a free port, or use the one at `MOCKSERVER_URL` when it is set.
+`Samples.Testing` is compiled with the solution and runs as part of `make test` and `make pull_request`, including the Linux CI checks. It is separate from `make test_unit` and package publishing. Run it on its own with `dotnet run --project build/_build.csproj -- TestSamples` or `cd samples/Samples.Testing && dotnet run -c Release`. Its mock-server tests spawn the server on a free port, or use and reset the one at `MOCKSERVER_URL` when it is set.

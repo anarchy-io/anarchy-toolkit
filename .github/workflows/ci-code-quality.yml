@@ -31,8 +31,7 @@ jobs:
       - name: Check the conventions skill matches the docs
         run: docs/portal/scripts/sync-skill-docs.sh --check
 
-      # PullRequest compiles the entire solution, including the showcase projects,
-      # even though Samples.Testing is not part of the regular test run.
+      # PullRequest also runs the Samples.Testing showcase through the repository build.
       - name: Run code quality checks
         run: make pull_request
 
@@ -61,4 +60,4 @@ jobs:
 
       - name: Run code quality checks
         shell: pwsh
-        run: ./src/Automation/Boilerplate/scripts/build.anarchy.ps1 CheckLayering Lint TestUnit
+        run: ./src/Automation/Boilerplate/scripts/build.anarchy.ps1 Lint TestUnit

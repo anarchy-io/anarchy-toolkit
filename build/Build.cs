@@ -13,15 +13,24 @@ namespace Anarchy.Toolkit.Build;
 /// </summary>
 [ShutdownDotNetAfterServerBuild]
 [DotNetVerbosityMapping]
-internal sealed partial class Build : AnarchyBuild, INuGetBuild, IDependencyMapBuild, IDependencyUpgradeBuild, IGitHooksBuild, ITestEnvironmentBuild, IMockServerBuild,
-                                      IApiReferenceBuild, IAgentSkillsBuild, IPackageHierarchyBuild
+internal sealed partial class Build :
+    AnarchyBuild,
+    IAgentSkillsBuild,
+    IApiReferenceBuild,
+    IDependencyMapBuild,
+    IDependencyUpgradeBuild,
+    IGitHooksBuild,
+    IMockServerBuild,
+    INuGetBuild,
+    IPackageHierarchyBuild,
+    ITestEnvironmentBuild
 {
     /// <summary>The toolkit ships packages only; nothing is deployed.</summary>
     public IReadOnlyCollection<Artifact> Artifacts => [];
 
     /// <summary>The toolkit's accepted exceptions to its package-name hierarchy.</summary>
-    IReadOnlyCollection<AllowedPackageReference> IPackageHierarchyBuild.AllowedPackageReferences => PackageHierarchy.AllowedReferences;
+    IReadOnlyCollection<AllowedPackageReference> IPackageHierarchyBuild.AllowedPackageReferences =>
+        PackageHierarchy.AllowedReferences;
 
-    public static int Main() => Execute<Build>(x => x.As<IDefaultBuild>()
-        .Clean);
+    public static int Main() => Execute<Build>(x => x.As<IDefaultBuild>().Clean);
 }

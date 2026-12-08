@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Samples.Examples.Telemetry;
+using Anarchy.Toolkit.Testing.Fake.Http;
 using AwesomeAssertions;
 using System.Net;
 
@@ -47,28 +48,17 @@ public class TelemetryExamplesTest
     [Fact]
     public async Task Otlp_ExportsTheStandardMetricsToTheEndpoint()
     {
-        var receiver = new Receiver();
+        string? path = null;
+        byte[] body = [];
+        using var receiver = DelegateHttpMessageHandler.FromSynchronous((request, cancellationToken) => {
+            path = request.RequestUri?.AbsolutePath;
+            body = request.Content?.ReadAsByteArrayAsync(cancellationToken).GetAwaiter().GetResult() ?? [];
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
+        });
 
         await OtlpExportExample.RunAsync(new Uri("http://localhost:4318/v1/metrics"), receiver);
 
-        receiver.Path.Should().Be("/v1/metrics");
-        receiver.Body.Should().NotBeEmpty();
-    }
-
-    private sealed class Receiver : HttpMessageHandler
-    {
-        public string? Path { get; private set; }
-
-        public byte[] Body { get; private set; } = [];
-
-        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Path = request.RequestUri?.AbsolutePath;
-            Body = request.Content?.ReadAsByteArrayAsync(cancellationToken).GetAwaiter().GetResult() ?? [];
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) };
-        }
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(Send(request, cancellationToken));
+        path.Should().Be("/v1/metrics");
+        body.Should().NotBeEmpty();
     }
 }

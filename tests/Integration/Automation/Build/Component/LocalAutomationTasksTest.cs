@@ -1,7 +1,5 @@
-using Anarchy.Toolkit.Automation.Build.Component.Tasks;
 using Anarchy.Toolkit.Automation.Core.Service;
 using AwesomeAssertions;
-using Fallout.Common.Tools.DotNet;
 
 namespace Anarchy.Toolkit.Tests.Integration.Automation.Build.Component;
 
