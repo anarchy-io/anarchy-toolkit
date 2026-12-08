@@ -3,7 +3,7 @@
     <PackageId>Anarchy.Toolkit.Testing.Db.Mysql</PackageId>
     <AssemblyName>Anarchy.Toolkit.Testing.Db.Mysql</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Db.Mysql</RootNamespace>
-    <Version>4.2.2</Version>
+    <Version>4.3.0</Version>
     <Description>MySQL integration-test fixtures, settings mapping, enum handlers and table reset helpers.</Description>
     <IsPackable>true</IsPackable>
   </PropertyGroup>

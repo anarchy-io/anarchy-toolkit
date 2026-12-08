@@ -1,5 +1,21 @@
 ## Releases
 
+### 8.4.0
+
+- fix(automation): Avoid reading 'IsWindows' in Windows PowerShell
+  > Windows PowerShell 5.1 does not define `$IsWindows`, and the launcher's strict mode made reading it fail. The Desktop edition check now runs first and short-circuits.
+- feat(automation): Treat warnings as errors in bootstrapped solutions
+  > The generated 'Directory.Build.props' now sets `TreatWarningsAsErrors` to `true`, so analyzer findings fail every build instead of only builds that pass the flag. Existing solutions keep their own file. The guides and their skill copies now describe the new default.
+- build: Treat warnings as errors by default in this repository
+  > The root 'Directory.Build.props' now sets `TreatWarningsAsErrors` to `true`, so contributor commands no longer pass the flag.
+- feat(Testing): Add reusable host and HTTP test fakes
+  > Add configurable host-environment creation, a host-lifetime fake, and a delegate HTTP handler to the existing base kit without adding provider SDK dependencies. Move the generic TestCaseBase<TAppSettings> declaration into its own file and migrate matching worker, environment and HTTP handler setups.
+- docs(testing): Document test-kit distribution decision
+  > Record the dependency-profile trade-off for shared testing kits and update the testing convention, package catalog and adoption guidance. Synchronize the bundled convention and decision references; provider-specific kits remain opt-in while Testing.Core groups lightweight Core resources.
+- feat(Automation): Add managed line endings to boilerplate
+  > Ship a .gitattributes file in the boilerplate so generated and existing text files use LF consistently across platforms.
+- chore(Testing.Runtime.Web): Remove unused hosting import
+
 ### 8.3.1
 
 - build(deps): Upgrade Dapper and xUnit

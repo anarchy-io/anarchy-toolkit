@@ -3,7 +3,7 @@
     <PackageId>Anarchy.Toolkit.Testing.Kafka</PackageId>
     <AssemblyName>Anarchy.Toolkit.Testing.Kafka</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Kafka</RootNamespace>
-    <Version>2.2.1</Version>
+    <Version>2.3.0</Version>
     <Description>Kafka producer mocker and message fixture for unit tests, plus a consumer helper for broker-backed tests.</Description>
   </PropertyGroup>
   <ItemGroup>

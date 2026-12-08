@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Testing.Aws</PackageId>
     <AssemblyName>Anarchy.Toolkit.Testing.Aws</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Aws</RootNamespace>
-    <Version>5.2.3</Version>
+    <Version>5.3.0</Version>
     <Description>AWS test helpers: SNS/SQS client mockers, helpers for Moto-backed tests, SqsMessageFixture with gzip/zlib bodies, and LambdaContextFixture.</Description>
     <IsPackable>true</IsPackable>
     <Nullable>enable</Nullable>

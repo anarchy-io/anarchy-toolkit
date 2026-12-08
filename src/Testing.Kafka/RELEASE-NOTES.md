@@ -1,5 +1,12 @@
 ## Releases
 
+### 2.3.0
+
+- build: Treat warnings as errors by default in this repository
+  > The root 'Directory.Build.props' now sets `TreatWarningsAsErrors` to `true`, so contributor commands no longer pass the flag.
+- feat(Testing.Kafka): Add producer call mocker
+  > Add a Moq-based Kafka producer mocker that records topics, messages and tokens and delegates outcomes without connecting to a broker. Use it in publisher unit tests; real Kafka delivery remains covered by the existing broker-backed consumer helper and integration tests.
+
 ### 2.2.1
 
 - feature(linting): Configure Sonar globally
