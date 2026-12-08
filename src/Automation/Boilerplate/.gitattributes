@@ -1,0 +1,6 @@
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add project entries below the block, not inside it >>>
+
+# Keep text files consistent with .editorconfig, regardless of core.autocrlf on Windows.
+* text=auto eol=lf
+
+# <<< anarchy-toolkit <<<
