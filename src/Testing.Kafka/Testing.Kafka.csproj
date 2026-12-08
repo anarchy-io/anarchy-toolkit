@@ -4,9 +4,13 @@
     <AssemblyName>Anarchy.Toolkit.Testing.Kafka</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Kafka</RootNamespace>
     <Version>2.2.1</Version>
-    <Description>Kafka message fixture and consumer helper for tests against a Kafka-compatible broker.</Description>
+    <Description>Kafka producer mocker and message fixture for unit tests, plus a consumer helper for broker-backed tests.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Infrastructure.Messaging.Kafka\Infrastructure.Messaging.Kafka.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Moq" />
   </ItemGroup>
 </Project>

@@ -2,7 +2,27 @@
 
 > Part of [Anarchy I/O Toolkit](https://anarchy-io.github.io/anarchy-toolkit/overview/) · **Pillar:** Infrastructure · **Layer:** Testing · [Package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/)
 
-Helpers for testing `Infrastructure.Messaging.Kafka`: `KafkaMessageFixture.FromOutbound` makes a consumed record without a broker, while `KafkaTestConsumer` reads a real Kafka-compatible broker from the beginning of a specified partition.
+Helpers for testing `Infrastructure.Messaging.Kafka`: `KafkaMessageFixture.FromOutbound` makes a consumed record without a broker, `KafkaProducerMocker` records producer attempts and configures outcomes for unit tests, while `KafkaTestConsumer` reads a real Kafka-compatible broker from the beginning of a specified partition.
+
+```bash
+dotnet add <TestProject>.csproj package Anarchy.Toolkit.Testing.Kafka
+```
+
+## Unit-test producer calls
+
+`KafkaProducerMocker` is Moq-based and records the topic, message and cancellation token passed to `IProducer<string, string>.ProduceAsync`. The package brings Moq for this API. Its default response is a successful empty delivery result; an optional callback can capture more data, return a failure or cancellation, or supply a result. It never connects to Kafka and does not prove delivery:
+
+```csharp
+using Anarchy.Toolkit.Testing.Kafka.Mock.MessageBroker;
+using Confluent.Kafka;
+
+var producer = new KafkaProducerMocker();
+await producer.Mock.Object.ProduceAsync(
+    "orders",
+    new Message<string, string> { Key = "order-42", Value = "payload" },
+    TestContext.Current.CancellationToken);
+var attempt = producer.ProducedRecords.Single();
+```
 
 ```csharp
 using Anarchy.Toolkit.Testing.Kafka.Helpers.MessageBroker;
