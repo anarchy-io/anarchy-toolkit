@@ -36,7 +36,7 @@ Each [adopter convention](../conventions/README.md) applies in full, without its
 
 ### Build and code quality
 
-- **The build that counts is Release with warnings as errors:** `dotnet build Anarchy.Toolkit.sln -c Release -p:TreatWarningsAsErrors=true`. Analyzer findings only show up there.
+- **The build that counts is Release with warnings as errors:** `dotnet build Anarchy.Toolkit.sln -c Release`. Analyzer findings only show up there.
 - **`make lint`** passes; `make lint_fix` applies the formatting.
 - **Package versions** are centrally managed in [`Directory.Packages.props`](https://learn.microsoft.com/nuget/consume-packages/central-package-management); respect the compatibility notes in it.
 

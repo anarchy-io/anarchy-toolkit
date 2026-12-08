@@ -7,7 +7,7 @@ Thank you for contributing! For a bug report, include the expected and actual be
 Install the .NET 10 SDK (see `global.json` for the minimum version and roll-forward policy), Git, and Make. Clone the repository and build the solution:
 
 ```bash
-dotnet build Anarchy.Toolkit.sln -c Release -p:TreatWarningsAsErrors=true
+dotnet build Anarchy.Toolkit.sln -c Release
 ```
 
 Run `make help` for every target, with its parameters. Dependencies restore from nuget.org. See the [README](../README.md) for the Make and Anarchy commands. The [conventions](../docs/portal/conventions/README.md) are recommendations for applications built on the platform, but rules for contributions to this repository: [Contributing Conventions](../docs/portal/contributing/README.md) lists them with the rules that only apply here. Choices that shape the packages are recorded in [Values and Decisions](../docs/portal/decisions/README.md).
@@ -35,7 +35,7 @@ For integrated agent work, skip `make lint_fix` when the work changes only non-C
 When all these checks are relevant, use one build invocation to share their restore/compile prerequisites; otherwise include only applicable targets (for example, `ValidateAgentSkills` alone for skill-only changes):
 
 ```bash
-dotnet run --project build/_build.csproj -- CheckLayering CheckPackageHierarchy TestUnit --Configuration Release --TreatWarningsAsErrors true
+dotnet run --project build/_build.csproj -- CheckLayering CheckPackageHierarchy TestUnit --Configuration Release
 ```
 
 `Compile`, reached through `TestUnit`, builds the solution in Release with warnings as errors, equivalent to the standalone build above; do not run both merely to repeat the same compilation. Append relevant targets such as `TestIntegration`, `TestEndToEnd`, `ValidateAgentSkills` and `ValidateLocalRelease` to the same invocation where applicable. Supply `--ReleaseBase <base-commit>` for release validation. Run each required gate once on the integrated final inputs, not once per package, item or commit. Keep a concise result summary and full failure diagnostics; never hide an exit status. CI's required checks remain mandatory.
