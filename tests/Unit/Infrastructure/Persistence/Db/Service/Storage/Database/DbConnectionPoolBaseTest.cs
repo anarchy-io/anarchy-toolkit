@@ -1,6 +1,6 @@
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
-using Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Dummy;
+using Anarchy.Toolkit.Testing.Db.Fake;
 using AwesomeAssertions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Service.Storage.Database;
@@ -8,13 +8,13 @@ namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Service.Stora
 public class DbConnectionPoolBaseTest
 {
     private sealed class DummyConnectionPool()
-        : DbConnectionPoolBase<DummyDbConnection>(DataStorageInstanceType.Reader, "Data Source=dummy")
+        : DbConnectionPoolBase<RecordingDbConnection>(DataStorageInstanceType.Reader, "Data Source=dummy")
     {
-        public List<DummyDbConnection> Created { get; } = [];
+        public List<RecordingDbConnection> Created { get; } = [];
 
-        protected override DummyDbConnection CreateConnection(string connectionString)
+        protected override RecordingDbConnection CreateConnection(string connectionString)
         {
-            var connection = new DummyDbConnection(connectionString);
+            var connection = new RecordingDbConnection(connectionString);
             Created.Add(connection);
             return connection;
         }

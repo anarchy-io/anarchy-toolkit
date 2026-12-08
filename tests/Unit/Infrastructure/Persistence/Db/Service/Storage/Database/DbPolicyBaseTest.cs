@@ -3,28 +3,28 @@ using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database.Exceptions;
+using Anarchy.Toolkit.Testing.Db.Fake;
 using Anarchy.Toolkit.Testing.Telemetry;
-using Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Dummy;
 using AwesomeAssertions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Service.Storage.Database;
 
 public class DbPolicyBaseTest
 {
-    private sealed class DummyConnectionPool() : DbConnectionPoolBase<DummyDbConnection>(DataStorageInstanceType.Reader, "Data Source=dummy")
+    private sealed class DummyConnectionPool() : DbConnectionPoolBase<RecordingDbConnection>(DataStorageInstanceType.Reader, "Data Source=dummy")
     {
-        protected override DummyDbConnection CreateConnection(string connectionString) => new(connectionString);
+        protected override RecordingDbConnection CreateConnection(string connectionString) => new(connectionString);
     }
 
-    private sealed class FailingConnectionPool() : DbConnectionPoolBase<DummyDbConnection>(DataStorageInstanceType.Reader, "Data Source=dummy")
+    private sealed class FailingConnectionPool() : DbConnectionPoolBase<RecordingDbConnection>(DataStorageInstanceType.Reader, "Data Source=dummy")
     {
-        protected override DummyDbConnection CreateConnection(string connectionString) =>
+        protected override RecordingDbConnection CreateConnection(string connectionString) =>
             throw new InvalidOperationException("no connection");
     }
 
-    private static DbPolicy<DummyDbConnection> Sut(TestTelemetry capture, DbConnectionPoolBase<DummyDbConnection>? pool = null) =>
+    private static DbPolicy<RecordingDbConnection> Sut(TestTelemetry capture, DbConnectionPoolBase<RecordingDbConnection>? pool = null) =>
         new(pool ?? new DummyConnectionPool(),
-            new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<DummyDbConnection>>(),
+            new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>>(),
             capture.Telemetry);
 
     private const string MetricSuffix = ".execute_async.execution_time";
@@ -35,9 +35,9 @@ public class DbPolicyBaseTest
         var token = TestContext.Current.CancellationToken;
         using var capture = new TestTelemetry();
         var telemetry = capture.Telemetry;
-        var sut = new DbPolicy<DummyDbConnection>(
+        var sut = new DbPolicy<RecordingDbConnection>(
             new DummyConnectionPool(),
-            new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<DummyDbConnection>>(),
+            new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>>(),
             telemetry);
 
         var result = await sut.ExecuteAsync((_, _) => Task.FromResult(true), operationName: "Orders.Load", cancellationToken: token);
