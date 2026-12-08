@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Infrastructure.Http.Service.Http.Handler;
+using Anarchy.Toolkit.Testing.Fake.Http;
 using AwesomeAssertions;
 using System.Net;
 
@@ -65,7 +66,7 @@ public class HttpTimeoutHandlerTest
     {
         using var handler = new HttpTimeoutHandler
         {
-            InnerHandler = new CallbackHandler((_, _) => Task.FromException<HttpResponseMessage>(
+            InnerHandler = new DelegateHttpMessageHandler((_, _) => Task.FromException<HttpResponseMessage>(
                 new OperationCanceledException("timeout", new TimeoutException())))
         };
         using var invoker = new HttpMessageInvoker(handler, disposeHandler: false);
@@ -107,7 +108,7 @@ public class HttpTimeoutHandlerTest
     }
 
     private static HttpMessageInvoker CreateInvoker(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> callback) =>
-        new(new HttpTimeoutHandler { InnerHandler = new CallbackHandler(callback) });
+        new(new HttpTimeoutHandler { InnerHandler = new DelegateHttpMessageHandler(callback) });
 
     private static async Task<HttpResponseMessage> WaitForCancellationAsync(HttpRequestMessage request, CancellationToken token)
     {
@@ -115,9 +116,4 @@ public class HttpTimeoutHandlerTest
         return new HttpResponseMessage(HttpStatusCode.OK);
     }
 
-    private sealed class CallbackHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> callback) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            callback(request, cancellationToken);
-    }
 }

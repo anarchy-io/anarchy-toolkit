@@ -8,7 +8,8 @@ Shared test helpers, fixtures and assertions for toolkit-based applications.
 dotnet add package Anarchy.Toolkit.Testing
 ```
 
-- Base tests and fixtures on `TestCaseBase`, `TestCaseBase<TAppSettings>` and `EntityFixtureBase`; use `TestHelper` for common setup.
+- Base tests and fixtures on `TestCaseBase`, `TestCaseBase<TAppSettings>` and `EntityFixtureBase`; use `TestHelper` for common setup, including configurable `IHostEnvironment` instances.
+- `TestHostApplicationLifetime`, `DelegateHttpMessageHandler` and `EnvironmentVariableContext` provide in-memory helpers for worker shutdown, HTTP client tests and scoped process-environment overrides. Tests that mutate environment variables should be serialized in an xUnit collection declared in their test assembly.
 - Test instrumentation with `TestTelemetry`: an `AppTelemetry` whose logs (`InMemoryLoggerProvider`, with properties and scopes) and metrics (`InMemoryMetricRecorder`) are captured in memory. `services.AddTestTelemetry(capture)` routes a container's telemetry to the same capture.
 - Database, AWS and web-specific helpers (including API Gateway response assertions) live in separate `Testing.*` packages.
 
@@ -18,7 +19,7 @@ Reference this package from test projects, not production services. It is useful
 
 ## How to use it
 
-1. Derive a test class from `TestCaseBase` and pass `FixtureTelemetry.Telemetry` to the subject under test. Assert business behavior first; inspect `FixtureTelemetry.Logs` or `FixtureTelemetry.Metrics` when telemetry itself is under test.
+1. Derive a test class from `TestCaseBase` and pass `FixtureTelemetry.Telemetry` to the subject under test. Use `TestHelper.TestHostEnvironment()` for the default Development environment or its overload to set the environment name, application name and content root. Assert business behavior first; inspect `FixtureTelemetry.Logs` or `FixtureTelemetry.Metrics` when telemetry itself is under test.
 2. Derive fixtures from `EntityFixtureBase<T>` and implement `BuildDefaultFixture()`. Call `Build()` for defaults or `Build(new { Property = value })` to vary only the scenario-specific fields. Null overrides require `overrideWithNulls: true`.
 3. Use `TestCaseBase<TAppSettings>` or `TestHelper.TestSettings<TAppSettings>()` for typed settings. Embed `appsettings.json` and `appsettings.Development.json` in the assembly declaring the settings type, and keep real credentials out of test resources.
 

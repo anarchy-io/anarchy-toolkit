@@ -2,9 +2,9 @@ using Anarchy.Toolkit.Core.Exceptions;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
+using Anarchy.Toolkit.Testing.Fake.Hosting;
 using Anarchy.Toolkit.Testing.Telemetry;
 using Microsoft.Extensions.Hosting;
-using Moq;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Worker;
 
@@ -62,19 +62,19 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
     [InlineData(2)]
     public async Task ExecuteAsync_WhenRetriesAreExhausted_AppliesFailurePolicy(int retries)
     {
-        var lifetime = new Mock<IHostApplicationLifetime>();
+        using var lifetime = new TestHostApplicationLifetime();
         var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
         {
             MaxRetryAttempts = retries,
             MaxRetryDelay = TimeSpan.Zero,
             FailurePolicy = WorkerFailurePolicy.StopHost
-        }, lifetime.Object, _ => Task.FromException<bool>(new InvalidOperationException("failure")));
+        }, lifetime, _ => Task.FromException<bool>(new InvalidOperationException("failure")));
 
         await sut.RunAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(retries + 1, sut.Calls);
         Assert.True(sut.Finished);
-        lifetime.Verify(x => x.StopApplication(), Times.Once());
+        Assert.Equal(1, lifetime.StopApplicationCallCount);
         Assert.Equal(retries, _telemetry.Logs.Count(log => log.Message.Contains("Worker action failed; retrying")));
         Assert.All(_telemetry.Logs.Where(log => log.Message.Contains("Worker action failed; retrying")),
             log => Assert.Equal(TimeSpan.Zero, log.Property("@RetryDelay")));
@@ -106,13 +106,13 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
     [Fact(Timeout = 5000)]
     public async Task ExecuteAsync_WhenHostStopsDuringAttempt_DoesNotRetryOrStopHost()
     {
-        var lifetime = new Mock<IHostApplicationLifetime>();
+        using var lifetime = new TestHostApplicationLifetime();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
         {
             AttemptTimeout = TimeSpan.FromSeconds(1),
             FailurePolicy = WorkerFailurePolicy.StopHost
-        }, lifetime.Object, async token => {
+        }, lifetime, async token => {
             await cts.CancelAsync();
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
             return false;
@@ -121,20 +121,20 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
         await sut.RunAsync(cts.Token);
 
         Assert.Equal(1, sut.Calls);
-        lifetime.Verify(x => x.StopApplication(), Times.Never());
+        Assert.Equal(0, lifetime.StopApplicationCallCount);
         Assert.DoesNotContain(_telemetry.Logs, log => log.Message.Contains("Worker action failed; retrying"));
     }
 
     [Fact(Timeout = 5000)]
     public async Task ExecuteAsync_WhenTimeoutAndHostStopBothCancel_HostShutdownTakesPrecedence()
     {
-        var lifetime = new Mock<IHostApplicationLifetime>();
+        using var lifetime = new TestHostApplicationLifetime();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
         {
             AttemptTimeout = TimeSpan.FromMilliseconds(20),
             FailurePolicy = WorkerFailurePolicy.StopHost
-        }, lifetime.Object, async token => {
+        }, lifetime, async token => {
             try
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, token);
@@ -150,19 +150,19 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
         await sut.RunAsync(cts.Token);
 
         Assert.Equal(1, sut.Calls);
-        lifetime.Verify(x => x.StopApplication(), Times.Never());
+        Assert.Equal(0, lifetime.StopApplicationCallCount);
         Assert.DoesNotContain(_telemetry.Logs, log => log.Message.Contains("Worker action failed; retrying") || log.Message.Contains("Worker failed"));
     }
 
     [Fact(Timeout = 5000)]
     public async Task ExecuteAsync_WhenHostStopsDuringRetryDelay_DoesNotRetryOrStopHost()
     {
-        var lifetime = new Mock<IHostApplicationLifetime>();
+        using var lifetime = new TestHostApplicationLifetime();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var sut = new Fixture(_telemetry.Telemetry, new ResilientWorkerOptions
         {
             FailurePolicy = WorkerFailurePolicy.StopHost
-        }, lifetime.Object, _ => Task.FromException<bool>(new InvalidOperationException("failure")), 10);
+        }, lifetime, _ => Task.FromException<bool>(new InvalidOperationException("failure")), 10);
         var run = sut.RunAsync(cts.Token);
         while (!_telemetry.Logs.Any(log => log.Message.Contains("Worker action failed; retrying")))
         {
@@ -173,7 +173,7 @@ public sealed class ResilientWorkerOptionsTest : IDisposable
         await run;
 
         Assert.Equal(1, sut.Calls);
-        lifetime.Verify(x => x.StopApplication(), Times.Never());
+        Assert.Equal(0, lifetime.StopApplicationCallCount);
     }
 
     [Fact(Timeout = 5000)]

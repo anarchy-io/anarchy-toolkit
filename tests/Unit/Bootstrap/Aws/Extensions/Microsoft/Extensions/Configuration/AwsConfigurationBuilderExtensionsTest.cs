@@ -1,10 +1,9 @@
 using Amazon.Extensions.Configuration.SystemsManager;
 using Anarchy.Toolkit.Bootstrap.Aws.Extensions.Microsoft.Extensions.Configuration;
 using Anarchy.Toolkit.Core.Exceptions;
+using Anarchy.Toolkit.Testing.Helpers.Tests;
 using AwesomeAssertions;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Moq;
 
 namespace Anarchy.Toolkit.Tests.Unit.Bootstrap.Aws.Extensions.Microsoft.Extensions.Configuration;
 
@@ -14,7 +13,7 @@ public class AwsConfigurationBuilderExtensionsTest
     public void AddAwsSystemsManagerParameterStore_WithExplicitPaths_AddsSourcesInOrderWithOptions()
     {
         var builder = new ConfigurationBuilder();
-        var environment = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Production");
+        var environment = TestHelper.TestHostEnvironment("Production");
         var reloadAfter = TimeSpan.FromMinutes(5);
         var previousLegacyPath = Environment.GetEnvironmentVariable("PARAMETER_STORE_CONFIGURATION_PATH");
 
@@ -38,7 +37,7 @@ public class AwsConfigurationBuilderExtensionsTest
         try
         {
             var builder = new ConfigurationBuilder();
-            var environment = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Production");
+            var environment = TestHelper.TestHostEnvironment("Production");
 
             builder.AddAwsSystemsManagerParameterStore(environment,
                 new[] { $"/application/${{env:{first}}}/${{env:{second}}}/${{env:{first}}}" });
@@ -67,7 +66,7 @@ public class AwsConfigurationBuilderExtensionsTest
         try
         {
             var builder = new ConfigurationBuilder();
-            var environment = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Production");
+            var environment = TestHelper.TestHostEnvironment("Production");
 
             builder.AddAwsSystemsManagerParameterStore(environment,
                 new[] { "/application/shared", $"/application/${{env:{name}}}", "/application/service" }, optional: true);
@@ -92,7 +91,7 @@ public class AwsConfigurationBuilderExtensionsTest
         try
         {
             var builder = new ConfigurationBuilder();
-            var environment = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Production");
+            var environment = TestHelper.TestHostEnvironment("Production");
 
             Action act = () => builder.AddAwsSystemsManagerParameterStore(environment,
                 new[] { "/application/shared", $"/application/${{env:{name}}}" });
@@ -110,7 +109,7 @@ public class AwsConfigurationBuilderExtensionsTest
     public void AddAwsSystemsManagerParameterStore_WhenLocal_DoesNotResolveOrAddSources()
     {
         var builder = new ConfigurationBuilder();
-        var environment = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Development");
+        var environment = TestHelper.TestHostEnvironment("Development");
         var name = $"ANARCHY_SSM_TEST_{Guid.NewGuid():N}";
 
         var result = builder.AddAwsSystemsManagerParameterStore(environment, new[] { $"/application/${{env:{name}}}" });
@@ -125,7 +124,7 @@ public class AwsConfigurationBuilderExtensionsTest
     public void AddAwsSystemsManagerParameterStore_WhenPathIsEmpty_ThrowsWithoutAddingSources(string path)
     {
         var builder = new ConfigurationBuilder();
-        var environment = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == "Production");
+        var environment = TestHelper.TestHostEnvironment("Production");
 
         Action act = () => builder.AddAwsSystemsManagerParameterStore(environment, new[] { "/application/shared", path });
 
