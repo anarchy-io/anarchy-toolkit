@@ -146,13 +146,30 @@ public static class TestHelper
     /// and content root <see cref="AppContext.BaseDirectory"/>.
     /// </summary>
     /// <returns>A new host environment.</returns>
-    public static IHostEnvironment TestHostEnvironment()
+    public static IHostEnvironment TestHostEnvironment() =>
+        TestHostEnvironment(Environments.Development);
+
+    /// <summary>
+    /// Creates an <see cref="IHostEnvironment"/> with the supplied environment name and optional host details.
+    /// </summary>
+    /// <param name="environmentName">The environment name, such as <c>Development</c> or <c>Production</c>.</param>
+    /// <param name="applicationName">The application name, defaulting to <c>Test</c>.</param>
+    /// <param name="contentRootPath">The content root, defaulting to <see cref="AppContext.BaseDirectory"/>.</param>
+    /// <returns>A new host environment for tests.</returns>
+    /// <exception cref="ArgumentException"><paramref name="environmentName"/> or <paramref name="applicationName"/> is null or whitespace.</exception>
+    public static IHostEnvironment TestHostEnvironment(
+        string environmentName,
+        string applicationName = "Test",
+        string? contentRootPath = null)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(environmentName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(applicationName);
+
         return new HostingEnvironment
         {
-            EnvironmentName = Environments.Development,
-            ApplicationName = "Test",
-            ContentRootPath = AppContext.BaseDirectory
+            EnvironmentName = environmentName,
+            ApplicationName = applicationName,
+            ContentRootPath = contentRootPath ?? AppContext.BaseDirectory
         };
     }
 

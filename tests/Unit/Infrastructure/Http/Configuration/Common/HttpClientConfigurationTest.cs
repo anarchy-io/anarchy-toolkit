@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Infrastructure.Http.Configuration;
 using Anarchy.Toolkit.Infrastructure.Http.Configuration.Common;
+using Anarchy.Toolkit.Testing.Fake.Http;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
@@ -18,7 +19,7 @@ public class HttpClientConfigurationTest
         var configuration = new HttpClientConfiguration<Orders>(new Settings(10000));
         configuration.Configure(builder)
             .AddHttpMessageHandler(() => new RecordingHandler("inner", events))
-            .ConfigurePrimaryHttpMessageHandler(() => new CallbackHandler((_, _) => {
+            .ConfigurePrimaryHttpMessageHandler(() => new DelegateHttpMessageHandler((_, _) => {
                 events.Add("transport");
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
             }));
@@ -40,7 +41,7 @@ public class HttpClientConfigurationTest
         var services = new ServiceCollection();
         var configuration = new HttpClientConfiguration<Orders>(new Settings(50));
         configuration.Configure(services.AddHttpClient(configuration.GetClientName()))
-            .ConfigurePrimaryHttpMessageHandler(() => new CallbackHandler(WaitForCancellationAsync));
+            .ConfigurePrimaryHttpMessageHandler(() => new DelegateHttpMessageHandler(WaitForCancellationAsync));
         using var provider = services.BuildServiceProvider();
         using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(configuration.GetClientName());
         using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -59,7 +60,7 @@ public class HttpClientConfigurationTest
         var services = new ServiceCollection();
         var configuration = new HttpClientConfiguration<Orders>(new Settings(500));
         configuration.Configure(services.AddHttpClient(configuration.GetClientName()))
-            .ConfigurePrimaryHttpMessageHandler(() => new CallbackHandler((_, _) => Task.FromResult(
+            .ConfigurePrimaryHttpMessageHandler(() => new DelegateHttpMessageHandler((_, _) => Task.FromResult(
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new StalledContent(started) })));
         using var provider = services.BuildServiceProvider();
         using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(configuration.GetClientName());
@@ -80,7 +81,7 @@ public class HttpClientConfigurationTest
         var services = new ServiceCollection();
         var configuration = new HttpClientConfiguration<Orders>(new Settings(10000));
         configuration.Configure(services.AddHttpClient(configuration.GetClientName()))
-            .ConfigurePrimaryHttpMessageHandler(() => new CallbackHandler((_, _) => Task.FromResult(
+            .ConfigurePrimaryHttpMessageHandler(() => new DelegateHttpMessageHandler((_, _) => Task.FromResult(
                 new HttpResponseMessage(HttpStatusCode.OK) { Content = new StalledContent(started) })));
         using var provider = services.BuildServiceProvider();
         using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(configuration.GetClientName());
@@ -105,7 +106,7 @@ public class HttpClientConfigurationTest
             .AddHttpMessageHandler(() => new RecordingHandler("outer", events));
         configuration.Configure(builder)
             .AddHttpMessageHandler(() => new RecordingHandler("inner", events))
-            .ConfigurePrimaryHttpMessageHandler(() => new CallbackHandler((_, _) => Task.FromException<HttpResponseMessage>(
+            .ConfigurePrimaryHttpMessageHandler(() => new DelegateHttpMessageHandler((_, _) => Task.FromException<HttpResponseMessage>(
                 new OperationCanceledException("timeout", new TimeoutException()))));
         using var provider = services.BuildServiceProvider();
         using var client = provider.GetRequiredService<IHttpClientFactory>().CreateClient(configuration.GetClientName());
@@ -123,7 +124,7 @@ public class HttpClientConfigurationTest
         var services = new ServiceCollection();
         var configuration = new HttpClientConfiguration<Orders>(new Settings(10000));
         configuration.Configure(services.AddHttpClient(configuration.GetClientName()))
-            .ConfigurePrimaryHttpMessageHandler(() => new CallbackHandler(async (request, token) => {
+            .ConfigurePrimaryHttpMessageHandler(() => new DelegateHttpMessageHandler(async (request, token) => {
                 started.SetResult();
                 return await WaitForCancellationAsync(request, token);
             }));
@@ -151,12 +152,6 @@ public class HttpClientConfigurationTest
         public string BaseUrl => "https://example.test/";
         public int DefaultTimeoutMSec => timeout;
         public string ClientName => "orders";
-    }
-
-    private sealed class CallbackHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> callback) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            callback(request, cancellationToken);
     }
 
     private sealed class StalledContent(TaskCompletionSource started) : HttpContent

@@ -1,10 +1,10 @@
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
+using Anarchy.Toolkit.Testing.Fake.Hosting;
 using Anarchy.Toolkit.Testing.Telemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Moq;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Worker;
 
@@ -58,9 +58,9 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
     [InlineData(WorkerFailurePolicy.Rethrow)]
     public async Task ExecuteAsync_WhenWorkFails_AppliesTheSelectedPolicy(WorkerFailurePolicy policy)
     {
-        var lifetime = new Mock<IHostApplicationLifetime>();
+        using var lifetime = new TestHostApplicationLifetime();
         var failure = new InvalidOperationException("failed");
-        var sut = new Fixture(_telemetry.Telemetry, policy, lifetime.Object, _ => Task.FromException<bool>(failure));
+        var sut = new Fixture(_telemetry.Telemetry, policy, lifetime, _ => Task.FromException<bool>(failure));
 
         if (policy == WorkerFailurePolicy.Rethrow)
         {
@@ -72,16 +72,16 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
         }
 
         Assert.True(sut.Finished);
-        lifetime.Verify(x => x.StopApplication(), policy == WorkerFailurePolicy.StopHost ? Times.Once() : Times.Never());
+        Assert.Equal(policy == WorkerFailurePolicy.StopHost ? 1 : 0, lifetime.StopApplicationCallCount);
         Assert.Contains(_telemetry.Logs, log => log.Exception == failure && log.Message.Contains("Worker failed"));
     }
 
     [Fact]
     public async Task ExecuteAsync_WhenHostStops_DoesNotApplyFailurePolicy()
     {
-        var lifetime = new Mock<IHostApplicationLifetime>();
+        using var lifetime = new TestHostApplicationLifetime();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var sut = new Fixture(_telemetry.Telemetry, WorkerFailurePolicy.StopHost, lifetime.Object, async token => {
+        var sut = new Fixture(_telemetry.Telemetry, WorkerFailurePolicy.StopHost, lifetime, async token => {
             await cts.CancelAsync();
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
             return false;
@@ -90,7 +90,7 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
         await sut.RunAsync(cts.Token);
 
         Assert.True(sut.Finished);
-        lifetime.Verify(x => x.StopApplication(), Times.Never());
+        Assert.Equal(0, lifetime.StopApplicationCallCount);
         Assert.DoesNotContain(_telemetry.Logs, log => log.Message.Contains("Worker failed"));
     }
 

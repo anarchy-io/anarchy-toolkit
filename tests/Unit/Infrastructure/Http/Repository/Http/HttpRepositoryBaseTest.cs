@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Http.Repository.Http;
+using Anarchy.Toolkit.Testing.Fake.Http;
 using Anarchy.Toolkit.Testing.Telemetry;
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,9 @@ public class HttpRepositoryBaseTest
         var token = TestContext.Current.CancellationToken;
         using var telemetry = new TestTelemetry();
         var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient("orders")).Returns(() => new HttpClient(new Handler()) { BaseAddress = new Uri("https://example.test/") });
+        factory.Setup(f => f.CreateClient("orders")).Returns(() => new HttpClient(new DelegateHttpMessageHandler((_, _) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK))))
+        { BaseAddress = new Uri("https://example.test/") });
         var repository = new Repository(telemetry.Telemetry, factory.Object);
 
         using var response = await repository.GetAsync(token);
@@ -33,7 +36,9 @@ public class HttpRepositoryBaseTest
         var token = TestContext.Current.CancellationToken;
         using var telemetry = new TestTelemetry();
         var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient("orders")).Returns(() => new HttpClient(new FailingHandler()) { BaseAddress = new Uri("https://example.test/") });
+        factory.Setup(f => f.CreateClient("orders")).Returns(() => new HttpClient(new DelegateHttpMessageHandler((_, _) =>
+            Task.FromException<HttpResponseMessage>(new HttpRequestException("failed"))))
+        { BaseAddress = new Uri("https://example.test/") });
         var repository = new Repository(telemetry.Telemetry, factory.Object);
 
         var action = () => repository.GetAsync(token);
@@ -50,15 +55,4 @@ public class HttpRepositoryBaseTest
         public Task<HttpResponseMessage> GetAsync(CancellationToken token) => MonitoredGetAsync("orders", token);
     }
 
-    private sealed class Handler : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
-    }
-
-    private sealed class FailingHandler : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromException<HttpResponseMessage>(new HttpRequestException("failed"));
-    }
 }

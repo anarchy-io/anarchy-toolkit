@@ -2,6 +2,7 @@ using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Entity;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.Service;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Core.ValueSet;
 using Anarchy.Toolkit.Infrastructure.CorrelationId.Service.Http.Handler;
+using Anarchy.Toolkit.Testing.Fake.Http;
 using AwesomeAssertions;
 using System.Net;
 
@@ -257,7 +258,7 @@ public class CorrelationIdHandlerTest
     [Fact]
     public async Task SendAsync_WhenInnerHandlerFails_RemovesAddedHeaders()
     {
-        var terminal = new FailingHandler();
+        var terminal = new DelegateHttpMessageHandler((_, _) => throw new InvalidOperationException("send failed"));
         using var invoker = new HttpMessageInvoker(new CorrelationIdHandler(new CorrelationIdOptions())
         {
             InnerHandler = terminal
@@ -299,11 +300,4 @@ public class CorrelationIdHandlerTest
         }
     }
 
-    private sealed class FailingHandler : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            throw new InvalidOperationException("send failed");
-        }
-    }
 }
