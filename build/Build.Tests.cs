@@ -13,10 +13,8 @@ internal sealed partial class Build
         .DependsOn(this.As<IStandardBuild>().Compile)
         .Executes(() => {
             var standard = this.As<IStandardBuild>();
-            standard.RunTests(
-                [
-                    RootDirectory / "samples" / "Samples.Testing" /
-                  "Samples.Testing.csproj"
+            standard.RunTests([
+                    RootDirectory / "samples" / "Samples.Testing" / "Samples.Testing.csproj"
                 ],
                 noBuild: standard.IsBuilt);
         });

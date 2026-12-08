@@ -7,6 +7,4 @@ namespace Anarchy.Toolkit.Automation.Build.Component;
 /// Compose the toolkit's build-component interfaces on a derived class. Fallout supplies execution, parameters,
 /// target discovery and extension hooks; its advanced APIs remain available without a second execution engine.
 /// </remarks>
-public abstract class AnarchyBuild : FalloutBuild
-{
-}
+public abstract class AnarchyBuild : FalloutBuild;

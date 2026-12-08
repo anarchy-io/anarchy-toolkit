@@ -21,10 +21,12 @@ internal sealed partial class Build
         .Description("Regenerates Automation.Build's CLI tool wrappers from specification/*.json")
         .Executes(() => {
             ToolWrapperDirectory.GlobFiles("**/*.Generated.cs").DeleteFiles();
+
             CodeGenerator.GenerateCodeFromDirectory(
                 specificationDirectory: FalloutProjectDirectory / "specification",
                 outputFileProvider: tool => ToolWrapperDirectory / tool.DefaultOutputFileName,
                 namespaceProvider: tool => $"Anarchy.Toolkit.Automation.Build.Infrastructure.Service.Tool.{tool.Name}");
+
             foreach (var file in ToolWrapperDirectory.GlobFiles("*.Generated.cs"))
             {
                 SplitGeneratedTypes(file, ToolWrapperDirectory / file.Name.Replace(".Generated.cs", ""));

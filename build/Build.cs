@@ -29,8 +29,8 @@ internal sealed partial class Build :
     public IReadOnlyCollection<Artifact> Artifacts => [];
 
     /// <summary>The toolkit's accepted exceptions to its package-name hierarchy.</summary>
-    IReadOnlyCollection<AllowedPackageReference> IPackageHierarchyBuild.AllowedPackageReferences =>
-        PackageHierarchy.AllowedReferences;
+    IReadOnlyCollection<AllowedPackageReference> IPackageHierarchyBuild.AllowedPackageReferences => PackageHierarchy
+        .AllowedReferences;
 
     public static int Main() => Execute<Build>(x => x.As<IDefaultBuild>().Clean);
 }
