@@ -1,14 +1,14 @@
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
+using Anarchy.Toolkit.Testing.Db.Fake;
 using Anarchy.Toolkit.Testing.Telemetry;
-using Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Dummy;
 using AwesomeAssertions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Service.Storage.Database;
 
 public class DbAsyncRetryPolicyBuilderTest
 {
-    private static DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect> Sut() =>
+    private static DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect> Sut() =>
         new(new DbResilienceOptions(RetryCount: 1));
 
     [Fact]
@@ -46,7 +46,7 @@ public class DbAsyncRetryPolicyBuilderTest
         var token = TestContext.Current.CancellationToken;
         using var telemetry = new TestTelemetry();
         var attempts = 0;
-        var pipeline = new DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>(
+        var pipeline = new DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect>(
             new DbResilienceOptions(RetryCount: 1), telemetry.Telemetry).Build();
 
         var result = await pipeline.ExecuteAsync(_ => {
@@ -66,7 +66,7 @@ public class DbAsyncRetryPolicyBuilderTest
     [InlineData(2, 8)]
     public void RetryDelay_WithDefaultOptions_IsTwoToThePowerOfAttemptPlusOneSeconds(int attempt, int expectedSeconds)
     {
-        DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(new DbResilienceOptions(3), attempt)
+        DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect>.RetryDelay(new DbResilienceOptions(3), attempt)
             .Should().Be(TimeSpan.FromSeconds(expectedSeconds));
     }
 
@@ -79,11 +79,11 @@ public class DbAsyncRetryPolicyBuilderTest
             MaximumBackoff = TimeSpan.FromMilliseconds(300)
         };
 
-        DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(options, 0)
+        DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect>.RetryDelay(options, 0)
             .Should().Be(TimeSpan.FromMilliseconds(100));
-        DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(options, 1)
+        DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect>.RetryDelay(options, 1)
             .Should().Be(TimeSpan.FromMilliseconds(200));
-        DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(options, 5)
+        DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect>.RetryDelay(options, 5)
             .Should().Be(TimeSpan.FromMilliseconds(300));
     }
 
@@ -94,7 +94,7 @@ public class DbAsyncRetryPolicyBuilderTest
 
         for (var i = 0; i < 100; i++)
         {
-            DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>.RetryDelay(options, 1)
+            DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect>.RetryDelay(options, 1)
                 .Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(2)).And.BeLessThan(TimeSpan.FromSeconds(6));
         }
     }
@@ -109,7 +109,7 @@ public class DbAsyncRetryPolicyBuilderTest
             AdditionalTransientErrors = [exception => exception is TimeoutException]
         };
 
-        var result = await new DbAsyncRetryPolicyBuilder<DummyDbConnection, DummyDbDialect>(options).Build()
+        var result = await new DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect>(options).Build()
             .ExecuteAsync(_ => {
                 attempts++;
                 return attempts == 1

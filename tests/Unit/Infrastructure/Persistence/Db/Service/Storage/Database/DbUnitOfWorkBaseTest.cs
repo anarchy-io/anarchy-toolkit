@@ -6,8 +6,8 @@ using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Entity.LocalEvent.Service.Storage.UnitOfWork;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
+using Anarchy.Toolkit.Testing.Db.Fake;
 using Anarchy.Toolkit.Testing.Telemetry;
-using Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Dummy;
 using AwesomeAssertions;
 using Moq;
 
@@ -16,22 +16,22 @@ namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Service.Stora
 public class DbUnitOfWorkBaseTest
 {
     private sealed class DummyConnectionPool()
-        : DbConnectionPoolBase<DummyDbConnection>(DataStorageInstanceType.Writer, "Data Source=dummy")
+        : DbConnectionPoolBase<RecordingDbConnection>(DataStorageInstanceType.Writer, "Data Source=dummy")
     {
-        protected override DummyDbConnection CreateConnection(string connectionString) => new(connectionString);
+        protected override RecordingDbConnection CreateConnection(string connectionString) => new(connectionString);
     }
 
     private sealed class DummyUnitOfWork(
-        IDbConnectionPool<DummyDbConnection> pool,
+        IDbConnectionPool<RecordingDbConnection> pool,
         AppTelemetry? telemetry = null,
         ILocalEventBus? localEventBus = null,
-        IAsyncFlowContext<StorageConnectionEnvelopeBase<DummyDbConnection>>? context = null)
-        : DbUnitOfWorkBase<DummyDbConnection, DummyDbTransaction>(
+        IAsyncFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>>? context = null)
+        : DbUnitOfWorkBase<RecordingDbConnection, RecordingDbTransaction>(
             pool,
-            context ?? new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<DummyDbConnection>>(), telemetry,
+            context ?? new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), telemetry,
             localEventBus)
     {
-        public StorageConnectionEnvelopeBase<DummyDbConnection> CurrentSession => ActiveConnectionStorage.Value;
+        public StorageConnectionEnvelopeBase<RecordingDbConnection> CurrentSession => ActiveConnectionStorage.Value;
 
         public Task FinishAsync() => FinishSessionAsync();
     }
@@ -57,7 +57,7 @@ public class DbUnitOfWorkBaseTest
 
     private readonly DummyConnectionPool _pool = new();
 
-    private async Task<DummyDbConnection> PooledConnectionAsync(Action<DummyDbConnection> configure)
+    private async Task<RecordingDbConnection> PooledConnectionAsync(Action<RecordingDbConnection> configure)
     {
         var token = TestContext.Current.CancellationToken;
         var envelope = await _pool.ConnectAsync(token);
@@ -66,7 +66,7 @@ public class DbUnitOfWorkBaseTest
         return envelope.DataStorageConnection;
     }
 
-    private static AsyncLocalFlowContext<StorageConnectionEnvelopeBase<DummyDbConnection>> NewContext() => new();
+    private static AsyncLocalFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>> NewContext() => new();
 
     [Fact]
     public async Task RunInManagedSessionAsync_DisposesCommittedTransaction()
@@ -78,7 +78,7 @@ public class DbUnitOfWorkBaseTest
         // The pool hands back the connection the session released
         var connection = (await _pool.ConnectAsync()).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsCommitted && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsCommitted && t.IsDisposed);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class DbUnitOfWorkBaseTest
 
         var connection = (await _pool.ConnectAsync(TestContext.Current.CancellationToken)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => !t.IsCommitted && t.IsRolledBack && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => !t.IsCommitted && t.IsRolledBack && t.IsDisposed);
         bus.Events.OfType<RolledBackUowTransactionLocalEvent>().Should().ContainSingle();
     }
 
@@ -154,9 +154,9 @@ public class DbUnitOfWorkBaseTest
     public async Task RunInManagedSessionAsync_WhenReleaseFails_PreservesTheCallbackFailure()
     {
         var token = TestContext.Current.CancellationToken;
-        var pool = new Mock<IDbConnectionPool<DummyDbConnection>>();
+        var pool = new Mock<IDbConnectionPool<RecordingDbConnection>>();
         pool.Setup(p => p.ConnectAsync(It.IsAny<CancellationToken?>())).Returns(() => _pool.ConnectAsync(token));
-        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<DummyDbConnection>>(), It.IsAny<CancellationToken?>()))
+        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), It.IsAny<CancellationToken?>()))
             .ThrowsAsync(new InvalidOperationException("release failed"));
         var sut = new DummyUnitOfWork(pool.Object);
         var failure = new InvalidOperationException("callback failed");
@@ -208,7 +208,7 @@ public class DbUnitOfWorkBaseTest
         await act.Should().ThrowAsync<OperationCanceledException>();
         var connection = (await _pool.ConnectAsync(TestContext.Current.CancellationToken)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsRolledBack && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsRolledBack && t.IsDisposed);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class DbUnitOfWorkBaseTest
         result.Which.InnerException.Should().BeOfType<TransactionAlreadyActiveException>();
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle().Which.Should()
-            .Match<DummyDbTransaction>(t => t.IsRolledBack && t.IsDisposed);
+            .Match<RecordingDbTransaction>(t => t.IsRolledBack && t.IsDisposed);
     }
 
     [Fact]
@@ -253,12 +253,12 @@ public class DbUnitOfWorkBaseTest
     public async Task RunInAdhocSessionAsync_WhenConnectionAcquisitionFails_AllowsLaterSessions()
     {
         var token = TestContext.Current.CancellationToken;
-        var pool = new Mock<IDbConnectionPool<DummyDbConnection>>();
+        var pool = new Mock<IDbConnectionPool<RecordingDbConnection>>();
         pool.SetupSequence(p => p.ConnectAsync(It.IsAny<CancellationToken?>()))
             .ThrowsAsync(new InvalidOperationException("connection failed"))
             .Returns(() => _pool.ConnectAsync(token));
-        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<DummyDbConnection>>(), It.IsAny<CancellationToken?>()))
-            .Returns((StorageConnectionEnvelopeBase<DummyDbConnection> envelope, CancellationToken? ct) => _pool.ReleaseAsync(envelope, ct));
+        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), It.IsAny<CancellationToken?>()))
+            .Returns((StorageConnectionEnvelopeBase<RecordingDbConnection> envelope, CancellationToken? ct) => _pool.ReleaseAsync(envelope, ct));
         var sut = new DummyUnitOfWork(pool.Object);
 
         var action = () => sut.RunInAdhocSessionAsync(_ => Task.FromResult(true), token);
@@ -282,7 +282,7 @@ public class DbUnitOfWorkBaseTest
         var commitFailure = result.Which.InnerException.Should().BeOfType<TransactionCommitException>().Which;
         commitFailure.InnerException.Should().BeSameAs(failure);
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => !t.IsCommitted && t.RollbackCount == 1 && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => !t.IsCommitted && t.RollbackCount == 1 && t.IsDisposed);
         connection.IsDisposed.Should().BeTrue();
         bus.Events.Should().NotContain(e => e is CommittedUowTransactionLocalEvent);
         bus.Events.OfType<RolledBackUowTransactionLocalEvent>().Should().ContainSingle()
@@ -323,7 +323,7 @@ public class DbUnitOfWorkBaseTest
         result.Which.InnerException.Should().BeSameAs(failure);
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0 && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0 && t.IsDisposed);
         bus.Events.Should().NotContain(e => e is RolledBackUowTransactionLocalEvent);
     }
 
@@ -342,7 +342,7 @@ public class DbUnitOfWorkBaseTest
         await act.Should().ThrowAsync<OperationCanceledException>();
         var connection = (await _pool.ConnectAsync(TestContext.Current.CancellationToken)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => !t.IsCommitted && t.IsRolledBack && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => !t.IsCommitted && t.IsRolledBack && t.IsDisposed);
         bus.Events.OfType<RolledBackUowTransactionLocalEvent>().Should().ContainSingle();
         bus.Tokens.Should().OnlyContain(t => !t.CanBeCanceled);
     }
@@ -365,12 +365,12 @@ public class DbUnitOfWorkBaseTest
     {
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        var pool = new Mock<IDbConnectionPool<DummyDbConnection>>();
+        var pool = new Mock<IDbConnectionPool<RecordingDbConnection>>();
         pool.SetupSequence(p => p.ConnectAsync(It.IsAny<CancellationToken?>()))
-            .Returns(Task.FromCanceled<StorageConnectionEnvelopeBase<DummyDbConnection>>(cancellation.Token))
+            .Returns(Task.FromCanceled<StorageConnectionEnvelopeBase<RecordingDbConnection>>(cancellation.Token))
             .Returns(() => _pool.ConnectAsync(TestContext.Current.CancellationToken));
-        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<DummyDbConnection>>(), It.IsAny<CancellationToken?>()))
-            .Returns((StorageConnectionEnvelopeBase<DummyDbConnection> envelope, CancellationToken? ct) => _pool.ReleaseAsync(envelope, ct));
+        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), It.IsAny<CancellationToken?>()))
+            .Returns((StorageConnectionEnvelopeBase<RecordingDbConnection> envelope, CancellationToken? ct) => _pool.ReleaseAsync(envelope, ct));
         var sut = new DummyUnitOfWork(pool.Object);
 
         var act = () => sut.RunInManagedSessionAsync(_ => Task.FromResult(true), cancellation.Token);
@@ -388,7 +388,7 @@ public class DbUnitOfWorkBaseTest
         await cancellation.CancelAsync();
         var bus = new RecordingLocalEventBus();
         var sut = new DummyUnitOfWork(_pool, localEventBus: bus);
-        DummyDbConnection? connection = null;
+        RecordingDbConnection? connection = null;
 
         var act = () => sut.RunInSessionAsync(async _ => {
             connection = sut.CurrentSession.DataStorageConnection;
@@ -399,7 +399,7 @@ public class DbUnitOfWorkBaseTest
         var result = await act.Should().ThrowAsync<SessionCallbackException>();
         result.Which.InnerException.Should().BeAssignableTo<OperationCanceledException>();
         connection!.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.RollbackCount == 0 && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.RollbackCount == 0 && t.IsDisposed);
         connection.IsDisposed.Should().BeTrue();
         bus.Events.OfType<RolledBackUowTransactionLocalEvent>().Should().ContainSingle();
     }
@@ -424,7 +424,7 @@ public class DbUnitOfWorkBaseTest
 
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.RollbackCount == 1 && !t.IsCommitted && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.RollbackCount == 1 && !t.IsCommitted && t.IsDisposed);
     }
 
     [Fact]
@@ -440,7 +440,7 @@ public class DbUnitOfWorkBaseTest
 
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0 && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0 && t.IsDisposed);
     }
 
     [Fact]
@@ -464,7 +464,7 @@ public class DbUnitOfWorkBaseTest
         var sut = new DummyUnitOfWork(_pool);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        DummyDbConnection? connection = null;
+        RecordingDbConnection? connection = null;
         var session = sut.RunInSessionAsync(async _ => {
             connection = sut.CurrentSession.DataStorageConnection;
             entered.SetResult();
@@ -493,7 +493,7 @@ public class DbUnitOfWorkBaseTest
         }
 
         connection!.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => !t.IsCommitted && t.RollbackCount == 1);
+            .Which.Should().Match<RecordingDbTransaction>(t => !t.IsCommitted && t.RollbackCount == 1);
     }
 
     [Fact]
@@ -516,7 +516,7 @@ public class DbUnitOfWorkBaseTest
 
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsCommitted && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsCommitted && t.IsDisposed);
     }
 
     [Fact]
@@ -529,7 +529,7 @@ public class DbUnitOfWorkBaseTest
         var bothEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = 0;
 
-        async Task<DummyDbConnection> RunAsync(DummyUnitOfWork unitOfWork) =>
+        async Task<RecordingDbConnection> RunAsync(DummyUnitOfWork unitOfWork) =>
             await unitOfWork.RunInManagedSessionAsync(async _ => {
                 if (Interlocked.Increment(ref entered) == 2)
                 {
@@ -550,12 +550,12 @@ public class DbUnitOfWorkBaseTest
     public async Task FinishSessionAsync_WhenCalledTwice_ReleasesTheConnectionOnce()
     {
         var token = TestContext.Current.CancellationToken;
-        var pool = new Mock<IDbConnectionPool<DummyDbConnection>>();
+        var pool = new Mock<IDbConnectionPool<RecordingDbConnection>>();
         pool.Setup(p => p.ConnectAsync(It.IsAny<CancellationToken?>())).Returns(() => _pool.ConnectAsync(token));
-        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<DummyDbConnection>>(), It.IsAny<CancellationToken?>()))
-            .Returns((StorageConnectionEnvelopeBase<DummyDbConnection> envelope, CancellationToken? ct) => _pool.ReleaseAsync(envelope, ct));
+        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), It.IsAny<CancellationToken?>()))
+            .Returns((StorageConnectionEnvelopeBase<RecordingDbConnection> envelope, CancellationToken? ct) => _pool.ReleaseAsync(envelope, ct));
         var sut = new DummyUnitOfWork(pool.Object);
-        DummyDbConnection? connection = null;
+        RecordingDbConnection? connection = null;
 
         await sut.RunInSessionAsync(async _ => {
             connection = sut.CurrentSession.DataStorageConnection;
@@ -564,7 +564,7 @@ public class DbUnitOfWorkBaseTest
             return true;
         }, token);
 
-        pool.Verify(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<DummyDbConnection>>(), It.IsAny<CancellationToken?>()),
+        pool.Verify(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), It.IsAny<CancellationToken?>()),
             Times.Once);
         connection!.Transactions.Should().ContainSingle().Which.IsDisposed.Should().BeTrue();
         (await sut.RunInAdhocSessionAsync(_ => Task.FromResult(true), token)).Should().BeTrue();
@@ -587,7 +587,7 @@ public class DbUnitOfWorkBaseTest
 
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0 && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0 && t.IsDisposed);
     }
 
     [Fact]
@@ -622,7 +622,7 @@ public class DbUnitOfWorkBaseTest
 
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0);
     }
 
     [Fact]
@@ -639,7 +639,7 @@ public class DbUnitOfWorkBaseTest
         result.Which.InnerException.Should().BeSameAs(failure);
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => !t.IsCommitted && t.RollbackCount == 1);
+            .Which.Should().Match<RecordingDbTransaction>(t => !t.IsCommitted && t.RollbackCount == 1);
     }
 
     [Fact]
@@ -670,7 +670,7 @@ public class DbUnitOfWorkBaseTest
 
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsCommitted && t.IsDisposed);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsCommitted && t.IsDisposed);
     }
 
     [Fact]
@@ -690,7 +690,7 @@ public class DbUnitOfWorkBaseTest
 
         var connection = (await _pool.ConnectAsync(token)).DataStorageConnection;
         connection.Transactions.Should().ContainSingle()
-            .Which.Should().Match<DummyDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0);
+            .Which.Should().Match<RecordingDbTransaction>(t => t.IsCommitted && t.RollbackCount == 0);
     }
 
     [Fact]

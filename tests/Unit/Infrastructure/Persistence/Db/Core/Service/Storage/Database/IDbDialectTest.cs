@@ -1,5 +1,5 @@
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Core.Service.Storage.Database;
-using Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db.Dummy;
+using Anarchy.Toolkit.Testing.Db.Fake;
 using AwesomeAssertions;
 using Moq;
 using System.Data.Common;
@@ -31,9 +31,9 @@ public class IDbDialectTest
     [Fact]
     public void SavepointSql_Default_UsesAnsiStatements()
     {
-        SavepointCreate<DummyDbDialect>("sp").Should().Be("SAVEPOINT sp");
-        SavepointRollback<DummyDbDialect>("sp").Should().Be("ROLLBACK TO SAVEPOINT sp");
-        SavepointRelease<DummyDbDialect>("sp").Should().Be("RELEASE SAVEPOINT sp");
+        SavepointCreate<TestDbDialect>("sp").Should().Be("SAVEPOINT sp");
+        SavepointRollback<TestDbDialect>("sp").Should().Be("ROLLBACK TO SAVEPOINT sp");
+        SavepointRelease<TestDbDialect>("sp").Should().Be("RELEASE SAVEPOINT sp");
     }
 
     [Fact]
@@ -41,20 +41,20 @@ public class IDbDialectTest
     {
         IReadOnlyList<object> inputs = [new { Id = 1 }, new { Id = 2 }];
 
-        ToBatchParameters<DummyDbDialect>(inputs).Should().BeSameAs(inputs);
+        ToBatchParameters<TestDbDialect>(inputs).Should().BeSameAs(inputs);
     }
 
     [Fact]
     public void IsServerError_Default_MatchesDbExceptionsOnly()
     {
-        IsServerError<DummyDbDialect>(new Mock<DbException>().Object).Should().BeTrue();
-        IsServerError<DummyDbDialect>(new TimeoutException()).Should().BeFalse();
+        IsServerError<TestDbDialect>(new Mock<DbException>().Object).Should().BeTrue();
+        IsServerError<TestDbDialect>(new TimeoutException()).Should().BeFalse();
     }
 
     [Fact]
     public void HealthCheckAndTruncateSql_Default_UseAnsiStatements()
     {
-        HealthCheckSql<DummyDbDialect>().Should().Be("SELECT CURRENT_TIMESTAMP");
-        TruncateTableSql<DummyDbDialect>("my_table").Should().Be("TRUNCATE TABLE my_table");
+        HealthCheckSql<TestDbDialect>().Should().Be("SELECT CURRENT_TIMESTAMP");
+        TruncateTableSql<TestDbDialect>("my_table").Should().Be("TRUNCATE TABLE my_table");
     }
 }
