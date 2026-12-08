@@ -2,8 +2,8 @@ using Anarchy.Toolkit.Core.Extensions.System;
 using Anarchy.Toolkit.Core.Health.Checks;
 using Anarchy.Toolkit.Core.Health.Endpoints;
 using Anarchy.Toolkit.Core.Health.Reports;
-using Anarchy.Toolkit.Core.Health.Service.Health;
 using Anarchy.Toolkit.Core.Health.Status;
+using Anarchy.Toolkit.Testing.Core.Health.Fake;
 using AwesomeAssertions;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -95,7 +95,15 @@ public class DefaultHealthResponseWriterTest
     [Fact]
     public async Task WriteStatusAsync_WritesTheSnakeCaseStatusContract()
     {
-        var information = ApplicationInformation.WithCustomMetadata(new StubMetadata(),
+        var information = ApplicationInformation.WithCustomMetadata(new BuildMetadataFake(
+            "app",
+            "1.2.3",
+            "net10.0",
+            "42",
+            "builder",
+            "user",
+            new DateTimeOffset(2017, 4, 10, 0, 0, 0, TimeSpan.Zero),
+            "sha"),
             new DateTimeOffset(2017, 4, 10, 14, 53, 23, TimeSpan.FromHours(2)));
         information.Clock = () => new DateTimeOffset(2017, 4, 10, 14, 59, 12, TimeSpan.FromHours(2));
 
@@ -113,16 +121,4 @@ public class DefaultHealthResponseWriterTest
         json["git_sha1"]!.GetValue<string>().Should().Be("sha");
     }
 
-    private sealed class StubMetadata : IBuildMetadata
-    {
-        public string ApplicationName => "app";
-        public string ApplicationVersion => "1.2.3";
-        public string? TargetFramework => "net10.0";
-        public string? BuildNumber => "42";
-        public string? BuildMachineName => "builder";
-        public string? BuildUsername => "user";
-        public DateTimeOffset? BuildTimestamp => new DateTimeOffset(2017, 4, 10, 0, 0, 0, TimeSpan.Zero);
-        public string? BuildCommitHash => "sha";
-        public string? RunbookUri => null;
-    }
 }

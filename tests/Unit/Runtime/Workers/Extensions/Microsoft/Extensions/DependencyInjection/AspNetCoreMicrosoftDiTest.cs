@@ -3,9 +3,9 @@ using Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.AspNetCore.Builder;
 using Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Workers.Service.Health;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
+using Anarchy.Toolkit.Testing.Core.Health.Fake;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Health.Middleware;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestAssemblies;
-using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestHelpers;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -117,15 +117,15 @@ public class AspNetCoreMicrosoftDiTest : AspNetCoreBaseTest
     private class SingleReportStartup : HealthEndpointsStartup
     {
         protected override void RegisterReports(IServiceCollection services) =>
-            services.AddSingleton<IReadOnlyCollection<IHealthCheck>>([new StubServiceHealthReport("Dummy Health test")]);
+            services.AddSingleton<IReadOnlyCollection<IHealthCheck>>([new HealthCheckFake("Dummy Health test")]);
     }
 
     private class MultipleReportsStartup : HealthEndpointsStartup
     {
         protected override void RegisterReports(IServiceCollection services) =>
             services.AddSingleton<IReadOnlyCollection<IHealthCheck>>([
-                new StubServiceHealthReport("Dummy Health test"),
-                new StubServiceHealthReport("Second dummy Health test"),
+                new HealthCheckFake("Dummy Health test"),
+                new HealthCheckFake("Second dummy Health test"),
             ]);
     }
 
@@ -145,7 +145,7 @@ public class AspNetCoreMicrosoftDiTest : AspNetCoreBaseTest
     {
         public override void ConfigureServices(IServiceCollection services)
         {
-            services.AddSingleton<IReadOnlyCollection<IHealthCheck>>([new StubServiceHealthReport("Dummy Health test")]);
+            services.AddSingleton<IReadOnlyCollection<IHealthCheck>>([new HealthCheckFake("Dummy Health test")]);
             services.AddApplicationHealthEndpoints(WithMetadataHelper.Assembly);
 
             base.ConfigureServices(services);
@@ -163,7 +163,7 @@ public class AspNetCoreMicrosoftDiTest : AspNetCoreBaseTest
     {
         protected override void RegisterReports(IServiceCollection services) =>
             services.AddSingleton<IReadOnlyCollection<IHealthCheck>>(
-                [new StubServiceHealthReport("Dummy Health test", HealthCheckResult.Failed)]);
+                [new HealthCheckFake("Dummy Health test", HealthCheckResult.Failed)]);
     }
 
     // A singleton report depending on a scoped service is rejected by scope validation (Development environment).
@@ -174,9 +174,9 @@ public class AspNetCoreMicrosoftDiTest : AspNetCoreBaseTest
                     .AddSingleton<DummyDiReport>();
     }
 
-    private class FirstReport() : StubServiceHealthReport("Dummy Health test");
+    private class FirstReport() : HealthCheckFake("Dummy Health test");
 
-    private class SecondReport() : StubServiceHealthReport("Second dummy Health test");
+    private class SecondReport() : HealthCheckFake("Second dummy Health test");
 
     private class DummyDiReport(IDummyDiObject obj) : IHealthCheck
     {

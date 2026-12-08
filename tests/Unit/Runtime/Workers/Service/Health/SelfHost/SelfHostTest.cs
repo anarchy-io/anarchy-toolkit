@@ -1,9 +1,8 @@
 using Anarchy.Toolkit.Core.Health.Checks;
-using Anarchy.Toolkit.Core.Health.Service.Health;
 using Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Workers.Service.Health.SelfHost;
+using Anarchy.Toolkit.Testing.Core.Health.Fake;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestAssemblies;
-using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestHelpers;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
@@ -84,7 +83,7 @@ public sealed class SelfHostTest : IDisposable
         _healthApi = SelfHostedApplicationHealthApi.WithMetadataFromAssembly(
             AnyFreePort,
             [
-                new StubServiceHealthReport("Health test", HealthCheckResult.Failed)
+                new HealthCheckFake("Health test", HealthCheckResult.Failed)
             ],
             WithMetadataHelper.Assembly,
             DateTimeOffset.Now
@@ -106,7 +105,7 @@ public sealed class SelfHostTest : IDisposable
         var services = new ServiceCollection();
         services.AddApplicationHealthEndpoints(WithMetadataHelper.Assembly);
         services.AddScoped<IReadOnlyCollection<IHealthCheck>>(_ =>
-            [new StubServiceHealthReport("Scoped report")]);
+            [new HealthCheckFake("Scoped report")]);
 
         using var provider = services.BuildServiceProvider(validateScopes: true);
 
@@ -194,7 +193,7 @@ public sealed class SelfHostTest : IDisposable
         _healthApi = SelfHostedApplicationHealthApi.WithCustomMetadata(
             AnyFreePort,
             [],
-            new DummyBuildMetadata(),
+            new BuildMetadataFake(string.Empty, string.Empty),
             DateTimeOffset.Now
         );
 
@@ -274,16 +273,4 @@ public sealed class SelfHostTest : IDisposable
             );
     }
 
-    private class DummyBuildMetadata : IBuildMetadata
-    {
-        public string ApplicationName { get; } = string.Empty;
-        public string ApplicationVersion { get; } = string.Empty;
-        public string? TargetFramework { get; } = null;
-        public string? BuildNumber { get; } = null;
-        public string? BuildMachineName { get; } = null;
-        public string? BuildUsername { get; } = null;
-        public DateTimeOffset? BuildTimestamp { get; } = null;
-        public string? BuildCommitHash { get; } = null;
-        public string? RunbookUri { get; } = null;
-    }
 }

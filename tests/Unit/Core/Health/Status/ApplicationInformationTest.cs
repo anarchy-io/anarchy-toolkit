@@ -1,7 +1,7 @@
 using Anarchy.Toolkit.Core.Health.Helpers.OperatingSystems;
-using Anarchy.Toolkit.Core.Health.Service.Health;
 using Anarchy.Toolkit.Core.Health.Status;
 using Anarchy.Toolkit.Runtime.Workers.Service.Health;
+using Anarchy.Toolkit.Testing.Core.Health.Fake;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestAssemblies;
 using AwesomeAssertions;
 
@@ -9,9 +9,20 @@ namespace Anarchy.Toolkit.Tests.Unit.Core.Health.Status;
 
 public class ApplicationInformationTest
 {
+    private static BuildMetadataFake BuildMetadata() => new(
+        "Application",
+        "1.0.0",
+        ".NETCoreApp,Version=v6.0",
+        "1.0.0-dev-9c0ff94421b3171045b7dca1ba180dbbe0cb6435",
+        "Machine",
+        "Username",
+        new DateTimeOffset(2017, 4, 10, 10, 56, 49, TimeSpan.FromHours(2)),
+        "9c0ff94421b3171045b7dca1ba180dbbe0cb6435",
+        "https://url.com/runbook");
+
     private static ApplicationInformation CreateSut() =>
         ApplicationInformation.WithCustomMetadata(
-            buildMetadata: new StubBuildMetadata(),
+            buildMetadata: BuildMetadata(),
             applicationStartTime: DateTimeOffset.Now
         );
 
@@ -21,7 +32,7 @@ public class ApplicationInformationTest
     )
     {
         var sut = ApplicationInformation.WithCustomMetadata(
-            buildMetadata: new StubBuildMetadata(),
+            buildMetadata: BuildMetadata(),
             applicationStartTime: applicationStartTime
         );
 
@@ -82,7 +93,7 @@ public class ApplicationInformationTest
     [Fact]
     public void WithCustomMetadataBuildMetadataPropertiesShouldReflectBuildMetadataConstructorArgument()
     {
-        var buildMetadata = new StubBuildMetadata();
+        var buildMetadata = BuildMetadata();
 
         var sut = CreateSut();
 
@@ -139,16 +150,4 @@ public class ApplicationInformationTest
             .Be(OperatingSystemInfo.Current);
     }
 
-    private class StubBuildMetadata : IBuildMetadata
-    {
-        public string ApplicationName => "Application";
-        public string ApplicationVersion => "1.0.0";
-        public string TargetFramework => ".NETCoreApp,Version=v6.0";
-        public string BuildNumber => "1.0.0-dev-9c0ff94421b3171045b7dca1ba180dbbe0cb6435";
-        public string BuildMachineName => "Machine";
-        public string BuildUsername => "Username";
-        public DateTimeOffset? BuildTimestamp => new DateTimeOffset(2017, 4, 10, 10, 56, 49, TimeSpan.FromHours(2));
-        public string BuildCommitHash => "9c0ff94421b3171045b7dca1ba180dbbe0cb6435";
-        public string RunbookUri => "https://url.com/runbook";
-    }
 }

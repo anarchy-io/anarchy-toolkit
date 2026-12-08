@@ -4,8 +4,8 @@ using Anarchy.Toolkit.Core.Health.Extensions.Microsoft.Extensions.DependencyInje
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Runtime.Workers.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Runtime.Workers.Service.Worker;
+using Anarchy.Toolkit.Testing.Core.Health.Fake;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestAssemblies;
-using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestHelpers;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
@@ -25,8 +25,8 @@ public class ServiceHealthCheckWorkerTest
         var services = new ServiceCollection();
         services.AddApplicationHealthEndpoints(WithMetadataHelper.Assembly);
         services.AddScoped<IReadOnlyCollection<IHealthCheck>>(_ => [
-            new StubServiceHealthReport("worker report"),
-            new StubServiceHealthReport("failing worker report", HealthCheckResult.Failed),
+            new HealthCheckFake("worker report"),
+            new HealthCheckFake("failing worker report", HealthCheckResult.Failed),
         ]);
         await using var provider = services.BuildServiceProvider(validateScopes: true);
         using var sut = CreateSut(provider);

@@ -1,11 +1,10 @@
 using Anarchy.Toolkit.Core.Extensions.System;
 using Anarchy.Toolkit.Core.Health.Checks;
 using Anarchy.Toolkit.Core.Health.Helpers.OperatingSystems;
-using Anarchy.Toolkit.Core.Health.Service.Health;
 using Anarchy.Toolkit.Runtime.Web.Presentation.Entity.Output.Health;
 using Anarchy.Toolkit.Runtime.Workers.Service.Health;
+using Anarchy.Toolkit.Testing.Core.Health.Fake;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestAssemblies;
-using Anarchy.Toolkit.Tests.Unit.Runtime.Workers.TestHelpers;
 using AwesomeAssertions;
 using System.Net;
 using System.Reflection;
@@ -17,18 +16,29 @@ namespace Anarchy.Toolkit.Tests.Unit.Runtime.Workers.Service.Health;
 
 public class ApplicationHealthApiTest
 {
+    private static BuildMetadataFake BuildMetadata() => new(
+        "Application",
+        "1.0.0",
+        ".NETCoreApp,Version=v6.0",
+        "1.0.0-dev-9c0ff94421b3171045b7dca1ba180dbbe0cb6435",
+        "Machine",
+        "username",
+        new DateTimeOffset(2017, 4, 10, 14, 51, 23, TimeSpan.FromHours(2)),
+        "9c0ff94421b3171045b7dca1ba180dbbe0cb6435",
+        "http://some.com/runbook");
+
     private ApplicationHealthApi CreateSut()
     {
-        return ApplicationHealthApi.WithCustomMetadata(_reports, new StubBuildMetadata(), _applicationStartTime);
+        return ApplicationHealthApi.WithCustomMetadata(_reports, BuildMetadata(), _applicationStartTime);
     }
 
     [Fact]
     public async Task ReturnsHealthAsHealthCheckReportJson()
     {
-        _reports.Add(new FixedReport(new HealthCheckOutcome(
+        _reports.Add(new HealthCheckFake(new HealthCheckOutcome(
             "Health test 1", HealthCheckResult.Failed.ToDescription(),
             new DateTimeOffset(2017, 4, 7, 16, 42, 23, 123, TimeSpan.Zero), TimeSpan.FromMilliseconds(1250))));
-        _reports.Add(new FixedReport(new HealthCheckOutcome(
+        _reports.Add(new HealthCheckFake(new HealthCheckOutcome(
             "Health test 2", HealthCheckResult.Passed.ToDescription(),
             new DateTimeOffset(2017, 4, 7, 16, 43, 35, 334, TimeSpan.Zero), TimeSpan.FromMilliseconds(1750))));
 
@@ -50,8 +60,8 @@ public class ApplicationHealthApiTest
     [Fact]
     public async Task HealthJsonHasTheSameShapeAsTheWebHealthController()
     {
-        _reports.Add(new StubServiceHealthReport("passing"));
-        _reports.Add(new FixedReport(new HealthCheckOutcome(
+        _reports.Add(new HealthCheckFake("passing"));
+        _reports.Add(new HealthCheckFake(new HealthCheckOutcome(
             "failing", HealthCheckResult.Failed, TimeSpan.FromMilliseconds(5), new InvalidOperationException("boom"))));
         var sut = CreateSut();
 
@@ -64,7 +74,7 @@ public class ApplicationHealthApiTest
     [Fact]
     public async Task AllReportsPassReturnsStatusCodeOk()
     {
-        _reports.Add(new StubServiceHealthReport("Health test"));
+        _reports.Add(new HealthCheckFake("Health test"));
 
         var result = await CreateSut().GetHealthHttpResponse(TestContext.Current.CancellationToken);
 
@@ -83,8 +93,8 @@ public class ApplicationHealthApiTest
     [Fact]
     public async Task SingleReportFailsReturnsStatusCodeInternalServerError()
     {
-        _reports.Add(new StubServiceHealthReport("Health test"));
-        _reports.Add(new StubServiceHealthReport("Health test", HealthCheckResult.Failed));
+        _reports.Add(new HealthCheckFake("Health test"));
+        _reports.Add(new HealthCheckFake("Health test", HealthCheckResult.Failed));
 
         var result = await CreateSut().GetHealthHttpResponse(TestContext.Current.CancellationToken);
 
@@ -163,7 +173,7 @@ public class ApplicationHealthApiTest
     {
         Action create = () => ApplicationHealthApi.WithCustomMetadata(
                             reports: null!,
-                            buildMetadata: new StubBuildMetadata(),
+                            buildMetadata: BuildMetadata(),
                             applicationStartTime: _applicationStartTime
                         );
 
@@ -226,21 +236,4 @@ public class ApplicationHealthApiTest
     private readonly List<IHealthCheck> _reports = [];
     private DateTimeOffset _applicationStartTime = DateTimeOffset.Now;
 
-    private class FixedReport(HealthCheckOutcome result) : IHealthCheck
-    {
-        public Task<HealthCheckOutcome> RunAsync(CancellationToken? cancellationToken = null) => Task.FromResult(result);
-    }
-
-    private class StubBuildMetadata : IBuildMetadata
-    {
-        public string ApplicationName => "Application";
-        public string ApplicationVersion => "1.0.0";
-        public string TargetFramework => ".NETCoreApp,Version=v6.0";
-        public string BuildNumber => "1.0.0-dev-9c0ff94421b3171045b7dca1ba180dbbe0cb6435";
-        public string BuildMachineName => "Machine";
-        public string BuildUsername => "username";
-        public DateTimeOffset? BuildTimestamp { get; } = new DateTimeOffset(2017, 4, 10, 14, 51, 23, TimeSpan.FromHours(2));
-        public string BuildCommitHash => "9c0ff94421b3171045b7dca1ba180dbbe0cb6435";
-        public string RunbookUri => "http://some.com/runbook";
-    }
 }

@@ -2,9 +2,9 @@ using Anarchy.Toolkit.Core.Events.Domain;
 using Anarchy.Toolkit.Core.Events.Domain.Exceptions;
 using Anarchy.Toolkit.Core.Events.Envelopes;
 using Anarchy.Toolkit.Testing;
+using Anarchy.Toolkit.Testing.Core.Events.Mock;
 using Anarchy.Toolkit.Tests.Unit.Core.Events.Dummy;
 using Anarchy.Toolkit.Tests.Unit.Core.Events.Fixture;
-using Anarchy.Toolkit.Tests.Unit.Core.Events.Mock;
 using AwesomeAssertions;
 using Moq;
 using System.Collections.Immutable;
@@ -22,7 +22,8 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
     public DomainEventHandlerDispatcherTest()
     {
         _mockEventHandlerCannotHandle = DomainEventHandlerMocker.Mock<DummyStateEntity>(false);
-        _mockEventHandlerCanHandle = DomainEventHandlerMocker.Mock(true, _fixtureGenericDomainModel);
+        _mockEventHandlerCanHandle = DomainEventHandlerMocker.Mock<DummyStateEntity>(canHandle: true,
+            handleAsync: (_, _, _) => Task.FromResult(_fixtureGenericDomainModel));
 
         _sut = new DomainEventHandlerDispatcher<DummyStateEntity>(ImmutableList.Create(_mockEventHandlerCanHandle.Object,
             _mockEventHandlerCannotHandle.Object));
@@ -32,7 +33,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
     public async Task ProcessAsync_WhenItIsNotValid_ShouldSkipHandler()
     {
         // Act
-        await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(), _fixtureGenericDomainModel);
+        await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(), _fixtureGenericDomainModel);
 
         // Assert
         _mockEventHandlerCanHandle.Verify(
@@ -52,7 +53,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
                 x.CanHandleEvent(It.IsAny<DomainEventEnvelope>(), It.IsAny<DummyStateEntity?>()))
             .Throws(new Exception());
 
-        var act = async () => await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(),
+        var act = async () => await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(),
             _fixtureGenericDomainModel);
 
         // Act & Assert
@@ -75,7 +76,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
                 x.HandleAsync(It.IsAny<DomainEventEnvelope>(), It.IsAny<DummyStateEntity?>(), It.IsAny<CancellationToken?>()))
             .Throws(new Exception());
 
-        var act = async () => await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(),
+        var act = async () => await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(),
             _fixtureGenericDomainModel);
 
         // Act & Assert
@@ -94,7 +95,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
     public async Task ProcessAsync_WhenAllHandlersWork_ShouldFinish()
     {
         // Act
-        var result = await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(),
+        var result = await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(),
             _fixtureGenericDomainModel);
 
         // Assert
@@ -118,7 +119,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
             .Returns(false);
 
         // Act
-        var act = async () => await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(),
+        var act = async () => await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(),
             _fixtureGenericDomainModel);
 
         // Act & Assert
@@ -133,7 +134,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
             x.HandleAsync(It.IsAny<DomainEventEnvelope>(), It.IsAny<DummyStateEntity?>(), It.IsAny<CancellationToken?>()));
 
         // Act
-        var act = async () => await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(), null);
+        var act = async () => await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(), null);
 
         // Act & Assert
         await act.Should().ThrowAsync<EmptyStateAfterHandlerDispatchException>();
@@ -148,7 +149,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
             .ThrowsAsync(new NoStateFoundForOptionalEventHandlerException());
 
         // Act
-        var result = await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(), _fixtureGenericDomainModel);
+        var result = await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(), _fixtureGenericDomainModel);
 
         // Assert
         result.Should().BeSameAs(_fixtureGenericDomainModel);
@@ -171,7 +172,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
             .Returns(false);
 
         // Act
-        var act = async () => await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(),
+        var act = async () => await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(),
             _fixtureGenericDomainModel);
 
         // Act & Assert
@@ -187,7 +188,7 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
             .ThrowsAsync(new NoStateFoundForOptionalEventHandlerException());
 
         // Act
-        var act = async () => await _sut.ProcessAsync(DomainEventEnvelopeFixture.CreateForReadyOrder(), null);
+        var act = async () => await _sut.ProcessAsync(DummyDomainEventEnvelopeFixture.CreateForReadyOrder(), null);
 
         // Act & Assert
         await act.Should().ThrowAsync<EmptyStateAfterHandlerDispatchException>();

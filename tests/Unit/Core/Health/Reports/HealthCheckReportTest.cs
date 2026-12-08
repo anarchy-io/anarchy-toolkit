@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Core.Extensions.System;
 using Anarchy.Toolkit.Core.Health.Checks;
 using Anarchy.Toolkit.Core.Health.Reports;
+using Anarchy.Toolkit.Testing.Core.Health.Fake;
 using AwesomeAssertions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Core.Health.Reports;
@@ -20,7 +21,7 @@ public class HealthCheckReportTest
     public async Task RunAsyncReturnsOneTestPerReportInOrder()
     {
         var report = await HealthCheckReport.RunAsync(
-            [new FixedReport("first", HealthCheckResult.Passed), new FixedReport("second", HealthCheckResult.NotRun)],
+            [new HealthCheckFake("first", HealthCheckResult.Passed), new HealthCheckFake("second", HealthCheckResult.NotRun)],
             TestContext.Current.CancellationToken);
 
         report.Passed.Should().BeTrue();
@@ -31,7 +32,7 @@ public class HealthCheckReportTest
     public async Task RunAsyncFailsWhenAnyReportFails()
     {
         var report = await HealthCheckReport.RunAsync(
-            [new FixedReport("first", HealthCheckResult.Passed), new FixedReport("second", HealthCheckResult.Failed)],
+            [new HealthCheckFake("first", HealthCheckResult.Passed), new HealthCheckFake("second", HealthCheckResult.Failed)],
             TestContext.Current.CancellationToken);
 
         report.Passed.Should().BeFalse();
@@ -67,12 +68,6 @@ public class HealthCheckReportTest
         var act = () => HealthCheckReport.RunAsync(null!);
 
         await act.Should().ThrowAsync<ArgumentNullException>();
-    }
-
-    private class FixedReport(string name, HealthCheckResult result) : IHealthCheck
-    {
-        public Task<HealthCheckOutcome> RunAsync(CancellationToken? cancellationToken = null) =>
-            Task.FromResult(new HealthCheckOutcome(name, result, TimeSpan.Zero));
     }
 
     private class BlockingReport(Task release) : IHealthCheck
