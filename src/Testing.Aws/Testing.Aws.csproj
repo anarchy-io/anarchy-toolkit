@@ -5,7 +5,7 @@
     <AssemblyName>Anarchy.Toolkit.Testing.Aws</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Aws</RootNamespace>
     <Version>5.2.3</Version>
-    <Description>AWS test helpers: SNS/SQS helpers (typically against Moto), SqsMessageFixture with gzip/zlib bodies, and LambdaContextFixture for Lambda handlers under test.</Description>
+    <Description>AWS test helpers: SNS/SQS client mockers, helpers for Moto-backed tests, SqsMessageFixture with gzip/zlib bodies, and LambdaContextFixture.</Description>
     <IsPackable>true</IsPackable>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Moq" />
     <PackageReference Include="AWSSDK.SimpleNotificationService" />
     <PackageReference Include="AWSSDK.SQS" />
     <PackageReference Include="Amazon.Lambda.Core" />
