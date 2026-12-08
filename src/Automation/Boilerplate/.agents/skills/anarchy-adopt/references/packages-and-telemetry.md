@@ -13,6 +13,12 @@ register its module as described. For relational data, install the matching prov
 `Automation`, `Automation.Build` and `Automation.Build.Cli` are build tooling, never references from shipped application
 code.
 
+For tests, reference `Anarchy.Toolkit.Testing` for the common base and helpers, then add only the kits the test project
+uses. `Anarchy.Toolkit.Testing.Core` groups provider-neutral resources for related `Core.*` contracts, rather than
+requiring one test package per Core production project. Provider kits such as `Testing.Db.*`, `Testing.Aws` and
+`Testing.Kafka` remain separate so unused provider SDKs are not added to Core-only tests. Keep these package references
+in test projects; their dependency graph does not flow into the shipped app unless the app itself references the kit.
+
 ## Telemetry and company integrations
 
 Toolkit packages use `AppTelemetry` through Microsoft logging and .NET metrics. The application chooses its providers

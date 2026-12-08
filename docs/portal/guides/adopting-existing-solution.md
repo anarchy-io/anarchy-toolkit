@@ -48,7 +48,7 @@ dotnet run --project build/_build.csproj -- SetupBoilerplate --boilerplate-items
 
 Keep the targets your pipeline calls (`install`, `build_release`, `run_smoke_test`, ...) in your own `.mk` files (for example `scripts/make/project/*.mk`), included by your Makefile after the toolkit's and listed in `MAKE_EXTRA_TARGETS`, so `make help` lists yours and the toolkit's together. If your build also deploys, keep that in a separate `release/` host: the toolkit's build doesn't deploy ([ADR 0011](../decisions/0011-fallout-build.md)).
 
-If your code or tests are not under `src` and `tests`, say where they are with `SourceRoot` and `TestsRoot`; if your test projects have their own names, declare them with `"TestKindAliases": ["EndToEnd=Acceptance"]`. See [Testing: opting out](../conventions/testing.md#opting-out-or-adapting). Coming from NUKE or Cake? See [Coming from another build tool](automation-builds.md#coming-from-another-build-tool).
+If your code or tests are not under `src` and `tests`, say where they are with `SourceRoot` and `TestsRoot`; if your test projects have their own names, declare them with `"TestKindAliases": ["EndToEnd=Acceptance"]`. For shared test resources, start with `Testing` and `Testing.Core` for provider-neutral helpers, then add a provider kit only when the tests need that SDK or framework. Keep these references in test projects. See [Testing: opting out](../conventions/testing.md#opting-out-or-adapting) and its [test-kit guidance](../conventions/testing.md#test-kits). Coming from NUKE or Cake? See [Coming from another build tool](automation-builds.md#coming-from-another-build-tool).
 
 ### Layering
 

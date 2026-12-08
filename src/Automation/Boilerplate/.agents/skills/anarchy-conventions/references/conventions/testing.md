@@ -156,7 +156,15 @@ APIs and jobs built on the toolkit are validated end-to-end in the `EndToEnd` te
 
 ## Test kits
 
-The packable test kits under `src/Testing` are the toolkit's shared test helpers. Reuse them before adding local setup code.
+The packable test kits under `src/Testing` are the toolkit's shared test helpers. Reuse them before adding local setup code. Choose kits by their dependency profile and how adopters use the resources, not by making one kit for every production project:
+
+- `Testing` is the foundational test kit (`TestCaseBase`, `TestHelper`, common fixtures, in-memory telemetry, and small provider-neutral host-lifetime/HTTP-handler fakes).
+- `Testing.Core` groups provider-neutral test resources for related `Core.*` contracts. It can depend on several lightweight Toolkit Core packages so an adopter using several Core features does not need a separate test-kit reference for each one.
+- Provider- and framework-specific kits such as `Testing.Db.*`, `Testing.Aws`, `Testing.Kafka` and `Testing.Runtime.Web` remain opt-in. Their extra SDK or framework dependencies should not be pulled into Core-only tests.
+
+A kit's dependencies are restored into the project that references it. Reference test kits from test projects, not shipped application projects; then their test-only dependencies do not enter the application's published artifact. A modest number of extra Core dependencies in a test project can be a reasonable trade-off for fewer kits, but avoid bundling materially heavier optional provider dependencies.
+
+See [ADR 0014](../decisions/0014-testing-kit-distribution.md) for the package-boundary trade-off.
 
 ### `TestCaseBase` (`Anarchy.Toolkit.Testing`)
 
@@ -189,6 +197,7 @@ public class UserServiceTest : TestCaseBase
 `TestHelper` provides random values and common setup utilities. Prefer it when a value must be unique or intentionally arbitrary, instead of hard-coding data unrelated to the scenario:
 
 - `RandomId<T>()`, `RandomId<T>(min, max)` and `RandomId(prefix, suffix)` generate numeric or string identifiers.
+- `TestHostEnvironment()` creates the standard Development host environment; its overload accepts an environment name, application name and content root for tests that exercise environment-specific behavior.
 - `RandomBytes()` and `RandomMemoryStream()` create random binary input.
 - `RandomEnum<TEnum>()` and `RandomBool()` provide random values for controlled variations.
 - `RandomObject()` creates an anonymous object with varied values.
@@ -244,7 +253,7 @@ Reset the server (`ResetAsync`) at the start of tests that assert on received re
 
 ## Shared test resources
 
-Resources shared across *many* packages belong in the test kits under `src/Testing`. Resources used by the tests of a single package live at the root of that package's folder, next to the folders that mirror the source, grouped like this:
+Adopter-useful, provider-neutral test resources belong in the appropriate shared kit under `src/Testing`, even if the Toolkit currently uses them in only one test. Keep consumer-specific types and one-off probes local. Group related Core-layer resources in `Testing.Core`; retain separate infrastructure kits where doing so avoids importing an unrelated provider SDK. Resources used only by the tests of one package and not useful to adopters live at the root of that package's folder, next to the folders that mirror the source, grouped like this:
 
 ```text
 tests/Unit/Core/Events/
@@ -308,7 +317,7 @@ Before adding a test or shared test resource, check:
 3. Is a concrete SUT test named `<SutName>Test`?
 4. Is the test level appropriate for the SUT and its boundary?
 5. Does a real-object builder use the `Fixture` suffix, a mocking setup `Mocker`/`Mock`, and a stand-in type the `Dummy` prefix?
-6. Is a resource needed by several packages placed in a `src/Testing` kit instead of being copied?
+6. Is an adopter-useful shared resource in a `src/Testing` kit chosen by layer and dependency profile, rather than duplicated or split into a package only because its production project differs?
 
 ## Opting out or adapting
 

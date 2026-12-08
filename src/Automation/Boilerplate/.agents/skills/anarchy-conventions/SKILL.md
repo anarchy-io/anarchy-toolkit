@@ -31,6 +31,7 @@ what that costs. The published pages may be newer than the installed toolkit: pr
 - **Opting out is a decision for the user.** Suggest an opt-out from the page's *Opting out or adapting* section when
   the *Why* doesn't apply, and record it where the solution keeps its decisions.
 - Every page ends with what you lose by opting out: mention it when proposing one.
+- **Test-kit boundaries follow dependency profiles.** Use `Testing.Core` for related lightweight Core-contract resources; keep provider SDK kits opt-in. The testing reference explains the trade-off and current catalog.
 
 ## Which page
 
