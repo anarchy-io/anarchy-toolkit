@@ -406,7 +406,8 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .And.NotContain(".anarchy-toolkit.json = ");
             File.Exists(Path.Combine(root, "SonarLint.xml")).Should().BeTrue();
             File.ReadAllText(Path.Combine(root, "Directory.Build.props"))
-                .Should().Contain("<PackageReference Include=\"SonarAnalyzer.CSharp\" PrivateAssets=\"all\" IncludeAssets=\"analyzers\" />")
+                .Should().Contain("<TreatWarningsAsErrors>true</TreatWarningsAsErrors>")
+                .And.Contain("<PackageReference Include=\"SonarAnalyzer.CSharp\" PrivateAssets=\"all\" IncludeAssets=\"analyzers\" />")
                 .And.Contain("<AdditionalFiles Include=\"$(MSBuildThisFileDirectory)SonarLint.xml\" Link=\"SonarLint.xml\" Visible=\"false\" />")
                 .And.Contain("<Target Name=\"RemoveSonarAnalyzersFromBuild\"");
             foreach (var kind in SolutionPlan.AllTestKinds)

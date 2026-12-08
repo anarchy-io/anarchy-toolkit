@@ -8,7 +8,7 @@ The toolkit's test kits (`Anarchy.Toolkit.Testing*`) and test targets expect [xU
 
 1. Create the project: `<OutputType>Exe</OutputType>`, a reference to `xunit.v3` and to the `Testing` kit your tests need (`Testing`, `Testing.Runtime.Web`, `Testing.Runtime.Web.Aws`, `Testing.Db.Postgres`, ...). The kits need [Moq](https://github.com/devlooped/moq) 4.21 or later and bring [AwesomeAssertions](https://awesomeassertions.org/).
 2. Use the v3 companion packages when you need them: `AutoFixture.Xunit3`, `Snapshooter.Xunit3`.
-3. Write tests as in the [Testing convention](https://anarchy-io.github.io/anarchy-toolkit/conventions/testing.html): derive from `TestCaseBase`, pass `TestContext.Current.CancellationToken` to calls that take a token ([xUnit1051](https://xunit.net/xunit.analyzers/rules/xUnit1051), an error in Release builds with warnings as errors), and keep `MemberData` members static.
+3. Write tests as in the [Testing convention](https://anarchy-io.github.io/anarchy-toolkit/conventions/testing.html): derive from `TestCaseBase`, pass `TestContext.Current.CancellationToken` to calls that take a token ([xUnit1051](https://xunit.net/xunit.analyzers/rules/xUnit1051), an error in Release builds, where warnings are errors by default), and keep `MemberData` members static.
 4. Select the MTP runner in [`global.json`](https://learn.microsoft.com/dotnet/core/tools/global-json): `{ "test": { "runner": "Microsoft.Testing.Platform" } }`.
 5. If the CI server needs test results as files, add [`Microsoft.Testing.Extensions.TrxReport`](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-extensions-test-reports) and pass `--report-trx`.
 
