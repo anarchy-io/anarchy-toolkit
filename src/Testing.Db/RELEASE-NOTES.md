@@ -1,5 +1,12 @@
 ## Releases
 
+### 5.3.0
+
+- build: Treat warnings as errors by default in this repository
+  > The root 'Directory.Build.props' now sets `TreatWarningsAsErrors` to `true`, so contributor commands no longer pass the flag.
+- feat(Testing.Db): Add provider-neutral database test doubles
+  > Promote the lifecycle-recording connection/transaction pair and generic test dialect into the existing Testing.Db kit. Add a callback-forwarding IStoragePolicy fake that requires an explicit envelope and makes no connection, retry or transaction claims, then migrate the matching database unit-test helpers.
+
 ### 5.2.2
 
 - build(deps): Upgrade Dapper and xUnit

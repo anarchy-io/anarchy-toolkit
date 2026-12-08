@@ -1,5 +1,14 @@
 ## Releases
 
+### 5.3.0
+
+- build: Treat warnings as errors by default in this repository
+  > The root 'Directory.Build.props' now sets `TreatWarningsAsErrors` to `true`, so contributor commands no longer pass the flag.
+- feat(Testing): Add reusable host and HTTP test fakes
+  > Add configurable host-environment creation, a host-lifetime fake, and a delegate HTTP handler to the existing base kit without adding provider SDK dependencies. Move the generic TestCaseBase<TAppSettings> declaration into its own file and migrate matching worker, environment and HTTP handler setups.
+- feat(Testing.Aws): Add SNS and SQS client mockers
+  > Extend the existing AWS test kit with request-capturing, callback-configurable SNS/SQS client mockers for unit tests. Migrate publisher tests to use them while keeping AWS/Moto integration helpers and delivery guarantees separate.
+
 ### 5.2.3
 
 - build(deps): Upgrade Dapper and xUnit

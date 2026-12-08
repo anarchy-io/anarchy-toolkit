@@ -1,5 +1,12 @@
 ## Releases
 
+### 4.3.0
+
+- build: Treat warnings as errors by default in this repository
+  > The root 'Directory.Build.props' now sets `TreatWarningsAsErrors` to `true`, so contributor commands no longer pass the flag.
+- feat(Testing): Add reusable host and HTTP test fakes
+  > Add configurable host-environment creation, a host-lifetime fake, a delegate HTTP handler with async and sync callback support, and a scoped process-environment override to the existing base kit without adding provider SDK dependencies. Move the generic TestCaseBase<TAppSettings> declaration into its own file and migrate matching worker, environment and HTTP handler setups.
+
 ### 4.2.2
 
 - build(deps): Upgrade Dapper and xUnit
