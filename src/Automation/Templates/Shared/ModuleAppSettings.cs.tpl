@@ -16,8 +16,11 @@ public sealed class ModuleAppSettings : ModuleAppSettingsBase<AppSettings>
     protected override IServiceCollection RegisterAdditionalTypesForSettings(IServiceCollection services)
     {
         if (typeof(IAuthServiceAppSettings).IsAssignableFrom(typeof(AppSettings)))
+        {
             services.TryAddSingleton<IAuthServiceAppSettings>(sp =>
                 (IAuthServiceAppSettings)(object)sp.GetRequiredService<AppSettings>());
+        }
+
         return services;
     }
 }

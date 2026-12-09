@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <AnalysisInput>
+  <!-- >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>> -->
   <Settings>
     <Setting>
       <Key>sonar.cs.analyzeGeneratedCode</Key>
@@ -8,4 +9,5 @@
   </Settings>
   <Rules>
   </Rules>
+  <!-- <<< anarchy-toolkit <<< -->
 </AnalysisInput>

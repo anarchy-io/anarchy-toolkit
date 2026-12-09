@@ -56,7 +56,7 @@ public static class BuildHostScaffolder
             ["Usings"] = string.Concat((build?.Usings ?? []).Select(ns => $"\nusing {ns};")),
             ["Namespace"] = rootNamespace,
             ["BaseType"] = build?.BaseType ?? "AnarchyBuild",
-            ["Interfaces"] = string.Concat((build?.Interfaces ?? []).Select(type => ", " + type))
+            ["Interfaces"] = RenderInterfaces(BuildComponentInterfaces.WithoutImplied(StandardInterfaces.Concat(build?.Interfaces ?? [])))
         }));
         CreateReadme(root);
     }
@@ -78,6 +78,15 @@ public static class BuildHostScaffolder
         FileHelper.WriteNewText(path, TemplateFiles.Render("Build/README.md"));
         return true;
     }
+
+    private static readonly string[] StandardInterfaces =
+    [
+        "INuGetBuild", "ILayeringBuild", "IDependencyMapBuild", "IDependencyUpgradeBuild", "IGitHooksBuild",
+        "IBoilerplateBuild", "IDockerBuild", "IAgentSkillsBuild", "IBuildTelemetry"
+    ];
+
+    private static string RenderInterfaces(IReadOnlyList<string> interfaces) => string.Join(",\n                       ",
+        interfaces.Chunk(4).Select(line => string.Join(", ", line)));
 
     private static string BuildNamespace(string solutionName) => string.Join('.', solutionName.Split('.').Select(segment => {
         var identifier = new string(segment.Select(character => char.IsLetterOrDigit(character) || character == '_' ? character : '_').ToArray());

@@ -91,6 +91,6 @@ internal static class PresetRendering
         var missing = namespaces.Distinct(StringComparer.Ordinal)
             .Where(ns => !lines.Contains($"using {ns};")).Select(ns => $"using {ns};").ToArray();
         lines.InsertRange(last + 1, missing);
-        return string.Join('\n', lines);
+        return CSharpUsings.Sort(string.Join('\n', lines));
     }
 }

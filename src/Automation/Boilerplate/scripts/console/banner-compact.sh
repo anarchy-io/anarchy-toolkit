@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 shopt -s xpg_echo
 
 ########################################################################
@@ -43,3 +44,4 @@ echo "    +##########*                               =#############-";
 echo "  =###########=                                 -#############=";
 echo " =#####**==                                      -#############+";
 echo "=+=.                                              -++++++***++++-${CL_RESET}\n";
+# <<< anarchy-toolkit <<<

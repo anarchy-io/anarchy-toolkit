@@ -39,7 +39,8 @@ public static class FakeAuthEndpointRouteBuilderExtension
             ? Results.Json(
                 new { error = "invalid_client" },
                 statusCode: StatusCodes.Status401Unauthorized)
-            : Results.Json(new Dictionary<string, object> {
+            : Results.Json(new Dictionary<string, object>
+            {
                 ["access_token"] = "fake-" + Guid.NewGuid().ToString("N"),
                 ["token_type"] = "Bearer",
                 ["expires_in"] = 3600

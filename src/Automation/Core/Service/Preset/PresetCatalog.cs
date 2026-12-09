@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Entity.Preset;
 using Anarchy.Toolkit.Automation.Core.Service.Preset.Exceptions;
+using Anarchy.Toolkit.Automation.Helpers.Files;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -59,7 +60,7 @@ public static class PresetCatalog
     /// <param name="root">The solution directory, which relative folders are resolved against.</param>
     /// <returns>The presets, in order; empty when none is saved.</returns>
     public static IReadOnlyList<PresetManifest> LoadSaved(string root) =>
-        (AutomationPreferences.Read(root).Get<string[]>(PresetsPreference) ?? []).Select(reference => Load(reference, root)).ToArray();
+        (AutomationPreferences.Read(root).Get<string[]>(PresetsPreference) ?? []).Select(reference => Load(reference, PhysicalPath.Resolve(root))).ToArray();
 
     /// <summary>The preferences the presets set, merged in order (a later preset wins key by key).</summary>
     /// <param name="presets">The presets.</param>

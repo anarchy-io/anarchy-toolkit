@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -66,3 +67,4 @@ else
 fi
 
 echo -e "\n${CL_GREEN_BOLD}Microsoft (R) .NET SDK version ${CL_RESET}$(cd "$PROJECT_ROOT" && dotnet --version)"
+# <<< anarchy-toolkit <<<

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 set -euo pipefail
 
 # ─── Configuration ────────────────────────────────────────────────
@@ -129,3 +130,4 @@ main() {
 }
 
 main "$@"
+# <<< anarchy-toolkit <<<

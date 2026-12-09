@@ -40,7 +40,8 @@ public sealed class {{Startup}}(IWebHostEnvironment environment, IConfiguration 
             ? FakeAuthEndpointRouteBuilderExtension.BaseUrl
             : settings.AuthServiceBaseUrl;
 
-        return new UiAuthenticationOptions {
+        return new UiAuthenticationOptions
+        {
             Scope = settings.Scope,
             Environments = [
                 new UiEnvironment(Environment.EnvironmentName, authService, new Dictionary<string, Uri>())

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -34,3 +35,4 @@ fi
 
 # Stdout must contain only the resolved path so callers can safely use command substitution.
 printf '%s\n' "$target_file"
+# <<< anarchy-toolkit <<<

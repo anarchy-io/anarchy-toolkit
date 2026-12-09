@@ -12,7 +12,8 @@ public sealed partial class AppSettings : IAuthServiceAppSettings
     /// The authentication service APIs validate tokens against; configuration can override these starter values.
     /// </summary>
     [Required]
-    public AuthServiceSettings AuthService { get; init; } = new() {
+    public AuthServiceSettings AuthService { get; init; } = new()
+    {
         Host = new Uri("https://auth.example.local/"),
         ClientId = "api",
         ClientSecretName = "api-client-secret"

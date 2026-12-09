@@ -118,7 +118,13 @@ public class ManagedBlockTest
         ManagedFiles.Find("scripts/make/targets/agents.mk")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
         ManagedFiles.Find(@"scripts\build.anarchy.sh")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
         ManagedFiles.Find("nuget.config")!.Syntax.Should().Be(ManagedBlockSyntax.Xml);
-        ManagedFiles.Find("scripts/console/title.sh").Should().BeNull("only the top-level scripts are managed");
+        ManagedFiles.Find("scripts/console/title.sh")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
+        ManagedFiles.Find("scripts/bootstrap/install-sdk.sh")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
+        ManagedFiles.Find("scripts/make/help.sh")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
+        ManagedFiles.Find("scripts/build.anarchy.ps1")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
+        ManagedFiles.Find("scripts/shared/colors.env")!.Syntax.Should().Be(ManagedBlockSyntax.Hash);
+        ManagedFiles.Find(".gitattributes")!.AdoptUnmarked.Should().BeTrue();
+        ManagedFiles.Find("SonarLint.xml")!.Syntax.Should().Be(ManagedBlockSyntax.Xml);
         ManagedFiles.Find("global.json").Should().BeNull();
     }
 
@@ -164,5 +170,72 @@ public class ManagedBlockTest
     public void TryMerge_ChangedFileWithoutABlock_CannotBeMerged(string path, string existing)
     {
         ManagedFiles.TryMerge(path, existing, "# >>> anarchy-toolkit: managed >>>\nnew\n# <<< anarchy-toolkit <<<\n").Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("scripts/console/title.sh", "#!/usr/bin/env bash")]
+    [InlineData("scripts/bootstrap/install-sdk.sh", "#!/usr/bin/env bash")]
+    [InlineData("scripts/build.anarchy.ps1", "#!/usr/bin/env pwsh")]
+    public void TryMerge_NestedScriptKeepsItsShebangFirstAndTheSolutionsLines(string path, string shebang)
+    {
+        var packaged = $"{shebang}\n# >>> anarchy-toolkit: managed >>>\necho new\n# <<< anarchy-toolkit <<<\n";
+        var existing = $"{shebang}\n# >>> anarchy-toolkit: managed >>>\necho old\n# <<< anarchy-toolkit <<<\necho mine\n";
+
+        ManagedFiles.TryMerge(path, existing, packaged)
+            .Should().Be($"{shebang}\n# >>> anarchy-toolkit: managed >>>\necho new\n# <<< anarchy-toolkit <<<\necho mine\n");
+    }
+
+    [Fact]
+    public void TryMerge_ColorsEnv_KeepsTheSolutionsVariablesOutsideTheBlock()
+    {
+        const string packaged = "# >>> anarchy-toolkit: managed >>>\nCL_RED='new'\n# <<< anarchy-toolkit <<<\n";
+        const string existing = "# >>> anarchy-toolkit: managed >>>\nCL_RED='old'\n# <<< anarchy-toolkit <<<\nMY_COLOR='mine'\n";
+
+        ManagedFiles.TryMerge("scripts/shared/colors.env", existing, packaged)
+            .Should().Be("# >>> anarchy-toolkit: managed >>>\nCL_RED='new'\n# <<< anarchy-toolkit <<<\nMY_COLOR='mine'\n");
+    }
+
+    [Fact]
+    public void TryMerge_GitAttributes_AdoptsAnUnmarkedFileWithTheBlockFirst()
+    {
+        const string packaged = "# >>> anarchy-toolkit: managed >>>\n* text=auto eol=lf\n# <<< anarchy-toolkit <<<\n";
+
+        var merged = ManagedFiles.TryMerge(".gitattributes", "*.png binary\n", packaged);
+
+        merged.Should().Be("# >>> anarchy-toolkit: managed >>>\n* text=auto eol=lf\n# <<< anarchy-toolkit <<<\n\n*.png binary\n");
+        ManagedFiles.TryMerge(".gitattributes", merged!, packaged).Should().BeSameAs(merged);
+    }
+
+    [Fact]
+    public void TryMerge_SonarLint_KeepsTheDeclarationRootAndTheSolutionsRules()
+    {
+        const string packaged = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<AnalysisInput>\n  <!-- >>> anarchy-toolkit: managed >>> -->\n  <Rules><Rule><Key>S1</Key></Rule></Rules>\n  <!-- <<< anarchy-toolkit <<< -->\n</AnalysisInput>\n";
+        const string existing = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<AnalysisInput>\n  <!-- >>> anarchy-toolkit: managed >>> -->\n  <Rules />\n  <!-- <<< anarchy-toolkit <<< -->\n  <Settings><Setting><Key>mine</Key></Setting></Settings>\n</AnalysisInput>\n";
+
+        var merged = ManagedFiles.TryMerge("SonarLint.xml", existing, packaged)!;
+
+        merged.Should().StartWith("<?xml version=").And.Contain("<Key>S1</Key>").And.Contain("<Key>mine</Key>").And.NotContain("<Rules />");
+        System.Xml.Linq.XDocument.Parse(merged).Root!.Name.LocalName.Should().Be("AnalysisInput");
+    }
+
+    [Fact]
+    public void PackagedBoilerplate_EveryFileOutsideTheSkillsIsManagedAndHoldsABlock()
+    {
+        var files = Anarchy.Toolkit.Automation.Core.Service.BoilerplateCatalog.List()
+            // Skills sync as whole folders; global.json cannot hold comment markers and has its own test-runner merge.
+            .Where(path => !path.StartsWith(".agents/", StringComparison.Ordinal) && path != "global.json").ToArray();
+
+        files.Should().NotBeEmpty();
+        foreach (var path in files)
+        {
+            var rule = ManagedFiles.Find(path);
+            rule.Should().NotBeNull($"{path} must match a managed-file rule");
+            var text = Anarchy.Toolkit.Automation.Core.Service.BoilerplateCatalog.Read(path)!;
+            FileHelper.HasManagedBlock(text, rule!.Syntax).Should().BeTrue($"{path} must hold a managed block");
+            if (text.StartsWith("#!", StringComparison.Ordinal))
+            {
+                rule.Syntax.IsBegin(text.ReplaceLineEndings("\n").Split('\n')[1]).Should().BeTrue($"{path} keeps its shebang first, then the block");
+            }
+        }
     }
 }

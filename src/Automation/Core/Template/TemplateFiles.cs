@@ -58,7 +58,7 @@ internal static partial class TemplateFiles
             throw new InvalidOperationException($"The scaffolding template '{path}' has no {{{{{unused}}}}} placeholder.");
         }
 
-        return rendered;
+        return path.EndsWith(".cs", StringComparison.Ordinal) ? CSharpUsings.Sort(rendered) : rendered;
     }
 
     [GeneratedRegex(@"\{\{(?<name>[A-Za-z][A-Za-z0-9_]*)\}\}")]

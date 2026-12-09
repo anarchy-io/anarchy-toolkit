@@ -35,8 +35,14 @@ public static class ManagedFiles
         new(".editorconfig", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: true, AdoptUnmarked: true),
         new("Makefile", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
         new("scripts/make/**/*.mk", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
-        new("scripts/*.sh", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
-        new("nuget.config", ManagedBlockSyntax.Xml, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false)
+        new(".gitattributes", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: true, AdoptUnmarked: true),
+        new("Makefile", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
+        new("scripts/make/**/*.mk", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
+        new("scripts/**/*.sh", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
+        new("scripts/**/*.ps1", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
+        new("scripts/**/*.env", ManagedBlockSyntax.Hash, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
+        new("nuget.config", ManagedBlockSyntax.Xml, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false),
+        new("SonarLint.xml", ManagedBlockSyntax.Xml, SkipExistingLines: false, PlaceBlockFirst: false, AdoptUnmarked: false)
     ];
 
     /// <summary>The rule of <paramref name="path"/>, or <see langword="null"/> when the file is not managed.</summary>

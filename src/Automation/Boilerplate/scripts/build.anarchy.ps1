@@ -1,4 +1,5 @@
 #!/usr/bin/env pwsh
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 # Windows (and any PowerShell) counterpart of build.anarchy.sh: runs the Anarchy build project with the given targets and
 # parameters, e.g. ./scripts/build.anarchy.ps1 Compile TestUnit --configuration Release
 $ErrorActionPreference = 'Stop'
@@ -58,3 +59,4 @@ $env:NUKE_NO_LOGO = 'true'
 
 dotnet run --project $BuildProjectFile -- @args
 exit $LASTEXITCODE
+# <<< anarchy-toolkit <<<

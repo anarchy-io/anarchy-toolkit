@@ -127,4 +127,29 @@ public class BuildHostScaffolderTest
             }
         }
     }
+
+    [Theory]
+    [InlineData(new string[0], "INuGetBuild,ILayeringBuild,IDependencyMapBuild,IDependencyUpgradeBuild,IGitHooksBuild,IBoilerplateBuild,IDockerBuild,IAgentSkillsBuild,IBuildTelemetry")]
+    [InlineData(new[] { "IPackageHierarchyBuild" }, "INuGetBuild,IDependencyMapBuild,IDependencyUpgradeBuild,IGitHooksBuild,IBoilerplateBuild,IDockerBuild,IAgentSkillsBuild,IBuildTelemetry,IPackageHierarchyBuild")]
+    [InlineData(new[] { "ITestEnvironmentBuild" }, "INuGetBuild,ILayeringBuild,IDependencyMapBuild,IDependencyUpgradeBuild,IGitHooksBuild,IBoilerplateBuild,IAgentSkillsBuild,IBuildTelemetry,ITestEnvironmentBuild")]
+    [InlineData(new[] { "IAcmeBuild", "IContainerBuild" }, "INuGetBuild,ILayeringBuild,IDependencyMapBuild,IDependencyUpgradeBuild,IGitHooksBuild,IBoilerplateBuild,IDockerBuild,IAgentSkillsBuild,IBuildTelemetry,IAcmeBuild,IContainerBuild")]
+    public void Create_ListsNoImpliedInterfaces(string[] presetInterfaces, string expected)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "anarchy-host-" + Guid.NewGuid());
+        try
+        {
+            BuildHostScaffolder.Create(root, null, "Acme", new Anarchy.Toolkit.Automation.Core.Entity.Preset.PresetBuild { Interfaces = presetInterfaces });
+
+            var source = File.ReadAllText(Path.Combine(root, "build", "Build.cs"));
+            var header = source[(source.IndexOf("AnarchyBuild,", StringComparison.Ordinal) + "AnarchyBuild,".Length)..source.IndexOf('{', StringComparison.Ordinal)];
+            string.Join(',', header.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).Should().Be(expected);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
+            }
+        }
+    }
 }

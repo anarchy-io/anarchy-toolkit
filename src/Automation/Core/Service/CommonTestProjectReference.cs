@@ -3,6 +3,7 @@ using Anarchy.Toolkit.Automation.Core.Service.Exceptions;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.Builds;
+using Anarchy.Toolkit.Automation.Helpers.Files;
 using System.Security;
 using System.Text;
 using System.Xml;
@@ -175,29 +176,13 @@ internal static class CommonTestProjectReference
 
     private static void ValidateInside(string root, string project)
     {
-        var physicalRoot = ResolvePhysicalPath(root);
-        var physicalProject = ResolvePhysicalPath(project);
+        var physicalRoot = PhysicalPath.Resolve(root);
+        var physicalProject = PhysicalPath.Resolve(project);
         var relative = Path.GetRelativePath(physicalRoot, physicalProject);
         if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))
         {
             throw new UnsafeCommonTestProjectException(project);
         }
-    }
-
-    private static string ResolvePhysicalPath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        var current = Path.GetPathRoot(full)!;
-        foreach (var segment in full[current.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
-        {
-            current = Path.Combine(current, segment);
-            FileSystemInfo entry = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
-            if (entry.Exists && entry.LinkTarget is not null)
-            {
-                current = entry.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? current;
-            }
-        }
-        return Path.GetFullPath(current);
     }
 
     private static bool PathsEqual(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right),

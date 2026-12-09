@@ -48,7 +48,9 @@ never overwrites: on a conflict it writes nothing and lists the files. Look befo
   section, such as `[*.cs]`, and set the override there: later entries win). `APPEND=true` replaces
   only that block, and warns about tracked files the new `.gitignore` ignores: ask the user whether to untrack them
   or add a `!` exception.
-- The `Makefile`, `scripts/make/**/*.mk`, `scripts/*.sh` and `nuget.config` (XML comments) have a managed block too:
+- `.gitattributes` has a managed block first too. The `Makefile`, `scripts/make/**/*.mk`, every script under `scripts/`
+  (`*.sh`, `*.ps1`, `*.env`; the shebang stays above the block), `nuget.config` and `SonarLint.xml` (XML comments inside
+  the root element) have a managed block too:
   `APPEND=true` replaces only the block of a copy that has one, and `boilerplate diff` shows only the block's
   changes. Put the solution's own targets, script lines and package sources outside the block. A changed copy
   without the markers is still a conflict.

@@ -171,7 +171,10 @@ is read from the NuGet global packages folder (`NUGET_PACKAGES`, else `~/.nuget/
 ```
 
 Bootstrap saves the preset references as the top-level `presets` preference with the preset's own preferences: they are
-the solution's deliberate choice, and later `scaffold` commands need them.
+the solution's deliberate choice, and later `scaffold` commands need them. A preset folder is always stored relative to
+the solution's physical (symlink-resolved) root, and later commands resolve it against the physical root too, so the
+reference keeps working whether you reach the solution through a symbolic link (such as macOS's `/var` to
+`/private/var`) or its real path.
 
 ### Install a preset package
 
@@ -197,6 +200,15 @@ packages folder: `NUGET_PACKAGES`, if set, otherwise `~/.nuget/packages`. If NuG
 folder, set `NUGET_PACKAGES` for both commands. Use `--preset Preset.Package@1.0.0` to select a specific installed
 version. Alternatively, use `--preset <folder>` for a folder containing `anarchy-preset.json`; no package restore is
 needed. Keep feed credentials in NuGet's credential configuration, not the preset.
+
+### Test a preset
+
+[`Anarchy.Toolkit.Testing.Automation`](../packages/Testing.Automation/README.md) runs a preset's acceptance from a test
+project: `PresetAcceptanceRun.RunAsync` bootstraps a solution with the preset, scaffolds a container API, a Lambda API and
+a container job, runs `CheckLayering`, builds every host in Release with warnings as errors and probes each host's health
+against a fake Systems Manager endpoint. Every host must answer `healthy` and request exactly the expected Parameter
+Store paths; check what the preset adds in the per-host `VerifyHost` callback. It drives the installed `anarchy-toolkit`
+tool by default.
 
 ## Saving during bootstrap or scaffolding
 

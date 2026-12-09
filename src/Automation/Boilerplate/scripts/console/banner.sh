@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 
 ########################################################################
 #       __      __  ___     __  ___         __     _                   #
@@ -23,3 +24,4 @@ else
 fi
 
 exit 0;
+# <<< anarchy-toolkit <<<
