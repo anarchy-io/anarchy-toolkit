@@ -44,10 +44,15 @@ implement `IAuthServiceAppSettings`.
 3. `UseToolkitMiddlewaresRest(environment, onAfterRouting, onBeforeEndpoints)`, which is
    `UseToolkitCommonMiddlewares(environment, onAfterRouting)` (correlation id, HTTPS redirection, compression,
    `UseToolkitLocalDevExceptionPage`, routing, **after-routing hook**, authentication, authorization),
-   `UseToolkitLogging()`, `UseToolkitExceptionHandling()`, then the **before-endpoints hook**
+   `UseToolkitLogging()`, `UseToolkitExceptionHandling()`, `UseToolkitRestPipelineSteps()`, then the
+   **before-endpoints hook**
 4. `UseToolkitEndpointsRest()`
 
 `RestApiWebAppStartupBase` passes its `OnAfterRouting` and `OnBeforeEndpoints` overrides as the hooks.
+`UseToolkitRestPipelineSteps()` applies the steps modules registered with
+`services.AddToolkitRestPipelineStep(app => ...)`, in registration order, so they see the authenticated user, are logged
+and have their exceptions mapped, while the startup's `OnBeforeEndpoints` still runs last. REST only: the UI pipeline
+does not apply them.
 
 ### `AddToolkitAuthentication` (Runtime.Web)
 

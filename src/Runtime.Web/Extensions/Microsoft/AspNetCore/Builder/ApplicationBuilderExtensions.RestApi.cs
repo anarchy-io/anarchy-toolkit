@@ -55,8 +55,8 @@ public static partial class ApplicationBuilderExtensions
 
         /// <summary>
         /// The REST middlewares: <c>UseToolkitCommonMiddlewares</c> (with <paramref name="onAfterRouting"/> right after
-        /// routing), <see cref="UseToolkitLogging"/>, <see cref="UseToolkitExceptionHandling"/>, then
-        /// <paramref name="onBeforeEndpoints"/>.
+        /// routing), <see cref="UseToolkitLogging"/>, <see cref="UseToolkitExceptionHandling"/>,
+        /// <see cref="UseToolkitRestPipelineSteps"/>, then <paramref name="onBeforeEndpoints"/>.
         /// </summary>
         /// <param name="environment">The hosting environment.</param>
         /// <param name="onAfterRouting">Runs right after <c>UseRouting</c> (CORS, rate limiting).</param>
@@ -73,7 +73,23 @@ public static partial class ApplicationBuilderExtensions
                 .UseToolkitLogging()
                 .UseToolkitExceptionHandling(); // must be between UseRouting and UseEndpoints
 
+            app.UseToolkitRestPipelineSteps();
             onBeforeEndpoints?.Invoke(app);
+
+            return app;
+        }
+
+        /// <summary>
+        /// Applies every <see cref="ToolkitRestPipelineStep"/> registered with <c>AddToolkitRestPipelineStep</c>, in
+        /// registration order. <see cref="UseToolkitMiddlewaresRest"/> calls it just before <c>onBeforeEndpoints</c>.
+        /// </summary>
+        /// <returns>The application builder, for chaining.</returns>
+        public IApplicationBuilder UseToolkitRestPipelineSteps()
+        {
+            foreach (var step in app.ApplicationServices.GetServices<ToolkitRestPipelineStep>())
+            {
+                step.Configure(app);
+            }
 
             return app;
         }
