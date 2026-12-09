@@ -26,7 +26,9 @@ public class BoilerplateCatalogTest
         {
             Directory.CreateDirectory(root);
             SolutionScaffolder.Create(root, null, new ScaffoldOptions { Items = "Makefile,scripts/console" });
-            File.AppendAllText(Path.Combine(root, "scripts", "console", "title.sh"), "echo mine\n");
+            // Without its markers, a changed managed script is compared as a whole file.
+            var title = Path.Combine(root, "scripts", "console", "title.sh");
+            File.WriteAllLines(title, File.ReadAllLines(title).Where(line => !line.Contains("anarchy-toolkit", StringComparison.Ordinal)).Append("echo mine"));
             File.WriteAllText(Path.Combine(root, ".gitignore"), "mine/\n");
 
             var result = BoilerplateCatalog.Compare(root, ["Makefile", "scripts/console", ".gitignore", ".editorconfig"]);

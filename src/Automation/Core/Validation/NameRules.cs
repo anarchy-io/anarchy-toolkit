@@ -20,6 +20,23 @@ public static partial class NameRules
         "Application names must start with a letter and contain only letters and digits.";
 
     /// <summary>
+    /// Explains <see cref="IsValidLibraryName"/> to the user.
+    /// </summary>
+    public const string LibraryNameHelp =
+        "Library names must be one or more dot-separated segments of letters and digits, each starting with a letter; every segment after the first must start with an upper-case letter.";
+
+    /// <summary>
+    /// Whether a name can be used for a library under its layer: one or more dot-separated segments of letters and
+    /// digits (e.g. <c>Telemetry.MonitoringEvents</c>), each starting with a letter. Segments after the first must
+    /// start with an upper-case letter, since only the first character of a project folder is capitalised in its
+    /// namespace; single-segment names follow <see cref="IsValidApplicationName"/>.
+    /// </summary>
+    /// <param name="name">The candidate name.</param>
+    /// <returns><see langword="true"/> if <paramref name="name"/> is valid; <see langword="false"/> if it is invalid or <see langword="null"/>.</returns>
+    public static bool IsValidLibraryName(string? name) =>
+        name is not null && LibraryNameRegex().IsMatch(name);
+
+    /// <summary>
     /// Whether a name can be used for a solution file: a letter or digit followed by letters, digits, dots, underscores or hyphens.
     /// </summary>
     /// <param name="name">The candidate name.</param>
@@ -85,6 +102,9 @@ public static partial class NameRules
 
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]*$")]
     private static partial Regex SolutionNameRegex();
+
+    [GeneratedRegex("^[A-Za-z][A-Za-z0-9]*(\\.[A-Z][A-Za-z0-9]*)*$")]
+    private static partial Regex LibraryNameRegex();
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9]*$")]
     private static partial Regex ApplicationNameRegex();

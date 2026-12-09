@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -26,3 +27,4 @@ dotnet dev-certs https --trust
 
 "${SCRIPT_DIR}/../console/title.sh" 'green' 'Environment Validation Completed =]'
 echo
+# <<< anarchy-toolkit <<<

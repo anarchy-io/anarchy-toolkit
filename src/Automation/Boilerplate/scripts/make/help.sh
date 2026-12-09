@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# >>> anarchy-toolkit: managed by 'make boilerplate'; add your own content outside the block >>>
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -134,3 +135,4 @@ done
 if [[ -z "$COMMAND" ]]; then
     echo -e "\nTo filter the help, use:\n    ${CL_YELLOW}make${CL_RESET} ${CL_CYAN}help${CL_MAGENTA} COMMAND=${CL_RESET}<command_name>"
 fi
+# <<< anarchy-toolkit <<<

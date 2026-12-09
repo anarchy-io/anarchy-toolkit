@@ -288,29 +288,13 @@ public static class DependencyInjectionTestProject
 
     private static void ValidateInside(string root, string path)
     {
-        var physicalRoot = ResolvePhysicalPath(root);
-        var physicalPath = ResolvePhysicalPath(path);
+        var physicalRoot = PhysicalPath.Resolve(root);
+        var physicalPath = PhysicalPath.Resolve(path);
         var relative = Path.GetRelativePath(physicalRoot, physicalPath);
         if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))
         {
             throw new UnsafeTestDestinationException(path);
         }
-    }
-
-    private static string ResolvePhysicalPath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        var current = Path.GetPathRoot(full)!;
-        foreach (var segment in full[current.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
-        {
-            current = Path.Combine(current, segment);
-            FileSystemInfo entry = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
-            if (entry.Exists && entry.LinkTarget is not null)
-            {
-                current = entry.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? current;
-            }
-        }
-        return Path.GetFullPath(current);
     }
 
     private static bool PathEquals(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right),

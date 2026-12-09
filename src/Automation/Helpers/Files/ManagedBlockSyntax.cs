@@ -10,7 +10,7 @@ public sealed record ManagedBlockSyntax(string Open, string Close)
     /// <summary>Markers as <c>#</c> line comments: Makefiles, shell scripts, <c>.gitignore</c>, <c>.editorconfig</c>.</summary>
     public static ManagedBlockSyntax Hash { get; } = new("#", "");
 
-    /// <summary>Markers as XML comments: <c>nuget.config</c>.</summary>
+    /// <summary>Markers as XML comments: <c>nuget.config</c>, <c>SonarLint.xml</c>.</summary>
     public static ManagedBlockSyntax Xml { get; } = new("<!--", "-->");
 
     /// <summary>The begin marker written when the packaged text has none.</summary>

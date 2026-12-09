@@ -19,7 +19,8 @@ public sealed class BoilerplateSyncTest : IDisposable
         var end = packaged.IndexOf("# <<< anarchy-toolkit", StringComparison.Ordinal);
         File.WriteAllText(makefile, packaged[..end] + "stale: ;\n" + packaged[end..] + "mine: ;\n");
         var title = Path.Combine(_root, "scripts", "console", "title.sh");
-        File.AppendAllText(title, "echo mine\n");
+        // A changed copy without the markers is not merged: sync skips it.
+        File.WriteAllLines(title, File.ReadAllLines(title).Where(line => !line.Contains("anarchy-toolkit", StringComparison.Ordinal)).Append("echo mine"));
         File.Delete(Path.Combine(_root, "scripts", "console", BoilerplateCatalog.List()
             .First(path => path.StartsWith("scripts/console/", StringComparison.Ordinal) && path != "scripts/console/title.sh")["scripts/console/".Length..]));
 
