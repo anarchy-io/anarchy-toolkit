@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Runtime.Web.MockServer.Ui</PackageId>
     <AssemblyName>Anarchy.Toolkit.Runtime.Web.MockServer.Ui</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Runtime.Web.MockServer.Ui</RootNamespace>
-    <Version>4.0.2</Version>
+    <Version>4.1.0</Version>
     <Description>Browser UI for Anarchy.Toolkit.Runtime.Web.MockServer, built on Anarchy.Toolkit.Runtime.Web.Ui: loaded expectations, received requests, plugged-in middlewares and a live log. Runs standalone or from a host of your own.</Description>
     <PackageTags>anarchy mock mockserver testing integration e2e ui blazor</PackageTags>
     <OutputType>Exe</OutputType>

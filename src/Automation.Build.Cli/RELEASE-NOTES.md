@@ -1,5 +1,20 @@
 ## Releases
 
+### 8.5.0
+
+- feat(Automation): Lint-clean generated code, implied-interface pruning, symlink-safe presets and managed boilerplate blocks
+  > Generated C# now sorts its leading using block at render time and fixes brace placement, so a scaffolded solution passes 'dotnet format --verify-no-changes' for any root namespace. The generated 'Build.cs' drops interfaces another listed interface implies, using a map checked against Automation.Build by reflection. Library names may be dotted ('NameRules.IsValidLibraryName'), keeping every name valid today.
+  >
+  > A shared 'PhysicalPath' resolver replaces four private symlink resolvers, and saved preset references are computed and loaded against the physical solution root. Every non-skill boilerplate file now carries a managed block, so upgrades merge the block instead of replacing the file.
+- docs(Automation.Build): Describe the single solution-wide format run of Lint and LintFix
+  > A solution-level 'dotnet format' already loads every listed project, including the build host that no solution configuration builds, so no separate call is needed. The README lists the newly managed boilerplate files.
+- feat(Automation.Build.Cli): Add --version, dotted library names and symlink-safe preset references
+  > 'anarchy-toolkit --version' prints the tool version and the help title shows it. 'scaffold library' accepts dotted names such as 'Telemetry.MonitoringEvents', and bootstrap stores preset folders relative to the symlink-resolved solution root.
+- feat(Runtime.Web): Let modules add REST middleware before the endpoints
+  > 'AddToolkitRestPipelineStep' registers a step that 'UseToolkitMiddlewaresRest' applies, through 'UseToolkitRestPipelineSteps', after routing, authentication and logging and just before the startup's 'OnBeforeEndpoints'. Steps use plain 'Add' so they accumulate, an exception now listed in the DI convention.
+- feat(Testing.Automation): Add a reusable preset acceptance run
+  > Adopters can prove a company preset the way the Toolkit proves its sample: bootstrap, scaffold every host kind, check layering, build and probe health against a fake Parameter Store. The Toolkit's 'PresetAcceptanceTest' now runs on the kit, and its default-preset scenario also verifies that the generated solution passes 'dotnet format'.
+
 ### 8.4.0
 
 - fix(automation): Avoid reading 'IsWindows' in Windows PowerShell
