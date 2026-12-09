@@ -80,9 +80,10 @@ public partial interface IStandardBuild
         .DependsOn(TestUnit, TestIntegration, TestEndToEnd);
 
     /// <summary>
-    /// Verifies with <c>dotnet format --verify-no-changes</c> that the solution, and the build host
-    /// (<c>build/_build.csproj</c>, which solution builds exclude), need no formatting or analyzer fixes of warning
-    /// severity or above, failing otherwise.
+    /// Verifies with a single <c>dotnet format --verify-no-changes</c> on the solution that its projects need no
+    /// formatting or analyzer fixes of warning severity or above, failing otherwise. This includes the build host
+    /// (<c>build/_build.csproj</c>): <c>dotnet format</c> loads every project the solution lists, even those no
+    /// solution configuration builds.
     /// </summary>
     Target Lint => d => d
         .Description("Runs linter analysis on the whole solution")
@@ -90,7 +91,8 @@ public partial interface IStandardBuild
         .Executes(() => Format(" --verify-no-changes"));
 
     /// <summary>
-    /// Applies <c>dotnet format</c> fixes of warning severity or above to the solution and the build host, re-staging them when
+    /// Applies a single solution-wide <c>dotnet format</c> run's fixes of warning severity or above, the build host
+    /// included since the solution lists it, re-staging them when
     /// <see cref="AutoStageLintFixes"/> is set.
     /// </summary>
     Target LintFix => d => d
