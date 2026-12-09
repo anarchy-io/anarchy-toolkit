@@ -82,6 +82,53 @@ public sealed class RestApiWebAppStartupBaseTest : IDisposable
         endpoint.Should().NotBeNull();
     }
 
+    [Fact]
+    public async Task Pipeline_RestPipelineStep_SeesTheAuthenticatedUser()
+    {
+        string? seenUser = null;
+        await using var app = await StartAsync(new StartupOptions(ConfigureServices: services =>
+            services.AddToolkitRestPipelineStep(builder => builder.Use(async (context, next) => {
+                seenUser = context.User.Identity?.Name;
+                await next(context);
+            }))));
+
+        var response = await app.GetTestClient().GetAsync("/rest-api-startup-test/ok", TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        seenUser.Should().Be(TestAuthenticationHandler.UserName);
+    }
+
+    [Fact]
+    public async Task Pipeline_RestPipelineSteps_RunInRegistrationOrderBeforeOnBeforeEndpoints()
+    {
+        var calls = new List<string>();
+        await using var app = await StartAsync(new StartupOptions(
+            ConfigureServices: services => services
+                .AddToolkitRestPipelineStep(builder => builder.Use(Record("first")))
+                .AddToolkitRestPipelineStep(builder => builder.Use(Record("second"))),
+            OnBeforeEndpoints: builder => builder.Use(Record("override"))));
+
+        await app.GetTestClient().GetAsync("/rest-api-startup-test/ok", TestContext.Current.CancellationToken);
+
+        calls.Should().Equal("first", "second", "override");
+
+        Func<HttpContext, RequestDelegate, Task> Record(string name) => (context, next) => {
+            calls.Add(name);
+            return next(context);
+        };
+    }
+
+    [Fact]
+    public async Task Pipeline_WithoutRestPipelineSteps_IsUnchanged()
+    {
+        await using var app = await StartAsync(new StartupOptions());
+
+        var response = await app.GetTestClient().GetAsync("/rest-api-startup-test/ok", TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        app.Services.GetServices<ToolkitRestPipelineStep>().Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

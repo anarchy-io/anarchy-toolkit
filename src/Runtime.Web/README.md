@@ -34,7 +34,12 @@ See the [endpoint guide](https://anarchy-io.github.io/anarchy-toolkit/convention
 `UseToolkitHostRestApi` installs, in this order: the toolkit's static files (the web root plus the embedded assets),
 the [health endpoints](#health-endpoints), `UseCorrelationId()`, HTTPS redirection, response compression, the developer
 exception page (local environments only), routing, **the after-routing hook**, authentication, authorization,
-`LoggingMiddleware`, `ExceptionMiddleware`, **the before-endpoints hook**, and the controllers.
+`LoggingMiddleware`, `ExceptionMiddleware`, **the module pipeline steps**, **the before-endpoints hook**, and the
+controllers.
+
+- **Module pipeline steps.** A module adds REST middleware with `services.AddToolkitRestPipelineStep(app => ...)`.
+  Steps add up (plain `Add`), run in registration order right before the before-endpoints hook, and see the
+  authenticated user like it does. The UI pipeline does not apply them.
 
 - **Hooks.** Override `OnAfterRouting(app)` in your `RestApiWebAppStartupBase` for middleware that needs the route but
   must run before authentication (CORS, rate limiting), and `OnBeforeEndpoints(app)` for middleware that needs the
@@ -73,7 +78,8 @@ or derive from `DefaultExceptionResponseMapper` and override `GetStatusCode`.
 |---|---|
 | `UseToolkitRestApiStaticFiles(environment)` | The web root, then the embedded assets |
 | `UseToolkitHealthEndpoints()` | The health endpoints |
-| `UseToolkitMiddlewaresRest(environment, onAfterRouting, onBeforeEndpoints)` | `UseToolkitCommonMiddlewares`, `UseToolkitLogging`, `UseToolkitExceptionHandling`, then the before-endpoints hook |
+| `UseToolkitMiddlewaresRest(environment, onAfterRouting, onBeforeEndpoints)` | `UseToolkitCommonMiddlewares`, `UseToolkitLogging`, `UseToolkitExceptionHandling`, `UseToolkitRestPipelineSteps`, then the before-endpoints hook |
+| `UseToolkitRestPipelineSteps()` | The steps registered with `AddToolkitRestPipelineStep`, in registration order |
 | `UseToolkitCommonMiddlewares(environment, onAfterRouting)` | Correlation id, HTTPS redirection, compression, `UseToolkitLocalDevExceptionPage`, routing, the hook, authentication, authorization |
 | `UseToolkitLogging()` / `UseToolkitExceptionHandling()` | `LoggingMiddleware` (unless disabled) / `ExceptionMiddleware` |
 | `UseToolkitEndpointsRest()` | Maps the controllers |
