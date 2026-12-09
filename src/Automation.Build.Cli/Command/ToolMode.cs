@@ -41,5 +41,10 @@ public enum ToolMode
     /// <summary>
     /// An unknown command or malformed arguments; <see cref="ToolCommand.Error"/> says why.
     /// </summary>
-    Invalid
+    Invalid,
+
+    /// <summary>
+    /// <c>--version</c>: print the tool's version.
+    /// </summary>
+    Version
 }

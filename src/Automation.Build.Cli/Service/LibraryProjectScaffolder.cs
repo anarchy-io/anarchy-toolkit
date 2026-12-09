@@ -14,9 +14,9 @@ public static class LibraryProjectScaffolder
     /// <exception cref="InvalidOperationException">Thrown when the name or layer is invalid, or the path already exists.</exception>
     public static LibraryProjectPlan Plan(SolutionWorkspace workspace, string name, string layer)
     {
-        if (!NameRules.IsValidApplicationName(name))
+        if (!NameRules.IsValidLibraryName(name))
         {
-            throw new InvalidOperationException($"'{name}': {NameRules.ApplicationNameHelp}");
+            throw new InvalidOperationException($"'{name}': {NameRules.LibraryNameHelp}");
         }
 
         var libraryLayers = workspace.Layout.LibraryLayers;

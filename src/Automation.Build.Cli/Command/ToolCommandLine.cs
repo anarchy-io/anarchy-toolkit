@@ -51,6 +51,7 @@ public static class ToolCommandLine
     public static ToolCommand Parse(IReadOnlyList<string> args) => args switch
     {
         [] or ["--help" or "-h" or "help", ..] => new ToolCommand(ToolMode.Help),
+        ["--version"] => new ToolCommand(ToolMode.Version),
         ["bootstrap", ..] => ParseBootstrap(args.Skip(1).ToArray()),
         ["scaffold", ..] => ParseScaffold(args.Skip(1).ToArray()),
         ["skills", ..] => ParseSkills(args.Skip(1).ToArray()),

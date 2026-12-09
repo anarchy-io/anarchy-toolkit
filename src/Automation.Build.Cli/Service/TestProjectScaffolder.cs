@@ -45,8 +45,8 @@ public static class TestProjectScaffolder
         var relativeDirectory = $"{normalizedRoot.TrimEnd('/')}/{projectName}";
         var relativeProject = $"{relativeDirectory}/{projectName}.csproj";
         var directory = Path.GetFullPath(relativeDirectory.Replace('/', Path.DirectorySeparatorChar), root);
-        var physicalRoot = ResolvePhysicalPath(root);
-        var physicalDirectory = ResolvePhysicalPath(Path.Combine(physicalRoot, Path.GetRelativePath(Path.GetFullPath(root), directory)));
+        var physicalRoot = PhysicalPath.Resolve(root);
+        var physicalDirectory = PhysicalPath.Resolve(Path.Combine(physicalRoot, Path.GetRelativePath(Path.GetFullPath(root), directory)));
         if (!IsWithin(root, directory))
         {
             throw new InvalidOperationException($"TestsRoot '{testsRoot}' must be inside the solution.");
@@ -90,7 +90,7 @@ public static class TestProjectScaffolder
 
         var commonDirectory = $"{normalizedRoot.TrimEnd('/')}/{commonName}";
         var commonProjectPath = Path.Combine(root, commonDirectory, commonName + ".csproj");
-        if (!IsWithin(physicalRoot, ResolvePhysicalPath(commonProjectPath)))
+        if (!IsWithin(physicalRoot, PhysicalPath.Resolve(commonProjectPath)))
         {
             throw new TestProjectPathOutsideRootException(commonProjectPath, root);
         }
@@ -104,7 +104,7 @@ public static class TestProjectScaffolder
         var sourceProjectPath = sourceProject is null ? null : ResolveSourceProject(root, sourceProject);
         var sourceProjectFolder = sourceProjectPath is null ? null : ProjectFolder(sourceProjectPath);
         if (sourceProjectFolder is not null &&
-            !IsWithin(physicalDirectory, ResolvePhysicalPath(Path.Combine(physicalDirectory, sourceProjectFolder))))
+            !IsWithin(physicalDirectory, PhysicalPath.Resolve(Path.Combine(physicalDirectory, sourceProjectFolder))))
         {
             throw new TestProjectPathOutsideRootException(Path.Combine(directory, sourceProjectFolder), directory);
         }
@@ -342,14 +342,14 @@ public static class TestProjectScaffolder
             throw new SourceProjectNotFoundException(sourceProject);
         }
 
-        var physicalSourceRoot = ResolvePhysicalPath(sourceRoot);
-        if (!IsWithin(ResolvePhysicalPath(solutionRoot), physicalSourceRoot))
+        var physicalSourceRoot = PhysicalPath.Resolve(sourceRoot);
+        if (!IsWithin(PhysicalPath.Resolve(solutionRoot), physicalSourceRoot))
         {
             throw new SourceProjectOutsideSrcException(sourceProject);
         }
 
         var projectRelativePath = Path.GetRelativePath(sourceRoot, projectPath);
-        var physicalProjectPath = ResolvePhysicalPath(Path.Combine(physicalSourceRoot, projectRelativePath));
+        var physicalProjectPath = PhysicalPath.Resolve(Path.Combine(physicalSourceRoot, projectRelativePath));
         if (!IsWithin(physicalSourceRoot, physicalProjectPath))
         {
             throw new SourceProjectOutsideSrcException(sourceProject);
@@ -384,23 +384,6 @@ public static class TestProjectScaffolder
                (stem.Length == 4 &&
                 (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) &&
                 stem[3] is >= '1' and <= '9');
-    }
-
-    private static string ResolvePhysicalPath(string path)
-    {
-        var fullPath = Path.GetFullPath(path);
-        var current = Path.GetPathRoot(fullPath)!;
-        var segments = fullPath[current.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
-        foreach (var segment in segments)
-        {
-            current = Path.Combine(current, segment);
-            FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
-            if (info.Exists && info.LinkTarget is not null)
-            {
-                current = info.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? current;
-            }
-        }
-        return Path.GetFullPath(current);
     }
 
     private static void EnsureProjectReference(string root, string project, string referencedProject, Action<string> report)

@@ -3,6 +3,7 @@ using Anarchy.Toolkit.Automation.Build.Cli.Service;
 using Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
+using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
 using Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;
 using AwesomeAssertions;
@@ -1334,6 +1335,54 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 .Should().Be(0, string.Join("\n", prompter.Errors));
             File.Exists(Path.Combine(roots[2], "code", "Shared", "Core", "Events", "Events.csproj")).Should().BeTrue();
             File.ReadAllText(Path.Combine(roots[2], "MyApp.sln")).Should().Contain("code\\Shared\\Core\\Events\\Events.csproj");
+
+            Application(prompter, roots[0]).Run(["scaffold", "library", "Telemetry.MonitoringEvents", "--layer", "Infrastructure"], interactive: false)
+                .Should().Be(0, string.Join("\n", prompter.Errors));
+            var dottedFolderProject = Path.Combine(roots[0], "src", "Library", "Infrastructure", "Telemetry.MonitoringEvents",
+                "Telemetry.MonitoringEvents.csproj");
+            File.ReadAllText(dottedFolderProject).Should().Contain("Core.csproj")
+                .And.Contain("<RootNamespace>MyApp.Library.Infrastructure.Telemetry.MonitoringEvents</RootNamespace>");
+            File.ReadAllText(Path.Combine(roots[0], "MyApp.sln")).Should()
+                .Contain("Infrastructure\\Telemetry.MonitoringEvents\\Telemetry.MonitoringEvents.csproj");
+
+            Application(prompter, roots[1]).Run([
+                "scaffold", "library", "Telemetry.MonitoringEvents", "--layer", "Infrastructure", "--layering", "prefix",
+                "--layering-layers", "[\"Core\",\"Infrastructure\"]"
+            ], interactive: false)
+                .Should().Be(0, string.Join("\n", prompter.Errors));
+            const string prefixName = "Library.Infrastructure.Telemetry.MonitoringEvents";
+            File.ReadAllText(Path.Combine(roots[1], "src", prefixName, $"{prefixName}.csproj")).Should().Contain("Core.csproj")
+                .And.Contain($"<RootNamespace>MyApp.{prefixName}</RootNamespace>");
+            File.ReadAllText(Path.Combine(roots[1], "MyApp.sln")).Should().Contain($"{prefixName}\\{prefixName}.csproj");
+
+            var packagesRoot = TempRoot();
+            try
+            {
+                ToolkitSolutionFixture.CreateLibraryWorkspace(packagesRoot,
+                    new SolutionLayout(LayeringMode.Prefix, ["Core", "Infrastructure"]) { IsPackages = true });
+                Directory.CreateDirectory(Path.Combine(packagesRoot, "src", "Infrastructure"));
+                File.WriteAllText(Path.Combine(packagesRoot, "src", "Infrastructure", "Infrastructure.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+                Application(prompter, packagesRoot).Run([
+                    "scaffold", "library", "Telemetry.MonitoringEvents", "--layer", "Infrastructure", "--layout", "packages",
+                    "--layering-layers", "[\"Core\",\"Infrastructure\"]"
+                ], interactive: false)
+                    .Should().Be(0, string.Join("\n", prompter.Errors));
+                const string packageName = "Infrastructure.Telemetry.MonitoringEvents";
+                File.ReadAllText(Path.Combine(packagesRoot, "src", packageName, $"{packageName}.csproj")).Should()
+                    .Contain("Include=\"..\\Infrastructure\\Infrastructure.csproj\"")
+                    .And.Contain($"<RootNamespace>MyApp.{packageName}</RootNamespace>");
+                File.ReadAllText(Path.Combine(packagesRoot, "MyApp.sln")).Should().Contain($"{packageName}\\{packageName}.csproj");
+            }
+            finally
+            {
+                Directory.Delete(packagesRoot, true);
+            }
+
+            Application(prompter, roots[1]).Run([
+                "scaffold", "library", "Telemetry.events", "--layer", "Infrastructure", "--layering", "prefix",
+                "--layering-layers", "[\"Core\",\"Infrastructure\"]"
+            ], interactive: false).Should().Be(1);
+            prompter.Errors.Should().Contain(error => error.Contains(NameRules.LibraryNameHelp));
         }
         finally
         {
@@ -1343,6 +1392,26 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
                 {
                     Directory.Delete(root, true);
                 }
+            }
+        }
+    }
+
+    [Fact]
+    public void Run_ApiScaffoldRejectsDottedName()
+    {
+        var root = TempRoot();
+        try
+        {
+            var prompter = new ScriptedPrompter();
+            fixture.CopyTo(root);
+            Application(prompter, root).Run(["scaffold", "api", "Orders.Admin"], interactive: false).Should().Be(1);
+            Directory.Exists(Path.Combine(root, "src", "Apps", "Apis", "Orders.Admin")).Should().BeFalse();
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, true);
             }
         }
     }

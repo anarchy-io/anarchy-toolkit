@@ -11,7 +11,7 @@ dotnet tool install --global Anarchy.Toolkit.Automation.Build.Cli
 anarchy-toolkit
 ```
 
-Without a command (or with `--help`), the tool shows its usage. Interactive help uses color and spacing; redirected output is plain text, with each command on its own line for scripts and agents. Every command starts by printing Anarchy's logo, the same as `scripts/console/banner.sh` (wide on terminals of 116 columns or more, compact from 66, a plain title on narrower ones); it is omitted when the output is redirected.
+Without a command (or with `--help`), the tool shows its usage, titled with the tool's version. `anarchy-toolkit --version` prints only the version (the package version, without the `+commit` suffix) and exits with 0. Interactive help uses color and spacing; redirected output is plain text, with each command on its own line for scripts and agents. Every command starts by printing Anarchy's logo, the same as `scripts/console/banner.sh` (wide on terminals of 116 columns or more, compact from 66, a plain title on narrower ones); it is omitted when the output is redirected.
 
 | Command | What it does |
 |---|---|
@@ -26,7 +26,7 @@ Without a command (or with `--help`), the tool shows its usage. Interactive help
 | `anarchy-toolkit skills install [--output <dir>] [--preset <reference>]` | Installs the toolkit's agent skills, and those of the given presets, into `.agents/skills` of the solution found from the current directory (or `<dir>`). |
 | `anarchy-toolkit boilerplate list` | Lists the packaged boilerplate files (Makefile, scripts, settings files, agent skills). |
 | `anarchy-toolkit boilerplate show <path>` | Prints a packaged file without installing it. |
-| `anarchy-toolkit boilerplate diff [<path>...]` | Prints a unified diff from the solution's copies to the packaged files (`missing:` or `identical:` otherwise); exits with `1` when any file is missing or differs. Folders such as `scripts` select every file below them. Managed files (`.gitignore`, `.editorconfig`, `Makefile`, `scripts/make/**/*.mk`, `scripts/*.sh`, `nuget.config`) that hold a managed block only compare the block. |
+| `anarchy-toolkit boilerplate diff [<path>...]` | Prints a unified diff from the solution's copies to the packaged files (`missing:` or `identical:` otherwise); exits with `1` when any file is missing or differs. Folders such as `scripts` select every file below them. Managed files (`.gitignore`, `.editorconfig`, `.gitattributes`, `Makefile`, `scripts/make/**/*.mk`, `scripts/**/*.sh`, `scripts/**/*.ps1`, `scripts/**/*.env`, `nuget.config`, `SonarLint.xml`) that hold a managed block only compare the block. |
 | `anarchy-toolkit upgrade [--yes] [--dry-run] [--skip-packages] [--skip-boilerplate]` | Brings the solution to the latest Anarchy: lists newer `Anarchy.Toolkit.*` packages and upgrades those you select, then offers to re-synchronize the boilerplate (rewriting only the content between the `anarchy-toolkit` markers and adding missing packaged files). |
 
 ## Upgrade
@@ -125,6 +125,13 @@ effective test root (`TestsRoot`, then saved `build.testsRoot`, then `tests`) an
 configured `TestKindAliases` name. The generated project inherits shared settings from `Directory.Build.props` in that
 test root. `--dry-run` reports the project and solution changes without writing files or preferences. `--save-preferences`
 is opt-in and persists only layout values explicitly selected for the operation.
+
+Library names may be dotted, such as `scaffold library Telemetry.MonitoringEvents --layer Infrastructure`: each
+dot-separated segment holds only letters and digits and starts with a letter, upper-case after the first dot. The
+full name becomes the folder, project, assembly and root namespace: `src/Library.Infrastructure.Telemetry.MonitoringEvents`
+by prefix, `src/Infrastructure.Telemetry.MonitoringEvents` in a package monorepo and
+`<libraryRoot>/Infrastructure/Telemetry.MonitoringEvents` by folder. Never include the layer in the name; `--layer` is
+always required. Application names (`scaffold api`, `job`, `ui`, `cli`) stay undotted.
 
 ## Scaffold
 
