@@ -1,5 +1,10 @@
 ## Releases
 
+### 3.2.0
+
+- feat(Runtime.Web): Let modules add REST middleware before the endpoints
+  > 'AddToolkitRestPipelineStep' registers a step that 'UseToolkitMiddlewaresRest' applies, through 'UseToolkitRestPipelineSteps', after routing, authentication and logging and just before the startup's 'OnBeforeEndpoints'. Steps use plain 'Add' so they accumulate, an exception now listed in the DI convention.
+
 ### 3.1.3
 
 - build(deps): Upgrade AWS SDK, Docfx, identity, Serilog and Sonar dependencies
