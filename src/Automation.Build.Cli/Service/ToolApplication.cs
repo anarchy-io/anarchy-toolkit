@@ -8,6 +8,7 @@ using Anarchy.Toolkit.Automation.Core.Service;
 using Anarchy.Toolkit.Automation.Core.Service.Preset;
 using Anarchy.Toolkit.Automation.Core.Validation;
 using Anarchy.Toolkit.Automation.Helpers.Builds;
+using Anarchy.Toolkit.Automation.Helpers.Files;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
 using Anarchy.Toolkit.Runtime.Cli.Command;
 using Spectre.Console;
@@ -90,6 +91,12 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
     public int Run(IReadOnlyList<string> args, bool interactive)
     {
         var command = ToolCommandLine.Parse(args);
+        if (command.Mode == ToolMode.Version)
+        {
+            (output ?? Console.Out).WriteLine(ToolVersion.Current);
+            return CliExitCode.Success;
+        }
+
         if (command.Mode == ToolMode.Boilerplate)
         {
             return Boilerplate(command);
@@ -978,6 +985,6 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
             return reference;
         }
 
-        return Path.GetRelativePath(solutionRoot, path).Replace('\\', '/');
+        return Path.GetRelativePath(PhysicalPath.Resolve(solutionRoot), PhysicalPath.Resolve(path)).Replace('\\', '/');
     }
 }

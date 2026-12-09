@@ -134,6 +134,8 @@ anarchy-toolkit scaffold tests unit --for src/Library/Core/Core.csproj
 
 The tool places each application from explicit arguments, optional saved preferences and then the standard in-code folder baseline; a preferences file is not required and the tool does not infer a layout. Pass `--save-preferences` to persist selected choices. It adds the application to the solution and references the toolkit package it needs, following the solution's central package management.
 
+Library names may be dotted: `anarchy-toolkit scaffold library Telemetry.MonitoringEvents --layer Infrastructure` creates `Library.Infrastructure.Telemetry.MonitoringEvents` by prefix (`Infrastructure.Telemetry.MonitoringEvents` in a package monorepo) or `src/Library/Infrastructure/Telemetry.MonitoringEvents` by folder, using the full name for the folder, project, assembly and root namespace. Each segment holds only letters and digits and starts with a letter, upper-case after the first dot; leave the layer out of the name. Application names stay undotted.
+
 ## Agent skills
 
 The toolkit ships agent skills that teach coding agents (Claude Code, OpenCode, Codex and others that read `.agents/skills`) how to bootstrap, scaffold, build, test, run, release and maintain the solution: `anarchy` is the entry point, `anarchy-conventions` holds the recommended coding conventions, and `anarchy-develop`, `anarchy-environment`, `anarchy-release` and `anarchy-maintenance` cover each area. They are opt-in; add them to an existing solution with:

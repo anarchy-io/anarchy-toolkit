@@ -2,6 +2,7 @@ using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
+using Anarchy.Toolkit.Automation.Helpers.Files;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
 using System.Xml.Linq;
 
@@ -13,7 +14,7 @@ internal static class GeneratedWebApplications
     public static IReadOnlyList<ApplicationSpec> Find(SolutionWorkspace workspace)
     {
         var applications = new List<ApplicationSpec>();
-        var physicalRoot = ResolvePhysicalPath(workspace.Root);
+        var physicalRoot = PhysicalPath.Resolve(workspace.Root);
         foreach (var full in SolutionProjects.List(workspace.SolutionFile))
         {
             var projectName = Path.GetFileNameWithoutExtension(full);
@@ -34,8 +35,8 @@ internal static class GeneratedWebApplications
                     continue;
                 }
 
-                var physicalProject = ResolvePhysicalPath(expected);
-                if (!IsWithin(physicalRoot, physicalProject) || !PathsEqual(ResolvePhysicalPath(full), physicalProject))
+                var physicalProject = PhysicalPath.Resolve(expected);
+                if (!IsWithin(physicalRoot, physicalProject) || !PathsEqual(PhysicalPath.Resolve(full), physicalProject))
                 {
                     continue;
                 }
@@ -71,22 +72,6 @@ internal static class GeneratedWebApplications
             }
         }
         return applications.Distinct().ToArray();
-    }
-
-    private static string ResolvePhysicalPath(string path)
-    {
-        var full = Path.GetFullPath(path);
-        var current = Path.GetPathRoot(full)!;
-        foreach (var segment in full[current.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
-        {
-            current = Path.Combine(current, segment);
-            FileSystemInfo entry = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
-            if (entry.Exists && entry.LinkTarget is not null && entry.ResolveLinkTarget(returnFinalTarget: true) is { } target)
-            {
-                current = ResolvePhysicalPath(target.FullName);
-            }
-        }
-        return Path.GetFullPath(current);
     }
 
     private static bool IsWithin(string root, string path)

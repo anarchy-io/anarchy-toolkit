@@ -1,3 +1,4 @@
+using Anarchy.Toolkit.Automation.Build.Cli.Service;
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
 using Anarchy.Toolkit.Automation.Helpers.Banners;
@@ -26,7 +27,7 @@ namespace Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 public sealed class SpectreToolPrompter(IAnsiConsole console) : SpectreWizardPrompter(console), IToolPrompter
 {
     private static readonly CliUsage Usage = new(
-        "Anarchy toolkit commands",
+        $"Anarchy toolkit commands (v{ToolVersion.Current})",
         [
             new("anarchy-toolkit bootstrap", "Guided setup of a new solution."),
             new("anarchy-toolkit bootstrap <name> [--output <dir>] [--cli <Name>] [--with-skills] [--no-tests] [--with-mock-server] [--isolated-app-settings] [layout options] [--save-preferences]", "Create a solution without prompts."),
@@ -40,7 +41,8 @@ public sealed class SpectreToolPrompter(IAnsiConsole console) : SpectreWizardPro
             new("anarchy-toolkit boilerplate show <path>", "Print a packaged file."),
             new("anarchy-toolkit boilerplate diff [<path>...]", "Compare solution files with the packaged copies; exit 1 if different."),
             new("anarchy-toolkit upgrade [--yes] [--dry-run] [--skip-packages] [--skip-boilerplate]", "Upgrade the solution's Anarchy.Toolkit packages and re-synchronize the anarchy-toolkit blocks of its boilerplate."),
-            new("anarchy-toolkit [--help]", "Show this help.")
+            new("anarchy-toolkit [--help]", "Show this help."),
+            new("anarchy-toolkit --version", "Print the tool's version.")
         ],
         "Existing files are never overwritten, except the anarchy-toolkit blocks rewritten by upgrade. Preferences are saved only when requested. The tool checks NuGet for newer versions of itself (set ANARCHY_TOOLKIT_NO_UPDATE_CHECK=1 to skip). The .NET 10 SDK is required.")
     {

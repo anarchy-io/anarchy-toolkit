@@ -1,3 +1,4 @@
+using Anarchy.Toolkit.Automation.Build.Cli.Service;
 using Anarchy.Toolkit.Automation.Build.Cli.Wizard;
 using AwesomeAssertions;
 using Spectre.Console;
@@ -45,7 +46,7 @@ public class SpectreToolPrompterTest
 
         new SpectreToolPrompter(console).ShowHelp();
 
-        output.ToString().Should().Contain("\u001b[").And.Contain("Anarchy toolkit commands")
+        output.ToString().Should().Contain("\u001b[").And.Contain($"Anarchy toolkit commands (v{ToolVersion.Current})")
             .And.Contain("anarchy-toolkit bootstrap").And.Contain("Guided setup of a new solution.");
     }
 }
