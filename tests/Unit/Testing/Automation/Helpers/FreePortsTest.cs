@@ -17,7 +17,7 @@ public sealed class FreePortsTest
     {
         var replace = () => FreePorts.ReplacePorts("no ports", 1, 2);
 
-        replace.Should().Throw<PresetAcceptanceException>();
+        replace.Should().Throw<PresetVerificationException>();
     }
 
     [Fact]

@@ -7,11 +7,11 @@ using System.Text.RegularExpressions;
 namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Cli;
 
 /// <summary>
-/// The plug-and-play acceptance (G8): a bootstrapped and scaffolded solution builds, passes the layering check and
+/// The plug-and-play preset verification (G8): a bootstrapped and scaffolded solution builds, passes the layering check and
 /// answers its health endpoint with no edits. Toolkit packages are compiled from the checked-out sources. The generated
 /// files themselves are covered by the unit <c>PresetScaffoldTest</c>.
 /// </summary>
-public sealed partial class PresetAcceptanceTest
+public sealed partial class PresetVerificationTest
 {
     private const string Stage = "acceptance";
     private static readonly string[] ParameterStorePaths = [$"/sample/{Stage}/orders", "/sample/shared"];
@@ -22,10 +22,10 @@ public sealed partial class PresetAcceptanceTest
     public async Task PresetSolution_BuildsChecksLayeringAndEveryHostAnswersHealthWithItsParameterStore()
     {
         var repository = FindRepository();
-        var root = PresetAcceptanceRun.TemporaryRoot("anarchy-acceptance-");
+        var root = PresetVerificationRun.TemporaryRoot("anarchy-acceptance-");
         try
         {
-            await PresetAcceptanceRun.RunAsync(new PresetAcceptanceOptions
+            await PresetVerificationRun.RunAsync(new PresetVerificationOptions
             {
                 Preset = Path.Combine(repository, "tests", "EndToEnd", "Automation", "Build", "Cli", "Presets", "Sample"),
                 SolutionName = "Shop",
@@ -51,7 +51,7 @@ public sealed partial class PresetAcceptanceTest
                     health.GetProperty("statsDClients").GetInt32().Should().Be(1, host);
                     health.GetProperty("correlationHeader").GetString().Should().Be("X-Sample-Correlation-Id", host);
                     health.GetProperty("writer").GetString().Should().Be("SampleHealthResponseWriter", host);
-                    health.GetProperty("heartbeat").GetBoolean().Should().Be(kind == AcceptanceHostKind.ContainerJob, host);
+                    health.GetProperty("heartbeat").GetBoolean().Should().Be(kind == PresetHostKind.ContainerJob, host);
                     health.GetProperty("hook").GetString().Should().Be("ran", host);
                     health.GetProperty("parameterStoreSources").GetInt32().Should().Be(ParameterStorePaths.Length, host);
                 }
@@ -66,7 +66,7 @@ public sealed partial class PresetAcceptanceTest
     [Fact]
     public async Task SolutionWithoutPreset_ApiAndJobAnswerHealth()
     {
-        var root = PresetAcceptanceRun.TemporaryRoot("anarchy-acceptance-default-");
+        var root = PresetVerificationRun.TemporaryRoot("anarchy-acceptance-default-");
         try
         {
             var repository = FindRepository();

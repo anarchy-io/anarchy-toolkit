@@ -35,13 +35,14 @@ public static partial class LambdaRunner
         return runner;
     }
 
-    /// <summary>Runs the built runner (Release, no build) and returns the health body it printed.</summary>
-    /// <exception cref="PresetAcceptanceException">The runner failed or the Lambda answered another status.</exception>
+    /// <summary>Runs the built runner (Release, no build) and returns the body it printed, for <paramref name="path"/> when given.</summary>
+    /// <exception cref="PresetVerificationException">The runner failed or the Lambda answered another status.</exception>
     public static async Task<JsonElement> InvokeAsync(string runner, IReadOnlyDictionary<string, string> environment,
-        CancellationToken cancellationToken = default)
+        string? path = null, CancellationToken cancellationToken = default)
     {
         var output = await ProcessRunner.RunAsync(Path.GetDirectoryName(runner)!, "dotnet",
-            ["run", "--project", Path.GetFileName(runner), "-c", "Release", "--no-build"], environment, cancellationToken);
+            ["run", "--project", Path.GetFileName(runner), "-c", "Release", "--no-build", .. path is null ? Array.Empty<string>() : ["--", path]],
+            environment, cancellationToken);
         var body = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[^1];
         using var document = JsonDocument.Parse(body);
         return document.RootElement.Clone();
@@ -55,6 +56,7 @@ public static partial class LambdaRunner
             <ImplicitUsings>enable</ImplicitUsings>
             <Nullable>enable</Nullable>
             <GenerateDocumentationFile>false</GenerateDocumentationFile>
+            <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
           </PropertyGroup>
           <ItemGroup>
             <ProjectReference Include="{lambdaProject}" />
@@ -68,7 +70,7 @@ public static partial class LambdaRunner
         using Anarchy.Toolkit.Testing.Runtime.Web.Aws.Extensions.Anarchy.Toolkit.Runtime.Web.Aws;
         using {{@namespace}};
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, "{{path}}");
+        using var request = new HttpRequestMessage(HttpMethod.Get, args.Length > 0 ? args[0] : "{{path}}");
         var response = await new EntryPointLambda().InvokeAsync(request, LambdaTrigger.RestApi);
         if (response.StatusCode != 200)
             throw new InvalidOperationException($"{response.StatusCode} {response.Body}");
@@ -90,7 +92,7 @@ public static partial class LambdaRunner
             }
         }
 
-        throw new PresetAcceptanceException($"No EntryPointLambda was found under {projectDirectory}.");
+        throw new PresetVerificationException($"No EntryPointLambda was found under {projectDirectory}.");
     }
 
     [GeneratedRegex("namespace\\s+([\\w.]+)", RegexOptions.None, 1000)]

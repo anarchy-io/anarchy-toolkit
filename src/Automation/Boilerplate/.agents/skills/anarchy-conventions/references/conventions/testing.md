@@ -161,7 +161,7 @@ The packable test kits under `src/Testing` are the toolkit's shared test helpers
 - `Testing` is the foundational test kit (`TestCaseBase`, `TestHelper`, common fixtures, in-memory telemetry, and small provider-neutral host-lifetime/HTTP-handler fakes).
 - `Testing.Core` groups provider-neutral test resources for related `Core.*` contracts. It can depend on several lightweight Toolkit Core packages so an adopter using several Core features does not need a separate test-kit reference for each one.
 - Provider- and framework-specific kits such as `Testing.Db.*`, `Testing.Aws`, `Testing.Kafka` and `Testing.Runtime.Web` remain opt-in. Their extra SDK or framework dependencies should not be pulled into Core-only tests.
-- `Testing.Automation` holds the preset acceptance run (`PresetAcceptanceRun`) and its process-level helpers (fake Parameter Store, free ports, Lambda runner, health probing). It references no Toolkit package: it drives the `anarchy-toolkit` CLI and the generated solution as processes.
+- `Testing.Automation` holds the preset verification run (`PresetVerificationRun`) and its process-level helpers (fake Parameter Store, free ports, Lambda runner, health probing). It references no Toolkit package: it drives the `anarchy-toolkit` CLI and the generated solution as processes.
 
 A kit's dependencies are restored into the project that references it. Reference test kits from test projects, not shipped application projects; then their test-only dependencies do not enter the application's published artifact. A modest number of extra Core dependencies in a test project can be a reasonable trade-off for fewer kits, but avoid bundling materially heavier optional provider dependencies.
 

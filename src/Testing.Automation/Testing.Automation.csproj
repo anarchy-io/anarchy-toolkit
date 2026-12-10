@@ -3,8 +3,8 @@
     <PackageId>Anarchy.Toolkit.Testing.Automation</PackageId>
     <AssemblyName>Anarchy.Toolkit.Testing.Automation</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Automation</RootNamespace>
-    <Version>1.0.0</Version>
-    <Description>A reusable acceptance run for Anarchy Toolkit presets: bootstraps and scaffolds a solution with the anarchy-toolkit CLI, builds it, and probes every host's health against a fake Systems Manager endpoint.</Description>
+    <Version>1.1.0</Version>
+    <Description>A reusable verification run for Anarchy Toolkit presets: bootstraps and scaffolds a solution with the anarchy-toolkit CLI, builds it, and probes every host's health against a fake Systems Manager endpoint.</Description>
   </PropertyGroup>
 
   <ItemGroup>

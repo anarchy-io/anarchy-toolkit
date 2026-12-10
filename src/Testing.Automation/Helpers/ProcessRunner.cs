@@ -6,18 +6,18 @@ namespace Anarchy.Toolkit.Testing.Automation.Helpers;
 public static class ProcessRunner
 {
     /// <summary>Runs <paramref name="command"/> in <paramref name="directory"/> and returns its standard output.</summary>
-    /// <exception cref="PresetAcceptanceException">The command exited with a non-zero code.</exception>
+    /// <exception cref="PresetVerificationException">The command exited with a non-zero code.</exception>
     public static async Task<string> RunAsync(string directory, string command, IEnumerable<string> arguments,
         IReadOnlyDictionary<string, string>? environment = null, CancellationToken cancellationToken = default)
     {
         var start = CreateStartInfo(directory, command, arguments, environment);
-        using var process = Process.Start(start) ?? throw new PresetAcceptanceException($"Could not start {command}.");
+        using var process = Process.Start(start) ?? throw new PresetVerificationException($"Could not start {command}.");
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var errors = process.StandardError.ReadToEndAsync(cancellationToken);
         await process.WaitForExitAsync(cancellationToken);
         if (process.ExitCode != 0)
         {
-            throw new PresetAcceptanceException(
+            throw new PresetVerificationException(
                 $"{command} {string.Join(' ', start.ArgumentList)} exited with {process.ExitCode}: {await output}\n{await errors}");
         }
 

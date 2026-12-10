@@ -1,7 +1,7 @@
 namespace Anarchy.Toolkit.Testing.Automation;
 
-/// <summary>The kind of a host the preset acceptance run scaffolds and probes.</summary>
-public enum AcceptanceHostKind
+/// <summary>The kind of a host the preset verification run scaffolds and probes.</summary>
+public enum PresetHostKind
 {
     /// <summary>A container API (<c>scaffold api --container</c>).</summary>
     ContainerApi = 1,
