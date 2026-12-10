@@ -24,6 +24,14 @@ public sealed class GeneratedLambdaEntryPointTest
             var runner = Path.Combine(root, "Runner");
             Directory.CreateDirectory(api);
             Directory.CreateDirectory(runner);
+            // A bootstrapped solution's Directory.Build.props keeps NuGet advisories warnings under TreatWarningsAsErrors.
+            await File.WriteAllTextAsync(Path.Combine(root, "Directory.Build.props"), """
+                <Project>
+                  <PropertyGroup>
+                    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+                  </PropertyGroup>
+                </Project>
+                """, Ct);
             var app = new ApplicationSpec(ApplicationKind.Api, "Orders") { ApiLambda = true, Swagger = false };
             var context = new ApplicationContext(app, "Orders", "App.Orders", null, (5000, 5001), null)
             {

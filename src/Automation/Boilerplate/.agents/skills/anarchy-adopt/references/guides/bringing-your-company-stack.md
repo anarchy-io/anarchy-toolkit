@@ -100,6 +100,15 @@ On AWS, chain `.WithSecretManagement(new ModuleAwsSecretManagement())` onto `Mod
 
 The destination (endpoint, API key, temporality) is the exporter's configuration, usually the `OTEL_EXPORTER_OTLP_*` environment variables, so the same module serves every environment. Keep keys in the host's secret store.
 
+## Solution-wide settings and make targets from a preset
+
+A [preset](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html#presets) can ship two optional files through its `boilerplate` list, so new solutions pick them up without editing the generated files:
+
+- `Directory.Build.local.props`, imported by the generated `Directory.Build.props` when it exists: add analyzers or version settings solution-wide.
+- `scripts/make/extra/*.mk` (with the scripts they call): included by the Makefile after the distributed targets and listed by `make help`.
+
+Neither has any effect when absent. Existing solutions receive the Makefile include through `make boilerplate_sync`.
+
 ## Offering it back
 
 A gap that isn't company-specific (a forwarding middleware for the mock server, a generic outbound authentication handler) belongs upstream: open an issue or a pull request on the toolkit.

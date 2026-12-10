@@ -8,8 +8,8 @@ using System.Text.RegularExpressions;
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli;
 
 /// <summary>
-/// The generated files of the plug-and-play acceptance solution, with and without a preset. The end-to-end
-/// <c>PresetAcceptanceTest</c> builds and runs the preset solution.
+/// The generated files of the plug-and-play preset verification solution, with and without a preset. The end-to-end
+/// <c>PresetVerificationTest</c> builds and runs the preset solution.
 /// </summary>
 public sealed partial class PresetScaffoldTest
 {
@@ -69,6 +69,10 @@ public sealed partial class PresetScaffoldTest
             }
             File.ReadAllText(Path.Combine(root, "nuget.config")).Should().Contain("https://nuget.sample.test/v3/index.json");
             File.Exists(Path.Combine(root, "src", "Library", "Bootstrap", "Preset", "SamplePresetModule.cs")).Should().BeTrue();
+            File.ReadAllText(Path.Combine(root, "Directory.Build.local.props")).Should().Contain("<SamplePresetProps>applied</SamplePresetProps>");
+            File.ReadAllText(Path.Combine(root, "Directory.Build.props")).Should().Contain("Directory.Build.local.props");
+            File.ReadAllText(Path.Combine(root, "scripts", "make", "extra", "sample.mk")).Should().Contain("sample_preset:");
+            File.ReadAllText(Path.Combine(root, "Makefile")).Should().Contain("make/extra/*.mk");
             var startups = Directory.EnumerateFiles(Path.Combine(root, "src", "Apps"), "*Startup.cs", SearchOption.AllDirectories).ToArray();
             startups.Should().HaveCount(3);
             foreach (var startup in startups)

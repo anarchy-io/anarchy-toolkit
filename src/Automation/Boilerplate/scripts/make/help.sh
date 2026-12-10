@@ -74,6 +74,11 @@ if [[ -z "$COMMAND" ]]; then
     echo -e "${CL_YELLOW}The available tasks are:${CL_RESET}\n"
 fi
 
+# Target files a preset ships in make/extra are listed after the distributed ones.
+shopt -s nullglob
+EXTRA_FILES=("${SCRIPT_DIR}"/extra/*.mk)
+shopt -u nullglob
+
 # MAKE_EXTRA_TARGETS: space-separated, project-specific target files to list after the distributed ones.
 # A single awk run parses every file: one process per file made 'make help' slow.
 # shellcheck disable=SC2086
@@ -121,7 +126,7 @@ count && /^#\+ / { sub(/^#\+ /, ""); notes = notes "VAR|" $0 "\n"; next; }
 /^#@/ { sub(/^#@ */, ""); if (count) skill = $0; else fileskill = $0; next; }
 
 END { print_targets() }
-' "${SCRIPT_DIR}"/targets/*.mk ${MAKE_EXTRA_TARGETS:-} | while IFS='|' read -r kind f1 f2 f3; do
+' "${SCRIPT_DIR}"/targets/*.mk ${EXTRA_FILES[@]+"${EXTRA_FILES[@]}"} ${MAKE_EXTRA_TARGETS:-} | while IFS='|' read -r kind f1 f2 f3; do
     case "$kind" in
         FILE)   print_file_section "$f1" ;;
         TARGET) print_target "$f1" "$f2" ;;

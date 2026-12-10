@@ -25,6 +25,8 @@
     "lines": ["System.Environment.SetEnvironmentVariable(\"SAMPLE_PRESET_HOOK\", \"ran\")"]
   },
   "boilerplate": [
-    { "source": "files/SamplePresetModule.cs.txt", "target": "src/Library/Bootstrap/Preset/SamplePresetModule.cs" }
+    { "source": "files/SamplePresetModule.cs.txt", "target": "src/Library/Bootstrap/Preset/SamplePresetModule.cs" },
+    { "source": "files/Directory.Build.local.props.txt", "target": "Directory.Build.local.props" },
+    { "source": "files/sample.mk.txt", "target": "scripts/make/extra/sample.mk" }
   ]
 }

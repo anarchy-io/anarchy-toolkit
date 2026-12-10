@@ -212,6 +212,7 @@ public static class ApplicationTemplates
         StartupObject = exe ? $"{context.Namespace}.{Path.GetFileNameWithoutExtension(WebEntryPointTemplates.EntryPointFile(context.App))}" : null,
         RootNamespace = context.Namespace,
         Application = true,
+        Properties = context.App.ApiLambda || context.App.EventLambda ? ["<AWSProjectType>Lambda</AWSProjectType>"] : [],
         ProjectReferences = context.LibraryReference is null ? [] : [context.LibraryReference],
         Packages = [
             (context.App.PackageId, context.PackageVersion),

@@ -117,6 +117,37 @@ public class AutomationPreferencesTest
     }
 
     [Fact]
+    public void Extensions_LoadShowSetUnsetAndRoundTripAnyPackageKey()
+    {
+        var preferences = AutomationPreferences.Parse("""
+            { "extensions": { "Some.Package": { "setting": { "nested": [1, 2] }, "flag": true } } }
+            """);
+
+        preferences.Get<bool?>("extensions.Some.Package.flag").Should().BeTrue();
+        preferences.Describe().Should().Contain("Some.Package");
+
+        var edited = preferences.With("extensions.Other.Package.level", "\"high\"").With("extensions.Some.Package.flag", null);
+        edited.Get<string>("extensions.Other.Package.level").Should().Be("high");
+        edited.Get<bool?>("extensions.Some.Package.flag").Should().BeNull();
+        AutomationPreferences.Parse(edited.Saved.ToJsonString()).Saved.ToJsonString().Should().Be(edited.Saved.ToJsonString());
+
+        var cleared = edited.With("extensions.Other.Package.level", null).With("extensions.Some.Package.setting", null);
+        cleared.Saved["extensions"].Should().BeNull();
+    }
+
+    [Fact]
+    public void Extensions_RejectNonObjectPackagesAndShortPaths_WhileOtherSectionsStayStrict()
+    {
+        var notObject = () => AutomationPreferences.Parse("""{ "extensions": { "Some.Package": 1 } }""");
+        var shortPath = () => AutomationPreferences.Parse("{}").With("extensions.Package", "1");
+        var unknown = () => AutomationPreferences.Parse("""{ "docker": { "unknown": 1 } }""");
+
+        notObject.Should().Throw<InvalidOperationException>();
+        shortPath.Should().Throw<ArgumentException>().WithMessage("*extensions.Some.Package.setting*");
+        unknown.Should().Throw<InvalidOperationException>().WithMessage("*unknown property*");
+    }
+
+    [Fact]
     public void With_GivenSectionOnlyPath_RejectsItAndRequiresAPropertyKey()
     {
         foreach (var key in new[] { "build", "docker" })

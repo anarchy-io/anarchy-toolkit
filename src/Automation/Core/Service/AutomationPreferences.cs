@@ -138,10 +138,20 @@ public sealed class AutomationPreferences
         var edited = Saved;
         foreach (var key in edits.Keys)
         {
-            var parts = key.Split('.');
+            var parts = SplitKey(key);
             if (parts.Length != 2 || parts.Any(string.IsNullOrWhiteSpace))
             {
                 throw new ArgumentException("Use a preference path such as docker.timeout.", nameof(edits));
+            }
+
+            if (parts[0] == ExtensionsSection)
+            {
+                if (!parts[1].Contains('.'))
+                {
+                    throw new ArgumentException("Use an extension path such as extensions.Some.Package.setting.", nameof(edits));
+                }
+
+                continue;
             }
 
             if (!properties.ContainsKey(parts[0]) || properties[parts[0]]?["properties"]?.AsObject().ContainsKey(parts[1]) != true)
@@ -158,7 +168,36 @@ public sealed class AutomationPreferences
 
         foreach (var (key, json) in edits)
         {
-            var parts = key.Split('.');
+            var parts = SplitKey(key);
+            if (parts[0] == ExtensionsSection)
+            {
+                var packageId = parts[1][..parts[1].LastIndexOf('.')];
+                var extensions = edited[ExtensionsSection] as JsonObject ?? new JsonObject();
+                var package = extensions[packageId] as JsonObject ?? new JsonObject();
+                if (json is null)
+                {
+                    package.Remove(parts[1][(packageId.Length + 1)..]);
+                }
+                else
+                {
+                    package[parts[1][(packageId.Length + 1)..]] = JsonNode.Parse(json, documentOptions: DocumentOptions);
+                }
+
+                extensions.Remove(packageId);
+                if (package.Count > 0)
+                {
+                    extensions[packageId] = package;
+                }
+
+                edited.Remove(ExtensionsSection);
+                if (extensions.Count > 0)
+                {
+                    edited[ExtensionsSection] = extensions;
+                }
+
+                continue;
+            }
+
             if (edited[parts[0]] is null)
             {
                 edited[parts[0]] = new JsonObject();
@@ -283,7 +322,26 @@ public sealed class AutomationPreferences
         .Where(pair => pair.Key != "$schema" && pair.Value?["properties"] is JsonObject)
         .SelectMany(section => section.Value!["properties"]!.AsObject().Select(property => section.Key + "." + property.Key)).ToArray();
 
-    private static JsonNode? Find(JsonObject document, string key) => key.Split('.').Aggregate((JsonNode?)document, (node, part) => node?[part]);
+    private const string ExtensionsSection = "extensions";
+
+    // extensions.<PackageId>.<setting>: the package id itself contains dots, so it is everything between the section and the last segment.
+    private static string[] SplitKey(string key)
+    {
+        var parts = key.Split('.');
+        return parts[0] == ExtensionsSection && parts.Length >= 3 ? [ExtensionsSection, string.Join('.', parts[1..])] : parts;
+    }
+
+    private static JsonNode? Find(JsonObject document, string key)
+    {
+        var parts = key.Split('.');
+        if (parts[0] != ExtensionsSection || parts.Length < 3)
+        {
+            return parts.Aggregate((JsonNode?)document, (node, part) => node?[part]);
+        }
+
+        var packageId = string.Join('.', parts[1..^1]);
+        return document[ExtensionsSection]?[packageId]?[parts[^1]];
+    }
 
     private JsonObject DescribeEffectiveValues(IReadOnlyDictionary<string, (JsonNode? Value, string Source)>? invocationValues)
     {
@@ -376,6 +434,11 @@ public sealed class AutomationPreferences
         }
 
         if (node is not JsonObject obj)
+        {
+            return;
+        }
+
+        if (schema["additionalProperties"] is JsonValue { } open && open.TryGetValue<bool>(out var allowed) && allowed)
         {
             return;
         }

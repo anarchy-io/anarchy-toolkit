@@ -11,6 +11,7 @@
   <!-- Code analysis and documentation -->
   <PropertyGroup>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
@@ -19,6 +20,9 @@
   <ItemGroup>
     <EmbeddedResource Include="**\Queries\**\*.sql" />
   </ItemGroup>
+
+  <!-- Optional solution-wide settings shipped by a preset -->
+  <Import Project="Directory.Build.local.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.local.props')" />
 
   <!-- CPM visible from all projects -->
   <ItemGroup>

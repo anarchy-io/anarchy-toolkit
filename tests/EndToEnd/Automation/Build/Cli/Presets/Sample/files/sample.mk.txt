@@ -1,0 +1,3 @@
+.PHONY: sample_preset
+sample_preset: #? Runs the target shipped by the sample preset
+	@echo sample-preset-target

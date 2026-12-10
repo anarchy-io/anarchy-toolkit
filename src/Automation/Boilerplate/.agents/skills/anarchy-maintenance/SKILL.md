@@ -55,6 +55,10 @@ never overwrites: on a conflict it writes nothing and lists the files. Look befo
   changes. Put the solution's own targets, script lines and package sources outside the block. A changed copy
   without the markers is still a conflict.
 
+A preset can ship make targets: `.mk` files in `scripts/make/extra/` are included by the Makefile and listed by `make help`
+after the distributed ones, with no edit to the Makefile (existing solutions receive the include line through
+`make boilerplate_sync`).
+
 To pick up a newer Makefile or scripts, preview with `make boilerplate_sync DRY_RUN=true` (or
 `anarchy-toolkit upgrade --skip-packages --dry-run`), then, with the user's agreement, `make boilerplate_sync`: it
 rewrites only the content between the markers and adds missing packaged files, except the paths listed in the

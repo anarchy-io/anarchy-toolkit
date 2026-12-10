@@ -67,6 +67,16 @@ public class BoilerplateCatalogTest
     }
 
     [Fact]
+    public void Makefile_IncludesTheOptionalPresetTargetFolderInsideTheManagedBlock()
+    {
+        var makefile = BoilerplateCatalog.Read("Makefile");
+
+        makefile.Should().Contain("-include $(wildcard $(SCRIPTS_DIR)/make/extra/*.mk)");
+        makefile.IndexOf("make/extra", StringComparison.Ordinal).Should().BeLessThan(makefile.IndexOf("%:", StringComparison.Ordinal));
+        BoilerplateCatalog.Read("scripts/make/help.sh").Should().Contain("extra/*.mk");
+    }
+
+    [Fact]
     public void Compare_And_Sync_ManagedMakefile_TouchOnlyTheBlock()
     {
         var root = TempRoot();

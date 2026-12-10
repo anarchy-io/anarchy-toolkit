@@ -29,6 +29,8 @@ include $(SCRIPTS_DIR)/make/targets/packages.mk
 include $(SCRIPTS_DIR)/make/targets/utilities.mk
 include $(SCRIPTS_DIR)/make/targets/container.mk
 include $(SCRIPTS_DIR)/make/targets/agents.mk
+# Optional target files shipped by a preset; nothing happens when the folder is empty or absent.
+-include $(wildcard $(SCRIPTS_DIR)/make/extra/*.mk)
 
 .PHONY: help
 help: art_logo #? Prints the available make targets

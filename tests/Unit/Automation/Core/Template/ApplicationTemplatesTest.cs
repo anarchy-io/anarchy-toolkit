@@ -112,6 +112,31 @@ public class ApplicationTemplatesTest
             .Should().NotContainKey("EntryPointLambda.cs");
     }
 
+    [Theory]
+    [InlineData(ApplicationKind.Api, true, false, true)]
+    [InlineData(ApplicationKind.Job, false, true, true)]
+    [InlineData(ApplicationKind.Api, false, false, false)]
+    [InlineData(ApplicationKind.Job, false, false, false)]
+    public void Render_EmitsAwsProjectTypeOnlyForLambdaApplications(ApplicationKind kind, bool apiLambda, bool eventLambda, bool expected)
+    {
+        var app = new ApplicationSpec(kind, "Orders") { ApiLambda = apiLambda, EventLambda = eventLambda };
+        var context = new ApplicationContext(app, "Orders", "App.Orders", null, null, null);
+
+        var project = ApplicationTemplates.Render(context)["Orders.csproj"];
+
+        project.Contains("<AWSProjectType>Lambda</AWSProjectType>", StringComparison.Ordinal).Should().Be(expected);
+    }
+
+    [Fact]
+    public void SolutionDirectoryBuildProps_KeepsAdvisoriesWarningsAndImportsTheOptionalLocalProps()
+    {
+        var props = TemplateFiles.Render("Solution/Directory.Build.props");
+
+        props.Should().Contain("<TreatWarningsAsErrors>true</TreatWarningsAsErrors>")
+            .And.Contain("<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>")
+            .And.Contain("""<Import Project="Directory.Build.local.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.local.props')" />""");
+    }
+
     [Fact]
     public void RenderApi_EnablesSwaggerUnlessLeftOut()
     {
