@@ -1,5 +1,25 @@
 ## Releases
 
+### 8.6.0
+
+- chore(build): Keep NuGet advisories as warnings in this repository
+  > NU1901-NU1904 are listed in WarningsNotAsErrors so a newly reported advisory cannot turn TreatWarningsAsErrors into a build failure on an otherwise unchanged commit.
+- feat(Automation): Add generated-solution defaults, preset hooks and an extensions preference
+  > New solutions keep NuGet advisories (NU1901-NU1904) as warnings, import an optional
+  > Directory.Build.local.props, and Lambda projects declare AWSProjectType. The Makefile
+  > managed block includes scripts/make/extra/*.mk, which make help lists, so a preset can
+  > ship props and make targets through its boilerplate list. .anarchy-toolkit.json accepts
+  > a free-form extensions section keyed by package id that config show|set|unset handle.
+- feat(Testing.Automation): Rename the preset run to verification and add health paths
+  > The run is local (bootstrap, scaffold, layering check, build, health probe against a
+  > fake Parameter Store), so PresetAcceptance* and AcceptanceHostKind become
+  > PresetVerification* and PresetHostKind; the published names stay as [Obsolete]
+  > wrappers. The run creates a missing Root, probes AdditionalHealthPaths on every host
+  > and passes PORT to the container API like the job.
+- chore(release): Bump Automation.Build and Automation.Build.Cli for the Automation change
+  > Both depend on Anarchy.Toolkit.Automation, which gains new template content and a
+  > preferences section, so they release a minor version by cascade.
+
 ### 8.5.0
 
 - feat(Automation): Lint-clean generated code, implied-interface pruning, symlink-safe presets and managed boilerplate blocks
