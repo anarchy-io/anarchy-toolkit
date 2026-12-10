@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Infrastructure.Caching</PackageId>
     <AssemblyName>Anarchy.Toolkit.Infrastructure.Caching</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Infrastructure.Caching</RootNamespace>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <Description>Typed snapshot cache over HybridCache with read-only gets, per-type local time-to-live and a freshness health check.</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>

@@ -19,6 +19,18 @@
 - chore(release): Bump Automation.Build and Automation.Build.Cli for the Automation change
   > Both depend on Anarchy.Toolkit.Automation, which gains new template content and a
   > preferences section, so they release a minor version by cascade.
+- fix(Automation): Size the boilerplate banner and title from the terminal's columns
+  > banner.sh and title.sh read the width with stty size on /dev/tty, so they follow the
+  > real terminal even when stdout is piped, fall back to 40 columns without a terminal and
+  > stay silent when there is none. Narrow terminals get the red title bar.
+- chore(deps): Upgrade outdated NuGet dependencies
+  > Moves the AWS SDK, Microsoft.Extensions/ASP.NET Core (10.0.16), NuGet client libraries,
+  > System.Security.Cryptography and the test SDK to their latest versions; the
+  > Mvc.NewtonsoftJson advisory is cleared.
+- chore(release): Bump packages affected by the dependency upgrade
+  > Patch bumps for every package whose dependencies were upgraded, with their dependents.
+  > Automation, Automation.Build, Automation.Build.Cli and Testing.Automation keep the minor
+  > versions already planned on this branch.
 
 ### 8.5.0
 

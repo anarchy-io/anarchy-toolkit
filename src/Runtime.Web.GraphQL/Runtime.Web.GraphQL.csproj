@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Runtime.Web.GraphQL</PackageId>
     <AssemblyName>Anarchy.Toolkit.Runtime.Web.GraphQL</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Runtime.Web.GraphQL</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Description>GraphQL wiring for ASP.NET Core APIs: schema base, server registration with graph-type discovery, and policy-protected endpoint plus GraphiQL playground middleware.</Description>
     <OutputType>Library</OutputType>
     <Nullable>enable</Nullable>

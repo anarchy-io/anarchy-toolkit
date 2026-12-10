@@ -4,7 +4,7 @@
     <AssemblyName>Anarchy.Toolkit.Runtime.Cli</AssemblyName>
     <PackageId>Anarchy.Toolkit.Runtime.Cli</PackageId>
     <RootNamespace>Anarchy.Toolkit.Runtime.Cli</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Description>Console-application hosting: a CliEntryPoint that composes commands through dependency-injection modules, dispatches them with --help support and exit codes, and Spectre.Console wizard prompts.</Description>
     <PackageTags>anarchy cli console spectre</PackageTags>
     <Nullable>enable</Nullable>

@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Runtime.Web</PackageId>
     <AssemblyName>Anarchy.Toolkit.Runtime.Web</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Runtime.Web</RootNamespace>
-    <Version>3.2.0</Version>
+    <Version>3.2.1</Version>
     <Description>Shared REST API pipeline: startup bases, entry points, middleware, auth, and presentation helpers. Swagger is opt-in through Anarchy.Toolkit.Runtime.Web.Swagger.</Description>
     <!-- Library web project: no implicit Program entry point required. -->
     <OutputType>Library</OutputType>

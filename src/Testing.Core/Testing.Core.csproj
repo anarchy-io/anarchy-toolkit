@@ -3,7 +3,7 @@
     <PackageId>Anarchy.Toolkit.Testing.Core</PackageId>
     <AssemblyName>Anarchy.Toolkit.Testing.Core</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Core</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Description>Shared fixtures and mockers for Core events, health metadata, and messaging contracts.</Description>
   </PropertyGroup>
 
