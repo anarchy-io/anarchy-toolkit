@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Infrastructure.Caching.DynamoDb</PackageId>
     <AssemblyName>Anarchy.Toolkit.Infrastructure.Caching.DynamoDb</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Infrastructure.Caching.DynamoDb</RootNamespace>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <Description>DynamoDB as the shared layer of Anarchy Toolkit snapshot caches, through AWS's distributed cache provider.</Description>
     <Nullable>enable</Nullable>
   </PropertyGroup>

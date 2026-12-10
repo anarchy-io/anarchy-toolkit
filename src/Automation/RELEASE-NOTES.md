@@ -16,6 +16,10 @@
   > PresetVerification* and PresetHostKind; the published names stay as [Obsolete]
   > wrappers. The run creates a missing Root, probes AdditionalHealthPaths on every host
   > and passes PORT to the container API like the job.
+- fix(Automation): Size the boilerplate banner and title from the terminal's columns
+  > banner.sh and title.sh read the width with stty size on /dev/tty, so they follow the
+  > real terminal even when stdout is piped, fall back to 40 columns without a terminal and
+  > stay silent when there is none. Narrow terminals get the red title bar.
 
 ### 8.5.0
 

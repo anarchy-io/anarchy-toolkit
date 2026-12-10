@@ -4,7 +4,7 @@
     <PackageId>Anarchy.Toolkit.Testing.Db</PackageId>
     <AssemblyName>Anarchy.Toolkit.Testing.Db</AssemblyName>
     <RootNamespace>Anarchy.Toolkit.Testing.Db</RootNamespace>
-    <Version>5.3.0</Version>
+    <Version>5.3.1</Version>
     <Description>Provider-agnostic relational database test helpers, recording connection lifecycle doubles and a callback-forwarding storage-policy fake.</Description>
     <IsPackable>true</IsPackable>
     <Nullable>enable</Nullable>
