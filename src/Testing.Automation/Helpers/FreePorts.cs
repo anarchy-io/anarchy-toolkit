@@ -32,7 +32,7 @@ public static partial class FreePorts
         var ports = PortsRegex().Match(entryPoint);
         if (!ports.Success)
         {
-            throw new PresetAcceptanceException("The entry point declares no local ports.");
+            throw new PresetVerificationException("The entry point declares no local ports.");
         }
 
         return entryPoint.Replace(ports.Groups[1].Value, port.ToString(), StringComparison.Ordinal)

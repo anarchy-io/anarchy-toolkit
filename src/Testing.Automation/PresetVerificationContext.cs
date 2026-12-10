@@ -5,8 +5,8 @@ namespace Anarchy.Toolkit.Testing.Automation;
 /// <param name="BuildProject">The solution's <c>build/_build.csproj</c>.</param>
 /// <param name="Hosts">The project of each scaffolded host.</param>
 /// <param name="LambdaRunnerProject">The local Lambda runner project.</param>
-public sealed record PresetAcceptanceContext(
+public sealed record PresetVerificationContext(
     string Root,
     string BuildProject,
-    IReadOnlyDictionary<AcceptanceHostKind, string> Hosts,
+    IReadOnlyDictionary<PresetHostKind, string> Hosts,
     string LambdaRunnerProject);
