@@ -15,12 +15,16 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/../shared/colors.env"
 
-if [[ $(TERM=${TERM:-xterm} tput cols 2>/dev/null || echo 90) -gt 115 ]]; then
+term_width=$({ stty size < /dev/tty; } 2>/dev/null)
+term_width=${term_width##* }
+term_width=${term_width:-40}
+
+if [[ $term_width -gt 115 ]]; then
     "${SCRIPT_DIR}/banner-wide.sh"
-elif [[ $(TERM=${TERM:-xterm} tput cols 2>/dev/null || echo 90) -gt 65 ]]; then
+elif [[ $term_width -gt 65 ]]; then
     "${SCRIPT_DIR}/banner-compact.sh"
 else
-    echo -e "\n${CL_GRAY_BOLD} ANARCHY I/${CL_RED_BOLD}O ${CL_YELLOW_BOLD}TOOLKIT${CL_RESET}\n"
+    "${SCRIPT_DIR}/title.sh" 'red' 'Anarchy I/O Toolkit'
 fi
 
 exit 0;
