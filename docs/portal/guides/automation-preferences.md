@@ -85,6 +85,8 @@ by operations that need them.
 | `workers` | `heartbeat` (whether `scaffold job` registers `AddHeartbeat()`; default `true`) and `health` (`selfHost`, the default, or `inProcess`). `scaffold job --container` uses in-process health and records `inProcess` only with `--save-preferences`; the saved value does not select a host for later scaffolds. |
 | `presets` | A top-level list, not a section: the presets bootstrap applied (folders relative to the solution, or package ids with an optional `@version`). Later scaffolds read their modules, host-builder lines and packages from it. |
 
+| `extensions` | A top-level object, not a section: free-form settings of other packages keyed by package id (`extensions.<PackageId>.<setting>`, for example `extensions.Acme.Toolkit.Build.region`). The Toolkit stores and shows them and never interprets them; `config set` and `config unset` accept them. Never store secrets. Readers call `AutomationPreferences.Get<T>("extensions.<PackageId>.<setting>")`. |
+
 Collections replace rather than append. Explicit `false`, empty collections and supported empty strings can intentionally
 override saved values. Do not copy the schema's defaults into the file just to make them effective.
 
@@ -155,7 +157,7 @@ is read from the NuGet global packages folder (`NUGET_PACKAGES`, else `~/.nuget/
 | `modules` | `{ usings, lines }`: module expressions applied with `UseModule` **before** the toolkit's modules. With shared settings they go into a generated `ModuleLibraryComposition` in the Bootstrap library, which every startup applies once; otherwise into each startup. |
 | `hostBuilderHooks` | `{ usings, lines }`: statements written into every generated entry point's host-builder hook (`builder` in scope): override bodies for jobs, workers and Lambda, delegates of `RunWebHost` / `RunContainerWebHost`. Set the environment options there. |
 | `build` | `{ packages, baseType, interfaces, usings }`: references of `build/_build.csproj`, the base type of `Build` (default `AnarchyBuild`), extra components such as `IContainerBuild`. |
-| `boilerplate` | `{ source, target }` files copied into the solution (kept when they exist). |
+| `boilerplate` | `{ source, target }` files copied into the solution (kept when they exist). Two paths are read by the generated solution with no further edit: `Directory.Build.local.props`, imported by the generated `Directory.Build.props` (add analyzers or version settings solution-wide), and `scripts/make/extra/*.mk`, included by the Makefile after the distributed targets and listed by `make help` (ship its scripts the same way). Both are no-ops when absent; new solutions get the props import, existing solutions get the Makefile line through `make boilerplate_sync`. |
 | `skills` | A folder of agent skills installed with `--with-skills`, or later with `anarchy-toolkit skills install --preset <reference>`. |
 
 ```json
@@ -203,9 +205,9 @@ needed. Keep feed credentials in NuGet's credential configuration, not the prese
 
 ### Test a preset
 
-[`Anarchy.Toolkit.Testing.Automation`](../packages/Testing.Automation/README.md) runs a preset's acceptance from a test
-project: `PresetAcceptanceRun.RunAsync` bootstraps a solution with the preset, scaffolds a container API, a Lambda API and
-a container job, runs `CheckLayering`, builds every host in Release with warnings as errors and probes each host's health
+[`Anarchy.Toolkit.Testing.Automation`](../packages/Testing.Automation/README.md) runs a preset's verification from a test
+project: `PresetVerificationRun.RunAsync` bootstraps a solution with the preset, scaffolds a container API, a Lambda API and
+a container job, runs `CheckLayering`, builds every host in Release with warnings as errors (NuGet advisories NU1901-NU1904 stay warnings) and probes each host's health
 against a fake Systems Manager endpoint. Every host must answer `healthy` and request exactly the expected Parameter
 Store paths; check what the preset adds in the per-host `VerifyHost` callback. It drives the installed `anarchy-toolkit`
 tool by default.

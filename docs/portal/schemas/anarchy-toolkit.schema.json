@@ -349,6 +349,14 @@
         }
       }
     },
+    "extensions": {
+      "type": "object",
+      "description": "Free-form settings of other packages, keyed by package id (extensions.<PackageId>.<setting>). The Toolkit stores them and never interprets them; no secrets.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
     "agentSkills": {
       "type": "object",
       "additionalProperties": false,

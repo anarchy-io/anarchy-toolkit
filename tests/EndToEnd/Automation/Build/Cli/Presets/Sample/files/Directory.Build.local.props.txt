@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <SamplePresetProps>applied</SamplePresetProps>
+  </PropertyGroup>
+</Project>

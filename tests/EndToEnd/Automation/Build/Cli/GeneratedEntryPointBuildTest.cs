@@ -117,6 +117,14 @@ public sealed partial class GeneratedEntryPointBuildTest
         try
         {
             var repository = FindRepository();
+            // A bootstrapped solution's Directory.Build.props keeps NuGet advisories warnings under TreatWarningsAsErrors.
+            await File.WriteAllTextAsync(Path.Combine(root, "Directory.Build.props"), """
+                <Project>
+                  <PropertyGroup>
+                    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+                  </PropertyGroup>
+                </Project>
+                """, TestContext.Current.CancellationToken);
             var applications = new[] {
                 new ApplicationSpec(ApplicationKind.Api, "Orders") { Container = true, ApiLambda = true },
                 new ApplicationSpec(ApplicationKind.Api, "ContainerAws") { Container = true },
