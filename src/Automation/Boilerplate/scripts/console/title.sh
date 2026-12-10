@@ -21,7 +21,9 @@ print_title() {
         *)       bg_color="$BG_DEFAULT" ;;
     esac
 
-    local term_width=$(TERM=${TERM:-xterm} tput cols 2>/dev/null || echo 90)
+    local term_width=$({ stty size < /dev/tty; } 2>/dev/null)
+    term_width=${term_width##* }
+    term_width=${term_width:-40}
     local padding=$(( (term_width - ${#message}) / 2 ))
     (( padding < 0 )) && padding=0
     printf '\n%b%*s%s%*s%b\n' "$bg_color" "$padding" "" "$message" "$padding" "" "$CL_RESET"
