@@ -1,5 +1,12 @@
 ## Releases
 
+### 1.1.3
+
+- chore(NuGet): Update dependencies and move shared package metadata to the root props
+  > Upgrades the AWS SDK, Systems Manager configuration and OpenTelemetry exporter versions, and folds the metadata of src/Directory.Build.props into the root Directory.Build.props.
+- chore(release): Bump Automation and the AWS packages for the preset boilerplate overrides and dependency upgrades
+  > Automation is a minor bump for the preset 'overwrite' and 'preserve' options, with its dependents; the AWS packages are patch bumps for the upgraded AWS SDK, Systems Manager and OpenTelemetry dependencies.
+
 ### 1.1.2
 
 - chore(build): Keep NuGet advisories as warnings in this repository
