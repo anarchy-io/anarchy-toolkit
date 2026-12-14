@@ -49,7 +49,8 @@ choose project-name prefixes without the wizard; use
 `--save-preferences` only when the selected preference should be persisted. Otherwise bootstrap and scaffold use
 operation arguments and defaults without creating or changing `.anarchy-toolkit.json`. Use the wizard when you need
 custom layers. `--root-namespace` and `--namespace-prefix` set the root of the generated namespaces (default: the
-solution name), and `--preset` applies a company preset; see [Generated namespaces](../guides/automation-preferences.md#generated-namespaces)
+solution name), and `--preset` applies a company preset; the prefix is joined to the root with a dot and never
+de-duplicated, so do not repeat it in the root (prefix `Acme` with root `Acme.Orders` gives `Acme.Acme.Orders`); see [Generated namespaces](../guides/automation-preferences.md#generated-namespaces)
 and [Presets](../guides/automation-preferences.md#presets). For saved defaults and editor commands, see
 [Automation Preferences](../guides/automation-preferences.md).
 
