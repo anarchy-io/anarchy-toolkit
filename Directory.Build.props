@@ -25,11 +25,18 @@
 
   <!-- NuGet package metadata -->
   <PropertyGroup>
+    <Title>Anarchy I/O - $(MSBuildProjectName)</Title>
+
+    <Copyright>Copyright © 2026 Leandro Melão Medeiros</Copyright>
+
+    <PackageTags>anarchy;toolkit;dotnet</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://anarchy-io.github.io/anarchy-toolkit</PackageProjectUrl>
     <PackageReleaseNotes Condition="Exists('$(MSBuildProjectDirectory)/RELEASE-NOTES.md')">
       $([System.IO.File]::ReadAllText("$(MSBuildProjectDirectory)/RELEASE-NOTES.md"))
     </PackageReleaseNotes>
+
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/anarchy-io/anarchy-toolkit</RepositoryUrl>
   </PropertyGroup>
