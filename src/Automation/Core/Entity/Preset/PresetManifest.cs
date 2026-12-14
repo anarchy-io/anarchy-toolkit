@@ -57,6 +57,12 @@ public sealed record PresetManifest
     /// <summary>Extra files copied into the solution.</summary>
     [JsonPropertyName("boilerplate")] public IReadOnlyList<PresetFile> Boilerplate { get; init; } = [];
 
+    /// <summary>
+    /// Solution-relative files (or folders ending with <c>/</c>) boilerplate synchronization never rewrites, added to
+    /// the solution's <c>boilerplate.preserve</c> preference at bootstrap when not already listed.
+    /// </summary>
+    [JsonPropertyName("preserve")] public IReadOnlyList<string> Preserve { get; init; } = [];
+
     /// <summary>A folder of agent skills, relative to the preset, installed next to the toolkit's skills.</summary>
     [JsonPropertyName("skills")] public string? Skills { get; init; }
 
@@ -109,6 +115,11 @@ public sealed record PresetBuild
 /// <summary>A file the preset copies into the solution.</summary>
 /// <param name="Source">The file, relative to the preset.</param>
 /// <param name="Target">The destination, relative to the solution root.</param>
+/// <param name="Overwrite">
+/// Whether the file replaces one that exists, such as a packaged boilerplate file, and that boilerplate
+/// synchronization then leaves alone; otherwise an existing file is kept.
+/// </param>
 public sealed record PresetFile(
     [property: JsonPropertyName("source")] string Source,
-    [property: JsonPropertyName("target")] string Target);
+    [property: JsonPropertyName("target")] string Target,
+    [property: JsonPropertyName("overwrite")] bool Overwrite = false);

@@ -109,6 +109,10 @@ A [preset](automation-preferences.md#presets) can ship two optional files throug
 
 Neither has any effect when absent. Existing solutions receive the Makefile include through `make boilerplate_sync`.
 
+To replace a packaged file instead, such as `scripts/console/banner.sh`, list it with `"overwrite": true` (`{ "source": "banner.sh", "target": "scripts/console/banner.sh", "overwrite": true }`). Bootstrap replaces the toolkit's copy, and `make boilerplate_sync` and `anarchy-toolkit upgrade` keep the preset's version.
+
+To keep other packaged files as the solution has them, list them in the manifest's `preserve`: bootstrap adds them to the solution's `boilerplate.preserve` preference unless they are already there.
+
 ## Offering it back
 
 A gap that isn't company-specific (a forwarding middleware for the mock server, a generic outbound authentication handler) belongs upstream: open an issue or a pull request on the toolkit.
