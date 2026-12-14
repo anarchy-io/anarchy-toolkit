@@ -144,7 +144,8 @@ When an integration or end-to-end project is present, web scaffolds add an opt-i
 Generated APIs include Swagger: they reference `Anarchy.Toolkit.Runtime.Web.Swagger` (pinned in `Directory.Packages.props` under central package management) and call `AddToolkitSwagger` in their startup. The `scaffolding.swagger` preference controls the default; `--no-swagger` (or `--swagger`) overrides it for one scaffold operation, and the wizard asks "Include Swagger?". With Swagger, generated APIs use the toolkit's default Swagger UI theme (see the [Runtime.Web.Swagger package README](../Runtime.Web.Swagger/README.md#swagger-ui-theme)). The `scaffolding.swaggerTheme` preference controls the default. `--swagger-theme` and `--no-swagger-theme` explicitly enable or disable it for one scaffold operation, overriding a saved choice; they cannot be combined with `--no-swagger`.
 
 `--root-namespace` and `--namespace-prefix` (on `bootstrap` and `scaffold`) set the root of the generated namespaces;
-they are saved as `scaffolding.rootNamespace` and `scaffolding.namespacePrefix` only with `--save-preferences`.
+they are saved as `scaffolding.rootNamespace` and `scaffolding.namespacePrefix` only with `--save-preferences`. The prefix
+is joined to the root with a dot and never de-duplicated, so do not repeat it in the root (`Acme` + `Acme.Orders` gives `Acme.Acme.Orders`).
 `scaffold job --container` generates a worker that serves its health endpoints in process on `PORT` (default 3000),
 without systemd. Jobs register the heartbeat (`AddHeartbeat`, from `Anarchy.Toolkit.Runtime.Workers`) unless
 `workers.heartbeat` is `false`. Container jobs save `workers.health = inProcess` only when `--save-preferences` is supplied;
