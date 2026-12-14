@@ -73,9 +73,14 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["source", "target"],
-        "properties": { "source": { "type": "string", "minLength": 1 }, "target": { "type": "string", "minLength": 1 } }
+        "properties": {
+          "source": { "type": "string", "minLength": 1 },
+          "target": { "type": "string", "minLength": 1 },
+          "overwrite": { "type": "boolean", "default": false, "description": "Replace an existing file, such as a packaged boilerplate file; boilerplate synchronization then leaves it alone." }
+        }
       }
     },
+    "preserve": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Solution-relative files (or folders ending with '/') boilerplate synchronization never rewrites; added to boilerplate.preserve at bootstrap when not already listed." },
     "skills": { "type": "string", "minLength": 1, "description": "A folder of agent skills, relative to the preset." }
   }
 }

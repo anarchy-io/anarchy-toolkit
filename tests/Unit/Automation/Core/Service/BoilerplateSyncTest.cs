@@ -57,4 +57,25 @@ public sealed class BoilerplateSyncTest : IDisposable
         File.ReadAllText(makefile).Should().Be(stale);
         Directory.Exists(Path.Combine(_root, "scripts", "console")).Should().BeFalse();
     }
+
+    [Fact]
+    public void Plan_PreservesTheFilesSavedPresetsOverwrite()
+    {
+        var preset = Path.Combine(_root, "acme");
+        Directory.CreateDirectory(preset);
+        File.WriteAllText(Path.Combine(preset, "anarchy-preset.json"),
+            """{ "id": "Acme", "boilerplate": [{ "source": "banner.sh", "target": "scripts/console/banner.sh", "overwrite": true }] }""");
+        File.WriteAllText(Path.Combine(preset, "banner.sh"), "echo acme");
+        SolutionScaffolder.Create(_root, null, new ScaffoldOptions { Items = "scripts/console" });
+        var banner = Path.Combine(_root, "scripts", "console", "banner.sh");
+        File.WriteAllText(banner, "echo acme");
+        File.WriteAllText(Path.Combine(_root, AutomationPreferences.FileName), """{ "presets": ["acme"] }""");
+
+        var plan = BoilerplateSync.Plan(_root, ["scripts/console"]);
+
+        plan.Should().ContainSingle(change => change.Path == "scripts/console/banner.sh")
+            .Which.Kind.Should().Be(BoilerplateSync.ChangeKind.Preserved);
+        BoilerplateSync.Apply(_root, plan, _ => { });
+        File.ReadAllText(banner).Should().Be("echo acme");
+    }
 }

@@ -212,7 +212,17 @@ public static class SolutionBootstrapper
             }
 
             PresetCatalog.CopyFiles(root, plan.Presets, report);
-            var saved = AutomationPreferences.Read(root).WithEdits(PresetCatalog.Preferences(plan.Presets));
+            var current = AutomationPreferences.Read(root);
+            var edits = new Dictionary<string, string?>(PresetCatalog.Preferences(plan.Presets), StringComparer.Ordinal);
+            var existing = edits.TryGetValue(BoilerplateSync.PreservePreference, out var set) && set is not null
+                ? System.Text.Json.JsonSerializer.Deserialize<string[]>(set)
+                : current.Get<string[]>(BoilerplateSync.PreservePreference);
+            if (PresetCatalog.Preserved(existing, plan.Presets) is { } preserved)
+            {
+                edits[BoilerplateSync.PreservePreference] = System.Text.Json.JsonSerializer.Serialize(preserved);
+            }
+
+            var saved = current.WithEdits(edits);
             saved = saved.WithPresets(plan.PresetReferences);
             saved.Save(root);
             if (plan.AgentSkills)

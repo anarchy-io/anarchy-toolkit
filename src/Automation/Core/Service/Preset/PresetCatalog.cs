@@ -82,6 +82,34 @@ public static class PresetCatalog
         return edits;
     }
 
+    /// <summary>
+    /// The solution's <c>boilerplate.preserve</c> entries followed by the presets' own that are not already listed.
+    /// </summary>
+    /// <param name="existing">The entries the solution lists.</param>
+    /// <param name="presets">The presets.</param>
+    /// <returns>The merged entries, or <see langword="null"/> when the presets add none.</returns>
+    public static IReadOnlyList<string>? Preserved(IReadOnlyCollection<string>? existing, IEnumerable<PresetManifest> presets)
+    {
+        var merged = (existing ?? []).ToList();
+        static string Normalize(string path)
+        {
+            var normalized = path.Replace('\\', '/').Trim().TrimStart('/');
+            return normalized.StartsWith("./", StringComparison.Ordinal) ? normalized[2..] : normalized;
+        }
+        var known = new HashSet<string>(merged.Select(Normalize), StringComparer.OrdinalIgnoreCase);
+        var added = false;
+        foreach (var entry in presets.SelectMany(preset => preset.Preserve).Where(entry => !string.IsNullOrWhiteSpace(entry)))
+        {
+            if (known.Add(Normalize(entry)))
+            {
+                merged.Add(entry.Trim());
+                added = true;
+            }
+        }
+
+        return added ? merged : null;
+    }
+
     /// <summary>What the solution's preferences and <paramref name="presets"/> add to generated applications.</summary>
     /// <param name="preferences">The solution's preferences, presets' preferences included.</param>
     /// <param name="presets">The presets, in order.</param>
@@ -123,7 +151,19 @@ public static class PresetCatalog
         };
     }
 
-    /// <summary>Copies the presets' boilerplate files into <paramref name="root"/>, keeping files that exist.</summary>
+    /// <summary>The solution-relative files the presets overwrite (<see cref="PresetFile.Overwrite"/>), with <c>/</c> separators.</summary>
+    /// <param name="presets">The presets.</param>
+    /// <returns>The targets.</returns>
+    public static IReadOnlyList<string> OverwrittenFiles(IEnumerable<PresetManifest> presets) =>
+        presets.SelectMany(preset => preset.Boilerplate).Where(file => file.Overwrite)
+            .Select(file => file.Target.Replace('\\', '/').TrimStart('/'))
+            .Select(path => path.StartsWith("./", StringComparison.Ordinal) ? path[2..] : path)
+            .ToArray();
+
+    /// <summary>
+    /// Copies the presets' boilerplate files into <paramref name="root"/>, keeping files that exist unless the preset
+    /// marks them to overwrite.
+    /// </summary>
     /// <param name="root">The solution directory.</param>
     /// <param name="presets">The presets.</param>
     /// <param name="log">Receives a line per file.</param>
@@ -140,10 +180,11 @@ public static class PresetCatalog
                     throw new InvalidPresetException(Path.Combine(preset.Directory, PresetManifest.FileName), $"{file.Target} is outside the solution.");
                 }
 
-                if (File.Exists(target)) { log?.Invoke($"Keep: {file.Target}"); continue; }
+                var exists = File.Exists(target);
+                if (exists && !file.Overwrite) { log?.Invoke($"Keep: {file.Target}"); continue; }
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(source, target);
-                log?.Invoke($"Create: {file.Target} (from {preset.Id})");
+                File.Copy(source, target, file.Overwrite);
+                log?.Invoke($"{(exists ? "Overwrite" : "Create")}: {file.Target} (from {preset.Id})");
             }
         }
     }

@@ -1,3 +1,5 @@
+using Anarchy.Toolkit.Automation.Core.Service.Preset;
+using Anarchy.Toolkit.Automation.Core.Service.Preset.Exceptions;
 using Anarchy.Toolkit.Automation.Helpers.Files;
 
 namespace Anarchy.Toolkit.Automation.Core.Service;
@@ -49,7 +51,7 @@ public static class BoilerplateSync
     /// file except the agent skills and the optional make target files the solution does not have when
     /// <see langword="null"/> or empty). Files already up to date are left out; files matching the
     /// <see cref="PreservePreference"/> of the solution's <c>.anarchy-toolkit.json</c> are reported as
-    /// <see cref="ChangeKind.Preserved"/>.
+    /// <see cref="ChangeKind.Preserved"/>, as are the files the solution's saved presets overwrite.
     /// </summary>
     /// <param name="root">The solution root.</param>
     /// <param name="paths">The packaged paths or folders to sync.</param>
@@ -62,6 +64,7 @@ public static class BoilerplateSync
             .Select(path => path.Replace('\\', '/').Trim().TrimStart('/'))
             .Where(path => path.Length > 0 && path != "./")
             .Select(path => path.StartsWith("./", StringComparison.Ordinal) ? path[2..] : path)
+            .Concat(SavedPresetOverwrites(root))
             .ToArray();
         bool IsPreserved(string path) => preserved.Any(entry => entry.EndsWith('/')
             ? path.StartsWith(entry, StringComparison.OrdinalIgnoreCase)
@@ -75,6 +78,12 @@ public static class BoilerplateSync
                     ? new Change(file.Path, ChangeKind.Create, "")
                     : new Change(file.Path, Merge(root, file.Path) is null ? ChangeKind.Skip : ChangeKind.UpdateBlock, file.Diff))
             .ToArray();
+    }
+
+    private static IReadOnlyList<string> SavedPresetOverwrites(string root)
+    {
+        try { return PresetCatalog.OverwrittenFiles(PresetCatalog.LoadSaved(root)); }
+        catch (Exception exception) when (exception is PresetNotFoundException or InvalidPresetException) { return []; }
     }
 
     /// <summary>

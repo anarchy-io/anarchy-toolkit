@@ -115,6 +115,41 @@ public sealed class PresetCatalogTest : IDisposable
     }
 
     [Fact]
+    public void CopyFiles_OverwritesOnlyTheFilesMarkedToOverwrite()
+    {
+        var preset = Path.Combine(_root, "overrides");
+        Write(preset, """
+            { "id": "Overrides", "boilerplate": [
+              { "source": "banner.sh", "target": "scripts/console/banner.sh", "overwrite": true },
+              { "source": "other.sh", "target": "scripts/console/other.sh" }] }
+            """);
+        File.WriteAllText(Path.Combine(preset, "banner.sh"), "echo acme");
+        File.WriteAllText(Path.Combine(preset, "other.sh"), "echo acme");
+        var solution = Path.Combine(_root, "overridden");
+        Directory.CreateDirectory(Path.Combine(solution, "scripts", "console"));
+        File.WriteAllText(Path.Combine(solution, "scripts", "console", "banner.sh"), "echo toolkit");
+        File.WriteAllText(Path.Combine(solution, "scripts", "console", "other.sh"), "echo toolkit");
+        var manifests = new[] { PresetCatalog.Load("overrides", _root) };
+
+        PresetCatalog.CopyFiles(solution, manifests);
+
+        File.ReadAllText(Path.Combine(solution, "scripts", "console", "banner.sh")).Should().Be("echo acme");
+        File.ReadAllText(Path.Combine(solution, "scripts", "console", "other.sh")).Should().Be("echo toolkit");
+        PresetCatalog.OverwrittenFiles(manifests).Should().Equal("scripts/console/banner.sh");
+    }
+
+    [Fact]
+    public void Preserved_AddsOnlyTheEntriesTheSolutionDoesNotListYet()
+    {
+        Write(Path.Combine(_root, "keep"), """{ "id": "Keep", "preserve": ["Makefile", "scripts/console/banner.sh", "scripts/ci/"] }""");
+        var manifests = new[] { PresetCatalog.Load("keep", _root) };
+
+        PresetCatalog.Preserved(["./Makefile"], manifests).Should().Equal("./Makefile", "scripts/console/banner.sh", "scripts/ci/");
+        PresetCatalog.Preserved(["Makefile", "scripts\\console\\banner.sh", "scripts/ci/"], manifests).Should().BeNull();
+        PresetCatalog.Preserved(null, manifests).Should().HaveCount(3);
+    }
+
+    [Fact]
     public void CopyFiles_AndInstallSkills_KeepWhatExists()
     {
         var preset = Path.Combine(_root, "files");
