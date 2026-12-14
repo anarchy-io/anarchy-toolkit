@@ -55,7 +55,8 @@ settled, start a fresh session to carry it out; bring only the agreed plan and n
 - Generated namespaces are the root namespace plus the folder path under `src` (the `Library` segment included, e.g.
   `Acme.Shop.Library.Core`, `Acme.Shop.Apps.Apis.Orders`). The root is the solution name unless
   `--root-namespace`/`scaffolding.rootNamespace` says otherwise; `--namespace-prefix`/`scaffolding.namespacePrefix`
-  puts a prefix before it.
+  puts a prefix before it. They complement each other and are never de-duplicated: prefix `Acme` with root
+  `Acme.Orders` yields `Acme.Acme.Orders`, so do not repeat the prefix in the root.
 - Choose test kits by both adopter convenience and transitive dependency cost. `Testing.Core` groups provider-neutral
   resources for related Core contracts; install provider-specific kits such as `Testing.Db.*`, `Testing.Aws` or
   `Testing.Kafka` only when those technologies are used in tests. Reference kits from test projects, not shipped apps.

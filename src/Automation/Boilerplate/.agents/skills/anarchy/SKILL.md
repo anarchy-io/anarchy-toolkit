@@ -94,7 +94,9 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
   automatically. `config show` labels saved values versus in-code defaults; `ShowAnarchyPreferences` also labels active
   layering Fallout parameters when passed to the build. See https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html
   for what belongs in each settings file and their precedence.
-- `--root-namespace` and `--namespace-prefix` set the root of generated namespaces (default: the solution name);
+- `--root-namespace` and `--namespace-prefix` set the root of generated namespaces (default: the solution name). They
+  complement each other: the prefix is joined to the root with a dot and nothing is de-duplicated, so prefix `Acme`
+  with root `Acme.Orders` gives `Acme.Acme.Orders` (use root `Orders`);
   `--preset` applies a company preset (preferences, package sources, packages, modules, host-builder lines, build host
   contribution, files, skills) and saves it in `.anarchy-toolkit.json`. See the presets section of the preferences guide.
 - `scaffold library` and `scaffold tests` accept `--dry-run` to report without writing. `--save-preferences` only saves
