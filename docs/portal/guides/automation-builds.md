@@ -115,7 +115,7 @@ Neither the toolkit build nor a converted build carries over old deployment targ
 | `IGitHooksBuild` | `EnableGitHook`, `DisableGitHook`, `ShowGitHooks` | Manages local hooks; generated hooks invoke the repository's [Make](https://www.gnu.org/software/make/) targets. |
 | `IAgentSkillsBuild` | `ValidateAgentSkills`, `SyncAgentSkills` | Keeps the agent skills in step with the Makefiles: targets marked with `#@` must be listed by a skill, whose commands table is generated from their `#?` comments while the rest stays hand-written. Not part of `PullRequest`: run it as a separate CI step. See [Agent skills](../packages/Automation.Build/README.md#agent-skills). |
 
-Run `make anarchy_help` for the full list of targets and parameters, or `make anarchy TARGET="--plan"` for the execution plan. `make fallout`, `make nuke` and their `_help` variants remain compatibility aliases.
+Run `make anarchy_help` for the full list of targets and parameters, or `make anarchy TARGET="--plan"` for the execution plan.
 
 The distributed `scripts/build.anarchy.sh` launcher, and its PowerShell counterpart `scripts/build.anarchy.ps1` for Windows, reload the environment by default (the PowerShell one refreshes `PATH` from the machine and user settings). Set
 `ANARCHY_RELOAD_ENV=false` to skip that step, or set `ANARCHY_LOG_LEVEL` to change the engine log level. The legacy

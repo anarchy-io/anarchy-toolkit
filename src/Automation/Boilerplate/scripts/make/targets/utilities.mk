@@ -7,8 +7,8 @@
 # With ENV=ci, every target runs as a CI build: its dotnet commands use diagnostic verbosity (see IDefaultBuild).
 ANARCHY_CI_FLAGS = $(if $(and $(filter ci,$(ENV)),$(if $(findstring --IsCiBuild,$(TARGET)),,ci)), --IsCiBuild true,)
 
-.PHONY: anarchy nuke
-anarchy nuke: #? Runs any target via the build project (nuke is a compatibility alias)
+.PHONY: anarchy
+anarchy: #? Runs any target via the build project
 #+ TARGET|str|Name of the target defined in the build project
 #+ ENV|str|Set to "ci" to run it as a CI build (--IsCiBuild true)
 #+ ANARCHY_RELOAD_ENV|bool|Reload the shell environment before running the build (default=true)

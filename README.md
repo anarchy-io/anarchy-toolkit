@@ -85,8 +85,6 @@ make anarchy TARGET="Lint --IsCiBuild true"
 make anarchy_help                         # list all Anarchy targets and parameters
 ```
 
-`make nuke` remains as an alias for compatibility.
-
 ### Git hooks
 
 ```bash
