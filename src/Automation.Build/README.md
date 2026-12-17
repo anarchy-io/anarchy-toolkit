@@ -2,7 +2,9 @@
 
 > Part of [Anarchy I/O Toolkit](https://anarchy-io.github.io/anarchy-toolkit/overview/), a .NET developer platform · **Pillar:** [Build Ecosystem](https://anarchy-io.github.io/anarchy-toolkit/overview/#the-three-pillars) · **Layer:** Automation · [Package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/)
 
-Reusable Anarchy build components for .NET repositories, powered by [Fallout Build](https://fallout.build/).
+Reusable Anarchy build components for .NET repositories, powered by [Fallout Build](https://fallout.build/), the
+continuation of [NUKE](https://nuke.build/). Anarchy builds are fully compatible with Fallout targets and mostly
+compatible with NUKE targets; NUKE is discontinued, so that gap can widen as Fallout evolves.
 
 ```bash
 dotnet add build/_build.csproj package Anarchy.Toolkit.Automation.Build
