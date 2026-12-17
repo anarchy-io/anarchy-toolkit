@@ -28,10 +28,12 @@ Once two solutions need it, move it to a shared internal package (`Acme.Toolkit.
 | Any toolkit service | Register yours before the toolkit module, or `Replace` after it | [Dependency Injection](../conventions/dependency-injection.md#overriding-a-toolkit-registration) |
 | Configuration sources and secrets | `ConfigureAppConfiguration` hooks on the hosts; a remote secret store through `ModuleLibConfiguration.WithSecretManagement(...)` (secrets stay in memory locally). On AWS, the opt-in `Bootstrap.Aws` package adds SSM Parameter Store (`AddAwsSystemsManagerParameterStore`), Secrets Manager (`GetAwsSecretValue`) and KMS (`ModuleAwsSecretManagement`) | [Runtime](../packages/Runtime/README.md), [Bootstrap.Aws](../packages/Bootstrap.Aws/README.md) |
 | Outbound auth (token handlers) | A [`DelegatingHandler`](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) registered in your own module; for Microsoft Entra ID with certificate credentials, the opt-in `MsalCertificateHttpClientConfiguration<TClient>` | [Infrastructure.Http](../packages/Infrastructure.Http/README.md), [Infrastructure.Http.Msal](../packages/Infrastructure.Http.Msal/README.md) |
-| Inbound auth in tests | Mock-server expectations for your identity provider and an unsigned-token handler in test settings | [Mock Server](mock-server.md#your-own-host) |
+| Inbound auth in tests | Mock-server expectations for your identity provider and an unsigned-token handler in test settings | [Mock Server](mock-server.md#sharing-mocks-across-solutions) |
 | Private NuGet feeds | `nuget.config` with package source mapping; login scripts as extra make targets | [Anarchy automation builds](automation-builds.md) |
 | Hosting on AWS Lambda | `LambdaJobEntryPointBase<TStartup>` (`Runtime.Aws`) for jobs, `AwsWebAppEntryPointBase<TStartup>` (`Runtime.Web.Aws`) for APIs; `UseAmazonTraceId()` for containers behind an AWS load balancer | [Runtime.Aws](../packages/Runtime.Aws/README.md), [Runtime.Web.Aws](../packages/Runtime.Web.Aws/README.md) |
 | Deployment ([CodeDeploy](https://aws.amazon.com/codedeploy/), Lambda zips, your deploy tool) | A separate release build next to `build/`, with its own make targets | [ADR 0011](../decisions/0011-fallout-build.md) |
+| Deployment and infrastructure as code | Your own `.mk` files and a separate release host; the toolkit does not deploy or provision | [ADR 0011](../decisions/0011-fallout-build.md), [Adopting an existing solution](adopting-existing-solution.md#anarchy-automation-next-to-your-pipeline) |
+| Tests against a deployed environment | A test project or make target of your own, with the base URL read from configuration | [Testing](../conventions/testing.md#end-to-end-tests) |
 | Messaging transport | `Core.Messaging.Abstractions` defines the broker-neutral extension point. The toolkit supplies AWS SNS/SQS in `Infrastructure.Messaging.Aws` and Kafka in `Infrastructure.Messaging.Kafka`; applications still own consumer loops, offset/acknowledgement policy, retries and deduplication. | [Package Catalog](../packages/README.md#infrastructure-adapters-to-external-systems) |
 | Pipeline-specific targets | Your own `.mk` files in `MAKE_EXTRA_TARGETS` | [Adopting an existing solution](adopting-existing-solution.md#anarchy-automation-next-to-your-pipeline) |
 
@@ -112,6 +114,13 @@ Neither has any effect when absent. Existing solutions receive the Makefile incl
 To replace a packaged file instead, such as `scripts/console/banner.sh`, list it with `"overwrite": true` (`{ "source": "banner.sh", "target": "scripts/console/banner.sh", "overwrite": true }`). Bootstrap replaces the toolkit's copy, and `make boilerplate_sync` and `anarchy-toolkit upgrade` keep the preset's version.
 
 To keep other packaged files as the solution has them, list them in the manifest's `preserve`: bootstrap adds them to the solution's `boilerplate.preserve` preference unless they are already there.
+
+| I want to ... | Do this |
+|---|---|
+| Add a new file | List it in `boilerplate`; it is kept when present. |
+| Replace a packaged file | `"overwrite": true`. Bootstrap replaces it, and later `make boilerplate_sync` / `anarchy-toolkit upgrade` keep the preset's copy, provided the saved preset still resolves: keep the preset reference resolvable, or move the file to `boilerplate.preserve`. |
+| Keep a packaged file as the solution has it | `preserve`. |
+| Add content to a packaged managed file | There is no key to append outside its marker block. Ship a separate file and let the solution include it, for example a `scripts/make/extra/*.mk` file or `Directory.Build.local.props`; the packaged managed block keeps syncing. |
 
 ## Offering it back
 

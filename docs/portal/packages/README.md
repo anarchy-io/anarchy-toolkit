@@ -47,6 +47,8 @@ Some concerns are deliberately left out. Use these instead:
 | OAuth client-credentials (secret-based) authentication for outgoing calls | Your own `DelegatingHandler` or an OIDC client library; `Infrastructure.Http.Msal` covers Microsoft Entra ID with certificates only. |
 | A fake identity provider for tests | A test double of your own, or [MockServer](../guides/mock-server.md) expectations for the token endpoint. |
 | OpenTelemetry exporters | The OpenTelemetry packages, configured by the application ([Observability](../guides/observability.md#opentelemetry-and-otlp-preferred)). |
+| Deploying and provisioning (infrastructure as code such as AWS CDK, Terraform or CloudFormation, release pipelines) | Your own tooling in a release host beside `build/` or in your own `.mk` files; the toolkit builds and publishes packages and images only ([ADR 0011](../decisions/0011-fallout-build.md)). |
+| Tests that run against an already deployed environment | A test project or make target of your own (the end-to-end kind pointed at a base URL read from configuration); the test kits cover in-process, local-resource and mock-server runs only. |
 | Feature flags | A feature-management library of your choice. |
 | Strongly typed IDs | A source generator or library of your choice. |
 | An outbox relay (reading the outbox and publishing) | Your own job; `Infrastructure.Persistence.Db.Events` provides the outbox contracts and records only. |
