@@ -23,7 +23,7 @@ public sealed class BootstrapWizard(IToolPrompter prompter)
     public SolutionPlan? Run()
     {
         prompter.ShowWelcome("Anarchy solution bootstrap",
-            "Creates a solution with Anarchy automation (powered by Fallout Build), layered libraries and the APIs, jobs, UIs and CLIs you choose.");
+            "Creates a solution with Anarchy automation, layered libraries and the APIs, jobs, UIs and CLIs you choose.");
 
         prompter.ShowSection("1 / 5 · Solution", "Name the solution and choose where it will be created.");
         var name = prompter.Ask("Solution name", null,
