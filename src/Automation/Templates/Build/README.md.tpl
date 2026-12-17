@@ -1,6 +1,6 @@
 # Build
 
-This project hosts the solution's build, powered by Anarchy Toolkit and Fallout. It only runs the build:
+This project hosts the solution's build, powered by Anarchy Toolkit. It only runs the build:
 
 - `make <target>` (run `make help` for the list);
 - `scripts/build.anarchy.sh <Target>` or `scripts/build.anarchy.ps1 <Target>`;

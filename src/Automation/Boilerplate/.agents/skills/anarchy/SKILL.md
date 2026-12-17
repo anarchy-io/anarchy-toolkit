@@ -6,7 +6,7 @@ description: "Start here in any .NET solution built on Anarchy Toolkit (a Makefi
 # Anarchy Toolkit
 
 Anarchy Toolkit is a .NET 10 developer platform: layered solutions (Architecture), NuGet packages for persistence,
-messaging, telemetry, hosting and web (Infrastructure), and Anarchy automation driven by `make`, powered by [Fallout Build](https://fallout.build/) (Build Ecosystem).
+messaging, telemetry, hosting and web (Infrastructure), and Anarchy automation driven by `make` (Build Ecosystem).
 Docs: https://anarchy-io.github.io/anarchy-toolkit/
 
 ## When to use
@@ -94,7 +94,7 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
   (`--save-preferences`; interactive consent defaults to No). Without
   saving, generation remains usable and reports layout arguments needed by later commands. No preferences are saved
   automatically. `config show` labels saved values versus in-code defaults; `ShowAnarchyPreferences` also labels active
-  layering Fallout parameters when passed to the build. See https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html
+  layering build parameters when passed to the build. See https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html
   for what belongs in each settings file and their precedence.
 - `--root-namespace` and `--namespace-prefix` set the root of generated namespaces (default: the solution name). They
   complement each other: the prefix is joined to the root with a dot and nothing is de-duplicated, so prefix `Acme`
@@ -102,7 +102,7 @@ Install or update it with `dotnet tool update --global Anarchy.Toolkit.Automatio
   `--preset` applies a company preset (preferences, package sources, packages, modules, host-builder lines, build host
   contribution, files, skills) and saves it in `.anarchy-toolkit.json`. See the presets section of the preferences guide.
 - `scaffold library` and `scaffold tests` accept `--dry-run` to report without writing. `--save-preferences` only saves
-  explicit layout choices; test-kind aliases come from Fallout's `TestKindAliases` or saved `tests.kindAliases`.
+  explicit layout choices; test-kind aliases come from the build's `TestKindAliases` or saved `tests.kindAliases`.
 - After `bootstrap`: `cd <dir> && make install`. After `scaffold`: `dotnet run --project build/_build.csproj -- CheckLayering` (it compiles first), then review the new
   application's settings (auth URLs, client IDs) and run `make appsettings` for local ones.
 

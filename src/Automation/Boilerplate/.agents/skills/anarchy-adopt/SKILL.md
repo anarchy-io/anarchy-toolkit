@@ -104,4 +104,9 @@ package restore. Keep feed credentials outside the preset.
 - [Onboarding recipes](references/guides/onboarding-recipes.md): tests, mocks, settings, modules, health and workers.
 - [Pitfalls](references/guides/pitfalls.md): common surprises and fixes.
 - [Bringing your company stack](references/guides/bringing-your-company-stack.md): organization-owned integrations.
-- [Coming from NUKE or Cake](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html#coming-from-another-build-tool): migration examples and differences.
+- [Coming from another build tool](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html#coming-from-another-build-tool): migration examples and differences.
+
+**Build engine compatibility**: the Anarchy-based build projects run on Fallout, the continuation of NUKE. They are fully
+compatible with Fallout targets and components, and mostly compatible with NUKE targets; NUKE is discontinued, so that
+gap can widen as Fallout grows. When a repository already has a Fallout build, compose the toolkit's components next to
+its targets; when it has a NUKE build, port its targets to Fallout APIs and test each one.
