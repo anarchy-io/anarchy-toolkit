@@ -1,5 +1,12 @@
 ## Releases
 
+### 1.2.4
+
+- chore(deps): Upgrade the AWS SDK and MSAL dependencies
+  > AWSSDK.* is pinned to 4.1.100, which also pins the transitive AWSSDK.Core to the patched version, and Microsoft.Identity.Client moves to 4.94.0 to clear the reported vulnerabilities.
+- chore(release): Bump the packages affected by the dependency upgrades and the toolkit changes
+  > Automation is a minor bump for the removed make nuke alias and the updated generated text and skills, with its dependents; Infrastructure.Http.Msal and the AWS packages are patch bumps for the upgraded MSAL and AWS SDK dependencies.
+
 ### 1.2.3
 
 - chore(build): Keep NuGet advisories as warnings in this repository
