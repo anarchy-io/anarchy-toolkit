@@ -1,5 +1,20 @@
 ## Releases
 
+### 8.8.0
+
+- chore(deps): Upgrade the AWS SDK and MSAL dependencies
+  > AWSSDK.* is pinned to 4.1.100, which also pins the transitive AWSSDK.Core to the patched version, and Microsoft.Identity.Client moves to 4.94.0 to clear the reported vulnerabilities.
+- docs: Document the toolkit's limits, preset overrides, advisories and shared mocks
+  > State that deployment, infrastructure as code and deployed-environment tests are outside the toolkit, explain how presets use boilerplate overwrite and preserve, finish the NuGet advisory guidance for existing solutions and presets, and add a guide section on sharing mocks across solutions. The skills and their synced references carry the same guidance.
+- refactor(Automation): Remove the make nuke compatibility alias
+  > make anarchy is the only entry point to the build project. The alias, its help text, the end-to-end assertions and the documentation and skill references to it are removed, and the build launcher no longer prints blank lines around its environment messages.
+- docs(Automation): Drop the build engine branding from generated text and skills
+  > The dependency map page, the build host README template, the package README and the distributed skills no longer say the build is powered by a specific engine. The anarchy-adopt skill explains that Anarchy builds are fully compatible with Fallout and mostly with NUKE targets.
+- docs(Automation.Build): Note the build engine and its NUKE compatibility
+  > The README states that the components run on Fallout, the continuation of NUKE, and describes the compatibility with each; the package description no longer carries the engine's name.
+- chore(release): Bump the packages affected by the dependency upgrades and the toolkit changes
+  > Automation is a minor bump for the removed make nuke alias and the updated generated text and skills, with its dependents; Infrastructure.Http.Msal and the AWS packages are patch bumps for the upgraded MSAL and AWS SDK dependencies.
+
 ### 8.7.0
 
 - chore(NuGet): Update dependencies and move shared package metadata to the root props
