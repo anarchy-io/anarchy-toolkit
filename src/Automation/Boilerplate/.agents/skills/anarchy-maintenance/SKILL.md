@@ -25,7 +25,7 @@ deprecated and ignored); with the user's agreement, add `UPGRADE=true`. Respect 
 → `Testing.Db.*`, `Core.Observability` → `Core.Telemetry`, `Build.Cli` → `Automation`, `Build.Fallout`/`Build.Nuke` →
 `Automation.Build`, `Build.Cli.Tool` → `Automation.Build.Cli`; all prefixed `Anarchy.Toolkit.`). To switch, change the
 IDs in `Directory.Packages.props` and the project files, update `using` directives to the new namespaces, build, then
-`make dependency_map`. `make nuke` is only a compatibility alias of `make anarchy`.
+`make dependency_map`.
 
 **Git hooks**: `make git_hooks_enable OPTIONS="--dry-run"` previews the pre-commit hook (lint fix and tests); run it
 without `--dry-run` once the user agrees. `--force` replaces an existing hook: ask first.
@@ -109,7 +109,7 @@ the generated skill's TODO text with the workflow and cautions, and run `make sk
 | `make skills_validate` | Checks that the agent skills required by #@ markers exist and list the current make targets | `PREFIX` (str): Prefix of skills named by a bare #@ (DEFAULT=the solution's name) |
 | `make skills_sync` | Creates missing agent skills and refreshes their generated commands from the make targets | `PREFIX` (str): Prefix of skills named by a bare #@ (DEFAULT=the solution's name) |
 | `make api_reference` | Generates the DocFX API reference website from the compiled packages (needs IApiReferenceBuild) |  |
-| `make anarchy` | Runs any target via the build project (nuke is a compatibility alias) | `TARGET` (str): Name of the target defined in the build project<br>`ENV` (str): Set to "ci" to run it as a CI build (--IsCiBuild true)<br>`ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
+| `make anarchy` | Runs any target via the build project | `TARGET` (str): Name of the target defined in the build project<br>`ENV` (str): Set to "ci" to run it as a CI build (--IsCiBuild true)<br>`ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
 | `make anarchy_help` | Prints the build project's help information | `ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
 | `make upgrade_dependencies` | Allows for upgrading all solution dependencies at once (powered by dotnet-outdated, https://github.com/dotnet-outdated/dotnet-outdated) | `LOCK` (str): Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".<br>`INSTALL_TOOL` (bool): DEPRECATED and ignored: dotnet-outdated is embedded, no global tool is installed (DEFAULT=false)<br>`UPGRADE` (bool): Allow upgrading without prompting (DEFAULT=false) |
 | `make git_get_head_sha` | Gets the current HEAD SHA of the Git repository |  |

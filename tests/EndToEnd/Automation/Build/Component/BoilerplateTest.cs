@@ -74,20 +74,17 @@ public partial class BoilerplateTest
                 .Should()
                 .BeEmpty();
 
-            foreach (var name in new[] { "anarchy", "nuke" })
-            {
-                RunMake(name, "TARGET=Pack --Configuration Release")
-                    .Should()
-                    .Be("<Pack>\n<--Configuration>\n<Release>\n");
+            RunMake("anarchy", "TARGET=Pack --Configuration Release")
+                .Should()
+                .Be("<Pack>\n<--Configuration>\n<Release>\n");
 
-                RunMake(name, "TARGET=Pack", "ENV=ci")
-                    .Should()
-                    .Be("<Pack>\n<--IsCiBuild>\n<true>\n");
+            RunMake("anarchy", "TARGET=Pack", "ENV=ci")
+                .Should()
+                .Be("<Pack>\n<--IsCiBuild>\n<true>\n");
 
-                RunMake(name, "TARGET=Pack --IsCiBuild false", "ENV=ci")
-                    .Should()
-                    .Be("<Pack>\n<--IsCiBuild>\n<false>\n");
-            }
+            RunMake("anarchy", "TARGET=Pack --IsCiBuild false", "ENV=ci")
+                .Should()
+                .Be("<Pack>\n<--IsCiBuild>\n<false>\n");
 
             RunMake("anarchy_help")
                 .Should()
@@ -220,7 +217,7 @@ public partial class BoilerplateTest
             var all = RunHelp();
             all.Targets.Should()
                 .Contain([
-                    "anarchy", "nuke", "anarchy_help", "alpha_beta",
+                    "anarchy", "anarchy_help", "alpha_beta",
                     "gamma_delta", "omega_zeta"
                 ]);
 
@@ -232,11 +229,7 @@ public partial class BoilerplateTest
                 .Length.Should()
                 .Be(4);
 
-            foreach (var name in new[] {
-                         "alpha_beta",
-                         "gamma_delta",
-                         "omega_zeta"
-                     })
+            foreach (var name in new[] { "alpha_beta", "gamma_delta", "omega_zeta" })
             {
                 var help = RunHelp("COMMAND=" + name);
                 help.Targets.Should()
@@ -248,20 +241,15 @@ public partial class BoilerplateTest
                     .And.Contain("A shared option");
             }
 
-            foreach (var name in new[] {
-                         "anarchy",
-                         "nuke",
-                         "anarchy_help"
-                     })
+            foreach (var name in new[] { "anarchy", "anarchy_help" })
             {
                 var help = RunHelp("COMMAND=" + name);
                 help.Targets.Should()
                     .Equal(name);
 
-                if (name is "anarchy" or "nuke")
+                if (name is "anarchy")
                 {
-                    help.Output.Should()
-                        .Contain("TARGET");
+                    help.Output.Should().Contain("TARGET");
                 }
             }
         }

@@ -23,16 +23,16 @@ BUILD_PROJECT_FILE="$PROJECT_ROOT/build/_build.csproj"
 "${SCRIPTS_DIR}/console/subtitle.sh" "Reload environment variables:"
 
 if [ "${ANARCHY_RELOAD_ENV:-true}" = false ]; then
-    echo -e "\n${CL_YELLOW}Skipping reloading as ANARCHY_RELOAD_ENV is set to false...${CL_RESET}"
+    echo -e "${CL_YELLOW}Skipping reloading as ANARCHY_RELOAD_ENV is set to false...${CL_RESET}"
 else
     ENV_FILENAME="$("$SCRIPTS_DIR/bootstrap/shell-profile-path.sh")"
 
     if [[ -f "$ENV_FILENAME" ]]; then
-        echo -e "\n${CL_GREEN}Sourcing environment variables from '${ENV_FILENAME}'...${CL_RESET}"
+        echo -e "${CL_GREEN}Sourcing environment variables from '${ENV_FILENAME}'...${CL_RESET}"
         # shellcheck disable=SC1090
         source "$ENV_FILENAME"
     else
-        echo -e "\n${CL_RED}Environment file '${ENV_FILENAME}' does not exist, skipping...${CL_RESET}"
+        echo -e "${CL_RED}Environment file '${ENV_FILENAME}' does not exist, skipping...${CL_RESET}"
     fi
 fi
 
