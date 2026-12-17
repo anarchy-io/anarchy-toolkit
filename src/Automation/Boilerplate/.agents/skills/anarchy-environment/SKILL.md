@@ -19,7 +19,7 @@ description: "Local dependencies of an Anarchy Toolkit solution: start, stop, re
   including other projects'. Ask the user before either.
 - When `make start` fails, check `make docker_info` first: Docker may not be running.
 
-**Automatic test preparation**: opt in with `ITestEnvironmentBuild` on the Fallout build class and configure
+**Automatic test preparation**: opt in with `ITestEnvironmentBuild` on the build class and configure
 `docker.waitFor` and `docker.waitForHealthy` in `.anarchy-toolkit.json`. Integration and end-to-end targets start
 and wait for Compose; unit tests do not. `make prepare_test_environment` runs the preparation without tests.
 Containers and their volumes remain in place after testing.

@@ -40,7 +40,7 @@ for all three), or `make pull_request` when the other test kinds can run too.
   Place projects so the effective mode finds their layer and never mix modes. Missing settings are valid; pass
   operation arguments or explicitly save preferences instead of inferring the layout. Use `anarchy-toolkit config`
   or the `config_show`, `config_set`, `config_unset`, `config_configure` Make wrappers for deliberate preference
-  editing. Fallout CLI/environment/parameter resolution takes precedence over saved overrides, then code defaults.
+  editing. Build CLI/environment/parameter resolution takes precedence over saved overrides, then code defaults.
 - Analyzer warnings are errors in Release builds; fix them instead of suppressing them.
 - When projects, references or packages changed, add `GenerateDependencyMap` to the same call and commit
   `docs/dependency-map.html`.

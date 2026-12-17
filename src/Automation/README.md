@@ -2,7 +2,7 @@
 
 > Part of [Anarchy I/O Toolkit](https://anarchy-io.github.io/anarchy-toolkit/overview/), a .NET developer platform · **Pillar:** [Build Ecosystem](https://anarchy-io.github.io/anarchy-toolkit/overview/#the-three-pillars) · **Layer:** Automation · [Package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/)
 
-The build and command-line operations shared by the toolkit's tooling: Anarchy build components ([`Anarchy.Toolkit.Automation.Build`](https://github.com/anarchy-io/anarchy-toolkit/tree/main/src/Automation.Build)) call them from their targets, and the [`anarchy-toolkit`](https://github.com/anarchy-io/anarchy-toolkit/tree/main/src/Automation.Build.Cli) tool from its commands. The build is powered by [Fallout Build](https://fallout.build/).
+The build and command-line operations shared by the toolkit's tooling: Anarchy build components ([`Anarchy.Toolkit.Automation.Build`](https://github.com/anarchy-io/anarchy-toolkit/tree/main/src/Automation.Build)) call them from their targets, and the [`anarchy-toolkit`](https://github.com/anarchy-io/anarchy-toolkit/tree/main/src/Automation.Build.Cli) tool from its commands. The build is.
 
 ```bash
 dotnet add package Anarchy.Toolkit.Automation
