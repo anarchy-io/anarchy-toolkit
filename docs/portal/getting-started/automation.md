@@ -1,6 +1,6 @@
 # Adding Anarchy Automation
 
-Part of the platform's **Build Ecosystem**, [`Anarchy.Toolkit.Automation.Build`](../packages/Automation.Build/README.md) provides reusable build components powered by [Fallout Build](https://fallout.build/): implement the interfaces you need on your build class and you get their targets, plus a self-documenting Makefile on top. It is what the [CLI tool](cli-tool.md) generates, and it works just as well in a repository you already have.
+Part of the platform's **Build Ecosystem**, [`Anarchy.Toolkit.Automation.Build`](../packages/Automation.Build/README.md) provides reusable build components: implement the interfaces you need on your build class and you get their targets, plus a self-documenting Makefile on top. It is what the [CLI tool](cli-tool.md) generates, and it works just as well in a repository you already have.
 
 ```mermaid
 flowchart LR
@@ -23,7 +23,7 @@ dotnet add build/_build.csproj package Anarchy.Toolkit.Automation.Build
 printf '{ "Solution": "MyApp.sln" }\n' > .fallout/parameters.json
 ```
 
-`.fallout/` is Fallout's folder (its root marker, parameters and generated schema). No toolkit preferences file is
+`.fallout/` is the build engine's folder (its root marker, parameters and generated schema). No toolkit preferences file is
 required: layering defaults to folder mode over `Core < Infrastructure < Bootstrap < Runtime < Apps`, with libraries under
 `src/Library/<Layer>` and applications under `src/Apps/Apis`, `src/Apps/Jobs`, `src/Apps/Ui` and `src/Apps/Cli`. For a single
 application whose layer projects sit directly under `src/`, pass the layout arguments to operations or explicitly
@@ -101,7 +101,7 @@ See [Agent skills](../packages/Automation.Build/README.md#agent-skills) for the 
 
 ## Next steps
 
-- Already have a NUKE or Cake build? See [Coming from another build tool](../guides/automation-builds.md#coming-from-another-build-tool).
+- Already have a build in another tool? See [Coming from another build tool](../guides/automation-builds.md#coming-from-another-build-tool).
 - Organize projects by layer with the [Layered Architecture guide](../guides/architecture.md).
 - Set up automatic NuGet releases with [Anarchy Automation Builds → NuGet packages](../guides/automation-builds.md#nuget-packages).
 - Add a local database or broker with `IDockerBuild`, described in the [package page](../packages/Automation.Build/README.md#local-containers).

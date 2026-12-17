@@ -64,7 +64,7 @@ Packages renamed in earlier releases keep their history in the release notes of 
 | Old package ID | Current package ID |
 |---|---|
 | `Build.Cli` | `Automation` |
-| `Build.Fallout` (earlier `Build.Nuke`) | `Automation.Build` |
+| `Build.Fallout`, `Build.Nuke` | `Automation.Build` |
 | `Build.Cli.Tool` | `Automation.Build.Cli` (tool command `anarchy-toolkit`) |
 | `Configuration` | `Bootstrap` |
 | `Hosting` | `Runtime` |
@@ -76,7 +76,7 @@ Packages renamed in earlier releases keep their history in the release notes of 
 | `Testing.Mysql`, `Testing.Oracle`, `Testing.Postgres` | `Testing.Db.Mysql`, `Testing.Db.Oracle`, `Testing.Db.Postgres` |
 | `Core.Observability` | `Core.Telemetry` |
 
-To switch, change the `PackageVersion` and `PackageReference` IDs (in `Directory.Packages.props` and the project files), update the `using` directives to the new namespaces (they follow the package ID), build, and refresh the dependency map with `make dependency_map`. NUKE is the build engine's predecessor; `make nuke` remains only as a compatibility alias of `make anarchy`.
+To switch, change the `PackageVersion` and `PackageReference` IDs (in `Directory.Packages.props` and the project files), update the `using` directives to the new namespaces (they follow the package ID), build, and refresh the dependency map with `make dependency_map`.
 
 ## Core: domain and application abstractions
 
@@ -136,7 +136,7 @@ To switch, change the `PackageVersion` and `PackageReference` IDs (in `Directory
 
 ## Automation: build tooling
 
-At the top of the chain, so nothing that ships can depend on it. Fallout is the current build engine behind these packages; the public surface is the build components, the operations and the CLI.
+At the top of the chain, so nothing that ships can depend on it. The public surface is the build components, the operations and the CLI.
 
 | Package | Purpose | Depends on |
 |---|---|---|

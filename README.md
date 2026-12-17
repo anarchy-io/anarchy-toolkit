@@ -14,7 +14,7 @@ The toolkit is built around three pillars. Each one can be adopted on its own, a
 |---|---|
 | **[Architecture](https://anarchy-io.github.io/anarchy-toolkit/guides/architecture.html)** | Application structure, dependency boundaries (`Core < Infrastructure < Bootstrap < Runtime < Automation` in this repository), DI-module composition and engineering conventions. |
 | **[Infrastructure](https://anarchy-io.github.io/anarchy-toolkit/packages/)** | Independently published NuGet packages for persistence, messaging, telemetry, configuration, hosting, APIs, UIs and testing. |
-| **[Build Ecosystem](https://anarchy-io.github.io/anarchy-toolkit/getting-started/)** | Anarchy automation components and the `anarchy-toolkit` CLI: scaffolding, validation, tests, packaging, versioning and releases, powered by [Fallout Build](https://fallout.build/). |
+| **[Build Ecosystem](https://anarchy-io.github.io/anarchy-toolkit/getting-started/)** | Anarchy automation components and the `anarchy-toolkit` CLI: scaffolding, validation, tests, packaging, versioning and releases. |
 
 > 📖 **Using the toolkit?** Start with the documentation at **<https://anarchy-io.github.io/anarchy-toolkit/>** ([overview](https://anarchy-io.github.io/anarchy-toolkit/overview/), [package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/), [guides](https://anarchy-io.github.io/anarchy-toolkit/guides/)). Packages are published on [NuGet.org](https://www.nuget.org/profiles/anarchy-io).
 

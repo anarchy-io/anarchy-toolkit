@@ -18,8 +18,8 @@ capabilities or a record of one particular operation.
 
 ## Resolution and defaults
 
-For Anarchy builds, the underlying Fallout engine's normal resolution wins first (command-line parameters, environment variables and
-`parameters.json` as resolved by Fallout), followed by an override in `.anarchy-toolkit.json`, then the toolkit's
+For Anarchy builds, the underlying build engine's normal resolution wins first (command-line parameters, environment variables and
+`parameters.json` as resolved by the build), followed by an override in `.anarchy-toolkit.json`, then the toolkit's
 in-code default or derived value. Existing build-member overrides remain available. The standalone `anarchy-toolkit`
 CLI uses explicit command arguments before saved overrides and then its in-code defaults. A saved preference is a
 default, never a lock: a command can override it for one operation.
@@ -30,12 +30,12 @@ These locations have different owners and lifetimes; use the one that matches th
 
 | Location | Owner | What belongs there | Required? | Precedence |
 |---|---|---|---|---|
-| Command-line arguments, environment variables, or Make variables forwarded to a build | The caller; Fallout resolves build parameters | One-run choices such as a target's `--LayeringMode`, build configuration, test filter, app name, or operation flags | No | Explicit operation/build inputs take precedence over saved preferences. Fallout resolves its arguments, environment and parameter file using its own rules. |
-| `.fallout/parameters.json` | Fallout | The solution selector (`Solution`) and stable Fallout build parameters; keep engine-owned settings here | Needed by a Fallout build host to identify its solution; not needed by `anarchy-toolkit bootstrap` | Fallout resolves its values before the Toolkit reads saved preferences. |
-| Root `.anarchy-toolkit.json` | Anarchy Toolkit | Reusable, non-secret policy overrides from the settings inventory below | No | Used only when no explicit argument or resolved Fallout parameter supplies the value; omitted settings use in-code defaults. |
+| Command-line arguments, environment variables, or Make variables forwarded to a build | The caller; the build resolves build parameters | One-run choices such as a target's `--LayeringMode`, build configuration, test filter, app name, or operation flags | No | Explicit operation/build inputs take precedence over saved preferences. the build resolves its arguments, environment and parameter file using its own rules. |
+| `.fallout/parameters.json` | Build engine | The solution selector (`Solution`) and stable build parameters; keep engine-owned settings here | Needed by a build host to identify its solution; not needed by `anarchy-toolkit bootstrap` | the build resolves its values before the Toolkit reads saved preferences. |
+| Root `.anarchy-toolkit.json` | Anarchy Toolkit | Reusable, non-secret policy overrides from the settings inventory below | No | Used only when no explicit argument or resolved build parameter supplies the value; omitted settings use in-code defaults. |
 
 Do not copy the same value into both JSON files just to make it effective. Put a one-time exception in operation arguments;
-put a repeatable build-host setting in Fallout's parameter file; put a reusable Toolkit policy override in
+put a repeatable build-host setting in the build's parameter file; put a reusable Toolkit policy override in
 `.anarchy-toolkit.json`. Neither file is a place for credentials or transient operation approvals.
 
 Layering follows the same explicit-override → saved-override → default model. With nothing saved or passed, the
@@ -51,7 +51,7 @@ project names. With `--save-preferences`, bootstrap saves the intent, name, and 
 layering checks. Without it, no preferences file is created just for this choice; the suggested follow-up commands carry
 `--layout single-app`, the application name, and the effective prefix-layer arguments.
 
-Fallout parameters therefore remain the best way to make a one-command exception, while the root file is for a
+build parameters therefore remain the best way to make a one-command exception, while the root file is for a
 deliberate reusable preference. Normal build execution never creates or updates this file. Preferences have one
 solution-root location and no alternate-directory setting.
 
@@ -95,7 +95,7 @@ override saved values. Do not copy the schema's defaults into the file just to m
 The global tool and Anarchy build components use the same validated preference editor. `show` reports each effective
 preference with its source (`saved value` or `in-code default`), separately from the saved document and schema fallbacks,
 and does not create a file. It cannot show arguments for a different build invocation. The Anarchy build's
-`ShowAnarchyPreferences` target labels active layering values supplied as Fallout parameters when they are passed to
+`ShowAnarchyPreferences` target labels active layering values supplied as build parameters when they are passed to
 that target. `set` accepts a JSON value, and `unset` removes that override so the next-precedence source applies:
 
 ```bash
