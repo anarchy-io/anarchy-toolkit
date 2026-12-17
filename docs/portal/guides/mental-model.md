@@ -8,7 +8,7 @@ A map of the platform before you touch it: what each piece is for, how a request
 |---|---|---|
 | **Architecture** | A layer chain (`Core < Infrastructure < Bootstrap < Runtime < Apps`, with your applications in `Apps` and the build in `build/`), a folder per responsibility, DI modules, and a build check that keeps them honest. | Yes: it is a way of organizing code, plus `ILayeringBuild`. |
 | **Infrastructure** | NuGet packages for the plumbing: settings, telemetry, persistence, messaging, HTTP, health, workers, web and UI pipelines, test kits, a mock server. | Yes: `dotnet add package` one at a time. |
-| **Build Ecosystem** | Anarchy automation components powered by [Fallout Build](https://fallout.build/), a distributed Makefile and scripts, the `anarchy-toolkit` CLI and agent skills. | Yes: the build runs on any .NET solution. |
+| **Build Ecosystem** | Anarchy automation components, a distributed Makefile and scripts, the `anarchy-toolkit` CLI and agent skills. | Yes: the build runs on any .NET solution. |
 
 Most teams start with one pillar and add the others when they see the benefit. The [adoption advisor](../getting-started/advisor.md) suggests an order for your situation.
 

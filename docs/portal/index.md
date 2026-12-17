@@ -81,7 +81,7 @@ Adopt the whole platform, or start with the single piece you need.
 ## Where to go next
 
 - **[Overview](overview/)**: what the platform is, how its three pillars fit together and the ideas behind it.
-- **[Getting Started](getting-started/)**: choose between the CLI tool, Anarchy automation and individual packages. The build is powered by [Fallout Build](https://fallout.build/).
+- **[Getting Started](getting-started/)**: choose between the CLI tool, Anarchy automation and individual packages.
 - **[NuGet.org](https://www.nuget.org/profiles/anarchy-io)**: every published `Anarchy.Toolkit.*` package and its versions.
 - **[Adoption Advisor](getting-started/advisor.html)**: a few questions about your project, a suggested adoption plan.
 - **[Guides](guides/)**: how the platform fits together, walkthroughs for new and existing solutions, and the platform features.

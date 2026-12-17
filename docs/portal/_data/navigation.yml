@@ -172,8 +172,8 @@ decisions:
         url: /decisions/0004-telemetry-composition.html
       - title: "0005 xUnit v3 on MTP"
         url: /decisions/0005-xunit-v3-on-mtp.html
-      - title: "0006 Fallout build"
-        url: /decisions/0006-fallout-build.html
+      - title: "0011 Anarchy build automation"
+        url: /decisions/0011-fallout-build.html
       - title: "0007 Mock server"
         url: /decisions/0007-own-mock-server.html
       - title: "0008 Test levels"

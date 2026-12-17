@@ -1,6 +1,6 @@
 # Anarchy Automation Builds
 
-`Anarchy.Toolkit.Automation.Build` (`src/Automation.Build`) holds the toolkit's reusable build components, powered by [Fallout Build](https://fallout.build/). They are distributed as a package so that every repository uses the same targets. The toolkit's own `./build` project consumes them as well.
+`Anarchy.Toolkit.Automation.Build` (`src/Automation.Build`) holds the toolkit's reusable build components. They are distributed as a package so that every repository uses the same targets. The toolkit's own `./build` project consumes them as well.
 
 ## Using it
 
@@ -106,11 +106,11 @@ Neither the toolkit build nor a converted build carries over old deployment targ
 | `IStandardBuild` | `Restore`, `Compile`, `TestUnit`, `TestIntegration`, `TestEndToEnd`, `TestIntegrationAndEndToEnd` (opt-in: both in parallel), `TestAll` (`TestUnit`, `TestIntegration`, then `TestEndToEnd`), `Lint`, `LintFix`, `ListProjects`, `RunApp`, `RunApps`, `GenerateAppSettings`, `PullRequest` (`Lint`, `CheckLayering` when `ILayeringBuild` is implemented, and `TestAll`) | Overrides `TestsDirectory` (`tests`) and `IsTestProject` (ignores test kits under the source root). |
 | `INuGetBuild` | `ListPackages`, `GenerateLocalRelease`, `ValidateLocalRelease`, `Pack`, `Publish` | Versions source projects, and packs and publishes the batch in package dependency order. |
 | `IContainerBuild` | `ContainerPublishAppArtifact`, `ContainerImageBuild`, `ContainerImagePush` | Registry-neutral image flow for `--app-name`. Implement `ContainerRegistry`; image name, tag (short commit SHA), Dockerfile (`docker/Dockerfile`), artifact directory (`artifacts/Container/<app>`) and runtime have defaults. Authenticate the Docker client yourself for ECR, GHCR, ACR, Docker Hub or another registry. |
-| `IDependencyMapBuild` | `GenerateDependencyMap` | Writes a static HTML page (`--dependency-map-output`, default `docs/dependency-map.html`): a Mermaid graph of project references with layering violations highlighted, Anarchy styling with a light/dark toggle, an onion of the layers (click a ring, or a group outside the chain, to zoom in on the references between its own projects; `#<Group>` in the URL opens it directly) and a table of projects, files and lines per group. Layers and groups use the effective layout resolved from Fallout parameters, optional `.anarchy-toolkit.json` overrides, then in-code defaults; override `GetDependencyMapGroup` for other conventions. It carries no timestamp, so CI can regenerate it and commit only when it changed. |
+| `IDependencyMapBuild` | `GenerateDependencyMap` | Writes a static HTML page (`--dependency-map-output`, default `docs/dependency-map.html`): a Mermaid graph of project references with layering violations highlighted, Anarchy styling with a light/dark toggle, an onion of the layers (click a ring, or a group outside the chain, to zoom in on the references between its own projects; `#<Group>` in the URL opens it directly) and a table of projects, files and lines per group. Layers and groups use the effective layout resolved from build parameters, optional `.anarchy-toolkit.json` overrides, then in-code defaults; override `GetDependencyMapGroup` for other conventions. It carries no timestamp, so CI can regenerate it and commit only when it changed. |
 | `IApiReferenceBuild` | `GenerateApiReference` | Builds a [DocFX](https://dotnet.github.io/docfx/) API reference site from the compiled assemblies and XML docs of the packable `src` projects (override `IsApiReferenceProject`), after `Compile`, so nothing is compiled twice. The site is configured by the `build` section of `--api-reference-config` (default `docs-api/docfx.json`), whose content should include the generated `api/**.yml` next to it; the site goes to that file's `output` (the toolkit's own writes to `artifacts/docs-api`, which CI copies into the documentation site under `api/`). Fails on DocFX errors. |
 | `IBoilerplateBuild` | `SetupBoilerplate` | Creates a starter solution, folders, Makefile, scripts and configuration. Select or exclude individual items with `--boilerplate-items` / `--boilerplate-exclude`; `--append-existing` optionally syncs the managed block of the packaged settings files, `.gitattributes`, Makefile, make targets, scripts, `nuget.config` and `SonarLint.xml`, and adds the packaged test runner to an existing [`global.json`](https://learn.microsoft.com/dotnet/core/tools/global-json). `--boilerplate-dry-run` only reports what it would do. See the [package README](../packages/Automation.Build/README.md#choosing-what-to-install) for setup. |
 | `IBoilerplateBuild` | `SyncBoilerplate` | After the bootstrap, adopts the newest packaged boilerplate: rewrites the content between the `anarchy-toolkit` markers and creates missing packaged files (`make boilerplate_sync [ITEMS=…] [DRY_RUN=true]`). Files without markers are reported, never overwritten. |
-| `ILayeringBuild` | `CheckLayering` | Fails when layering is broken or the effective layout is invalid. Layout values resolve from existing Fallout parameters, then `.anarchy-toolkit.json`, then the in-code folder baseline (`src/Library`, standard app folders and layers); a missing file or mode is valid and no layout is inferred. `ProjectReference`s with `ReferenceOutputAssembly="false"` only order the build and are ignored. Override `GetLayer` (return `null` to leave a project out) for other conventions. See the [architecture guide](architecture.md#enforcing-the-rule) and [preferences guide](automation-preferences.md). |
+| `ILayeringBuild` | `CheckLayering` | Fails when layering is broken or the effective layout is invalid. Layout values resolve from existing build parameters, then `.anarchy-toolkit.json`, then the in-code folder baseline (`src/Library`, standard app folders and layers); a missing file or mode is valid and no layout is inferred. `ProjectReference`s with `ReferenceOutputAssembly="false"` only order the build and are ignored. Override `GetLayer` (return `null` to leave a project out) for other conventions. See the [architecture guide](architecture.md#enforcing-the-rule) and [preferences guide](automation-preferences.md). |
 | `IDependencyUpgradeBuild` | `UpgradeDependencies` | Lists and optionally upgrades outdated packages, powered by the embedded [dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated) library. |
 | `IGitHooksBuild` | `EnableGitHook`, `DisableGitHook`, `ShowGitHooks` | Manages local hooks; generated hooks invoke the repository's [Make](https://www.gnu.org/software/make/) targets. |
 | `IAgentSkillsBuild` | `ValidateAgentSkills`, `SyncAgentSkills` | Keeps the agent skills in step with the Makefiles: targets marked with `#@` must be listed by a skill, whose commands table is generated from their `#?` comments while the rest stays hand-written. Not part of `PullRequest`: run it as a separate CI step. See [Agent skills](../packages/Automation.Build/README.md#agent-skills). |
@@ -118,13 +118,13 @@ Neither the toolkit build nor a converted build carries over old deployment targ
 Run `make anarchy_help` for the full list of targets and parameters, or `make anarchy TARGET="--plan"` for the execution plan.
 
 The distributed `scripts/build.anarchy.sh` launcher, and its PowerShell counterpart `scripts/build.anarchy.ps1` for Windows, reload the environment by default (the PowerShell one refreshes `PATH` from the machine and user settings). Set
-`ANARCHY_RELOAD_ENV=false` to skip that step, or set `ANARCHY_LOG_LEVEL` to change the engine log level. The legacy
+`ANARCHY_RELOAD_ENV=false` to skip that step, or set `ANARCHY_LOG_LEVEL` to change the engine log level. The engine's
 `FALLOUT_LOG_LEVEL` variable is a fallback when `ANARCHY_LOG_LEVEL` is unset or empty.
 
 ### Without Make (including Windows)
 
 Make and the distributed shell scripts are convenient wrappers, not a requirement for the build host. From the solution
-root, run any Fallout target directly; target names use PascalCase. A target parameter can be passed in any of these
+root, run any build target directly; target names use PascalCase. A target parameter can be passed in any of these
 equivalent ways (matching ignores case and dashes, but not underscores):
 
 | Source | Accepted forms (e.g. `LayeringMode`) |
@@ -136,7 +136,7 @@ equivalent ways (matching ignores case and dashes, but not underscores):
 `make anarchy_help` (or `--help`) lists the parameters in kebab case; that is only how they are printed. Saved preferences
 in `.anarchy-toolkit.json` apply after all of these ([Automation Preferences](automation-preferences.md)). For example:
 
-| Make target | Fallout target | Direct invocation |
+| Make target | Build target | Direct invocation |
 |---|---|---|
 | `make compile` | `Compile` | `dotnet run --project build/_build.csproj -- Compile` |
 | `make test_unit` | `TestUnit` | `dotnet run --project build/_build.csproj -- TestUnit` |
@@ -145,7 +145,7 @@ in `.anarchy-toolkit.json` apply after all of these ([Automation Preferences](au
 | `make pack` | `Pack` | `dotnet run --project build/_build.csproj -- Pack` |
 | `make pull_request` | `PullRequest` | `dotnet run --project build/_build.csproj -- PullRequest` |
 
-Fallout runs several targets in one call, each once and in dependency order: `dotnet run --project build/_build.csproj -- Lint CheckLayering TestUnit`. `make pull_request` (`PullRequest`) chains the usual checks for you.
+The build runs several targets in one call, each once and in dependency order: `dotnet run --project build/_build.csproj -- Lint CheckLayering TestUnit`. `make pull_request` (`PullRequest`) chains the usual checks for you.
 
 The mapping is the Make target's `#?` description and `make anarchy_help` tells you the complete set of build targets;
 `dotnet run --project build/_build.csproj -- --help` prints the same build-host targets and parameters.
@@ -254,20 +254,20 @@ If publishing fails after the version commit, use **Run workflow** without a bas
 Production code lives in `src` and tests in `tests` by default. Set `SourceRoot` or `TestsRoot` (relative to the root) in
 `.fallout/parameters.json` (or pass `--source-root` / `--tests-root`), save `build.sourceRoot` / `build.testsRoot` in
 `.anarchy-toolkit.json`, or override `IDefaultBuild.SourceDirectory` / `TestsDirectory` in `build/Build.cs`. For
-Fallout, existing parameter resolution takes precedence over saved preferences, which take precedence over code
+the build, existing parameter resolution takes precedence over saved preferences, which take precedence over code
 defaults and derived values. Packing, runnable apps, test-kit detection and the mock server's default expectations
 folder follow these roots; layering has its own `layering.root` and defaults to `src`.
 
 ### Configuration and precedence
 
-Fallout keeps engine-owned state in `.fallout/`: the root marker, `parameters.json`, its generated `build.schema.json`
+The build engine keeps its own state in `.fallout/`: the root marker, `parameters.json`, its generated `build.schema.json`
 and `temp/`. Toolkit preferences are separate and optional in the solution-root `.anarchy-toolkit.json`; that file
 always stays at the solution root.
 
-For a Fallout parameter, the engine's existing resolution (including command-line, environment and
+For a build parameter, the engine's existing resolution (including command-line, environment and
 `parameters.json`) wins first, followed by the matching saved preference, then the code's in-code or derived default.
 This keeps every setting overridable at invocation time. The standalone CLI shares the file reader but does not
-reference Fallout; its explicit arguments override saved preferences. Missing settings are never errors by themselves.
+reference the build engine; its explicit arguments override saved preferences. Missing settings are never errors by themselves.
 The full inventory, defaults and explicit editing commands are in [Automation Preferences](automation-preferences.md).
 
 Preference editing is optional and explicit: Anarchy automation exposes `ShowAnarchyPreferences`, `SetAnarchyPreference
@@ -376,4 +376,4 @@ The wrappers under `Infrastructure/Service/Tool/<Tool>/*.Generated.cs` (`aws`, `
 make anarchy TARGET=GenerateTools
 ```
 
-See the [Fallout documentation](https://fallout.build/) for the specification format.
+See the build engine's documentation (linked above) for the specification format.

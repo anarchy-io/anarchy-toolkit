@@ -18,7 +18,7 @@ make pull_request
 
 Remove `ILayeringBuild` from `build/Build.cs` to opt out; to adapt your layout, use [layering preferences](automation-preferences.md) or follow the [layering convention's opt-out guidance](../conventions/layering.md#opting-out-or-adapting).
 
-You now have `build/` (Anarchy automation powered by [Fallout Build](https://fallout.build/), with `build/Build.cs` as its entry point), a Makefile and scripts, [`Directory.Packages.props`](https://learn.microsoft.com/nuget/consume-packages/central-package-management), a library per layer except `Apps`, your applications and the test projects, all compiling and tested. Namespaces start with the solution name (`Shop.Library.Infrastructure`, `Shop.Apps.Apis.Orders`, `Shop.Tests.Unit`). In the solution, the root files (Makefile, scripts, `Directory.Build.props`, `Directory.Packages.props`, ...) sit in a `solution items` folder, and the `_build` project sits at the solution root together with `.fallout/parameters.json`. No `samples` folder is created.
+You now have `build/` (Anarchy automation, with `build/Build.cs` as its entry point), a Makefile and scripts, [`Directory.Packages.props`](https://learn.microsoft.com/nuget/consume-packages/central-package-management), a library per layer except `Apps`, your applications and the test projects, all compiling and tested. Namespaces start with the solution name (`Shop.Library.Infrastructure`, `Shop.Apps.Apis.Orders`, `Shop.Tests.Unit`). In the solution, the root files (Makefile, scripts, `Directory.Build.props`, `Directory.Packages.props`, ...) sit in a `solution items` folder, and the `_build` project sits at the solution root together with `.fallout/parameters.json`. No `samples` folder is created.
 
 ## Choose a layout
 
