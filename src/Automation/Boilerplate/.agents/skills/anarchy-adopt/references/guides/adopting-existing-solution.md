@@ -79,6 +79,12 @@ Register `AppTelemetry` (`ModuleLibConfiguration` does it for you) on the loggin
 
 ### Pull-request gate
 
+Add NU1901 to NU1904 to `WarningsNotAsErrors` in the solution's `Directory.Build.props`, so NuGet advisories stay warnings under `TreatWarningsAsErrors` (boilerplate append does not change an existing props file):
+
+```xml
+<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+```
+
 Once the build and its checks are ready, run `make pull_request` locally and in CI. Remove `ILayeringBuild` from `build/Build.cs` to opt out; to adapt your layout, use [layering preferences](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-preferences.html) or follow the [layering convention's opt-out guidance](https://anarchy-io.github.io/anarchy-toolkit/conventions/layering.html#opting-out-or-adapting).
 
 ## What can stay as it is

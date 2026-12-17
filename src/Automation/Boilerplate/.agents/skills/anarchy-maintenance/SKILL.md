@@ -33,8 +33,7 @@ without `--dry-run` once the user agrees. `--force` replaces an existing hook: a
 **Build targets**: every operation has a make target; for anything else, `make anarchy_help` lists the build targets
 and parameters, and `make anarchy TARGET="<Target> --<Parameter> <value>"` runs one. To run several, list them in a
 single call (`make anarchy TARGET="Lint CheckLayering"` or `dotnet run --project build/_build.csproj -- Lint CheckLayering`)
-so their shared `Restore`/`Compile` run once. `make fallout`, `make nuke` and
-their `_help` variants remain compatibility aliases.
+so their shared `Restore`/`Compile` run once.
 
 **Boilerplate**: `make boilerplate ITEMS=Makefile,scripts APPEND=true` installs packaged files into the solution. It
 never overwrites: on a conflict it writes nothing and lists the files. Look before writing:
@@ -72,7 +71,12 @@ use it only with the user's agreement. Then run `make compile` and the tests, an
 
 **Presets**: a solution bootstrapped with a preset lists it in the top-level `presets` of `.anarchy-toolkit.json`;
 `scaffold` reapplies its modules, host-builder lines and packages to new applications. Install a preset's skills
-later with `anarchy-toolkit skills install --preset <reference>`.
+later with `anarchy-toolkit skills install --preset <reference>`. A preset file listed with `"overwrite": true` replaces
+the packaged copy at bootstrap, and `make boilerplate_sync` / `anarchy-toolkit upgrade` then keep the preset's copy; files
+in `boilerplate.preserve` are left as the solution has them; a preset cannot append outside a managed block, so extra
+content ships as a separate file the solution includes. This only holds while the saved preset still resolves: run
+`anarchy-toolkit config show` before syncing, and if the preset is unresolvable, expect the packaged file to be rewritten
+(or the overwrite to be skipped) until the reference resolves or the file is preserved.
 
 **Agent skills**: skills live in `.agents/skills/<name>/SKILL.md`. A `#@ <skill>` comment ties make targets to a skill:
 at the top of a `.mk` file for all its documented (`#?`) targets, or right below one target for just that one (`#@ -`
@@ -105,7 +109,7 @@ the generated skill's TODO text with the workflow and cautions, and run `make sk
 | `make skills_validate` | Checks that the agent skills required by #@ markers exist and list the current make targets | `PREFIX` (str): Prefix of skills named by a bare #@ (DEFAULT=the solution's name) |
 | `make skills_sync` | Creates missing agent skills and refreshes their generated commands from the make targets | `PREFIX` (str): Prefix of skills named by a bare #@ (DEFAULT=the solution's name) |
 | `make api_reference` | Generates the DocFX API reference website from the compiled packages (needs IApiReferenceBuild) |  |
-| `make anarchy` or `make nuke` | Runs any target via the build project (nuke is a compatibility alias) | `TARGET` (str): Name of the target defined in the build project<br>`ENV` (str): Set to "ci" to run it as a CI build (--IsCiBuild true)<br>`ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
+| `make anarchy` | Runs any target via the build project (nuke is a compatibility alias) | `TARGET` (str): Name of the target defined in the build project<br>`ENV` (str): Set to "ci" to run it as a CI build (--IsCiBuild true)<br>`ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
 | `make anarchy_help` | Prints the build project's help information | `ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
 | `make upgrade_dependencies` | Allows for upgrading all solution dependencies at once (powered by dotnet-outdated, https://github.com/dotnet-outdated/dotnet-outdated) | `LOCK` (str): Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".<br>`INSTALL_TOOL` (bool): DEPRECATED and ignored: dotnet-outdated is embedded, no global tool is installed (DEFAULT=false)<br>`UPGRADE` (bool): Allow upgrading without prompting (DEFAULT=false) |
 | `make git_get_head_sha` | Gets the current HEAD SHA of the Git repository |  |

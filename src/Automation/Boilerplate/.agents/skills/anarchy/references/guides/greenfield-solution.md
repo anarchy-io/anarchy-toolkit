@@ -133,6 +133,8 @@ The pull-request pipeline runs one command:
 make pull_request
 ```
 
+NuGet advisories (NU1901 to NU1904) show as warnings and do not fail the gate.
+
 If you deploy with something the toolkit doesn't ship ([CodeDeploy](https://aws.amazon.com/codedeploy/), Lambda zips, a company deploy tool), keep it in a separate release build next to `build/`, with its own make targets. See [Anarchy automation builds](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html) for packages and container images.
 
 ## Write down your deviations

@@ -43,6 +43,8 @@ settled, start a fresh session to carry it out; bring only the agreed plan and n
 
 ## Shared rules
 
+- The Toolkit has no deployment, infrastructure-as-code or CDK components: do not scaffold or request them from it;
+  they belong in the solution's own files.
 - Read and preserve existing work (`git status --short`) before edits. Generators refuse to overwrite; report conflicts
   instead of deleting files to make room.
 - Install the agent skills with `anarchy-toolkit skills install` if the developer wants them; do not assume consent.

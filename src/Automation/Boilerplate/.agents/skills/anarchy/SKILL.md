@@ -17,6 +17,8 @@ Docs: https://anarchy-io.github.io/anarchy-toolkit/
 
 ## Rules
 
+- The Toolkit has no deployment, infrastructure-as-code or CDK components: do not scaffold or request them from it;
+  they belong in the solution's own files.
 - Run `make` from the solution root. `make help` lists every target; `make help COMMAND=<target>` describes one and
   names the skill covering it. Prefer a target to hand-written `dotnet` commands: it encodes the solution's settings. To run several build targets,
   pass them to one `dotnet run --project build/_build.csproj -- <Target> <Target>` call instead of chaining make targets.

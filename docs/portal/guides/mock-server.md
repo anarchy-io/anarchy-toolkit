@@ -163,6 +163,36 @@ return await MockServerEntryPoint.RunAsync(args, server => server
     }, name: "stock middleware"));
 ```
 
+## Sharing mocks across solutions
+
+The toolkit ships no mock content for any identity provider or upstream service. A team that owns an API can publish a
+package with an extension method on `MockServerBuilder` (for example `AddOrdersApiMock(this MockServerBuilder)`) that adds
+its expectations and, where answers must be computed (a token endpoint, signed or time-dependent values), a middleware
+through `Use(..., name: ...)`. Consumers pass any values (issuer, audience, claims) as arguments. Static JSON
+expectations can instead be shipped as package content or a preset file and added with `AddExpectationsFrom`.
+
+```csharp
+public static class OrdersApiMockExtensions
+{
+    public static MockServerBuilder AddOrdersApiMock(this MockServerBuilder server, string issuer) => server
+        .AddExpectationsFrom(Path.Combine(AppContext.BaseDirectory, "mocks", "orders"))
+        .Use(async (context, next) => {
+            var mock = context.GetMockServer();
+            if (mock.Expectation is null && mock.Request.Path == "/orders/token")
+            {
+                await context.Response.WriteAsJsonAsync(new { issuer, access_token = "test-token" });
+                mock.AnsweredBy = "orders token middleware";
+                return;
+            }
+            await next(context);
+        }, name: "orders token middleware");
+}
+
+return await MockServerEntryPoint.RunAsync(args, server => server.AddOrdersApiMock(issuer: "https://issuer.test"));
+```
+
+Applications point their upstream base URL at `MOCKSERVER_URL`.
+
 ## Recording a real upstream
 
 The server has no built-in proxy mode: recording is rare (refreshing mocks after an upstream changed), needs

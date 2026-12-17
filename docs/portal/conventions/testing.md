@@ -153,7 +153,7 @@ Mocks can still be used for dependencies outside the boundary under test, but do
 
 ### End-to-end tests
 
-APIs and jobs built on the toolkit are validated end-to-end in the `EndToEnd` test project. These tests exercise the hosted application and can verify several integrations together. They should validate externally observable behavior (an API response, a processed message, a completed job) rather than implementation details.
+APIs and jobs built on the toolkit are validated end-to-end in the `EndToEnd` test project. These tests exercise the hosted application and can verify several integrations together. They should validate externally observable behavior (an API response, a processed message, a completed job) rather than implementation details. End-to-end tests may target a deployed environment when the base URL comes from configuration, but the toolkit ships no helper for provisioning or discovering that environment.
 
 ## Test kits
 

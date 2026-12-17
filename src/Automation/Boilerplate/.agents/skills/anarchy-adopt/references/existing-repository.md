@@ -58,6 +58,10 @@ mode uses project names. Keep a single mode; the tool never infers one.
 - Pipeline make targets: keep names and meaning. Put custom targets in their own `.mk` file, include it after the
   toolkit Makefile and list it in `MAKE_EXTRA_TARGETS`; annotate them with `#@ <skill>` for skill generation.
 
+- NuGet advisories: add NU1901 to NU1904 to `WarningsNotAsErrors` in the solution's `Directory.Build.props`
+  (`<WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>`); boilerplate append
+  does not change an existing props file.
+
 Add tests, a mock server, validated settings, one module per adapter, startup/health/workers, then telemetry, following
 the [onboarding recipes](guides/onboarding-recipes.md). The [adoption guide](guides/adopting-existing-solution.md)
 explains the order and pull-request constraints. Use `anarchy-compose` for modules/settings/workers and
