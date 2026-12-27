@@ -65,7 +65,8 @@ public interface INuGetBuild : IStandardBuild
 
     /// <summary>
     /// Comma-separated affected initial-version projects explicitly exempted from a release plan
-    /// (<see cref="GeneratePlannedRelease"/>) and from dependent-bump checks (<see cref="ValidateLocalRelease"/>).
+    /// (<see cref="GeneratePlannedRelease"/>) and from dependent-bump checks (<see cref="ValidateLocalRelease"/>);
+    /// blank means none.
     /// </summary>
     [Parameter("Reviewed initial-version projects exempted from a release plan, separated by commas")]
     string? ReleaseExempt => TryGetValue(() => ReleaseExempt);
@@ -126,7 +127,7 @@ public interface INuGetBuild : IStandardBuild
         .Requires(() => ReleaseProject)
         .Requires(() => ReleaseBump)
         .Executes(() => {
-            if (ReleasePlan != null || ReleaseExempt != null)
+            if (ReleasePlan != null || !string.IsNullOrWhiteSpace(ReleaseExempt))
             {
                 throw new InvalidReleasePlanOptionsException();
             }

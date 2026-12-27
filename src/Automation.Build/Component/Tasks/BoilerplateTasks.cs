@@ -90,7 +90,7 @@ public static class BoilerplateTasks
             switch (change.Kind)
             {
                 case BoilerplateSync.ChangeKind.Preserved:
-                    Log.Information("{Path}: preserved by boilerplate.preserve; not synchronized", change.Path);
+                    Log.Information("{Path}: {Reason}; not synchronized", change.Path, change.Note ?? "preserved by boilerplate.preserve");
                     break;
                 case BoilerplateSync.ChangeKind.Skip:
                     Log.Warning("{Path}: differs but has no anarchy-toolkit markers; left as is (see DiffBoilerplate)", change.Path);
@@ -116,5 +116,38 @@ public static class BoilerplateTasks
         }
 
         return writable.Length;
+    }
+
+    /// <summary>
+    /// Regenerates the project map of the root <c>README.md</c> and logs the outcome; see
+    /// <see cref="SolutionGuideFiles.SyncReadmeMap"/>.
+    /// </summary>
+    /// <param name="root">The solution root.</param>
+    /// <param name="dryRun">Whether to only log what would change.</param>
+    /// <returns>What the refresh found.</returns>
+    public static SolutionGuideFiles.ReadmeMapStatus SyncReadmeMap(string root, bool dryRun)
+    {
+        var result = SolutionGuideFiles.SyncReadmeMap(root, dryRun);
+        switch (result.Status)
+        {
+            case SolutionGuideFiles.ReadmeMapStatus.Updated when dryRun:
+                Log.Information("{Path}: the project map would be updated\n{Diff}", SolutionGuideFiles.ReadmeFile, result.Diff);
+                break;
+            case SolutionGuideFiles.ReadmeMapStatus.Updated:
+                Log.Information("{Path}: updated the project map", SolutionGuideFiles.ReadmeFile);
+                break;
+            case SolutionGuideFiles.ReadmeMapStatus.Unchanged:
+                Log.Information("{Path}: the project map is unchanged", SolutionGuideFiles.ReadmeFile);
+                break;
+            case SolutionGuideFiles.ReadmeMapStatus.NoReadme:
+                Log.Warning("{Path}: not found at the solution root; no project map to update", SolutionGuideFiles.ReadmeFile);
+                break;
+            case SolutionGuideFiles.ReadmeMapStatus.NoMarkers:
+                Log.Warning("{Path}: left untouched; the project map is generated only between the '{Begin}' and '{End}' markers",
+                    SolutionGuideFiles.ReadmeFile, "<!-- >>> anarchy-toolkit readmes", "<!-- <<< anarchy-toolkit readmes");
+                break;
+        }
+
+        return result.Status;
     }
 }
