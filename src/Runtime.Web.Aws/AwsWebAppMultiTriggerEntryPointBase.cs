@@ -4,6 +4,7 @@ using Amazon.Lambda.AspNetCoreServer;
 using Amazon.Lambda.Core;
 using Amazon.Lambda.Core.ResponseStreaming;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
+using Anarchy.Toolkit.Runtime.Extensions.System;
 using Anarchy.Toolkit.Runtime.Web.Aws.Composition;
 using Anarchy.Toolkit.Runtime.Web.Composition;
 
@@ -24,6 +25,9 @@ namespace Anarchy.Toolkit.Runtime.Web.Aws;
 /// after each invocation. With <see cref="ResponseStreaming"/> the response is streamed to the client instead of being
 /// buffered; it applies to the whole function, so deploy a streaming route as its own function from the same
 /// assembly.</para>
+/// <para>With Lambda SnapStart, the host of the deployed handler (the <c>_HANDLER</c> environment variable) is built
+/// before the snapshot instead of on the first invocation, and the registered <c>IProcessSnapshotParticipant</c>s run
+/// before the snapshot and after each restore.</para>
 /// </remarks>
 /// <example>
 /// <code language="csharp">
@@ -39,12 +43,29 @@ public abstract class AwsWebAppMultiTriggerEntryPointBase<T> where T : class, IW
     private readonly Lazy<HttpApiV2Function> _httpApiV2;
     private readonly Lazy<AlbFunction> _alb;
 
-    /// <summary>Creates the entry point; no host is built until a handler is invoked.</summary>
+    /// <summary>Creates the entry point; no host is built until a handler is invoked or a snapshot is taken.</summary>
     protected AwsWebAppMultiTriggerEntryPointBase()
     {
         _restApi = new Lazy<RestApiFunction>(() => Configure(new RestApiFunction(this)));
         _httpApiV2 = new Lazy<HttpApiV2Function>(() => Configure(new HttpApiV2Function(this)));
         _alb = new Lazy<AlbFunction>(() => Configure(new AlbFunction(this)));
+        // ReSharper disable once VirtualMemberCallInConstructor
+#pragma warning disable S1699 // The hooks must exist before the Lambda runtime starts; overrides are documented not to use derived state
+        RegisterSnapshotHooks(BeforeSnapshotAsync, AfterRestoreAsync);
+#pragma warning restore S1699
+    }
+
+    /// <summary>
+    /// Registers the callbacks that run the application's <c>IProcessSnapshotParticipant</c>s around a Lambda SnapStart
+    /// snapshot, with <see cref="SnapshotRestore"/> by default. Called once, from the constructor, so an override (for
+    /// example in tests) must not rely on derived-class state.
+    /// </summary>
+    /// <param name="beforeSnapshot">Runs before the snapshot.</param>
+    /// <param name="afterRestore">Runs after each restore.</param>
+    protected virtual void RegisterSnapshotHooks(Func<ValueTask> beforeSnapshot, Func<ValueTask> afterRestore)
+    {
+        SnapshotRestore.RegisterBeforeSnapshot(beforeSnapshot);
+        SnapshotRestore.RegisterAfterRestore(afterRestore);
     }
 
     /// <summary>
@@ -115,6 +136,42 @@ public abstract class AwsWebAppMultiTriggerEntryPointBase<T> where T : class, IW
     {
     }
 
+    private async ValueTask BeforeSnapshotAsync()
+    {
+        DeployedFunction()?.EnsureStarted();
+        foreach (var services in HostServices())
+        {
+            await services.RunBeforeSnapshotAsync();
+        }
+    }
+
+    private async ValueTask AfterRestoreAsync()
+    {
+        foreach (var services in HostServices())
+        {
+            await services.RunAfterRestoreAsync();
+        }
+    }
+
+    private IToolkitFunction? DeployedFunction() =>
+        Environment.GetEnvironmentVariable("_HANDLER")?.Split("::")[^1] switch
+        {
+            nameof(RestApiHandlerAsync) => _restApi.Value,
+            nameof(HttpApiV2HandlerAsync) => _httpApiV2.Value,
+            nameof(AlbHandlerAsync) => _alb.Value,
+            _ => null
+        };
+
+    private IEnumerable<IServiceProvider> HostServices()
+    {
+        IToolkitFunction?[] functions = [
+            _restApi.IsValueCreated ? _restApi.Value : null,
+            _httpApiV2.IsValueCreated ? _httpApiV2.Value : null,
+            _alb.IsValueCreated ? _alb.Value : null
+        ];
+        return functions.Select(function => function?.Services).OfType<IServiceProvider>();
+    }
+
     private TFunction Configure<TFunction>(TFunction function) where TFunction : IToolkitFunction
     {
         function.SetResponseStreaming(ResponseStreaming);
@@ -145,6 +202,8 @@ public abstract class AwsWebAppMultiTriggerEntryPointBase<T> where T : class, IW
         IServiceProvider? Services { get; }
 
         void SetResponseStreaming(bool enabled);
+
+        void EnsureStarted();
     }
 
     private sealed class RestApiFunction(AwsWebAppMultiTriggerEntryPointBase<T> owner)
@@ -153,6 +212,14 @@ public abstract class AwsWebAppMultiTriggerEntryPointBase<T> where T : class, IW
         public IServiceProvider? Services { get; private set; }
 
         public void SetResponseStreaming(bool enabled) => EnableResponseStreaming = enabled;
+
+        public void EnsureStarted()
+        {
+            if (Services is null)
+            {
+                Start();
+            }
+        }
 
         protected override void Init(IWebHostBuilder builder) => owner.InitWebHost(builder);
 
@@ -176,6 +243,14 @@ public abstract class AwsWebAppMultiTriggerEntryPointBase<T> where T : class, IW
 
         public void SetResponseStreaming(bool enabled) => EnableResponseStreaming = enabled;
 
+        public void EnsureStarted()
+        {
+            if (Services is null)
+            {
+                Start();
+            }
+        }
+
         protected override void Init(IWebHostBuilder builder) => owner.InitWebHost(builder);
 
         protected override void Init(IHostBuilder builder) => owner.ConfigureHostBuilder(builder);
@@ -197,6 +272,14 @@ public abstract class AwsWebAppMultiTriggerEntryPointBase<T> where T : class, IW
         public IServiceProvider? Services { get; private set; }
 
         public void SetResponseStreaming(bool enabled) => EnableResponseStreaming = enabled;
+
+        public void EnsureStarted()
+        {
+            if (Services is null)
+            {
+                Start();
+            }
+        }
 
         protected override void Init(IWebHostBuilder builder) => owner.InitWebHost(builder);
 

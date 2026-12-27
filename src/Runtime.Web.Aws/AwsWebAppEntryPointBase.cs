@@ -3,6 +3,7 @@ using Amazon.Lambda.AspNetCoreServer;
 using Amazon.Lambda.Core;
 using Anarchy.Toolkit.Bootstrap.Aws.DependencyInjection.Module;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
+using Anarchy.Toolkit.Runtime.Extensions.System;
 using Anarchy.Toolkit.Runtime.Host;
 using Anarchy.Toolkit.Runtime.Host.Exceptions;
 using Anarchy.Toolkit.Runtime.Web.Aws.Composition;
@@ -22,6 +23,8 @@ namespace Anarchy.Toolkit.Runtime.Web.Aws;
 /// pipeline and registers <see cref="Anarchy.Toolkit.Bootstrap.Aws.Core.Service.IAmazonRequestContext"/>
 /// (<see cref="ModuleAwsRequestContext"/>). The base class targets API Gateway REST APIs and HTTP API payload
 /// version 1.0.
+/// <para>With Lambda SnapStart, the registered <c>IProcessSnapshotParticipant</c>s run before the snapshot, after any
+/// <c>GetBeforeSnapshotRequests</c>, and after each restore.</para>
 /// </remarks>
 /// <example>
 /// <code language="csharp">
@@ -85,12 +88,31 @@ public abstract class AwsWebAppEntryPointBase<T> :
         }
     }
 
-    /// <summary>Keeps the host's services for the per-invocation metrics flush.</summary>
+    /// <summary>Keeps the host's services for the per-invocation metrics flush and registers the snapshot hooks.</summary>
     /// <param name="webHost">The created host.</param>
     protected override void PostCreateHost(IHost webHost)
     {
         base.PostCreateHost(webHost);
         _hostServicesForFlush = webHost.Services;
+
+        // Before-snapshot hooks run last registered first: the base class registers its warm-up requests after this
+        // method, so connections they open are cleared by the participants.
+        RegisterSnapshotHooks(
+            () => new ValueTask(webHost.Services.RunBeforeSnapshotAsync()),
+            () => new ValueTask(webHost.Services.RunAfterRestoreAsync()));
+    }
+
+    /// <summary>
+    /// Registers the callbacks that run the application's <c>IProcessSnapshotParticipant</c>s around a Lambda SnapStart
+    /// snapshot, with <see cref="SnapshotRestore"/> by default. Called once, from the constructor, so an override (for
+    /// example in tests) must not rely on derived-class state.
+    /// </summary>
+    /// <param name="beforeSnapshot">Runs before the snapshot.</param>
+    /// <param name="afterRestore">Runs after each restore.</param>
+    protected virtual void RegisterSnapshotHooks(Func<ValueTask> beforeSnapshot, Func<ValueTask> afterRestore)
+    {
+        SnapshotRestore.RegisterBeforeSnapshot(beforeSnapshot);
+        SnapshotRestore.RegisterAfterRestore(afterRestore);
     }
 
     private IServiceProvider? _hostServicesForFlush;

@@ -87,6 +87,32 @@ streaming.addFunctionUrl({
 });
 ```
 
+## Lambda SnapStart
+
+With [SnapStart](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html) Lambda initializes the function once,
+freezes it, and restores copies of it. Register an `IProcessSnapshotParticipant` (`Anarchy.Toolkit.Core`) to act on both
+events; the entry point registers the hooks, and without SnapStart they never run:
+
+```csharp
+public sealed class CatalogWarmUp(ICatalog catalog) : IProcessSnapshotParticipant
+{
+    public Task BeforeSnapshotAsync() => catalog.LoadAsync();
+}
+
+services.AddProcessSnapshotParticipant<CatalogWarmUp>();
+```
+
+- Before the snapshot, participants run in ascending `Order` (default `0`); after a restore, in descending order. The
+  database pools of the provider modules use the highest order, so they are cleared after your warm-up and before
+  anything else on restore.
+- A failing participant is logged and the others still run. Participants are singletons.
+- Warm-up belongs to the application: authenticate, exercise serializers, or send requests from a participant.
+- `AwsWebAppMultiTriggerEntryPointBase` builds the host of the deployed handler (`_HANDLER`) before the snapshot. With
+  `AwsWebAppEntryPointBase`, requests returned by `GetBeforeSnapshotRequests` run before the participants.
+- `Amazon.Lambda.AspNetCoreServer` leaves the `?query` of such a warm-up request inside the path, so it may not match
+  the route you expect: use warm-up routes without a query string.
+- The `cold_start` tag of the request metrics starts over after each restore.
+
 ## Design decision: one function per trigger, composed
 
 `APIGatewayProxyFunction` and its siblings bind the request and response types to the class, so a subclass of one
@@ -97,7 +123,7 @@ the same host steps, so:
 
 - a process builds exactly one host, for the trigger its handler string selects (checked by the unit tests, which
   invoke each trigger and count the hosts built);
-- the host is built during the first invocation rather than in the constructor; a deployed function only ever invokes
+- the host is built during the first invocation (or before a SnapStart snapshot) rather than in the constructor; a deployed function only ever invokes
   one handler, so the cost is the same cold start as the constructor-built host;
 - response streaming is available, because each function exposes `EnableResponseStreaming`; the tests verify that an
   item flushed by the application reaches the response stream before the next one is produced.
