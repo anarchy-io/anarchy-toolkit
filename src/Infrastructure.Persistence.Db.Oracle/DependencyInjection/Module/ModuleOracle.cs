@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Core.Persistence.Abstractions.Entity.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Infrastructure.Persistence.Db.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Service.Storage.Database.Oracle;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
@@ -76,6 +77,7 @@ public sealed class ModuleOracle(
 
         RegisterInstance(services, DataStorageInstanceType.Writer);
         RegisterInstance(services, DataStorageInstanceType.Reader);
+        services.AddConnectionPoolSnapshotParticipant<OracleConnection>();
 
         return services;
     }
@@ -85,12 +87,17 @@ public sealed class ModuleOracle(
         var key = instanceType.ToDescription();
 
         services.TryAddKeyedSingleton<IDbConnectionPool<OracleConnection>>(key,
-            (sp, _) => new OracleConnectionPool(instanceType, sp.GetRequiredService<OracleConnectionString>()));
+            (sp, _) => new OracleConnectionPool(
+                instanceType,
+                sp.GetRequiredService<OracleConnectionString>(),
+                sp.GetService<AppTelemetry>(),
+                key));
         services.TryAddKeyedSingleton<IStoragePolicy<OracleConnection>>(key,
             (sp, _) => new OracleResilienceDbPolicy(
                 sp.GetRequiredService<IAsyncRetryPolicyBuilder<OracleConnection>>(),
                 sp.GetRequiredKeyedService<IDbConnectionPool<OracleConnection>>(key),
                 sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>>(),
-                sp.GetRequiredService<AppTelemetry>()));
+                sp.GetRequiredService<AppTelemetry>(),
+                key));
     }
 }

@@ -1,6 +1,9 @@
 using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Core.Persistence.Abstractions.Entity.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
+using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Infrastructure.Persistence.Db.Entity.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.DependencyInjection.Module;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Service.Storage.Database.Mysql;
@@ -11,6 +14,8 @@ using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.DependencyInjection
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Service.Storage.Database.Postgres;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
+using Anarchy.Toolkit.Testing.Extensions.Microsoft.Extensions.DependencyInjection;
+using Anarchy.Toolkit.Testing.Telemetry;
 using AwesomeAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +24,7 @@ using Moq;
 using MySqlConnector;
 using Npgsql;
 using Oracle.ManagedDataAccess.Client;
+using System.Data.Common;
 
 namespace Anarchy.Toolkit.Tests.Unit.Infrastructure.Persistence.Db;
 
@@ -141,5 +147,44 @@ public class DbProvidersSideBySideTest
         using var provider = AddMysql(services, configuration, new MysqlResilienceOptions(7)).BuildServiceProvider();
 
         provider.GetRequiredService<MysqlResilienceOptions>().RetryCount.Should().Be(7);
+    }
+
+    [Theory]
+    [InlineData(DbServiceKeys.Writer)]
+    [InlineData(DbServiceKeys.Reader)]
+    public async Task Metrics_OfThePoolsAndPoliciesOfEachProvider_CarryTheirKey(string key)
+    {
+        using var capture = new TestTelemetry();
+        var configuration = new ConfigurationBuilder().Build();
+        var services = new ServiceCollection().AddTestTelemetry(capture);
+        AddMysql(services, configuration);
+        AddOracle(services, configuration);
+        AddPostgres(services, configuration);
+        await using var provider = services.BuildServiceProvider();
+
+        await UsePoolAndPolicyAsync(provider, key, new MySqlConnection());
+        await UsePoolAndPolicyAsync(provider, key, new OracleConnection());
+        await UsePoolAndPolicyAsync(provider, key, new NpgsqlConnection());
+
+        foreach (var name in new[] { "mysql", "oracle", "postgres" })
+        {
+            capture.Metrics.Series($"{name}_connection_pool.release_async.release", new("result", "disposed"), new("pool", key))
+                .Should().ContainSingle();
+            capture.Metrics.Series($"{name}_resilience_db_policy.execute_async.query_time", new("success", true), new("pool", key))
+                .Should().ContainSingle();
+        }
+    }
+
+    // The connections stay closed: the policy only runs its callback, and the pool disposes instead of pooling.
+    private static async Task UsePoolAndPolicyAsync<TConnection>(IServiceProvider provider, string key, TConnection connection)
+        where TConnection : DbConnection
+    {
+        var token = TestContext.Current.CancellationToken;
+        var envelope = new DbConnectionEnvelope<TConnection>(connection, DataStorageInstanceType.Writer);
+        var policy = provider.GetRequiredKeyedService<IStoragePolicy<TConnection>>(key);
+
+        await provider.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<TConnection>>>()
+            .RunAsync(envelope, () => policy.ExecuteAsync((_, _) => Task.FromResult(true), "Orders.Load", token), token);
+        await provider.GetRequiredKeyedService<IDbConnectionPool<TConnection>>(key).ReleaseAsync(envelope, token);
     }
 }

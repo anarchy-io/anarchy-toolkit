@@ -18,9 +18,26 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Service.Storage.D
 /// <param name="dbConnectionPool">Connection pool used when no unit of work session is active.</param>
 /// <param name="asyncFlowContext">Async flow context holding the connection of the active unit of work session, if any.</param>
 /// <param name="telemetry">Optional application telemetry used for logging and metrics.</param>
+/// <param name="poolKey">Service key the policy is registered under, recorded as the <c>pool</c> metric tag, if any.</param>
 public class OracleResilienceDbPolicy(
     IAsyncRetryPolicyBuilder<OracleConnection> retryPolicyBuilder,
     IDbConnectionPool<OracleConnection> dbConnectionPool,
     IAsyncFlowContext<StorageConnectionEnvelopeBase<OracleConnection>> asyncFlowContext,
-    AppTelemetry? telemetry = null)
-    : ResilienceDbPolicy<OracleConnection>(retryPolicyBuilder, dbConnectionPool, asyncFlowContext, telemetry);
+    AppTelemetry? telemetry,
+    string? poolKey)
+    : ResilienceDbPolicy<OracleConnection>(retryPolicyBuilder, dbConnectionPool, asyncFlowContext, telemetry, poolKey)
+{
+    /// <summary>Creates a policy without a pool key.</summary>
+    /// <param name="retryPolicyBuilder">Builder of the retry pipeline.</param>
+    /// <param name="dbConnectionPool">Connection pool used when no unit of work session is active.</param>
+    /// <param name="asyncFlowContext">Async flow context holding the connection of the active unit of work session, if any.</param>
+    /// <param name="telemetry">Optional application telemetry used for logging and metrics.</param>
+    public OracleResilienceDbPolicy(
+        IAsyncRetryPolicyBuilder<OracleConnection> retryPolicyBuilder,
+        IDbConnectionPool<OracleConnection> dbConnectionPool,
+        IAsyncFlowContext<StorageConnectionEnvelopeBase<OracleConnection>> asyncFlowContext,
+        AppTelemetry? telemetry = null)
+        : this(retryPolicyBuilder, dbConnectionPool, asyncFlowContext, telemetry, null)
+    {
+    }
+}
