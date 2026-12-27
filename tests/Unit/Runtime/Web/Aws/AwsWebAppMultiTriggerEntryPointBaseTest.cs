@@ -1,6 +1,7 @@
 using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.Core.ResponseStreaming;
 using Amazon.Lambda.TestUtilities;
+using Anarchy.Toolkit.Core.Service.Host;
 using Anarchy.Toolkit.Runtime.Web.Aws;
 using Anarchy.Toolkit.Runtime.Web.Composition;
 using Anarchy.Toolkit.Runtime.Web.Extensions.Microsoft.AspNetCore.Builder;
@@ -84,6 +85,45 @@ public class AwsWebAppMultiTriggerEntryPointBaseTest
         entryPoint.Recorder.Flushes.Should().Be(3);
     }
 
+    [Theory]
+    [InlineData("MyApi::MyApi.EntryPointLambda::HttpApiV2HandlerAsync", 1)]
+    [InlineData("unknown", 0)]
+    public async Task SnapshotHooks_BuildTheDeployedTriggersHostAndRunTheParticipants(string handler, int hosts)
+    {
+        var previous = Environment.GetEnvironmentVariable("_HANDLER");
+        try
+        {
+            Environment.SetEnvironmentVariable("_HANDLER", handler);
+            var entryPoint = new EntryPoint();
+            entryPoint.Hooks.Registrations.Should().Be(1);
+
+            await entryPoint.Hooks.SnapshotAsync();
+            await entryPoint.Hooks.RestoreAsync();
+
+            entryPoint.HostsCreated.Should().Be(hosts);
+            entryPoint.Hooks.Calls.Should().Equal(hosts == 0 ? [] : ["before", "after"]);
+            var response = await entryPoint.InvokeAsync(new HttpRequestMessage(HttpMethod.Get, "/health/instance"), LambdaTrigger.HttpApiV2, Ct);
+            response.StatusCode.Should().Be(200);
+            entryPoint.HostsCreated.Should().Be(1, "the host built for the snapshot serves the invocations");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("_HANDLER", previous);
+        }
+    }
+
+    [Fact]
+    public async Task RestEntryPoint_RunsTheParticipantsAroundASnapshot()
+    {
+        var entryPoint = new RestEntryPoint();
+
+        entryPoint.Hooks.Registrations.Should().Be(1);
+        await entryPoint.Hooks.SnapshotAsync();
+        await entryPoint.Hooks.RestoreAsync();
+
+        entryPoint.Hooks.Calls.Should().Equal("before", "after");
+    }
+
     [Fact]
     public async Task RestEntryPoint_FlushesTheRecorderOncePerInvocation()
     {
@@ -114,12 +154,18 @@ public class AwsWebAppMultiTriggerEntryPointBaseTest
 
         public RecordingStream Stream { get; } = new();
 
+        public SnapshotHooks Hooks { get; } = new();
+
         public int HostsCreated { get; private set; }
+
+        protected override void RegisterSnapshotHooks(Func<ValueTask> beforeSnapshot, Func<ValueTask> afterRestore) =>
+            Hooks.Register(beforeSnapshot, afterRestore);
 
         protected override bool ResponseStreaming => streaming;
 
         protected override void ConfigureWebHostBuilder(IWebHostBuilder builder) =>
-            builder.ConfigureServices(services => services.AddSingleton(Recorder.Telemetry).AddSingleton(Stream));
+            builder.ConfigureServices(services => services.AddSingleton(Recorder.Telemetry).AddSingleton(Stream)
+                .AddSingleton<IProcessSnapshotParticipant>(Hooks));
 
         protected override Stream? CreateResponseStream(HttpResponseStreamPrelude prelude) => Stream;
 
@@ -130,8 +176,14 @@ public class AwsWebAppMultiTriggerEntryPointBaseTest
     {
         public static FlushCountingRecorder Recorder { get; } = new();
 
+        public SnapshotHooks Hooks { get; } = new();
+
+        protected override void RegisterSnapshotHooks(Func<ValueTask> beforeSnapshot, Func<ValueTask> afterRestore) =>
+            Hooks.Register(beforeSnapshot, afterRestore);
+
         protected override void ConfigureWebHostBuilder(IWebHostBuilder builder) =>
-            builder.ConfigureServices(services => services.AddSingleton(Recorder.Telemetry).AddSingleton(new RecordingStream()));
+            builder.ConfigureServices(services => services.AddSingleton(Recorder.Telemetry).AddSingleton(new RecordingStream())
+                .AddSingleton<IProcessSnapshotParticipant>(Hooks));
     }
 
     /// <summary>Records what a streamed response writes, and when.</summary>
