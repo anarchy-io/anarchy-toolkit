@@ -747,6 +747,7 @@ public sealed class ToolApplication(IToolPrompter prompter, ToolkitPackageVersio
                 {
                     BoilerplateSync.ChangeKind.UpdateBlock => $"Update the anarchy-toolkit block of {change.Path}",
                     BoilerplateSync.ChangeKind.Create => $"Create {change.Path}",
+                    BoilerplateSync.ChangeKind.Preserved when change.Note is { } note => $"Leave out {change.Path}: {note}",
                     BoilerplateSync.ChangeKind.Preserved => $"Keep {change.Path}: listed in boilerplate.preserve",
                     _ => $"Leave {change.Path} as is: it differs but has no anarchy-toolkit markers (anarchy-toolkit boilerplate diff {change.Path})"
                 });
