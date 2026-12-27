@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Entity.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
+using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Entity.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
@@ -18,9 +19,23 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Service.Storage.D
 /// </remarks>
 /// <param name="instanceType">The instance type the pool connects to.</param>
 /// <param name="connectionString">Builds the connection string and provides the command timeout and session time zone.</param>
-public class OracleConnectionPool(DataStorageInstanceType instanceType, OracleConnectionString connectionString)
-    : DbConnectionPoolBase<OracleConnection>(instanceType, connectionString.Value(instanceType))
+/// <param name="telemetry">Application telemetry used for metrics, if any.</param>
+/// <param name="poolKey">Service key the pool is registered under, recorded as the <c>pool</c> metric tag, if any.</param>
+public class OracleConnectionPool(
+    DataStorageInstanceType instanceType,
+    OracleConnectionString connectionString,
+    AppTelemetry? telemetry,
+    string? poolKey)
+    : DbConnectionPoolBase<OracleConnection>(instanceType, connectionString.Value(instanceType), telemetry, poolKey)
 {
+    /// <summary>Creates a pool that records no metrics.</summary>
+    /// <param name="instanceType">The instance type the pool connects to.</param>
+    /// <param name="connectionString">Builds the connection string and provides the command timeout and session time zone.</param>
+    public OracleConnectionPool(DataStorageInstanceType instanceType, OracleConnectionString connectionString)
+        : this(instanceType, connectionString, null, null)
+    {
+    }
+
     /// <inheritdoc/>
     /// <remarks>Sets <see cref="OracleConnection.CommandTimeout"/> from the connection string settings.</remarks>
     protected override OracleConnection CreateConnection(string connectionStringValue)
@@ -50,6 +65,13 @@ public class OracleConnectionPool(DataStorageInstanceType instanceType, OracleCo
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    protected override void ClearDriverPool(string connectionStringValue)
+    {
+        using var connection = new OracleConnection(connectionStringValue);
+        OracleConnection.ClearPool(connection);
     }
 
     /// <inheritdoc/>

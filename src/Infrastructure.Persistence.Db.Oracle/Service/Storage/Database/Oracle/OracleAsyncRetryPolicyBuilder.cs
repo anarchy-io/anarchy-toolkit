@@ -11,7 +11,7 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Service.Storage.D
 /// </summary>
 /// <remarks>Registered as a singleton by <c>ModuleOracle</c>.</remarks>
 /// <param name="options">Resilience options; <c>RetryCount</c> sets the maximum number of retries.</param>
-/// <param name="telemetry">Application telemetry used to log a warning on every retry.</param>
+/// <param name="telemetry">Application telemetry used to log a warning on every retry and to count retries.</param>
 public class OracleAsyncRetryPolicyBuilder(OracleResilienceOptions options, AppTelemetry? telemetry = null)
     : DbAsyncRetryPolicyBuilder<OracleConnection, OracleDbDialect>(options, telemetry)
 {
