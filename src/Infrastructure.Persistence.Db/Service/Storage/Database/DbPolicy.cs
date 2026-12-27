@@ -14,6 +14,10 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 /// <param name="dbConnectionPool">Connection pool used when no unit of work session is active.</param>
 /// <param name="asyncFlowContext">Async flow context holding the connection of the active unit of work session, if any.</param>
 /// <param name="telemetry">Optional application telemetry used for logging and metrics.</param>
+/// <param name="poolKey">
+///     Service key the policy is registered under (<see cref="DbServiceKeys" />), recorded as the <c>pool</c> metric tag;
+///     the tag is absent when <see langword="null" />.
+/// </param>
 /// <remarks>
 ///     Executes the callback once, without retries. Use <see cref="ResilienceDbPolicy{TDbConnection}" /> to retry
 ///     transient failures.
@@ -21,10 +25,23 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 public class DbPolicy<TDbConnection>(
     IDbConnectionPool<TDbConnection> dbConnectionPool,
     IAsyncFlowContext<StorageConnectionEnvelopeBase<TDbConnection>> asyncFlowContext,
-    AppTelemetry? telemetry = null)
-    : DbPolicyBase<TDbConnection>(dbConnectionPool, asyncFlowContext, telemetry)
+    AppTelemetry? telemetry,
+    string? poolKey)
+    : DbPolicyBase<TDbConnection>(dbConnectionPool, asyncFlowContext, telemetry, poolKey)
     where TDbConnection : DbConnection
 {
+    /// <summary>Creates a policy without a pool key.</summary>
+    /// <param name="dbConnectionPool">Connection pool used when no unit of work session is active.</param>
+    /// <param name="asyncFlowContext">Async flow context holding the connection of the active unit of work session, if any.</param>
+    /// <param name="telemetry">Optional application telemetry used for logging and metrics.</param>
+    public DbPolicy(
+        IDbConnectionPool<TDbConnection> dbConnectionPool,
+        IAsyncFlowContext<StorageConnectionEnvelopeBase<TDbConnection>> asyncFlowContext,
+        AppTelemetry? telemetry = null)
+        : this(dbConnectionPool, asyncFlowContext, telemetry, null)
+    {
+    }
+
     /// <summary>Invokes <paramref name="callback" /> once on <paramref name="connection" />.</summary>
     /// <typeparam name="TDbResult">Type of the callback result.</typeparam>
     /// <param name="callback">The callback to execute.</param>

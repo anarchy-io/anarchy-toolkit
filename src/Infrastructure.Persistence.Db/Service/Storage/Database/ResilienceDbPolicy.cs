@@ -16,6 +16,10 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 /// <param name="dbConnectionPool">Connection pool used when no unit of work session is active.</param>
 /// <param name="asyncFlowContext">Async flow context holding the connection of the active unit of work session, if any.</param>
 /// <param name="telemetry">Optional application telemetry used for logging and metrics.</param>
+/// <param name="poolKey">
+///     Service key the policy is registered under (<see cref="DbServiceKeys" />), recorded as the <c>pool</c> metric tag;
+///     the tag is absent when <see langword="null" />.
+/// </param>
 /// <remarks>
 ///     Retries reuse the same connection, which is acquired once per <see cref="DbPolicyBase{TDbConnection}.ExecuteAsync{TDbResult}" />
 ///     call. Inside a transaction a retried statement runs in the same (possibly aborted) transaction, so callbacks
@@ -38,11 +42,26 @@ public class ResilienceDbPolicy<TDbConnection>(
     IAsyncRetryPolicyBuilder<TDbConnection> retryPolicyBuilder,
     IDbConnectionPool<TDbConnection> dbConnectionPool,
     IAsyncFlowContext<StorageConnectionEnvelopeBase<TDbConnection>> asyncFlowContext,
-    AppTelemetry? telemetry = null)
-    : DbPolicyBase<TDbConnection>(dbConnectionPool, asyncFlowContext, telemetry)
+    AppTelemetry? telemetry,
+    string? poolKey)
+    : DbPolicyBase<TDbConnection>(dbConnectionPool, asyncFlowContext, telemetry, poolKey)
     where TDbConnection : DbConnection
 {
     private readonly ResiliencePipeline _retryPolicy = retryPolicyBuilder.Build();
+
+    /// <summary>Creates a policy without a pool key.</summary>
+    /// <param name="retryPolicyBuilder">Builder of the retry pipeline; it is built once, in the constructor.</param>
+    /// <param name="dbConnectionPool">Connection pool used when no unit of work session is active.</param>
+    /// <param name="asyncFlowContext">Async flow context holding the connection of the active unit of work session, if any.</param>
+    /// <param name="telemetry">Optional application telemetry used for logging and metrics.</param>
+    public ResilienceDbPolicy(
+        IAsyncRetryPolicyBuilder<TDbConnection> retryPolicyBuilder,
+        IDbConnectionPool<TDbConnection> dbConnectionPool,
+        IAsyncFlowContext<StorageConnectionEnvelopeBase<TDbConnection>> asyncFlowContext,
+        AppTelemetry? telemetry = null)
+        : this(retryPolicyBuilder, dbConnectionPool, asyncFlowContext, telemetry, null)
+    {
+    }
 
     /// <summary>Invokes <paramref name="callback" /> on <paramref name="connection" /> through the retry pipeline.</summary>
     /// <typeparam name="TDbResult">Type of the callback result.</typeparam>
@@ -56,9 +75,22 @@ public class ResilienceDbPolicy<TDbConnection>(
         CancellationToken? cancellationToken = null
     )
     {
-        return await _retryPolicy.ExecuteAsync(
-            async ct => await callback(connection, ct),
-            cancellationToken ?? CancellationToken.None
-        );
+        var context = ResilienceContextPool.Shared.Get(cancellationToken ?? CancellationToken.None);
+        try
+        {
+            if (PoolKey is not null)
+            {
+                context.Properties.Set(DbMetrics.PoolKeyProperty, PoolKey);
+            }
+
+            return await _retryPolicy.ExecuteAsync(
+                async resilienceContext => await callback(connection, resilienceContext.CancellationToken),
+                context
+            );
+        }
+        finally
+        {
+            ResilienceContextPool.Shared.Return(context);
+        }
     }
 }

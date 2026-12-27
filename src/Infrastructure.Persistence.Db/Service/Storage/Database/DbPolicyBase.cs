@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using System.Data.Common;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using CallSite = Anarchy.Toolkit.Core.Telemetry.CallSite;
 
 namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
 
@@ -21,7 +22,8 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 ///     Connections acquired from the pool are released after the callback; connections taken from an active unit of
 ///     work session are left to the session. Every execution, including one whose connection cannot be acquired, records
 ///     <c>&lt;policy_class&gt;.execute_async.execution_time</c> (seconds) through application telemetry, tagged
-///     <c>success</c> and <c>operation_name</c>.
+///     <c>success</c> and <c>operation_name</c>. When the callback ran, its own duration is recorded too, as
+///     <c>&lt;policy_class&gt;.execute_async.query_time</c>.
 /// </remarks>
 public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection>
     where TDbConnection : DbConnection
@@ -42,7 +44,13 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
     protected readonly AppTelemetry? Telemetry;
 
     /// <summary>
-    ///     Initializes the policy.
+    ///     Service key the policy is registered under, recorded as the <c>pool</c> metric tag; <see langword="null" />
+    ///     for a policy created without a key.
+    /// </summary>
+    protected string? PoolKey { get; }
+
+    /// <summary>
+    ///     Initializes the policy without a pool key.
     /// </summary>
     /// <param name="dbConnectionPool">Connection pool of the database</param>
     /// <param name="asyncFlowContext">
@@ -55,10 +63,31 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
         IAsyncFlowContext<StorageConnectionEnvelopeBase<TDbConnection>> asyncFlowContext,
         AppTelemetry? telemetry = null
     )
+        : this(dbConnectionPool, asyncFlowContext, telemetry, null)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes the policy.
+    /// </summary>
+    /// <param name="dbConnectionPool">Connection pool of the database</param>
+    /// <param name="asyncFlowContext">
+    ///     <c>IAsyncFlowContext</c> that contains active database connections within a unit of work
+    ///     session
+    /// </param>
+    /// <param name="telemetry">Application telemetry facade.</param>
+    /// <param name="poolKey">Service key the policy is registered under (<see cref="DbServiceKeys" />), if any.</param>
+    protected DbPolicyBase(
+        IDbConnectionPool<TDbConnection> dbConnectionPool,
+        IAsyncFlowContext<StorageConnectionEnvelopeBase<TDbConnection>> asyncFlowContext,
+        AppTelemetry? telemetry,
+        string? poolKey
+    )
     {
         DbConnectionPool = dbConnectionPool;
         ActiveConnectionContext = asyncFlowContext;
         Telemetry = telemetry;
+        PoolKey = poolKey;
     }
 
     /// <summary>
@@ -84,6 +113,12 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
     ///     from before the connection is acquired), tagged <c>success</c> and, when known, <c>operation_name</c>.
     ///     A failure to acquire a connection is recorded with <c>success=false</c>.
     ///     </para>
+    ///     <para>
+    ///     When <paramref name="callback" /> ran, the histogram <c>&lt;policy_class&gt;.execute_async.query_time</c>
+    ///     records the time spent in it, with the same tags plus <c>pool</c> when the policy has a key. It excludes
+    ///     acquiring and releasing the connection and the delays between retries; the attempts of one call are added up.
+    ///     </para>
+    ///     <para>The connection is released before any metric is recorded.</para>
     /// </remarks>
     public async Task<TDbResult> ExecuteAsync<TDbResult>(
         StoragePolicyCallback<TDbConnection, TDbResult> callback,
@@ -95,6 +130,7 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
         var caller = this.CalledFrom();
         var releaseConnection = false;
         var success = false;
+        TimeSpan? queryTime = null;
         StorageConnectionEnvelopeBase<TDbConnection>? connection = null;
 
         try
@@ -120,7 +156,7 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
             }
 
             // Execute the callback function and pass the connection
-            var result = await ExecuteCallbackAsync(callback, connection!, cancellationToken);
+            var result = await ExecuteCallbackAsync<TDbResult>(MeasuredCallbackAsync, connection!, cancellationToken);
 
             Telemetry?.Log(LogLevel.Debug, caller, null, "Finished policy execution");
             success = true;
@@ -129,23 +165,56 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
         }
         finally
         {
-            KeyValuePair<string, object?>[] tags = [new("success", success)];
-            if (!string.IsNullOrEmpty(operationName))
+            var elapsed = timer.Elapsed;
+
+            try
             {
-                tags = [.. tags, new("operation_name", operationName)];
-            }
-
-            Telemetry?.RecordDuration(caller, timer.Elapsed, tags);
-
-            if (connection is not null)
-            {
-                await CleanupAsync(releaseConnection, connection, cancellationToken);
-
-                if (releaseConnection)
+                if (connection is not null)
                 {
-                    Telemetry?.Log(LogLevel.Debug, caller, null, "Connection released to the pool");
+                    await CleanupAsync(releaseConnection, connection, cancellationToken);
+
+                    if (releaseConnection)
+                    {
+                        Telemetry?.Log(LogLevel.Debug, caller, null, "Connection released to the pool");
+                    }
                 }
             }
+            finally
+            {
+                RecordDurations(caller, elapsed, queryTime, success, operationName);
+            }
+        }
+
+        async Task<TDbResult> MeasuredCallbackAsync(StorageConnectionEnvelopeBase<TDbConnection> envelope,
+                                                    CancellationToken? token)
+        {
+            var started = Stopwatch.GetTimestamp();
+            try
+            {
+                return await callback(envelope, token);
+            }
+            finally
+            {
+                queryTime = (queryTime ?? TimeSpan.Zero) + Stopwatch.GetElapsedTime(started);
+            }
+        }
+    }
+
+    private void RecordDurations(CallSite caller, TimeSpan elapsed, TimeSpan? queryTime, bool success,
+                                 string? operationName)
+    {
+        KeyValuePair<string, object?>[] tags = [new("success", success)];
+        if (!string.IsNullOrEmpty(operationName))
+        {
+            tags = [.. tags, new("operation_name", operationName)];
+        }
+
+        Telemetry?.RecordDuration(caller, elapsed, tags);
+
+        if (queryTime is not null)
+        {
+            Telemetry?.RecordDuration(AppTelemetry.MetricName(caller, MetricSuffixes.QueryTime), queryTime.Value,
+                DbMetrics.WithPool(PoolKey, tags));
         }
     }
 

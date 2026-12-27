@@ -18,11 +18,13 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 /// <param name="options">
 ///     Resilience options: maximum retries, back-off base, maximum and jitter, and extra transient errors.
 /// </param>
-/// <param name="telemetry">Application telemetry used to log a warning on every retry.</param>
+/// <param name="telemetry">Application telemetry used to log a warning on every retry and to count retries.</param>
 /// <remarks>
 ///     The delay before retry attempt <c>n</c> (zero-based) is computed by <see cref="RetryDelay" />; with the default
 ///     options it is <c>2^(n + 1)</c> seconds, i.e. 2s, 4s, 8s, ...
 ///     The pipeline is consumed by <see cref="ResilienceDbPolicy{TDbConnection}" />.
+///     Every retry increments <c>db_async_retry_policy_builder.on_retry.retry</c>, whatever the provider, tagged
+///     <c>attempt</c> (1 to 5, where 5 also counts the later attempts) and <c>pool</c> when the policy has a key.
 /// </remarks>
 public class DbAsyncRetryPolicyBuilder<TDbConnection, TDialect>(DbResilienceOptions options, AppTelemetry? telemetry = null)
     : IAsyncRetryPolicyBuilder<TDbConnection>
@@ -54,6 +56,12 @@ public class DbAsyncRetryPolicyBuilder<TDbConnection, TDialect>(DbResilienceOpti
                             exception.Message
                         );
                     }
+
+                    telemetry?.IncrementCounter(DbMetrics.RetryCallSite, MetricSuffixes.Retry, 1,
+                        DbMetrics.WithPool(
+                            args.Context.Properties.GetValue(DbMetrics.PoolKeyProperty, string.Empty),
+                            new KeyValuePair<string, object?>("attempt",
+                                Math.Min(args.AttemptNumber + 1, DbMetrics.MaximumAttempt))));
 
                     return default;
                 }
