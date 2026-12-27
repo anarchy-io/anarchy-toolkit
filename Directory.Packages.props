@@ -82,6 +82,8 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.16" />
     <PackageVersion Include="UUIDNext" Version="4.2.4" />
+    <!-- Transitive pin only: Docfx.App 2.82.0 brings 18.1.0, vulnerable to GHSA-r5w3-c3gf-w53h. Drop it once Docfx.App and Fallout.Common resolve to 18.1.2 or later. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2">
