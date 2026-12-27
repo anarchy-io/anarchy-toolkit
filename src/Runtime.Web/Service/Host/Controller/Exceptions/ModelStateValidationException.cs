@@ -13,7 +13,9 @@ namespace Anarchy.Toolkit.Runtime.Web.Service.Host.Controller.Exceptions;
 /// </summary>
 /// <remarks>
 /// Used by <see cref="ControllerBaseExtensions.BadRequestIfInvalid{T}"/>
-/// to log bad requests. The detailed information is exposed through <see cref="ToString"/>.
+/// to log bad requests. The detailed information is exposed through <see cref="ToString"/>. Collection properties are
+/// printed as <c>&lt;redacted collection, N item(s)&gt;</c>, but scalar properties and the messages of each key are
+/// printed as received, so do not log models whose scalar properties hold secrets.
 /// </remarks>
 /// <param name="modelState">The invalid model state whose errors are reported.</param>
 /// <param name="model">The received model; its public properties are listed in <see cref="ToString"/>. Optional.</param>
@@ -24,12 +26,14 @@ public class ModelStateValidationException(ModelStateDictionary modelState, obje
 
     private Dictionary<string, object?>? Model { get; } = model?.GetType()
         .GetProperties()
+        .Where(p => p.GetIndexParameters().Length == 0)
         .Select(p => new { p.Name, Value = p.GetValue(model) })
         .ToDictionary(p => p.Name, p => p.Value);
 
     /// <summary>
     /// Returns the base exception text followed by a "Validation Errors" section listing each invalid key and its
-    /// messages and, when a model was supplied, a "Received Model" section listing its property values.
+    /// messages and, when a model was supplied, a "Received Model" section listing its property values (collections
+    /// only by their number of items).
     /// </summary>
     /// <returns>A multi-line diagnostic description of the validation failure.</returns>
     public override string ToString()
@@ -73,7 +77,8 @@ public class ModelStateValidationException(ModelStateDictionary modelState, obje
 
         if (value is IEnumerable enumerable and not string)
         {
-            return string.Join(", ", enumerable.Cast<object>().Select(o => o?.ToString() ?? "<null>"));
+            var count = enumerable is ICollection collection ? collection.Count : enumerable.Cast<object?>().Count();
+            return $"<redacted collection, {count} item(s)>";
         }
 
         return value.ToString() ?? "<null>";
