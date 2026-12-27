@@ -11,6 +11,7 @@ dotnet add package Anarchy.Toolkit.Core
 - Use helpers and extensions for strings, enums, dates and JSON, plus common exception primitives. Extensions follow the namespace of the type they extend (`StringExtensions` in `Anarchy.Toolkit.Core.Extensions.System`, `UseModule` in `Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection`); helpers are grouped by subject (`DateHelper` in `Anarchy.Toolkit.Core.Helpers.Dates`).
 - Mark domain objects with `IEntity`, `IPersistedEntity` or `IDeepCloneableEntity<T>` as appropriate.
 - Implement `IDependencyInjectionModule` and register it with `UseModule<T>()` or `UseModule(module)`; use the keyed client-resolver abstractions when selecting clients by key.
+- Implement `IProcessSnapshotParticipant` and register it with `AddProcessSnapshotParticipant<T>()` to act before a process snapshot and after a restore (AWS Lambda SnapStart; see `Anarchy.Toolkit.Runtime.Aws`).
 
 ## When to use it
 
