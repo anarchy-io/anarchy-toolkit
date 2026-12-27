@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
@@ -15,7 +16,7 @@ public sealed partial class AppTelemetry
     /// </summary>
     /// <remarks>
     /// A cancellation through <paramref name="cancellationToken"/> is logged at information level; other exceptions at
-    /// error level. Exceptions are always rethrown. The token is not passed to <paramref name="action"/>.
+    /// error level. Exceptions are always rethrown, also when logging them or recording the metrics fails. The token is not passed to <paramref name="action"/>.
     /// </remarks>
     /// <typeparam name="TResult">The operation's result.</typeparam>
     /// <param name="callSite">The call site naming the metrics and prefixing the logs.</param>
@@ -38,12 +39,12 @@ public sealed partial class AppTelemetry
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             cancelled = true;
-            LogInformation(callSite, "Service action cancelled");
+            TryLog(LogLevel.Information, callSite, null, "Service action cancelled");
             throw;
         }
         catch (Exception exception)
         {
-            LogError(callSite, exception, "Service action failed");
+            TryLog(LogLevel.Error, callSite, exception, "Service action failed");
             throw;
         }
         finally

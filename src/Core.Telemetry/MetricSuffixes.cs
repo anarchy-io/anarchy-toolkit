@@ -9,6 +9,9 @@ public static class MetricSuffixes
     /// <summary>Duration of an operation, in seconds: <c>execution_time</c>.</summary>
     public const string ExecutionTime = "execution_time";
 
+    /// <summary>JIT compilation time spent in the process during an operation, in seconds: <c>jit_time</c>.</summary>
+    public const string JitTime = "jit_time";
+
     /// <summary>Number of executions of an operation: <c>execution_count</c>.</summary>
     public const string ExecutionCount = "execution_count";
 
@@ -32,4 +35,16 @@ public static class MetricSuffixes
 
     /// <summary>Items no handler was found for: <c>no_handlers</c>.</summary>
     public const string NoHandlers = "no_handlers";
+
+    /// <summary>Duration of a query alone, without acquiring its connection, in seconds: <c>query_time</c>.</summary>
+    public const string QueryTime = "query_time";
+
+    /// <summary>Retries of an operation: <c>retry</c>.</summary>
+    public const string Retry = "retry";
+
+    /// <summary>Connections requested from a pool: <c>connect</c>.</summary>
+    public const string Connect = "connect";
+
+    /// <summary>Connections given back to a pool: <c>release</c>.</summary>
+    public const string Release = "release";
 }

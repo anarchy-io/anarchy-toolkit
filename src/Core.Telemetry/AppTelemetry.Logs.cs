@@ -103,4 +103,20 @@ public sealed partial class AppTelemetry
         Log(LogLevel.Critical, callSite, exception, messageTemplate, args);
 
     #endregion
+
+    #region TryLog
+
+    private void TryLog(LogLevel level, CallSite callSite, Exception? exception, string messageTemplate, params object?[] args)
+    {
+        try
+        {
+            Log(level, callSite, exception, messageTemplate, args);
+        }
+        catch
+        {
+            // Logging is failing too; the caller's outcome still wins.
+        }
+    }
+
+    #endregion
 }

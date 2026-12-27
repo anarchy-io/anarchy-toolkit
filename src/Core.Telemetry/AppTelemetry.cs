@@ -17,6 +17,8 @@ namespace Anarchy.Toolkit.Core.Telemetry;
 /// (<see cref="Log(LogLevel, CallSite, EventId, Exception?, string, object?[])"/>) and, where the count matters,
 /// counted with <see cref="IncrementCounter(CallSite, string, long, KeyValuePair{string, object?}[])"/>. Routing them
 /// to a vendor's event API is a logging provider's or recorder's job.</para>
+/// <para>Recording a metric never throws: a failure of the <see cref="IMetricRecorder"/> is logged as a warning.
+/// Calls made directly on <see cref="Metrics"/> are not protected.</para>
 /// <para>Nothing is disposed here: the primitives belong to whoever created them.</para>
 /// </remarks>
 /// <param name="core">The logger and metric recorder.</param>

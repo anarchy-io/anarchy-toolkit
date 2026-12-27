@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Testing.Telemetry;
+using Anarchy.Toolkit.Testing.Telemetry.Exceptions;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -263,6 +264,82 @@ public class AppTelemetryTest
         telemetry.Metrics.Should().BeSameAs(NullMetricRecorder.Instance);
     }
 
+    [Fact]
+    public void Metrics_WhenTheRecorderThrows_LogOneWarningPerCallAndReturn()
+    {
+        using var capture = new TestTelemetry();
+        var recorder = new ThrowingMetricRecorder();
+        var telemetry = new AppTelemetry(new CoreTelemetry(capture.Core.Logger, recorder));
+        var callSite = new CallSite("Orders", "Load");
+
+        telemetry.IncrementCounter("orders");
+        telemetry.IncrementCounter(callSite, "orders");
+        telemetry.RecordGauge("depth", 1);
+        telemetry.RecordGauge(callSite, "depth", 1);
+        telemetry.RecordHistogram("size", 1);
+        telemetry.RecordHistogram(callSite, "size", 1);
+        telemetry.RecordDuration("time", TimeSpan.Zero);
+        telemetry.RecordDuration(callSite, TimeSpan.Zero);
+        telemetry.StartTimer("timer").Dispose();
+        telemetry.StartTimer(callSite).Dispose();
+
+        recorder.Attempts.Should().Be(10);
+        capture.Logs.Should().HaveCount(10).And.OnlyContain(log =>
+            log.Level == LogLevel.Warning && log.Exception is MetricRecordingException);
+        capture.Logs[0].Properties.Should().Contain("MetricName", "orders");
+        capture.Logs[1].Properties.Should().Contain("MetricName", "orders.load.orders");
+    }
+
+    [Fact]
+    public void Metrics_WhenTheRecorderAndTheLoggerThrow_Return()
+    {
+        var telemetry = new AppTelemetry(new CoreTelemetry(new ThrowingLogger(), new ThrowingMetricRecorder()));
+
+        var record = () => telemetry.IncrementCounter("orders");
+
+        record.Should().NotThrow();
+    }
+
+    [Fact]
+    public void MetricTimer_CreatedFromAFailingRecorder_DoesNotThrowWhenDisposed()
+    {
+        var recorder = new ThrowingMetricRecorder();
+        var timer = new MetricTimer(recorder, "timer", []);
+
+        var dispose = timer.Dispose;
+
+        dispose.Should().NotThrow();
+        recorder.Attempts.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task MonitoredActionAsync_WhenTheRecorderThrows_ReturnsTheResult()
+    {
+        using var capture = new TestTelemetry();
+        var telemetry = new AppTelemetry(new CoreTelemetry(capture.Core.Logger, new ThrowingMetricRecorder()));
+
+        var result = await telemetry.MonitoredActionAsync(new CallSite("Orders", "Load"), () => Task.FromResult(42),
+            TestContext.Current.CancellationToken);
+
+        result.Should().Be(42);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MonitoredActionAsync_WhenTelemetryAndTheActionThrow_RethrowsTheActionsException(bool loggerThrows)
+    {
+        using var capture = new TestTelemetry();
+        var logger = loggerThrows ? new ThrowingLogger() : capture.Core.Logger;
+        var telemetry = new AppTelemetry(new CoreTelemetry(logger, new ThrowingMetricRecorder()));
+        var failure = new InvalidOperationException("boom");
+
+        var act = () => telemetry.MonitoredActionAsync(new CallSite("Orders", "Load"), () => Task.FromException<int>(failure),
+            TestContext.Current.CancellationToken);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
+    }
+
     private static MeterListener Listen(Meter meter, out List<(string Name, double Value, string? Unit)> measurements)
     {
         var captured = new List<(string Name, double Value, string? Unit)>();
@@ -296,5 +373,13 @@ public class AppTelemetryTest
         public bool Disposed { get; private set; }
         public ILogger CreateLogger(string categoryName) => NullLogger.Instance;
         public void Dispose() => Disposed = true;
+    }
+
+    private sealed class ThrowingLogger : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+                                Func<TState, Exception?, string> formatter) => throw new NotSupportedException("no logger");
     }
 }
