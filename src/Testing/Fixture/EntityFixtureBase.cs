@@ -60,7 +60,8 @@ public interface IEntityFixture<T>
 /// <remarks>
 /// <para>
 /// Overrides are applied by trying, in order: creating a new instance with a parameterless constructor and copying
-/// properties; invoking the public constructors (most parameters first) matching parameter names case-insensitively;
+/// properties; invoking the public constructors (most parameters first) matching parameter names case-insensitively,
+/// except those with a by-ref-like (such as <see cref="ReadOnlySpan{T}"/>) or pointer parameter;
 /// and finally setting properties (or auto-property backing fields) on the default instance. If everything fails, the
 /// unmodified default instance is returned: errors are swallowed, so a misspelled property name silently has no effect.
 /// </para>
@@ -216,9 +217,15 @@ public abstract class EntityFixtureBase<T> : IEntityFixture<T>
         return defaultObject;
     }
 
-    private static T? BuildViaConstructor(T defaultObject, object inputObject, bool overrideWithNulls)
+    /// <summary>Called when a constructor fails, before the next one is tried; writes the failure to the console.</summary>
+    /// <param name="failure">The failure, whose message names the constructor.</param>
+    protected virtual void OnConstructorFailed(FixtureConstructorException failure) => Console.WriteLine(failure.Message);
+
+    private T? BuildViaConstructor(T defaultObject, object inputObject, bool overrideWithNulls)
     {
-        foreach (var ctor in typeof(T).GetConstructors().OrderByDescending(c => c.GetParameters().Length))
+        foreach (var ctor in typeof(T).GetConstructors()
+                     .Where(IsInvocable)
+                     .OrderByDescending(c => c.GetParameters().Length))
         {
             try
             {
@@ -231,11 +238,21 @@ public abstract class EntityFixtureBase<T> : IEntityFixture<T>
             }
             catch (Exception exception)
             {
-                Console.WriteLine("Failed to build entity fixture: {0}", exception);
+                OnConstructorFailed(new FixtureConstructorException(ctor,
+                    exception is TargetInvocationException { InnerException: { } cause } ? cause : exception));
             }
         }
 
         return default;
+    }
+
+    // Reflection cannot box the arguments of ref struct and pointer parameters.
+    private static bool IsInvocable(ConstructorInfo ctor)
+    {
+        return ctor.GetParameters().All(param => {
+            var type = param.ParameterType.IsByRef ? param.ParameterType.GetElementType()! : param.ParameterType;
+            return !type.IsByRefLike && !type.IsPointer && !type.IsFunctionPointer;
+        });
     }
 
     private static object? GetConstructorArgument(ParameterInfo ctorParam, T defaultObject, object inputObject,
