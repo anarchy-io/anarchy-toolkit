@@ -30,9 +30,10 @@ environments) and `AddApplicationContext()` (from `ModuleTelemetry`).
 2. `ConfigureWebCustomServices(services)` (your hook)
 3. `DiFactory.AddDefaults`
 4. `AddToolkitExceptionHandling()`: the `IExceptionResponseMapper` and `ExceptionHandlingOptions`
-5. `AddCompressionProviders()`
-6. `AddToolkitControllers()`, `.AddToolkitNewtonsoft()`, `.AddToolkitJsonOptions()`
-7. `ConfigureFrameworkServices(services, mvcBuilder)` (your hook)
+5. `AddToolkitRequestLogging()`: the state behind the request logging's `cold_start` tag
+6. `AddCompressionProviders()`
+7. `AddToolkitControllers()`, `.AddToolkitNewtonsoft()`, `.AddToolkitJsonOptions()`
+8. `ConfigureFrameworkServices(services, mvcBuilder)` (your hook)
 
 `RestApiWebAppStartupBase` adds `AddToolkitAuthentication(AppSettings, Environment)` in step 2 when the settings
 implement `IAuthServiceAppSettings`.

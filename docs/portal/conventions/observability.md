@@ -99,7 +99,12 @@ When recording metrics with custom suffixes, use the constants on `MetricSuffixe
 - `MetricSuffixes.FailedAction` = `"failed.action"`: failed action attempts
 - `MetricSuffixes.HealthPing` = `"health.ping"`: worker health checks
 - `MetricSuffixes.Heartbeat` = `"heartbeat"`: heartbeats (used by `HeartbeatWorker`)
+- `MetricSuffixes.JitTime` = `"jit_time"`: JIT compilation time of cold requests (used by `LoggingMiddleware`)
 - `MetricSuffixes.NoHandlers` = `"no_handlers"`: no event handler matched (used by the event pipeline)
+- `MetricSuffixes.QueryTime` = `"query_time"`: time spent in a database callback, without acquiring the connection
+- `MetricSuffixes.Retry` = `"retry"`: retried attempts
+- `MetricSuffixes.Connect` = `"connect"`: connections handed out by a pool
+- `MetricSuffixes.Release` = `"release"`: connections given back to a pool
 
 Other suffixes (for example `duplicated_update`) are plain `snake_case` strings next to the code that records them.
 

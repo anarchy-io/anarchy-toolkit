@@ -172,6 +172,10 @@ public interface IUserController : IToolkitController
 
 Unhandled exceptions are translated centrally by the toolkit's `ExceptionMiddleware` through the registered `IExceptionResponseMapper`: by default `InvalidOperationException` and `JsonException` become `400 Bad Request`, everything else becomes `500`, with an exception report body locally and a redacted one (final type and a generic message) elsewhere; `ExceptionHandlingOptions` switches to RFC 9457 problem details. Expected outcomes such as "not found" are part of the contract, so return them explicitly from the controller (`NotFound()`) instead of relying on the middleware. Endpoints that must handle exceptions themselves can opt out with `[IgnoreExceptionHandling]`.
 
+### What validation logs contain
+
+`BadRequestIfInvalid(input, telemetry)` logs a `ModelStateValidationException` listing the validation messages of each key and the received model. Collection properties are printed only as `<redacted collection, N item(s)>`. Scalar properties, strings included, and the per-key messages are still printed as received, so do not pass an input whose scalar properties hold secrets or personal data, and do not repeat such values in validation messages.
+
 ## Controller example
 
 ```csharp

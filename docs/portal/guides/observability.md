@@ -77,6 +77,10 @@ The log line is prefixed `[UserMapper → Map]`; the metric is named `user_mappe
 
 The toolkit's logger category and meter share one name, exposed as `CoreTelemetry.InstrumentationName` (`Anarchy.Toolkit.Telemetry`). Durations are recorded in seconds.
 
+### A failing metric sink never breaks business flow
+
+`AppTelemetry` catches whatever the `IMetricRecorder` throws, logs one warning per failed call (`Failed to record the metric {MetricName}`) and returns; if the logger fails too, the failure is discarded. This covers counters, gauges, histograms, durations, timers and `MonitoredActionAsync`, so a metric recorded in a `finally` block never replaces the exception in flight. It also means that a mistake such as using one metric name for two instrument kinds shows up as a warning, not as an exception. Calls made directly on `AppTelemetry.Metrics` or an injected `IMetricRecorder` are not protected.
+
 ### Registration, precedence and ownership
 
 `AddCoreTelemetry()` registers `IMetricRecorder`, `ICoreTelemetry` and `AppTelemetry` with `TryAdd`, then calls `AddLogging()` and `AddMetrics()`, which only fill in what is missing:
@@ -239,7 +243,7 @@ protected override void RegisterCoreTelemetry(IServiceCollection services, IConf
 }
 ```
 
-Nothing in the toolkit calls `FlushAsync` for you, not even the Lambda entry points: call it at the end of a Lambda invocation or before a short-lived process exits, on `AppTelemetry.Metrics` (see the [StatsD README](../packages/Infrastructure.Telemetry.StatsD/README.md)). The provider also flushes when the container is disposed.
+The toolkit's Lambda entry points flush after every invocation and its hosts when they stop, through `services.FlushMetricsAsync()`. Call that yourself before any other short-lived process exits (see the [StatsD README](../packages/Infrastructure.Telemetry.StatsD/README.md)). The provider also flushes when the container is disposed.
 
 ## Metrics the toolkit emits
 
@@ -247,9 +251,14 @@ Every name below is built by `AppTelemetry` from the call site (`{class}.{method
 
 | Source | Metric | Tags |
 |---|---|---|
-| Database policies (`Infrastructure.Persistence.Db.*`) | `<policy_class>.execute_async.execution_time`, for example `postgres_resilience_db_policy.execute_async.execution_time` | `success`, `operation_name` (see [Query duration metric](database-providers.md#query-duration-metric)) |
+| Database policies (`Infrastructure.Persistence.Db.*`) | `<policy_class>.execute_async.execution_time`, for example `postgres_resilience_db_policy.execute_async.execution_time` | `success`, `operation_name` (see [Database metrics](database-providers.md#database-metrics)) |
+| Database policies, callback only | `<policy_class>.execute_async.query_time` | `success`, `operation_name`, `pool` |
+| Database retries | `db_async_retry_policy_builder.on_retry.retry` (one name for every provider) | `attempt` (1 to 5; 5 also counts later attempts), `pool` |
+| Database connection pools | `<pool_class>.connect_async.connect`, for example `postgres_connection_pool.connect_async.connect` | `source` (`pooled`, `reopened`, `new`), `success`, `pool` |
+| Database connection pools | `<pool_class>.release_async.release` | `result` (`returned`, `disposed`), `pool` |
 | HTTP repositories (`HttpRepositoryBase`) | `<repository_class>.<method>.execution_time` and `.execution_count`, per call through `MonitoredActionAsync` | `success` (and `cancelled` when the caller cancelled); a non-success HTTP status still counts as `success=true` |
-| Web requests (`LoggingMiddleware`) | `logging_middleware.invoke_async.execution_time` | `success` (2xx), `status_code`, `controller`, `controller_action`, `request_method` |
+| Web requests (`LoggingMiddleware`) | `logging_middleware.invoke_async.execution_time` | `success` (2xx), `status_code`, `controller`, `controller_action`, `request_method` (a standard method or `OTHER`), `cold_start` (`true` for the first request to each action) |
+| Web requests, cold only (`LoggingMiddleware`) | `logging_middleware.invoke_async.jit_time` | `controller`, `controller_action` |
 | Health endpoints (web hosts) | `health_endpoints_middleware.invoke_async.execution_time` | `success` |
 | Workers (`MonitoredWorkerBase`) | `<worker_class>.loop_interval_async.health.ping` per iteration; `failed` and `failed.action` counters, named after the failing call site | `success` |
 | Heartbeat (`AddHeartbeat`) | `heartbeat_worker.run_iteration_async.heartbeat` | `success` |
@@ -258,6 +267,8 @@ Every name below is built by `AppTelemetry` from the call site (`{class}.{method
 | Kafka publisher | `kafka_message_broker_publisher.<method>.execution_time` and `.execution_count` | `success` |
 | Domain events (`DomainEventProcessorBase`) | `<processor_class>.<method>.no_handlers` and `.empty_state_after_handler_bus` | `success` |
 | Snapshot caches (`Infrastructure.Caching`) | `hybrid_snapshot_cache.get_async.hit` / `.miss`, `hybrid_snapshot_cache.set_async.write` | `type` (the cached type's name) |
+
+The database `pool` tag is `writer` or `reader`, and absent for a pool or policy created without a key.
 
 Assert on them in tests with `TestTelemetry` rather than relying on this table for exact class names, which follow your own types where you derive from a toolkit base.
 
@@ -315,6 +326,20 @@ await sut.CreateAsync(user, TestContext.Current.CancellationToken);
 
 FixtureTelemetry.Logs.Should().Contain(log => log.Message.Contains("Created user"));
 FixtureTelemetry.Metrics.CounterTotal("user_service.create_async.execution_count").Should().Be(1);
+```
+
+Each recorded metric keeps its full tag set. `Series(name, tags)` returns the records that carry all the given tags, which proves that the tags occur together on one record rather than on two different ones:
+
+```csharp
+FixtureTelemetry.Metrics
+    .Series("user_service.create_async.execution_count", new("success", true), new("region", "eu"))
+    .Should().ContainSingle();
+```
+
+To prove that code survives a failing metric sink, give it a `ThrowingMetricRecorder`, which throws on every operation or only on the `MetricKind`s passed to it:
+
+```csharp
+var telemetry = new AppTelemetry(new CoreTelemetry(FixtureTelemetry.Core.Logger, new ThrowingMetricRecorder()));
 ```
 
 `services.AddTestTelemetry(FixtureTelemetry)` routes a container's telemetry to the same capture. Avoid asserting incidental logs or metrics in ordinary business-rule tests; assert the business result first. See [Testing Conventions](../conventions/testing.md).
