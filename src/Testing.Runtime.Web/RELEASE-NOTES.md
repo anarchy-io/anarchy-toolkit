@@ -1,5 +1,28 @@
 ## Releases
 
+### 3.5.0
+
+- chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies
+  > Moves AWSSDK.Core, KeyManagementService, SQS, SecretsManager and SimpleNotificationService to their latest 4.1.10x builds, the IdentityModel token packages to 8.26.0 and MySqlConnector to 3.1.0.
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- feat(Testing): Add a throwing metric recorder and series lookup, and skip uninvocable fixture constructors
+  > `ThrowingMetricRecorder` proves that a failing metric sink does not break business flow, and `InMemoryMetricRecorder.Series` finds the records carrying a set of tags.
+  >
+  > `EntityFixtureBase` skips constructors with ref struct or pointer parameters, which reflection cannot invoke, and names the constructor that failed.
+- fix(Core.Telemetry): Keep metric failures out of the business flow
+  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
+- feat(Runtime): Run process snapshot participants in order
+  > `RunBeforeSnapshotAsync` and `RunAfterRestoreAsync` are the building blocks for hosts that support snapshots; a failing participant is logged and does not stop the others.
+- fix(Runtime.Web): Keep collection items out of validation logs
+  > `ModelStateValidationException` prints every collection as its number of items, so list contents no longer reach the logs. It also no longer throws when the invalid model is itself a list or a string, which turned a bad request into a server error.
+- feat(Runtime.Web): Measure failed and cold requests, and log route patterns
+  > Requests that throw are now measured, tagged 500 unless the response had started; request methods are bounded; and the first request to each action is tagged `cold_start` and records `jit_time`.
+  >
+  > The finish log carries the matched route pattern instead of the requested path, which can hold identifiers or secrets: its property is now `Route` instead of `Path`, so update log queries that use it.
+- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
+  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
+
 ### 3.4.1
 
 - chore(build): Keep NuGet advisories as warnings in this repository

@@ -1,5 +1,22 @@
 ## Releases
 
+### 2.3.0
+
+- chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies
+  > Moves AWSSDK.Core, KeyManagementService, SQS, SecretsManager and SimpleNotificationService to their latest 4.1.10x builds, the IdentityModel token packages to 8.26.0 and MySqlConnector to 3.1.0.
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- fix(Core.Telemetry): Keep metric failures out of the business flow
+  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
+- feat(Runtime): Run process snapshot participants in order
+  > `RunBeforeSnapshotAsync` and `RunAfterRestoreAsync` are the building blocks for hosts that support snapshots; a failing participant is logged and does not stop the others.
+- feat(Runtime.Aws): Add an SQS entry point with partial batch failure and SnapStart hooks
+  > `SqsLambdaJobEntryPointBase` handles each message in its correlation scope and reports only the failed ones; `NonRetryableMessageException` acknowledges a message that can never succeed. The event source mapping must enable ReportBatchItemFailures. FIFO order is not preserved after a failure unless the batch size is 1.
+  >
+  > `LambdaJobEntryPointBase` registers the SnapStart hooks that run the process snapshot participants. The package now references Infrastructure.Messaging.Aws.
+- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
+  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
+
 ### 2.2.5
 
 - chore(deps): Upgrade the AWS SDK and MSAL dependencies
