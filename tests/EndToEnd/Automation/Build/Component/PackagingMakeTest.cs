@@ -72,8 +72,10 @@ public class PackagingMakeTest
         AssertNoUnknownTarget(result);
     }
 
-    [Fact]
-    public void ReleaseBump_PassesExplicitEmptyExemptionInsteadOfOmittingIt()
+    [Theory]
+    [InlineData("RELEASE_EXEMPT=")]
+    [InlineData("RELEASE_EXEMPT=  ")]
+    public void ReleaseBump_TreatsBlankExemptionAsNone(string exemption)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -82,12 +84,20 @@ public class PackagingMakeTest
 
         using var fixture = new MakeFixture();
 
-        var result = fixture.Run("RELEASE_PLAN=Automation=major", "RELEASE_EXEMPT=");
+        var planned = fixture.Run("RELEASE_PLAN=Automation=major", exemption);
 
-        result.ExitCode.Should().NotBe(0);
-        result.Arguments.Should().Equal("GeneratePlannedRelease", "--ReleasePlan", "Automation=major", "--ReleaseExempt", "");
-        result.Error.Should().Contain("empty release exemption");
-        AssertNoUnknownTarget(result);
+        planned.ExitCode.Should().Be(0, planned.Output + planned.Error);
+        planned.Arguments.Should().Equal("GeneratePlannedRelease", "--ReleasePlan", "Automation=major");
+
+        var single = fixture.Run("RELEASE_PROJECT=Automation", "RELEASE_BUMP=patch", exemption);
+
+        single.ExitCode.Should().Be(0, single.Output + single.Error);
+        single.Arguments.Should().Equal("GenerateLocalRelease", "--ReleaseProject", "Automation", "--ReleaseBump", "patch");
+
+        var validation = fixture.RunTarget("validate_release", "RELEASE_BASE=v1", exemption);
+
+        validation.ExitCode.Should().Be(0, validation.Output + validation.Error);
+        validation.Arguments.Should().Equal("ValidateLocalRelease", "--ReleaseBase", "v1");
     }
 
     [Theory]
@@ -179,25 +189,19 @@ public class PackagingMakeTest
             Directory.CreateDirectory(_root);
             BoilerplateTasks.Create(_root, null, new BoilerplateOptions { Items = "Makefile,scripts" });
             _log = Path.Combine(_root, "arguments");
-            // The fake records exact argument boundaries and simulates rejection of conflicting options and empty exemptions.
+            // The fake records exact argument boundaries and simulates rejection of conflicting options.
             // It never invokes the build or edits a project. The real target's validation is covered separately.
             File.WriteAllText(Path.Combine(_root, "scripts", "build.anarchy.sh"), """
                 #!/usr/bin/env bash
                 printf '%s\0' "$@" > "$MAKE_TEST_LOG"
                 if [[ "${1:-}" == GeneratePlannedRelease ]]; then
-                    previous=''
                     for arg in "$@"; do
-                        if [[ "$previous" == --ReleaseExempt && -z "$arg" ]]; then
-                            printf '%s\n' 'empty release exemption' >&2
-                            exit 64
-                        fi
                         case "$arg" in
                             --ReleaseProject|--ReleaseBump)
                                 printf '%s\n' 'conflicting release options' >&2
                                 exit 64
                                 ;;
                         esac
-                        previous="$arg"
                     done
                 fi
                 """);

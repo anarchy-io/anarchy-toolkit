@@ -66,6 +66,10 @@ public partial class BoilerplateTest
                 .Should()
                 .Contain("<ShowGitHooks>\n<--HookType>\n<pre-push>");
 
+            RunMake("readme_map_sync", "DRY_RUN=true")
+                .Should()
+                .Contain("<SyncReadmeMap>\n<--BoilerplateDryRun>\n<true>");
+
             RunMake("git_hooks_disable")
                 .Should()
                 .Contain("<DisableGitHook>\n<--HookType>\n<pre-commit>");

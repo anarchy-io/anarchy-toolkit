@@ -63,6 +63,7 @@ public class TargetGraphTest
                                                 SetAnarchyPreference||1|0|2
                                                 ShowGitHooks||1|0|0
                                                 SyncBoilerplate||1|0|0
+                                                SyncReadmeMap||1|0|0
                                                 TestAll|TestUnit,TestIntegration,TestEndToEnd|0|0|0
                                                 TestEndToEnd|Compile|1|0|0
                                                 TestEndToEndWithMockServer|Compile|1|0|0
@@ -300,6 +301,7 @@ public class TargetGraphTest
         var build = root.Build();
         build.ReleaseProject = "Core";
         build.ReleaseBump = "minor";
+        build.ReleaseExempt = " ";
         CreateTargets(build)
             .Single(t => t.Name == "GenerateLocalRelease")
             .Actions.Single()();

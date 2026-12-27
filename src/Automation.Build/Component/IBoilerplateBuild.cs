@@ -49,10 +49,11 @@ public interface IBoilerplateBuild : IAutomationPreferencesBuild
     bool ApendExisting => TryGetValue<bool?>(() => ApendExisting) ?? false;
 
     /// <summary>
-    /// Whether <see cref="SetupBoilerplate"/> only reports what it would do (<c>--boilerplate-dry-run</c>).
+    /// Whether <see cref="SetupBoilerplate"/>, <see cref="SyncBoilerplate"/> and <see cref="SyncReadmeMap"/> only report
+    /// what they would do (<c>--boilerplate-dry-run</c>).
     /// Defaults to <see langword="false"/>.
     /// </summary>
-    [Parameter("Only report what SetupBoilerplate would create, keep, update or refuse, without writing")]
+    [Parameter("Only report what SetupBoilerplate, SyncBoilerplate or SyncReadmeMap would change, without writing")]
     bool BoilerplateDryRun => TryGetValue<bool?>(() => BoilerplateDryRun) ?? false;
 
     /// <summary>
@@ -113,4 +114,14 @@ public interface IBoilerplateBuild : IAutomationPreferencesBuild
     Target SyncBoilerplate => d => d
         .Description("Adopts the newest packaged boilerplate: syncs the anarchy-toolkit blocks and adds missing files")
         .Executes(() => { BoilerplateTasks.Sync(RootDirectory, BoilerplateItems, BoilerplateDryRun); });
+
+    /// <summary>
+    /// Regenerates the list of project READMEs in the root <c>README.md</c>, for projects added by hand rather than
+    /// scaffolded. Only the content between the <c>anarchy-toolkit readmes</c> markers is rewritten; a README without
+    /// them is left untouched. With <see cref="BoilerplateDryRun"/>, only the outcome and its diff are shown.
+    /// See <see cref="Tasks.BoilerplateTasks.SyncReadmeMap"/>.
+    /// </summary>
+    Target SyncReadmeMap => d => d
+        .Description("Regenerates the project map between the markers of the root README.md")
+        .Executes(() => { BoilerplateTasks.SyncReadmeMap(RootDirectory, BoilerplateDryRun); });
 }
