@@ -18,6 +18,23 @@ public sealed class InMemoryMetricRecorder(IMetricRecorder? inner = null) : IMet
     /// <returns>The matching metrics, in order.</returns>
     public IReadOnlyList<RecordedMetric> Named(string name) => [.. _metrics.Where(metric => metric.Name == name)];
 
+    /// <summary>The metrics recorded with the given name whose tags contain all of the given ones.</summary>
+    /// <remarks>
+    /// Every record keeps its full tag set, so this finds tags that occur together on one record; a record may carry
+    /// further tags. Values are compared as in <see cref="RecordedMetric.HasTag"/>.
+    /// </remarks>
+    /// <param name="name">The metric name.</param>
+    /// <param name="tags">The tags a record must carry; without any, the result equals <see cref="Named"/>.</param>
+    /// <returns>The matching metrics, in order.</returns>
+    /// <example>
+    /// <code language="csharp">
+    /// recorder.Series("order_service.load_async.execution_count", new("success", true), new("region", "eu"))
+    ///     .Should().ContainSingle();
+    /// </code>
+    /// </example>
+    public IReadOnlyList<RecordedMetric> Series(string name, params KeyValuePair<string, object?>[] tags) =>
+        [.. _metrics.Where(metric => metric.Name == name && tags.All(tag => metric.HasTag(tag.Key, tag.Value)))];
+
     /// <summary>The sum of the counter's increments.</summary>
     /// <param name="name">The counter name.</param>
     /// <returns>The total; zero when it was never incremented.</returns>
