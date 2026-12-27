@@ -28,6 +28,10 @@ counter, gauge, histogram and duration; there is no timer type. `RecordHistogram
 the caller's unit; `RecordDuration`, `StartTimer` and `MonitoredActionAsync` record seconds with the default recorder.
 See [decorating the recorder](https://anarchy-io.github.io/anarchy-toolkit/guides/observability.html#decorating-the-recorder).
 
+**A failing metric sink never breaks business flow.** `AppTelemetry` catches whatever the recorder throws, logs one
+warning per failed call and returns, also in timers and `MonitoredActionAsync`, so a metric recorded in a `finally`
+block never hides the exception in flight. Calls made directly on `AppTelemetry.Metrics` are not protected.
+
 `IFlushableMetricRecorder` is an optional capability, not a requirement on every recorder. Inspect the active
 `AppTelemetry.Metrics` instance for it; a decorator can implement the capability and forward to its wrapped recorder.
 Flush and cancellation guarantees depend on the implementation, and flushing does not guarantee backend delivery.
