@@ -71,7 +71,12 @@ public sealed class TransferService(
 
 With a single provider, resolution is unchanged.
 
-## Query duration metric
+## Database metrics
+
+The metrics below are recorded through `AppTelemetry`, for PostgreSQL, Oracle and MySQL alike; no separate timing
+package is needed.
+
+### Query duration metric
 
 Every storage policy execution records a histogram named `<policy_class>.execute_async.execution_time` (for example
 `postgres_resilience_db_policy.execute_async.execution_time`), in seconds, through `AppTelemetry`. The timer starts
@@ -81,7 +86,37 @@ before the connection is acquired. Tags:
 - `operation_name`: the name passed to `ExecuteAsync`; the repository bases pass the SQL file name. When no name is
   passed on a call made through the policy class, the calling member's name is used.
 
-This is the per-query timing for PostgreSQL, Oracle and MySQL alike; no separate timing package is needed.
+### Query time, retries and pool use
+
+| Metric | Kind | Tags |
+|---|---|---|
+| `<policy_class>.execute_async.query_time` | duration, in seconds | `success`, `operation_name`, `pool` |
+| `db_async_retry_policy_builder.on_retry.retry` | counter | `attempt`, `pool` |
+| `<pool_class>.connect_async.connect` | counter | `source`, `success`, `pool` |
+| `<pool_class>.release_async.release` | counter | `result`, `pool` |
+
+- `query_time` is the time spent in the callback alone. It excludes acquiring and releasing the connection and the
+  delays between retries; when a call is retried, its attempts are added up in one sample. Nothing is recorded when the
+  callback never ran. The difference with `execution_time` is mostly connection acquisition and back-off.
+- `attempt` is the retry number, from 1 to 5; 5 also counts every later attempt, which keeps the tag low-cardinality.
+  The metric has one name for every provider.
+- `source` is `pooled` (an idle connection was reused), `reopened` (an idle connection had been closed and was opened
+  again) or `new`. `success` is `false` when the connection could not be opened or prepared; it is then disposed and
+  the original exception propagates.
+- `result` is `returned` (kept for reuse) or `disposed` (the connection was closed, or the pool was disposed).
+  A connection the unit of work discards after a failed transaction does not go through the pool and is not counted.
+- `pool` is `writer` or `reader`: the key under which the provider module registered the policy or pool. Inside a unit
+  of work it still names the policy's key, although the query runs on the session's writer connection. The tag is
+  absent for a pool or policy created without a key; pass one as the last constructor argument to add it.
+
+These counters describe the toolkit's own pool, on top of the driver's: a `new` connection may still reuse a physical
+one from the driver's pool.
+
+## Process snapshots
+
+The provider modules clear their pools, and the driver's own, before a process snapshot and after a restore (AWS Lambda
+SnapStart), so no frozen connection is reused. A custom provider module calls
+`services.AddConnectionPoolSnapshotParticipant<TConnection>()` and overrides `ClearDriverPool` in its pool.
 
 ## Provider notes
 
@@ -95,7 +130,7 @@ A new provider only adds a thin adapter, mirroring the existing provider project
 
 1. **`Infrastructure.Persistence.Db.<Provider>`**:
    - a dialect implementing `IDbDialect`: `Name`, `IsNoData` and `IsUniqueViolation`, plus overrides of the ANSI defaults that differ (`IsServerError`, `IsTransient`, the savepoint SQL, `ToBatchParameters`, `HealthCheckSql`, `TruncateTableSql`). Return `null` from `SavepointReleaseSql` when the provider has no `RELEASE SAVEPOINT`;
-   - a connection string (`DbConnectionStringBase<TOptions>`) and a pool (`DbConnectionPoolBase<TConnection>.CreateConnection`);
+   - a connection string (`DbConnectionStringBase<TOptions>`) and a pool (`DbConnectionPoolBase<TConnection>.CreateConnection`), with a constructor that forwards the telemetry and the pool key to the base;
    - one-line unit-of-work, policy, retry-builder and repository-base subclasses closing the generics over the provider's connection and dialect;
    - a `Module<Provider>` under `DependencyInjection/Module/`.
 2. **Health, in the same project**: reader and writer subclasses of `DbHealthReportBase`, an `Add<Provider>HealthReports()` extension and a `Module<Provider>HealthReport`.

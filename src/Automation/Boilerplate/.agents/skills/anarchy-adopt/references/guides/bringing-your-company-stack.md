@@ -111,7 +111,7 @@ A [preset](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-prefer
 
 Neither has any effect when absent. Existing solutions receive the Makefile include through `make boilerplate_sync`.
 
-To replace a packaged file instead, such as `scripts/console/banner.sh`, list it with `"overwrite": true` (`{ "source": "banner.sh", "target": "scripts/console/banner.sh", "overwrite": true }`). Bootstrap replaces the toolkit's copy, and `make boilerplate_sync` and `anarchy-toolkit upgrade` keep the preset's version.
+To replace a packaged file instead, such as `scripts/console/banner.sh`, list it with `"overwrite": true` (`{ "source": "banner.sh", "target": "scripts/console/banner.sh", "overwrite": true }`). Bootstrap replaces the toolkit's copy, and `make boilerplate_sync` and `anarchy-toolkit upgrade` keep the preset's version. Packaged files that only the replaced file uses are left out too: replacing `banner.sh` means bootstrap and sync do not create `banner-compact.sh` and `banner-wide.sh` (existing copies keep syncing, and nothing is deleted). Earlier toolkit versions created them unless `preserve` listed them.
 
 To keep other packaged files as the solution has them, list them in the manifest's `preserve`: bootstrap adds them to the solution's `boilerplate.preserve` preference unless they are already there.
 
