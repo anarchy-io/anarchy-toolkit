@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Core.Persistence.Abstractions.Entity.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Infrastructure.Persistence.Db.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Service.Storage.Database.Mysql;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
@@ -68,6 +69,7 @@ public sealed class ModuleMysql(
 
         RegisterInstance(services, DataStorageInstanceType.Writer);
         RegisterInstance(services, DataStorageInstanceType.Reader);
+        services.AddConnectionPoolSnapshotParticipant<MySqlConnection>();
 
         return services;
     }
@@ -77,12 +79,17 @@ public sealed class ModuleMysql(
         var key = instanceType.ToDescription();
 
         services.TryAddKeyedSingleton<IDbConnectionPool<MySqlConnection>>(key,
-            (sp, _) => new MysqlConnectionPool(instanceType, sp.GetRequiredService<MysqlConnectionString>()));
+            (sp, _) => new MysqlConnectionPool(
+                instanceType,
+                sp.GetRequiredService<MysqlConnectionString>(),
+                sp.GetService<AppTelemetry>(),
+                key));
         services.TryAddKeyedSingleton<IStoragePolicy<MySqlConnection>>(key,
             (sp, _) => new MysqlResilienceDbPolicy(
                 sp.GetRequiredService<IAsyncRetryPolicyBuilder<MySqlConnection>>(),
                 sp.GetRequiredKeyedService<IDbConnectionPool<MySqlConnection>>(key),
                 sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>>>(),
-                sp.GetRequiredService<AppTelemetry>()));
+                sp.GetRequiredService<AppTelemetry>(),
+                key));
     }
 }
