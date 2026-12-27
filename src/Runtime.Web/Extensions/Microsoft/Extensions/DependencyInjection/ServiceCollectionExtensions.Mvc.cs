@@ -1,6 +1,8 @@
+using Anarchy.Toolkit.Core.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Infrastructure.Http.Common;
 using Anarchy.Toolkit.Runtime.Web.Presentation.Converter.Json;
 using Anarchy.Toolkit.Runtime.Web.Service.Host.ExceptionHandling;
+using Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -30,6 +32,23 @@ public static partial class ServiceCollectionExtensions
             provider.GetService<IHostEnvironment>()));
 
         return services;
+    }
+
+    /// <summary>
+    /// Registers the state <see cref="LoggingMiddleware"/> shares across the application's pipelines to flag the first
+    /// request to each controller action (<c>cold_start</c>).
+    /// </summary>
+    /// <remarks>
+    /// Called by <c>WebAppStartupBase.ConfigureServices</c>; repeated calls have no effect. Optional: without it, each
+    /// <see cref="LoggingMiddleware"/> keeps its own state.
+    /// </remarks>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection, for chaining.</returns>
+    public static IServiceCollection AddToolkitRequestLogging(this IServiceCollection services)
+    {
+        services.TryAddSingleton(_ => new ColdStartTracker());
+
+        return services.AddProcessSnapshotParticipant(sp => sp.GetRequiredService<ColdStartTracker>());
     }
 
     /// <summary>Adds the MVC controllers.</summary>

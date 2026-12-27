@@ -47,10 +47,19 @@ controllers.
   them to `UseToolkitHostRestApi(environment, onAfterRouting, onBeforeEndpoints)`. Override
   `ConfigureFrameworkServices(services, mvcBuilder)` to add formatters, filters or other MVC services after the
   toolkit's controllers and JSON options.
-- **`LoggingMiddleware`** logs `Finished {Method} request for route {Path} with code {StatusCode}` at Information
-  for every request that reaches it, and records `logging_middleware.invoke_async.execution_time` (seconds) tagged
-  `success` (2xx), `status_code`, `controller`, `controller_action` and `request_method`. Turn it off with
-  `services.Configure<RequestLoggingOptions>(o => o.Enabled = false)`.
+- **`LoggingMiddleware`** logs `Finished {Method} request for route {Route} with code {StatusCode}` at Information
+  for every request that reaches it and does not throw. `{Route}` is the matched route pattern (`orders/{id}`), or
+  `unmatched`; the requested path is never logged by it, since it may carry identifiers or secrets. Turn the middleware
+  off with `services.Configure<RequestLoggingOptions>(o => o.Enabled = false)`. It records:
+  - `logging_middleware.invoke_async.execution_time` (seconds), tagged `success` (2xx), `status_code`, `controller`,
+    `controller_action`, `request_method` (a standard method, or `OTHER`) and `cold_start` (`true` for the first
+    request to each controller action, then `false`; absent when no action matched). A request that throws is
+    recorded too, with `success=false` and status `500`, or the status already sent if the response had started.
+  - `logging_middleware.invoke_async.jit_time` (seconds), for cold requests only, tagged `controller` and
+    `controller_action`: the JIT compilation time spent while the request ran. The runtime measures it for the whole
+    process, so it includes the compilation caused by concurrent requests.
+
+  At most 1024 actions are tracked; any further ones are reported with `cold_start=false`.
 - **`ExceptionMiddleware`** catches unhandled exceptions, logs them and writes the response the registered
   `IExceptionResponseMapper` returns. The default, `DefaultExceptionResponseMapper`, answers `400` for
   `InvalidOperationException` and `JsonException`, otherwise `500` (a `UnitOfWorkSessionException` is unwrapped to its
@@ -89,8 +98,8 @@ or derive from `DefaultExceptionResponseMapper` and override `GetStatusCode`.
 `ResolveContainerPort()` (container). See [Composing Your Own Startup](https://anarchy-io.github.io/anarchy-toolkit/guides/composing-startup.html).
 
 `WebAppStartupBase.ConfigureServices` runs `DiFactory.AddSettings`, `ConfigureWebCustomServices`, `DiFactory.AddDefaults`,
-`AddToolkitExceptionHandling`, `AddCompressionProviders`, `AddToolkitControllers`, `AddToolkitNewtonsoft`,
-`AddToolkitJsonOptions` and `ConfigureFrameworkServices`, each of them public.
+`AddToolkitExceptionHandling`, `AddToolkitRequestLogging`, `AddCompressionProviders`, `AddToolkitControllers`,
+`AddToolkitNewtonsoft`, `AddToolkitJsonOptions` and `ConfigureFrameworkServices`, each of them public.
 
 ## Authentication
 

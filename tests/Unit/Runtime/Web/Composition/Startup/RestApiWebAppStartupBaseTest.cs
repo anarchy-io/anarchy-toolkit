@@ -144,6 +144,21 @@ public sealed class RestApiWebAppStartupBaseTest : IDisposable
     }
 
     [Fact]
+    public async Task Pipeline_RequestLogging_TracksColdStartsInTheRegisteredTracker()
+    {
+        const string metric = "logging_middleware.invoke_async.execution_time";
+        await using var app = await StartAsync(new StartupOptions());
+
+        await app.GetTestClient().GetAsync("/rest-api-startup-test/ok", TestContext.Current.CancellationToken);
+        await app.GetTestClient().GetAsync("/rest-api-startup-test/ok", TestContext.Current.CancellationToken);
+        app.Services.GetRequiredService<ColdStartTracker>().Reset();
+        await app.GetTestClient().GetAsync("/rest-api-startup-test/ok", TestContext.Current.CancellationToken);
+
+        _telemetry.Metrics.Named(metric).Select(recorded => recorded.Tags["cold_start"])
+            .Should().Equal(true, false, true);
+    }
+
+    [Fact]
     public async Task ConfigureFrameworkServices_ReceivesTheMvcBuilder()
     {
         IMvcBuilder? builder = null;
