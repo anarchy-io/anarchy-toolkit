@@ -89,8 +89,8 @@ public abstract class WebAppStartupBase<TAppSettingsDiModule, TAppSettings>(
     /// </summary>
     /// <remarks>
     /// Order: <c>DiFactory.AddSettings</c>, <see cref="ConfigureWebCustomServices"/>, <c>DiFactory.AddDefaults</c>,
-    /// <c>AddToolkitExceptionHandling</c>, <c>AddCompressionProviders</c>, <c>AddToolkitControllers</c>,
-    /// <c>AddToolkitNewtonsoft</c>, <c>AddToolkitJsonOptions</c>, then <see cref="ConfigureFrameworkServices"/>.
+    /// <c>AddToolkitExceptionHandling</c>, <c>AddToolkitRequestLogging</c>, <c>AddCompressionProviders</c>,
+    /// <c>AddToolkitControllers</c>, <c>AddToolkitNewtonsoft</c>, <c>AddToolkitJsonOptions</c>, then <see cref="ConfigureFrameworkServices"/>.
     /// </remarks>
     /// <param name="services">The service collection.</param>
     public void ConfigureServices(IServiceCollection services)
@@ -100,6 +100,7 @@ public abstract class WebAppStartupBase<TAppSettingsDiModule, TAppSettings>(
         var configured = ConfigureWebCustomServices(services);
         var mvcBuilder = DiFactory<TAppSettingsDiModule, TAppSettings>.AddDefaults(configured)
             .AddToolkitExceptionHandling()
+            .AddToolkitRequestLogging()
             .AddCompressionProviders()
             .AddToolkitControllers()
             .AddToolkitNewtonsoft()
