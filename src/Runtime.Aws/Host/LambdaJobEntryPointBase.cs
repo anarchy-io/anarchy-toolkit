@@ -1,9 +1,12 @@
+using Amazon.Lambda.Core;
 using Anarchy.Toolkit.Bootstrap.Aws.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
+using Anarchy.Toolkit.Runtime.Extensions.System;
 using Anarchy.Toolkit.Runtime.Host;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using LogLevel = Microsoft.Extensions.Logging.LogLevel;
 
 namespace Anarchy.Toolkit.Runtime.Aws.Host;
 
@@ -22,6 +25,8 @@ namespace Anarchy.Toolkit.Runtime.Aws.Host;
 /// <c>phase=end</c> (with <c>success</c>), also when the handler throws. There is no timer.</para>
 /// <para><see cref="InvokeAsync"/> flushes buffered metrics after the <c>end</c> beat, so a buffering recorder
 /// (DogStatsD) sends them before the execution environment is frozen.</para>
+/// <para>With Lambda SnapStart, the registered <c>IProcessSnapshotParticipant</c>s run before the snapshot and after
+/// each restore; a failing one is logged and does not stop the others.</para>
 /// </remarks>
 /// <typeparam name="TJobStartup">The startup type used to configure services.</typeparam>
 /// <example>
@@ -50,10 +55,30 @@ public abstract class LambdaJobEntryPointBase<TJobStartup> : JobEntryPointBase<T
     private static readonly CallSite HeartbeatCallSite = new("LambdaJobEntryPoint", nameof(InvokeAsync));
 
     /// <summary>
-    /// Builds the job host, registering <see cref="HostKind.LambdaJob"/> as <see cref="IAppHostContext"/>.
+    /// Builds the job host, registering <see cref="HostKind.LambdaJob"/> as <see cref="IAppHostContext"/>, and the
+    /// snapshot hooks (<see cref="RegisterSnapshotHooks"/>).
     /// </summary>
     protected LambdaJobEntryPointBase() : base(HostKind.LambdaJob)
     {
+        // ReSharper disable once VirtualMemberCallInConstructor
+#pragma warning disable S1699 // The hooks must exist before the Lambda runtime starts; overrides are documented not to use derived state
+        RegisterSnapshotHooks(
+            () => new ValueTask(App.Services.RunBeforeSnapshotAsync()),
+            () => new ValueTask(App.Services.RunAfterRestoreAsync()));
+#pragma warning restore S1699
+    }
+
+    /// <summary>
+    /// Registers the callbacks that run the application's <c>IProcessSnapshotParticipant</c>s around a Lambda SnapStart
+    /// snapshot, with <see cref="SnapshotRestore"/> by default. Called once, from the constructor, so an override (for
+    /// example in tests) must not rely on derived-class state.
+    /// </summary>
+    /// <param name="beforeSnapshot">Runs before the snapshot.</param>
+    /// <param name="afterRestore">Runs after each restore.</param>
+    protected virtual void RegisterSnapshotHooks(Func<ValueTask> beforeSnapshot, Func<ValueTask> afterRestore)
+    {
+        SnapshotRestore.RegisterBeforeSnapshot(beforeSnapshot);
+        SnapshotRestore.RegisterAfterRestore(afterRestore);
     }
 
     /// <summary>

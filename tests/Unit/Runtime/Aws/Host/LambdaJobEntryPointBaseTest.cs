@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.Hosting;
+using Anarchy.Toolkit.Core.Service.Host;
 using Anarchy.Toolkit.Runtime;
 using Anarchy.Toolkit.Runtime.Aws.Host;
 using Anarchy.Toolkit.Runtime.Host;
@@ -82,6 +83,29 @@ public class LambdaJobEntryPointBaseTest
         await entryPoint.RunAsync(_ => Task.CompletedTask);
 
         recorder.Flushes.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task SnapshotHooks_AreRegisteredOnceAndRunTheParticipants()
+    {
+        await using var entryPoint = new SnapshotLambdaJobEntryPoint();
+
+        entryPoint.Hooks.Registrations.Should().Be(1);
+        await entryPoint.Hooks.SnapshotAsync();
+        await entryPoint.Hooks.RestoreAsync();
+
+        entryPoint.Hooks.Calls.Should().Equal("before", "after");
+    }
+
+    private sealed class SnapshotLambdaJobEntryPoint : LambdaJobEntryPointBase<FlushingJobStartup>
+    {
+        public SnapshotHooks Hooks { get; } = new();
+
+        protected override void ConfigureHostBuilder(IHostBuilder builder) =>
+            builder.ConfigureServices(services => services.AddSingleton<IProcessSnapshotParticipant>(Hooks));
+
+        protected override void RegisterSnapshotHooks(Func<ValueTask> beforeSnapshot, Func<ValueTask> afterRestore) =>
+            Hooks.Register(beforeSnapshot, afterRestore);
     }
 
     private sealed class FlushingJobStartup(IHostEnvironment environment, IConfiguration configuration) : IStartup
