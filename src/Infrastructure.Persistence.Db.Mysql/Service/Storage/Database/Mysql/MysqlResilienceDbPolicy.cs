@@ -21,13 +21,29 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Mysql.Service.Storage.Da
 /// <param name="dbConnectionPool">Connection pool used when no unit of work session is active.</param>
 /// <param name="asyncFlowContext">Async flow context holding the connection of the active unit of work session, if any.</param>
 /// <param name="telemetry">Optional application telemetry used for logging and metrics.</param>
+/// <param name="poolKey">Service key the policy is registered under, recorded as the <c>pool</c> metric tag, if any.</param>
 public class MysqlResilienceDbPolicy(
     IAsyncRetryPolicyBuilder<MySqlConnection> retryPolicyBuilder,
     IDbConnectionPool<MySqlConnection> dbConnectionPool,
     IAsyncFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>> asyncFlowContext,
-    AppTelemetry? telemetry = null)
-    : ResilienceDbPolicy<MySqlConnection>(retryPolicyBuilder, dbConnectionPool, asyncFlowContext, telemetry)
+    AppTelemetry? telemetry,
+    string? poolKey)
+    : ResilienceDbPolicy<MySqlConnection>(retryPolicyBuilder, dbConnectionPool, asyncFlowContext, telemetry, poolKey)
 {
+    /// <summary>Creates a policy without a pool key.</summary>
+    /// <param name="retryPolicyBuilder">Builder of the retry pipeline.</param>
+    /// <param name="dbConnectionPool">Connection pool used when no unit of work session is active.</param>
+    /// <param name="asyncFlowContext">Async flow context holding the connection of the active unit of work session, if any.</param>
+    /// <param name="telemetry">Optional application telemetry used for logging and metrics.</param>
+    public MysqlResilienceDbPolicy(
+        IAsyncRetryPolicyBuilder<MySqlConnection> retryPolicyBuilder,
+        IDbConnectionPool<MySqlConnection> dbConnectionPool,
+        IAsyncFlowContext<StorageConnectionEnvelopeBase<MySqlConnection>> asyncFlowContext,
+        AppTelemetry? telemetry = null)
+        : this(retryPolicyBuilder, dbConnectionPool, asyncFlowContext, telemetry, null)
+    {
+    }
+
     // MySQL can roll back the entire transaction on a deadlock. Retrying an individual command would then
     // run outside the intended transaction; let the caller retry the whole unit of work instead.
     /// <inheritdoc/>
