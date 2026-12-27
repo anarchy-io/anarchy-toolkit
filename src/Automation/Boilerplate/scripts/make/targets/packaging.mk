@@ -25,7 +25,7 @@ ifneq ($(origin RELEASE_BUMP),undefined)
 export RELEASE_BUMP
 endif
 endif
-ifneq ($(origin RELEASE_EXEMPT),undefined)
+ifneq ($(strip $(RELEASE_EXEMPT)),)
 export RELEASE_EXEMPT
 endif
 
@@ -35,13 +35,13 @@ release_bump: #? Bumps a package or a baseline-relative mixed-severity plan and 
 #+ RELEASE_BUMP|str|Version increment: patch, minor or major (required without RELEASE_PLAN)
 #+ RELEASE_PLAN|str|Comma-separated project=severity pairs (alternative to RELEASE_PROJECT and RELEASE_BUMP)
 #+ RELEASE_BASE|str|Baseline Git ref for RELEASE_PLAN (default: saved release.base)
-#+ RELEASE_EXEMPT|str|Reviewed initial-version projects to leave unchanged, comma-separated (plan only)
+#+ RELEASE_EXEMPT|str|Reviewed initial-version projects to leave unchanged, comma-separated (plan only; empty means none)
 ifneq ($(origin RELEASE_PLAN),undefined)
 # Values travel through the environment and are expanded only by the final shell, as single arguments.
 	@$(SCRIPTS_DIR)/console/title.sh 'magenta' 'Planning NuGet Package Versions'
-	${MAKE} anarchy SKIP_TITLE=true TARGET='GeneratePlannedRelease --ReleasePlan "$$$$RELEASE_PLAN"$(if $(filter undefined,$(origin RELEASE_BASE)),, --ReleaseBase "$$$$RELEASE_BASE")$(if $(filter undefined,$(origin RELEASE_EXEMPT)),, --ReleaseExempt "$$$$RELEASE_EXEMPT")$(if $(filter undefined,$(origin RELEASE_PROJECT)),, --ReleaseProject "$$$$RELEASE_PROJECT")$(if $(filter undefined,$(origin RELEASE_BUMP)),, --ReleaseBump "$$$$RELEASE_BUMP")'
+	${MAKE} anarchy SKIP_TITLE=true TARGET='GeneratePlannedRelease --ReleasePlan "$$$$RELEASE_PLAN"$(if $(filter undefined,$(origin RELEASE_BASE)),, --ReleaseBase "$$$$RELEASE_BASE")$(if $(strip $(RELEASE_EXEMPT)), --ReleaseExempt "$$$$RELEASE_EXEMPT",)$(if $(filter undefined,$(origin RELEASE_PROJECT)),, --ReleaseProject "$$$$RELEASE_PROJECT")$(if $(filter undefined,$(origin RELEASE_BUMP)),, --ReleaseBump "$$$$RELEASE_BUMP")'
 else
-ifneq ($(origin RELEASE_EXEMPT),undefined)
+ifneq ($(strip $(RELEASE_EXEMPT)),)
 	@echo 'RELEASE_EXEMPT requires RELEASE_PLAN'; exit 1
 endif
 	@test -n "$(RELEASE_PROJECT)" || { echo 'RELEASE_PROJECT is required'; exit 1; }
@@ -74,6 +74,6 @@ publish: #? Packs and pushes all packages to the NuGet feed
 validate_release: #? Checks that changed packages and their dependents have the version bumps they need
 #+ RELEASE_BASE|str|Base Git commit or ref (default: saved release.base)
 #+ RELEASE_HEAD|str|Head Git commit (defaults to HEAD)
-#+ RELEASE_EXEMPT|str|Reviewed initial-version projects that need no dependent bump, comma-separated
-	${MAKE} anarchy SKIP_TITLE=true TARGET="ValidateLocalRelease$(if $(filter undefined,$(origin RELEASE_BASE)),, --ReleaseBase '$(RELEASE_BASE)')$(if $(RELEASE_HEAD), --ReleaseHead $(RELEASE_HEAD),)"'$(if $(filter undefined,$(origin RELEASE_EXEMPT)),, --ReleaseExempt "$$$$RELEASE_EXEMPT")'
+#+ RELEASE_EXEMPT|str|Reviewed initial-version projects that need no dependent bump, comma-separated (empty means none)
+	${MAKE} anarchy SKIP_TITLE=true TARGET="ValidateLocalRelease$(if $(filter undefined,$(origin RELEASE_BASE)),, --ReleaseBase '$(RELEASE_BASE)')$(if $(RELEASE_HEAD), --ReleaseHead $(RELEASE_HEAD),)"'$(if $(strip $(RELEASE_EXEMPT)), --ReleaseExempt "$$$$RELEASE_EXEMPT",)'
 # <<< anarchy-toolkit <<<

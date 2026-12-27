@@ -29,7 +29,10 @@ public static class BoilerplateSync
         /// <summary>The file differs but has no managed block, so it is left as is; see the diff.</summary>
         Skip,
 
-        /// <summary>The file is listed in the <c>boilerplate.preserve</c> preference, so it is never written.</summary>
+        /// <summary>
+        /// The file is listed in the <c>boilerplate.preserve</c> preference, or is missing and only preserved files use
+        /// it (see <see cref="Change.Note"/>), so it is never written.
+        /// </summary>
         Preserved
     }
 
@@ -42,6 +45,9 @@ public static class BoilerplateSync
     /// <param name="Diff">A unified diff from the solution's copy to the packaged one; empty for <see cref="ChangeKind.Create"/>.</param>
     public sealed record Change(string Path, ChangeKind Kind, string Diff)
     {
+        /// <summary>Why the file is preserved when it is not listed itself, or <see langword="null"/>.</summary>
+        public string? Note { get; init; }
+
         /// <summary>Whether <see cref="Apply"/> writes this change.</summary>
         public bool IsWritable => Kind is ChangeKind.UpdateBlock or ChangeKind.Create;
     }
@@ -51,7 +57,8 @@ public static class BoilerplateSync
     /// file except the agent skills and the optional make target files the solution does not have when
     /// <see langword="null"/> or empty). Files already up to date are left out; files matching the
     /// <see cref="PreservePreference"/> of the solution's <c>.anarchy-toolkit.json</c> are reported as
-    /// <see cref="ChangeKind.Preserved"/>, as are the files the solution's saved presets overwrite.
+    /// <see cref="ChangeKind.Preserved"/>, as are the files the solution's saved presets overwrite and
+    /// the missing files that only preserved files use.
     /// </summary>
     /// <param name="root">The solution root.</param>
     /// <param name="paths">The packaged paths or folders to sync.</param>
@@ -70,13 +77,27 @@ public static class BoilerplateSync
             ? path.StartsWith(entry, StringComparison.OrdinalIgnoreCase)
             : string.Equals(path, entry, StringComparison.OrdinalIgnoreCase));
 
+        var unused = BoilerplateCatalog.UnusedCompanions(IsPreserved);
+        Change PlanFile(BoilerplateCatalog.FileComparison file)
+        {
+            if (IsPreserved(file.Path))
+            {
+                return new Change(file.Path, ChangeKind.Preserved, file.Diff);
+            }
+
+            if (file.Status == BoilerplateCatalog.FileStatus.Missing)
+            {
+                return unused.TryGetValue(file.Path, out var users)
+                    ? new Change(file.Path, ChangeKind.Preserved, "") { Note = $"used only by the preserved {string.Join(", ", users)}" }
+                    : new Change(file.Path, ChangeKind.Create, "");
+            }
+
+            return new Change(file.Path, Merge(root, file.Path) is null ? ChangeKind.Skip : ChangeKind.UpdateBlock, file.Diff);
+        }
+
         return BoilerplateCatalog.Compare(root, paths)
             .Where(file => file.Status != BoilerplateCatalog.FileStatus.Identical)
-            .Select(file => IsPreserved(file.Path)
-                ? new Change(file.Path, ChangeKind.Preserved, file.Diff)
-                : file.Status == BoilerplateCatalog.FileStatus.Missing
-                    ? new Change(file.Path, ChangeKind.Create, "")
-                    : new Change(file.Path, Merge(root, file.Path) is null ? ChangeKind.Skip : ChangeKind.UpdateBlock, file.Diff))
+            .Select(PlanFile)
             .ToArray();
     }
 

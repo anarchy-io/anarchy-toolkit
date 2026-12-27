@@ -61,8 +61,12 @@ after the distributed ones, with no edit to the Makefile (existing solutions rec
 To pick up a newer Makefile or scripts, preview with `make boilerplate_sync DRY_RUN=true` (or
 `anarchy-toolkit upgrade --skip-packages --dry-run`), then, with the user's agreement, `make boilerplate_sync`: it
 rewrites only the content between the markers and adds missing packaged files, except the paths listed in the
-`boilerplate.preserve` preference of `.anarchy-toolkit.json`. For files without markers, diff them and
+`boilerplate.preserve` preference of `.anarchy-toolkit.json` and missing files that only preserved files use (replacing
+`scripts/console/banner.sh` leaves out its `banner-compact.sh` and `banner-wide.sh` variants). For files without markers, diff them and
 propose the changes to the user.
+
+After adding a project (or its `README.md`) by hand, run `make readme_map_sync` to list it in the root `README.md`;
+`DRY_RUN=true` previews the change. Only the block between the `anarchy-toolkit readmes` markers is rewritten.
 
 **Upgrade Anarchy itself**: `anarchy-toolkit upgrade` lists newer `Anarchy.Toolkit.*` packages (found with the embedded
 [dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated) library), lets the user pick which to upgrade and
@@ -123,4 +127,5 @@ the generated skill's TODO text with the workflow and cautions, and run `make sk
 | `make boilerplate` | Installs selected boilerplate items (Makefile, scripts, settings files...) without overwriting files | `ITEMS` (str): Comma-separated items, e.g. Makefile,scripts (DEFAULT=all but the agent skills)<br>`EXCLUDE` (str): Comma-separated items to leave out<br>`APPEND` (bool): Sync the managed block of existing settings files, Makefile, make targets, scripts and nuget.config (DEFAULT=false)<br>`DRY_RUN` (bool): Only report what would be created, kept, updated or conflict (DEFAULT=false) |
 | `make boilerplate_diff` | Shows how the solution's boilerplate files differ from the packaged ones, without writing | `ITEMS` (str): Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills) |
 | `make boilerplate_sync` | Adopts the newest packaged boilerplate: rewrites the anarchy-toolkit blocks and adds missing files | `ITEMS` (str): Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills)<br>`DRY_RUN` (bool): Only show the planned changes and their diffs (DEFAULT=false) |
+| `make readme_map_sync` | Regenerates the project map between the anarchy-toolkit markers of the root README.md | `DRY_RUN` (bool): Only show whether the map would change, and its diff (DEFAULT=false) |
 <!-- anarchy:commands:end -->

@@ -223,13 +223,13 @@ public static partial class ReleaseVersionTasks
     }
 
     /// <summary>Parses the comma-separated names of explicitly reviewed initial-version exemptions.</summary>
-    /// <param name="exemptions">The exemption list, or null when none are needed.</param>
+    /// <param name="exemptions">The exemption list; null, empty or blank when none are needed.</param>
     /// <returns>The distinct names.</returns>
-    /// <exception cref="InvalidReleasePlanEntryException">An entry is empty or duplicated.</exception>
+    /// <exception cref="InvalidReleasePlanEntryException">An entry of a non-blank list is empty or duplicated.</exception>
     public static IReadOnlySet<string> ParseReleaseExemptions(string? exemptions)
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (exemptions == null)
+        if (string.IsNullOrWhiteSpace(exemptions))
         {
             return names;
         }

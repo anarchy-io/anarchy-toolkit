@@ -197,10 +197,12 @@ public static class SolutionBootstrapper
         BuildHostScaffolder.Create(root, null, plan.Namespace, presetBuild);
 
         report("Installing the scaffold and creating the solution");
+        var overwritten = PresetCatalog.OverwrittenFiles(plan.Presets).ToHashSet(StringComparer.OrdinalIgnoreCase);
         SolutionScaffolder.Create(root, plan.Name, new ScaffoldOptions
         {
             Items = plan.AgentSkills ? "all,skills" : null,
-            Exclude = string.Join(',', MakeTargetFiles.Excluded(layout.IsPackages).Prepend("core,samples"))
+            Exclude = string.Join(',', MakeTargetFiles.Excluded(layout.IsPackages).Prepend("core,samples")
+                .Concat(BoilerplateCatalog.UnusedCompanions(overwritten.Contains).Keys))
         });
         if (plan.Presets.Count > 0)
         {

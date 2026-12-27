@@ -78,4 +78,40 @@ public sealed class BoilerplateSyncTest : IDisposable
         BoilerplateSync.Apply(_root, plan, _ => { });
         File.ReadAllText(banner).Should().Be("echo acme");
     }
+
+    [Fact]
+    public void Plan_LeavesOutMissingFilesOnlyAPreservedFileUses()
+    {
+        SolutionScaffolder.Create(_root, null, new ScaffoldOptions { Items = "scripts/console" });
+        var compact = Path.Combine(_root, "scripts", "console", "banner-compact.sh");
+        File.Delete(Path.Combine(_root, "scripts", "console", "banner-wide.sh"));
+        File.WriteAllText(compact, File.ReadAllText(compact).Replace("# <<< anarchy-toolkit", "echo stale\n# <<< anarchy-toolkit", StringComparison.Ordinal));
+
+        Kinds()["scripts/console/banner-wide.sh"].Should().Be(BoilerplateSync.ChangeKind.Create);
+
+        File.WriteAllText(Path.Combine(_root, AutomationPreferences.FileName),
+            """{ "boilerplate": { "preserve": ["scripts/console/banner.sh"] } }""");
+
+        Kinds()["scripts/console/banner-wide.sh"].Should().Be(BoilerplateSync.ChangeKind.Preserved);
+        Kinds()["scripts/console/banner-compact.sh"].Should().Be(BoilerplateSync.ChangeKind.UpdateBlock);
+        BoilerplateSync.Plan(_root, ["scripts/console"]).Single(change => change.Path == "scripts/console/banner-wide.sh")
+            .Note.Should().Contain("scripts/console/banner.sh");
+
+        Dictionary<string, BoilerplateSync.ChangeKind> Kinds() =>
+            BoilerplateSync.Plan(_root, ["scripts/console"]).ToDictionary(change => change.Path, change => change.Kind);
+    }
+
+    [Fact]
+    public void UnusedCompanions_MatchTheScriptsThePackagedFilesCall()
+    {
+        var unused = BoilerplateCatalog.UnusedCompanions(_ => true);
+        var scripts = BoilerplateCatalog.List().Where(path => path.StartsWith("scripts/", StringComparison.Ordinal) || path == "Makefile").ToArray();
+
+        unused.Keys.Should().BeEquivalentTo(scripts.Where(path => path.StartsWith("scripts/console/banner-", StringComparison.Ordinal)));
+        foreach (var (companion, users) in unused)
+        {
+            scripts.Where(path => path != companion && BoilerplateCatalog.Read(path)!.Contains(Path.GetFileName(companion), StringComparison.Ordinal))
+                .Should().BeEquivalentTo(users);
+        }
+    }
 }
