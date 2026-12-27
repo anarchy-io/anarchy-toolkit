@@ -46,7 +46,7 @@ connection.OpenCount.Should().Be(1);
 connection.Transactions.Single().IsCommitted.Should().BeTrue();
 ```
 
-The connection records state and transactions, and allows explicit failure injection through `BeginFailure`, `CommitFailure`, `RollbackFailure`, `TransactionDisposeFailure` and `DisposeFailure`. It does not create commands, execute SQL, enforce an isolation level, roll back data or model provider concurrency. These doubles can test lifecycle coordination, not transactional correctness; use a real database integration test for database guarantees.
+The connection records state and transactions, and allows explicit failure injection through `OpenFailure`, `BeginFailure`, `CommitFailure`, `RollbackFailure`, `TransactionDisposeFailure` and `DisposeFailure`. It does not create commands, execute SQL, enforce an isolation level, roll back data or model provider concurrency. These doubles can test lifecycle coordination, not transactional correctness; use a real database integration test for database guarantees.
 
 `TestDbDialect` provides the `IDbDialect` defaults with a generic `test` name and a test-only transient rule that recognizes `InvalidOperationException`. It does not model any actual provider's error codes or SQL behavior.
 

@@ -32,6 +32,12 @@ public sealed class RecordingDbConnection : DbConnection
     /// <summary>The number of successful calls to <see cref="Open"/>.</summary>
     public int OpenCount { get; private set; }
 
+    /// <summary>The number of dispose attempts, including attempts that threw an injected failure.</summary>
+    public int DisposeCount { get; private set; }
+
+    /// <summary>An injected failure thrown by each open attempt while this property is non-null.</summary>
+    public Exception? OpenFailure { get; set; }
+
     /// <summary>An optional failure thrown by <see cref="BeginDbTransaction(IsolationLevel)"/> before a transaction is created.</summary>
     public Exception? BeginFailure { get; set; }
 
@@ -69,6 +75,11 @@ public sealed class RecordingDbConnection : DbConnection
     /// <inheritdoc/>
     public override void Open()
     {
+        if (OpenFailure is not null)
+        {
+            throw OpenFailure;
+        }
+
         _state = ConnectionState.Open;
         OpenCount++;
     }
@@ -102,6 +113,11 @@ public sealed class RecordingDbConnection : DbConnection
     {
         _state = ConnectionState.Closed;
         IsDisposed = true;
+        if (disposing)
+        {
+            DisposeCount++;
+        }
+
         if (disposing && DisposeFailure is not null)
         {
             throw DisposeFailure;

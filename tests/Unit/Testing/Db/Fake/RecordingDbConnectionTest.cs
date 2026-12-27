@@ -40,4 +40,19 @@ public sealed class RecordingDbConnectionTest
         transaction.RollbackCount.Should().Be(1);
         transaction.IsRolledBack.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task OpenFailure_IsThrownWithoutOpeningAndDisposalsAreCounted()
+    {
+        var failure = new InvalidOperationException("open failed");
+        var connection = new RecordingDbConnection("test-connection") { OpenFailure = failure };
+
+        var open = () => connection.OpenAsync(TestContext.Current.CancellationToken);
+
+        (await open.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
+        connection.State.Should().Be(ConnectionState.Closed);
+        connection.OpenCount.Should().Be(0);
+        await connection.DisposeAsync();
+        connection.DisposeCount.Should().Be(1);
+    }
 }
