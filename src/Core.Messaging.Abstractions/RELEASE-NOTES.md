@@ -1,5 +1,12 @@
 ## Releases
 
+### 4.2.0
+
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
+  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
+
 ### 4.1.2
 
 - chore(build): Keep NuGet advisories as warnings in this repository

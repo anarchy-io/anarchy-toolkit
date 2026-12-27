@@ -1,5 +1,12 @@
 ## Releases
 
+### 1.1.0
+
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
+  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
+
 ### 1.0.0
 
 - Renamed from `Anarchy.Toolkit.Web.GraphQL`, whose last release was 2.0.1; the releases below were published under that name.

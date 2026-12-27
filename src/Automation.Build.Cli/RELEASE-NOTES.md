@@ -1,5 +1,43 @@
 ## Releases
 
+### 8.9.0
+
+- chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies
+  > Moves AWSSDK.Core, KeyManagementService, SQS, SecretsManager and SimpleNotificationService to their latest 4.1.10x builds, the IdentityModel token packages to 8.26.0 and MySqlConnector to 3.1.0.
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- feat(Testing): Add a throwing metric recorder and series lookup, and skip uninvocable fixture constructors
+  > `ThrowingMetricRecorder` proves that a failing metric sink does not break business flow, and `InMemoryMetricRecorder.Series` finds the records carrying a set of tags.
+  >
+  > `EntityFixtureBase` skips constructors with ref struct or pointer parameters, which reflection cannot invoke, and names the constructor that failed.
+- fix(Core.Telemetry): Keep metric failures out of the business flow
+  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
+- feat(Runtime): Run process snapshot participants in order
+  > `RunBeforeSnapshotAsync` and `RunAfterRestoreAsync` are the building blocks for hosts that support snapshots; a failing participant is logged and does not stop the others.
+- fix(Runtime.Web): Keep collection items out of validation logs
+  > `ModelStateValidationException` prints every collection as its number of items, so list contents no longer reach the logs. It also no longer throws when the invalid model is itself a list or a string, which turned a bad request into a server error.
+- feat(Runtime.Web): Measure failed and cold requests, and log route patterns
+  > Requests that throw are now measured, tagged 500 unless the response had started; request methods are bounded; and the first request to each action is tagged `cold_start` and records `jit_time`.
+  >
+  > The finish log carries the matched route pattern instead of the requested path, which can hold identifiers or secrets: its property is now `Route` instead of `Path`, so update log queries that use it.
+- feat(Runtime.Aws): Add an SQS entry point with partial batch failure and SnapStart hooks
+  > `SqsLambdaJobEntryPointBase` handles each message in its correlation scope and reports only the failed ones; `NonRetryableMessageException` acknowledges a message that can never succeed. The event source mapping must enable ReportBatchItemFailures. FIFO order is not preserved after a failure unless the batch size is 1.
+  >
+  > `LambdaJobEntryPointBase` registers the SnapStart hooks that run the process snapshot participants. The package now references Infrastructure.Messaging.Aws.
+- feat(Runtime.Web.Aws): Run process snapshot participants with Lambda SnapStart
+  > Both entry points register the hooks once. The multi-trigger one builds the host of the deployed handler before the snapshot, because it otherwise builds hosts on the first request, after a restore.
+- feat(Automation): Refresh the README map on demand, leave out unused companions and accept blank exemptions
+  > `SolutionGuideFiles.SyncReadmeMap` tells apart an updated, unchanged, missing or unmarked README and supports a dry run. Synchronization and bootstrap no longer create the banner variants when the solution keeps its own `banner.sh`, the only file using them.
+  >
+  > A blank RELEASE_EXEMPT, as CI variables often are, means no exemptions instead of failing; malformed lists still fail.
+- feat(Automation.Build): Add the SyncReadmeMap target and accept blank release exemptions
+  > `make readme_map_sync` regenerates the project map of the root README for projects added by hand, with DRY_RUN=true to preview it. `GenerateLocalRelease` treats a blank exemption as none.
+- feat(Automation.Build.Cli): Explain the boilerplate files an upgrade leaves out
+- docs: Describe the new telemetry, snapshot, web and boilerplate behaviour
+  > Also records that NuGet advisories stay warnings under make compile, verified on a bootstrapped solution.
+- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
+  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
+
 ### 8.8.0
 
 - chore(deps): Upgrade the AWS SDK and MSAL dependencies
