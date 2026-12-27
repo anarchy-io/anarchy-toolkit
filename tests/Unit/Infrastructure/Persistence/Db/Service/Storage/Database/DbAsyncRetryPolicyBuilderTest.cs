@@ -119,4 +119,24 @@ public class DbAsyncRetryPolicyBuilderTest
 
         result.Should().Be(2);
     }
+
+    [Fact]
+    public async Task Build_WhenRetrying_CountsEachRetryWithABoundedAttempt()
+    {
+        using var telemetry = new TestTelemetry();
+        var calls = 0;
+        var pipeline = new DbAsyncRetryPolicyBuilder<RecordingDbConnection, TestDbDialect>(
+            new DbResilienceOptions(RetryCount: 6) { BackoffBase = TimeSpan.Zero }, telemetry.Telemetry).Build();
+
+        await pipeline.ExecuteAsync(_ => {
+            calls++;
+            return calls <= 6
+                ? throw new InvalidOperationException("transient")
+                : ValueTask.FromResult(calls);
+        }, TestContext.Current.CancellationToken);
+
+        var retries = telemetry.Metrics.Named("db_async_retry_policy_builder.on_retry.retry");
+        retries.Select(metric => metric.Tags["attempt"]).Should().Equal(1, 2, 3, 4, 5, 5);
+        retries.Should().OnlyContain(metric => metric.Kind == MetricKind.Counter && !metric.Tags.ContainsKey("pool"));
+    }
 }

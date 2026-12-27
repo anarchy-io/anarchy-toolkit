@@ -1,5 +1,8 @@
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Entity.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
+using Anarchy.Toolkit.Core.Service.Host;
+using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Entity.Storage.Database;
 using System.Collections.Concurrent;
 using System.Data;
@@ -15,6 +18,11 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 /// <typeparam name="TDbConnection">The type of database connection pooled.</typeparam>
 /// <param name="instanceType">The instance type (reader or writer) the pool connects to.</param>
 /// <param name="connectionString">Connection string used to create new connections.</param>
+/// <param name="telemetry">Application telemetry used for metrics, if any.</param>
+/// <param name="poolKey">
+///     Service key the pool is registered under (<see cref="DbServiceKeys" />), recorded as the <c>pool</c> tag; the tag
+///     is absent when <see langword="null" />.
+/// </param>
 /// <remarks>
 ///     <para>
 ///     Idle connections are kept in a thread-safe bag without an upper bound; a new connection is created whenever
@@ -24,6 +32,11 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 ///     <para>
 ///     <see cref="DestroyAsync" /> closes idle connections but keeps the pool usable, whereas <see cref="Dispose()" /> /
 ///     <see cref="DisposeAsync" /> also mark it disposed so that <see cref="ConnectAsync" /> throws.
+///     </para>
+///     <para>
+///     With telemetry, the pool counts <c>&lt;pool_class&gt;.connect_async.connect</c>, tagged <c>source</c>
+///     (<c>pooled</c>, <c>reopened</c> or <c>new</c>) and <c>success</c>, and
+///     <c>&lt;pool_class&gt;.release_async.release</c>, tagged <c>result</c> (<c>returned</c> or <c>disposed</c>).
 ///     </para>
 /// </remarks>
 /// <example>
@@ -37,12 +50,22 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 /// </example>
 public abstract class DbConnectionPoolBase<TDbConnection>(
     DataStorageInstanceType instanceType,
-    string connectionString)
-    : IDbConnectionPool<TDbConnection>, IDisposable, IAsyncDisposable
+    string connectionString,
+    AppTelemetry? telemetry,
+    string? poolKey)
+    : IDbConnectionPool<TDbConnection>, IProcessSnapshotParticipant, IDisposable, IAsyncDisposable
     where TDbConnection : DbConnection
 {
     private readonly ConcurrentBag<TDbConnection> _pool = [];
     private volatile bool _isDisposed;
+
+    /// <summary>Creates a pool that records no metrics.</summary>
+    /// <param name="instanceType">The instance type (reader or writer) the pool connects to.</param>
+    /// <param name="connectionString">Connection string used to create new connections.</param>
+    protected DbConnectionPoolBase(DataStorageInstanceType instanceType, string connectionString)
+        : this(instanceType, connectionString, null, null)
+    {
+    }
 
     /// <summary>The instance type (reader or writer) the pool connects to.</summary>
     protected DataStorageInstanceType InstanceType => instanceType;
@@ -56,6 +79,7 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
     ///     Called every time a connection has been opened, before it is handed out. Providers use it to apply
     ///     session settings that cannot be expressed in the connection string.
     /// </summary>
+    /// <remarks>When it throws, the pool disposes the connection and rethrows the exception.</remarks>
     /// <param name="connection">The connection just opened.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task that completes when the session has been prepared.</returns>
@@ -67,7 +91,9 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
     /// <inheritdoc />
     /// <remarks>
     ///     Reuses an idle connection when available (re-opening it, and calling <see cref="OnOpenedAsync" />, if it was
-    ///     closed); otherwise creates and opens a new one.
+    ///     closed); otherwise creates and opens a new one. A connection that cannot be opened or prepared is disposed
+    ///     and the exception propagates unchanged; if disposing fails too, that failure is available in the exception's
+    ///     <see cref="Exception.Data" /> under <c>DbConnectionPool.DisposeFailure</c>.
     /// </remarks>
     /// <exception cref="ObjectDisposedException">Thrown when the pool has been disposed.</exception>
     public async Task<StorageConnectionEnvelopeBase<TDbConnection>> ConnectAsync(
@@ -75,22 +101,43 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-        if (_pool.TryTake(out var conn))
+        var caller = this.CalledFrom();
+        var token = cancellationToken ?? CancellationToken.None;
+        var source = "new";
+        TDbConnection? connection = null;
+
+        try
         {
-            if (conn.State == ConnectionState.Open)
+            if (_pool.TryTake(out connection))
             {
-                return WrapConnection(conn);
+                source = connection.State == ConnectionState.Open ? "pooled" : "reopened";
+            }
+            else
+            {
+                connection = CreateConnection(connectionString);
             }
 
-            await conn.OpenAsync(cancellationToken ?? CancellationToken.None);
-            await OnOpenedAsync(conn, cancellationToken ?? CancellationToken.None);
-            return WrapConnection(conn);
-        }
+            if (source != "pooled")
+            {
+                await connection.OpenAsync(token);
+                await OnOpenedAsync(connection, token);
+            }
 
-        var newConn = CreateConnection(connectionString);
-        await newConn.OpenAsync(cancellationToken ?? CancellationToken.None);
-        await OnOpenedAsync(newConn, cancellationToken ?? CancellationToken.None);
-        return WrapConnection(newConn);
+            var envelope = WrapConnection(connection);
+            CountConnect(caller, source, true);
+
+            return envelope;
+        }
+        catch (Exception exception)
+        {
+            if (connection is not null)
+            {
+                await DisposeFailedConnectionAsync(connection, exception);
+            }
+
+            CountConnect(caller, source, false);
+            throw;
+        }
     }
 
     /// <inheritdoc />
@@ -98,13 +145,23 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
     public Task ReleaseAsync(StorageConnectionEnvelopeBase<TDbConnection> envelope,
                              CancellationToken? cancellationToken = null)
     {
+        var caller = this.CalledFrom();
+
         if (!_isDisposed && envelope.DataStorageConnection.State == ConnectionState.Open)
         {
             _pool.Add(envelope.DataStorageConnection);
+            CountRelease(caller, "returned");
         }
         else
         {
-            envelope.DataStorageConnection.Dispose();
+            try
+            {
+                envelope.DataStorageConnection.Dispose();
+            }
+            finally
+            {
+                CountRelease(caller, "disposed");
+            }
         }
 
         return Task.CompletedTask;
@@ -118,6 +175,42 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
         DisposePooledConnections();
 
         return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    int IProcessSnapshotParticipant.Order => IProcessSnapshotParticipant.ResourceOrder;
+
+    /// <summary>Disposes the idle connections and clears the driver's own pool, so none is frozen in the snapshot.</summary>
+    /// <returns>A completed task.</returns>
+    public Task BeforeSnapshotAsync()
+    {
+        ClearAll();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Clears the same connections as <see cref="BeforeSnapshotAsync" />, which are dead after a restore.</summary>
+    /// <returns>A completed task.</returns>
+    public Task AfterRestoreAsync() => BeforeSnapshotAsync();
+
+    /// <summary>
+    ///     Clears the ADO.NET driver's own pool for this connection string, where disposed connections stay open. Does
+    ///     nothing by default; providers override it.
+    /// </summary>
+    /// <param name="connectionString">The connection string supplied to the pool.</param>
+    protected virtual void ClearDriverPool(string connectionString)
+    {
+    }
+
+    private void ClearAll()
+    {
+        try
+        {
+            DisposePooledConnections();
+        }
+        finally
+        {
+            ClearDriverPool(connectionString);
+        }
     }
 
     /// <summary>Marks the pool as disposed and disposes every idle connection.</summary>
@@ -150,6 +243,30 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
         }
 
         GC.SuppressFinalize(this);
+    }
+
+    private static async Task DisposeFailedConnectionAsync(TDbConnection connection, Exception failure)
+    {
+        try
+        {
+            await connection.DisposeAsync();
+        }
+        catch (Exception disposeFailure)
+        {
+            failure.Data["DbConnectionPool.DisposeFailure"] = disposeFailure;
+        }
+    }
+
+    private void CountConnect(CallSite caller, string source, bool success)
+    {
+        telemetry?.IncrementCounter(caller, MetricSuffixes.Connect, 1,
+            DbMetrics.WithPool(poolKey, new("source", source), new("success", success)));
+    }
+
+    private void CountRelease(CallSite caller, string result)
+    {
+        telemetry?.IncrementCounter(caller, MetricSuffixes.Release, 1,
+            DbMetrics.WithPool(poolKey, new KeyValuePair<string, object?>("result", result)));
     }
 
     private void DisposePooledConnections()

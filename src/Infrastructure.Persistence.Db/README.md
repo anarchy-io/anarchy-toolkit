@@ -62,6 +62,15 @@ from before the connection is acquired, tagged:
 | `success` | `true`, or `false` when the callback or the connection acquisition failed |
 | `operation_name` | the name passed to `ExecuteAsync` (the repository bases pass the SQL file name); the calling member's name when none is passed on a call through the policy class |
 
+The callback alone is recorded as `<policy_class>.execute_async.query_time`, retries as
+`db_async_retry_policy_builder.on_retry.retry`, and pool use as `<pool_class>.connect_async.connect` and
+`<pool_class>.release_async.release`, tagged `pool` (`writer` or `reader`) when the policy or pool has a key. See
+[database metrics](https://anarchy-io.github.io/anarchy-toolkit/guides/database-providers.html#database-metrics) for
+their tags. A connection is released before any metric is recorded, and a failing metric sink never affects the query.
+
+A connection that cannot be opened or prepared is disposed and the original exception propagates; if disposing fails
+too, inspect that exception's `Data` for `DbConnectionPool.DisposeFailure`.
+
 ## Third-party dependencies
 
 This package brings these libraries, which its name does not announce:
