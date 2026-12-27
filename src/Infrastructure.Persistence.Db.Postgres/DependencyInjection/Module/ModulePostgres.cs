@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Core.Persistence.Abstractions.Entity.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Infrastructure.Persistence.Db.Extensions.Microsoft.Extensions.DependencyInjection;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Entity.Configuration.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Service.Storage.Database.Postgres;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
@@ -76,6 +77,7 @@ public sealed class ModulePostgres(
 
         RegisterInstance(services, DataStorageInstanceType.Writer);
         RegisterInstance(services, DataStorageInstanceType.Reader);
+        services.AddConnectionPoolSnapshotParticipant<NpgsqlConnection>();
 
         return services;
     }
@@ -85,12 +87,17 @@ public sealed class ModulePostgres(
         var key = instanceType.ToDescription();
 
         services.TryAddKeyedSingleton<IDbConnectionPool<NpgsqlConnection>>(key,
-            (sp, _) => new PostgresConnectionPool(instanceType, sp.GetRequiredService<PostgresConnectionString>()));
+            (sp, _) => new PostgresConnectionPool(
+                instanceType,
+                sp.GetRequiredService<PostgresConnectionString>(),
+                sp.GetService<AppTelemetry>(),
+                key));
         services.TryAddKeyedSingleton<IStoragePolicy<NpgsqlConnection>>(key,
             (sp, _) => new PostgresResilienceDbPolicy(
                 sp.GetRequiredService<IAsyncRetryPolicyBuilder<NpgsqlConnection>>(),
                 sp.GetRequiredKeyedService<IDbConnectionPool<NpgsqlConnection>>(key),
                 sp.GetRequiredService<IAsyncFlowContext<StorageConnectionEnvelopeBase<NpgsqlConnection>>>(),
-                sp.GetRequiredService<AppTelemetry>()));
+                sp.GetRequiredService<AppTelemetry>(),
+                key));
     }
 }
