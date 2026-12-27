@@ -16,6 +16,13 @@ public static class BoilerplateCatalog
 {
     private const string ResourcePrefix = "Anarchy.Boilerplate/";
 
+    /// <summary>Packaged files that only other packaged files use, each with the files using it.</summary>
+    private static readonly IReadOnlyDictionary<string, string[]> CompanionUsers = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["scripts/console/banner-compact.sh"] = ["scripts/console/banner.sh"],
+        ["scripts/console/banner-wide.sh"] = ["scripts/console/banner.sh"]
+    };
+
     /// <summary>
     /// How a solution's copy of a packaged file compares with the packaged one.
     /// </summary>
@@ -114,6 +121,13 @@ public static class BoilerplateCatalog
 
         static string Normalized(string text) => text.ReplaceLineEndings("\n");
     }
+
+    /// <summary>The packaged files that nothing uses once the <paramref name="isReplaced"/> files are the solution's own.</summary>
+    /// <param name="isReplaced">Whether the solution keeps its own copy of a packaged path.</param>
+    /// <returns>Each unused companion, with the replaced files that used it.</returns>
+    internal static IReadOnlyDictionary<string, string[]> UnusedCompanions(Func<string, bool> isReplaced) =>
+        CompanionUsers.Where(companion => companion.Value.All(isReplaced))
+            .ToDictionary(companion => companion.Key, companion => companion.Value, StringComparer.OrdinalIgnoreCase);
 
     private static IEnumerable<string> Select(IReadOnlyList<string> all, string path)
     {

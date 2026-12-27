@@ -133,6 +133,42 @@ public class SolutionGuideFilesTest
     }
 
     [Fact]
+    public void SyncReadmeMap_ReportsEachOutcomeAndWritesNothingInADryRun()
+    {
+        var root = CreateRoot();
+        try
+        {
+            var path = Path.Combine(root, "README.md");
+            SolutionGuideFiles.SyncReadmeMap(root).Status.Should().Be(SolutionGuideFiles.ReadmeMapStatus.NoReadme);
+            File.Exists(path).Should().BeFalse();
+
+            File.WriteAllText(path, "# Mine\n");
+            SolutionGuideFiles.SyncReadmeMap(root).Status.Should().Be(SolutionGuideFiles.ReadmeMapStatus.NoMarkers);
+            File.ReadAllText(path).Should().Be("# Mine\n");
+
+            File.Delete(path);
+            SolutionGuideFiles.WriteIfMissing(root, "MyApp");
+            WriteReadme(root, "src/Api/README.md", "# MyApp.Api");
+            var stale = File.ReadAllText(path);
+
+            var preview = SolutionGuideFiles.SyncReadmeMap(root, dryRun: true);
+
+            preview.Status.Should().Be(SolutionGuideFiles.ReadmeMapStatus.Updated);
+            preview.Diff.Should().Contain("+- [MyApp.Api](src/Api/README.md)");
+            File.ReadAllText(path).Should().Be(stale);
+
+            SolutionGuideFiles.SyncReadmeMap(root).Should().Be(preview);
+            File.ReadAllText(path).Should().Contain("- [MyApp.Api](src/Api/README.md)");
+            SolutionGuideFiles.SyncReadmeMap(root).Should()
+                .Be(new SolutionGuideFiles.ReadmeMapResult(SolutionGuideFiles.ReadmeMapStatus.Unchanged));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
     public void SolutionName_GivenSolutionFile_UsesItsName()
     {
         var root = CreateRoot();

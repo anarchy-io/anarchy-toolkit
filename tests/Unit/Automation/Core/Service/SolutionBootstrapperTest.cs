@@ -1,5 +1,7 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Anarchy.Toolkit.Automation.Core.Service;
+using Anarchy.Toolkit.Automation.Core.Service.Preset;
+using Anarchy.Toolkit.Tests.Unit.Automation.Build.Cli.Fixture;
 using AwesomeAssertions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Service;
@@ -89,5 +91,37 @@ public class SolutionBootstrapperTest
     {
         SolutionBootstrapper.SelectDependencyInjectionTestKind(["Unit"]).Should().BeNull();
         SolutionBootstrapper.SelectDependencyInjectionTestKind([]).Should().BeNull();
+    }
+
+    [Fact]
+    public void Create_LeavesOutTheBannerVariantsWhenAPresetReplacesTheBanner()
+    {
+        var root = Directory.CreateTempSubdirectory("anarchy-bootstrapper-").FullName;
+        try
+        {
+            var preset = Path.Combine(root, "acme");
+            Directory.CreateDirectory(preset);
+            File.WriteAllText(Path.Combine(preset, "anarchy-preset.json"),
+                """{ "id": "Acme", "boilerplate": [{ "source": "banner.sh", "target": "scripts/console/banner.sh", "overwrite": true }] }""");
+            File.WriteAllText(Path.Combine(preset, "banner.sh"), "echo acme");
+            var solution = Path.Combine(root, "solution");
+            var plan = new SolutionPlan("Example", solution, SolutionLayout.Default, [])
+            {
+                TestKinds = [],
+                Presets = [PresetCatalog.Load("acme", root)]
+            };
+
+            SolutionBootstrapper.Create(plan, ToolkitSolutionFixture.Versions);
+
+            var console = Path.Combine(solution, "scripts", "console");
+            File.ReadAllText(Path.Combine(console, "banner.sh")).Should().Be("echo acme");
+            File.Exists(Path.Combine(console, "title.sh")).Should().BeTrue();
+            File.Exists(Path.Combine(console, "banner-compact.sh")).Should().BeFalse();
+            File.Exists(Path.Combine(console, "banner-wide.sh")).Should().BeFalse();
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
     }
 }

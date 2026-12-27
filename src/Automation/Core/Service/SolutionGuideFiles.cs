@@ -9,7 +9,7 @@ namespace Anarchy.Toolkit.Automation.Core.Service;
 /// The root guide files a solution gets when its agent skills are first installed: an <c>AGENTS.md</c> explaining the
 /// toolkit's role to coding agents, and a <c>README.md</c> mapping the projects' own READMEs. Both are written only when
 /// absent and belong to the solution afterwards; only the README's map, between
-/// <see cref="ReadmeMapBegin"/> and <see cref="ReadmeMapEnd"/>, is refreshed later (see <see cref="RefreshReadmeMap"/>).
+/// <see cref="ReadmeMapBegin"/> and <see cref="ReadmeMapEnd"/>, is refreshed later (see <see cref="SyncReadmeMap"/>).
 /// </summary>
 public static class SolutionGuideFiles
 {
@@ -24,6 +24,27 @@ public static class SolutionGuideFiles
 
     /// <summary>The line closing the README map block.</summary>
     public const string ReadmeMapEnd = "<!-- <<< anarchy-toolkit readmes <<< -->";
+
+    /// <summary>What refreshing the README map found.</summary>
+    public enum ReadmeMapStatus
+    {
+        /// <summary>The map was stale and is rewritten (or would be, in a dry run).</summary>
+        Updated,
+
+        /// <summary>The map is already current.</summary>
+        Unchanged,
+
+        /// <summary>The solution has no root <c>README.md</c>.</summary>
+        NoReadme,
+
+        /// <summary>The README has no complete map block, so it is left untouched.</summary>
+        NoMarkers
+    }
+
+    /// <summary>The outcome of refreshing the README map.</summary>
+    /// <param name="Status">What the refresh found.</param>
+    /// <param name="Diff">A unified diff of the README; empty unless <see cref="ReadmeMapStatus.Updated"/>.</param>
+    public sealed record ReadmeMapResult(ReadmeMapStatus Status, string Diff = "");
 
     private static readonly string[] SkippedFolders = ["bin", "obj", "node_modules"];
 
@@ -70,12 +91,21 @@ public static class SolutionGuideFiles
     /// </summary>
     /// <param name="root">The solution root.</param>
     /// <returns><see langword="true"/> when the README changed.</returns>
-    public static bool RefreshReadmeMap(string root)
+    public static bool RefreshReadmeMap(string root) => SyncReadmeMap(root).Status == ReadmeMapStatus.Updated;
+
+    /// <summary>
+    /// Rewrites the README map block of the root <c>README.md</c> like <see cref="RefreshReadmeMap"/>, telling apart why
+    /// nothing changed.
+    /// </summary>
+    /// <param name="root">The solution root.</param>
+    /// <param name="dryRun">Whether to only report the outcome, without writing.</param>
+    /// <returns>The outcome, with the README's diff when it changed.</returns>
+    public static ReadmeMapResult SyncReadmeMap(string root, bool dryRun = false)
     {
         var path = Path.Combine(root, ReadmeFile);
         if (!File.Exists(path))
         {
-            return false;
+            return new ReadmeMapResult(ReadmeMapStatus.NoReadme);
         }
 
         var text = File.ReadAllText(path);
@@ -84,24 +114,28 @@ public static class SolutionGuideFiles
         var begin = Array.FindIndex(lines, line => line.TrimStart().StartsWith("<!-- >>> anarchy-toolkit readmes", StringComparison.Ordinal));
         if (begin < 0)
         {
-            return false;
+            return new ReadmeMapResult(ReadmeMapStatus.NoMarkers);
         }
 
         var end = Array.FindIndex(lines, begin + 1, line => line.TrimStart().StartsWith("<!-- <<< anarchy-toolkit readmes", StringComparison.Ordinal));
         if (end < 0)
         {
-            return false;
+            return new ReadmeMapResult(ReadmeMapStatus.NoMarkers);
         }
 
         var refreshed = string.Join("\n", lines[..begin].Append(ReadmeMapBlock(root)).Concat(lines[(end + 1)..]))
             .ReplaceLineEndings(newline);
         if (refreshed == text)
         {
-            return false;
+            return new ReadmeMapResult(ReadmeMapStatus.Unchanged);
         }
 
-        File.WriteAllText(path, refreshed);
-        return true;
+        if (!dryRun)
+        {
+            File.WriteAllText(path, refreshed);
+        }
+
+        return new ReadmeMapResult(ReadmeMapStatus.Updated, UnifiedDiff.Create(ReadmeFile, text, refreshed));
     }
 
     /// <summary>

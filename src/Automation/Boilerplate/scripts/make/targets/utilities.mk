@@ -117,4 +117,10 @@ boilerplate_sync: #? Adopts the newest packaged boilerplate: rewrites the anarch
 #+ ITEMS|str|Comma-separated packaged paths or folders, e.g. Makefile,scripts (DEFAULT=all but the agent skills)
 #+ DRY_RUN|bool|Only show the planned changes and their diffs (DEFAULT=false)
 	${MAKE} anarchy SKIP_TITLE=true TARGET="SyncBoilerplate$(if $(ITEMS), --BoilerplateItems $(ITEMS),)$(if $(filter true,$(DRY_RUN)), --BoilerplateDryRun true,)"
+
+.PHONY: readme_map_sync
+readme_map_sync: #? Regenerates the project map between the anarchy-toolkit markers of the root README.md
+#@ anarchy-maintenance
+#+ DRY_RUN|bool|Only show whether the map would change, and its diff (DEFAULT=false)
+	${MAKE} anarchy SKIP_TITLE=true TARGET="SyncReadmeMap$(if $(filter true,$(DRY_RUN)), --BoilerplateDryRun true,)"
 # <<< anarchy-toolkit <<<

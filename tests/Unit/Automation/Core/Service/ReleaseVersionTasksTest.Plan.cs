@@ -127,11 +127,34 @@ public partial class ReleaseVersionTasksTest
         ((Action)(() => ParseReleasePlan(plan))).Should().Throw<InvalidReleasePlanEntryException>();
 
     [Theory]
-    [InlineData("")]
     [InlineData("A,")]
+    [InlineData("A,,B")]
+    [InlineData("A,A")]
     [InlineData("A,a")]
     public void ParseReleaseExemptions_RejectsEmptyAndDuplicateEntries(string exemptions) =>
         ((Action)(() => ParseReleaseExemptions(exemptions))).Should().Throw<InvalidReleasePlanEntryException>();
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void ParseReleaseExemptions_TreatsBlankAsNoExemptions(string? exemptions)
+    {
+        var projects = new[] { Project("A", "1.0.0"), Project("B", "1.0.0", "A") };
+        var baseline = projects.ToDictionary(p => p.Path, p => p.Version);
+        var parsed = ParseReleaseExemptions(exemptions);
+
+        parsed.Should().BeEmpty();
+        PlanRelease(projects, ParseReleasePlan("A=minor"), baseline, parsed).Should().HaveCount(2);
+        Validate([projects[0] with { Version = "1.1.0" }, projects[1]], baseline, parsed)
+            .Should().ContainSingle(e => e.Contains("B: needs at least a minor bump"));
+    }
+
+    [Theory]
+    [InlineData("A", new[] { "A" })]
+    [InlineData("A, B", new[] { "A", "B" })]
+    public void ParseReleaseExemptions_ReadsTrimmedNames(string exemptions, string[] expected) =>
+        ParseReleaseExemptions(exemptions).Should().BeEquivalentTo(expected);
 
     [Fact]
     public void PlanRelease_RejectsUnknownRootsAndUnsafeVersionContents()
