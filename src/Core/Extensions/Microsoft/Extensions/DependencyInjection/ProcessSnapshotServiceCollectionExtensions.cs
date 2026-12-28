@@ -16,7 +16,9 @@ public static class ProcessSnapshotServiceCollectionExtensions
         public IServiceCollection AddProcessSnapshotParticipant<T>()
             where T : class, IProcessSnapshotParticipant
         {
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<IProcessSnapshotParticipant, T>());
+            services.TryAddKeyedSingleton<T>(ProcessSnapshotParticipantRegistration<T>.Key);
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<ProcessSnapshotParticipantRegistration>(
+                new ProcessSnapshotParticipantRegistration<T>()));
             return services;
         }
 
@@ -30,7 +32,9 @@ public static class ProcessSnapshotServiceCollectionExtensions
         public IServiceCollection AddProcessSnapshotParticipant<T>(Func<IServiceProvider, T> factory)
             where T : class, IProcessSnapshotParticipant
         {
-            services.TryAddEnumerable(ServiceDescriptor.Singleton<IProcessSnapshotParticipant, T>(factory));
+            services.TryAddKeyedSingleton<T>(ProcessSnapshotParticipantRegistration<T>.Key, (sp, _) => factory(sp));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<ProcessSnapshotParticipantRegistration>(
+                new ProcessSnapshotParticipantRegistration<T>()));
             return services;
         }
     }
