@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
+using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database.Exceptions;
 using Anarchy.Toolkit.Testing.Db.Fake;
 using Anarchy.Toolkit.Testing.Telemetry;
 using AwesomeAssertions;
@@ -66,7 +67,9 @@ public class DbConnectionPoolBaseTest
             _ => async () => await pool.DisposeAsync()
         };
 
-        (await act.Should().ThrowAsync<AggregateException>()).Which.InnerExceptions.Should().HaveCount(2);
+        var failure = (await act.Should().ThrowAsync<DbConnectionPoolDisposalException>()).Which;
+        failure.FailedConnectionCount.Should().Be(2);
+        failure.InnerExceptions.Should().OnlyContain(inner => ReferenceEquals(inner, pool.DisposeFailure));
         pool.Created.Should().OnlyContain(connection => connection.DisposeCount == 1);
         if (operation is "before" or "after")
         {

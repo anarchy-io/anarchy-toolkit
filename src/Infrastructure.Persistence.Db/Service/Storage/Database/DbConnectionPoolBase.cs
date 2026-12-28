@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Core.Service.Host;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Entity.Storage.Database;
+using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database.Exceptions;
 using System.Collections.Concurrent;
 using System.Data;
 using System.Data.Common;
@@ -32,7 +33,8 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 ///     <para>
 ///     <see cref="DestroyAsync" /> closes idle connections but keeps the pool usable, whereas <see cref="Dispose()" /> /
 ///     <see cref="DisposeAsync" /> also mark it disposed so that <see cref="ConnectAsync" /> throws. All of them remove
-///     every idle connection even when disposing some fails, then throw the failures as an <see cref="AggregateException" />.
+///     every idle connection even when disposing some fails, then throw a
+///     <see cref="DbConnectionPoolDisposalException" /> with all the failures.
 ///     </para>
 ///     <para>
 ///     With telemetry, the pool counts <c>&lt;pool_class&gt;.connect_async.connect</c>, tagged <c>source</c>
@@ -302,7 +304,7 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
     {
         if (failures.Count > 0)
         {
-            throw new AggregateException("Idle connections could not be disposed.", failures);
+            throw new DbConnectionPoolDisposalException(failures);
         }
     }
 
