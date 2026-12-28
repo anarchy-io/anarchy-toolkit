@@ -31,7 +31,8 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 ///     </para>
 ///     <para>
 ///     <see cref="DestroyAsync" /> closes idle connections but keeps the pool usable, whereas <see cref="Dispose()" /> /
-///     <see cref="DisposeAsync" /> also mark it disposed so that <see cref="ConnectAsync" /> throws.
+///     <see cref="DisposeAsync" /> also mark it disposed so that <see cref="ConnectAsync" /> throws. All of them remove
+///     every idle connection even when disposing some fails, then throw the failures as an <see cref="AggregateException" />.
 ///     </para>
 ///     <para>
 ///     With telemetry, the pool counts <c>&lt;pool_class&gt;.connect_async.connect</c>, tagged <c>source</c>
@@ -237,12 +238,22 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
     {
         _isDisposed = true;
 
+        GC.SuppressFinalize(this);
+
+        List<Exception> failures = [];
         while (_pool.TryTake(out var conn))
         {
-            await conn.DisposeAsync();
+            try
+            {
+                await conn.DisposeAsync();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
         }
 
-        GC.SuppressFinalize(this);
+        ThrowIfAny(failures);
     }
 
     private static async Task DisposeFailedConnectionAsync(TDbConnection connection, Exception failure)
@@ -271,9 +282,27 @@ public abstract class DbConnectionPoolBase<TDbConnection>(
 
     private void DisposePooledConnections()
     {
+        List<Exception> failures = [];
         while (_pool.TryTake(out var conn))
         {
-            conn.Dispose();
+            try
+            {
+                conn.Dispose();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+        }
+
+        ThrowIfAny(failures);
+    }
+
+    private static void ThrowIfAny(List<Exception> failures)
+    {
+        if (failures.Count > 0)
+        {
+            throw new AggregateException("Idle connections could not be disposed.", failures);
         }
     }
 

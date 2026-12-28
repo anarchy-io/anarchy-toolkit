@@ -43,6 +43,39 @@ public class DbConnectionPoolBaseTest
     }
 
     [Theory]
+    [InlineData("before")]
+    [InlineData("after")]
+    [InlineData("destroy")]
+    [InlineData("dispose")]
+    [InlineData("disposeAsync")]
+    public async Task Clearing_WhenDisposalsFail_StillEmptiesThePoolAndReportsEveryFailure(string operation)
+    {
+        var pool = new DummyConnectionPool { DisposeFailure = new InvalidOperationException("broken") };
+        var first = await pool.ConnectAsync();
+        var second = await pool.ConnectAsync();
+        await pool.ReleaseAsync(first);
+        await pool.ReleaseAsync(second);
+
+        Func<Task> act = operation switch
+        {
+            "before" => () => pool.BeforeSnapshotAsync(),
+            "after" => () => pool.AfterRestoreAsync(),
+            "destroy" => () => pool.DestroyAsync(),
+            "dispose" => () => { pool.Dispose(); return Task.CompletedTask; }
+            ,
+            _ => async () => await pool.DisposeAsync()
+        };
+
+        (await act.Should().ThrowAsync<AggregateException>()).Which.InnerExceptions.Should().HaveCount(2);
+        pool.Created.Should().OnlyContain(connection => connection.DisposeCount == 1);
+        if (operation is "before" or "after")
+        {
+            pool.DriverPoolsCleared.Should().ContainSingle();
+            (await pool.ConnectAsync()).DataStorageConnection.Should().BeSameAs(pool.Created[2]);
+        }
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task ProcessSnapshot_ClearsIdleConnectionsAndTheDriverPool_AndKeepsThePoolUsable(bool before)
