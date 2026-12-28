@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Core.Events.Envelopes;
+using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Repository.Storage.Exceptions;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Core.Service.Storage.Database;
@@ -49,12 +50,12 @@ public abstract class DbDomainEventReaderRepositoryBase<TDbConnection, TDialect>
     {
         var record = await DbPolicy.ExecuteAsync(
             async (connEnvelope, _) =>
-                await connEnvelope.DataStorageConnection.QuerySingleAsync<DomainEventDbRecord>(new CommandDefinition(
+                await connEnvelope.DataStorageConnection.QuerySingleOrDefaultAsync<DomainEventDbRecord>(new CommandDefinition(
                     commandText: LoadSql("DomainEvent.Get.ById"),
                     parameters: new { EventId = id },
                     cancellationToken: cancellationToken ?? CancellationToken.None)), "DomainEvent.Get.ById", cancellationToken);
 
-        return record.ToDomainEntity();
+        return record?.ToDomainEntity() ?? throw new EntityNotFoundException($"Domain event with id {id} was not found.");
     }
 
     /// <inheritdoc />

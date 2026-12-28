@@ -50,6 +50,8 @@
     <ProjectReference Include="..\..\src\Testing.Automation\Testing.Automation.csproj" />
     <ProjectReference Include="..\..\src\Testing.Db\Testing.Db.csproj" />
     <ProjectReference Include="..\..\src\Testing.Db.Mysql\Testing.Db.Mysql.csproj" />
+    <ProjectReference Include="..\..\src\Testing.Db.Oracle\Testing.Db.Oracle.csproj" />
+    <ProjectReference Include="..\..\src\Testing.Db.Postgres\Testing.Db.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Testing.MockServer\Testing.MockServer.csproj" />
     <ProjectReference Include="..\..\src\Testing.Runtime.Web.Aws\Testing.Runtime.Web.Aws.csproj" />
     <ProjectReference Include="..\..\src\Runtime.Web\Runtime.Web.csproj" />

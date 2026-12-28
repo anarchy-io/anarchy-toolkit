@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.3.0
+
+- Escape literal host, credential, database and time-zone values. Uses the updated database session entry and cleanup behavior.
+
 ### 4.2.0
 
 - feat(Core): Add the process snapshot participant contract

@@ -1,5 +1,9 @@
 ## Releases
 
+### 5.5.0
+
+- Uses the updated database session entry and cleanup behavior.
+
 ### 5.4.0
 
 - feat(Core): Add the process snapshot participant contract

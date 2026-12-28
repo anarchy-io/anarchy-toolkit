@@ -1,5 +1,10 @@
 ## Releases
 
+### 3.3.0
+
+- Event ID lookups report `EntityNotFoundException` for zero rows as documented. Multiple rows still surface an error.
+- Uses the updated database session entry and cleanup behavior.
+
 ### 3.2.0
 
 - feat(Core): Add the process snapshot participant contract

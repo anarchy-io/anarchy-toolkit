@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.5.0
+
+- Serialize Oracle fixture schema refreshes. Uses the updated Oracle connection settings and database session cleanup.
+
 ### 4.4.0
 
 - feat(Core): Add the process snapshot participant contract

@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.5.0
+
+- Serialize PostgreSQL fixture schema refreshes. Uses the updated PostgreSQL connection settings and database session cleanup.
+
 ### 4.4.0
 
 - feat(Core): Add the process snapshot participant contract

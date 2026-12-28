@@ -35,6 +35,7 @@ public class DbPolicyBaseTest
     private sealed class CountingConnectionPool(TimeSpan connectDelay = default) : IDbConnectionPool<RecordingDbConnection>
     {
         public int ReleaseCount { get; private set; }
+        public Exception? ReleaseFailure { get; init; }
 
         public async Task<StorageConnectionEnvelopeBase<RecordingDbConnection>> ConnectAsync(
             CancellationToken? cancellationToken = null)
@@ -48,7 +49,7 @@ public class DbPolicyBaseTest
                                  CancellationToken? cancellationToken = null)
         {
             ReleaseCount++;
-            return Task.CompletedTask;
+            return ReleaseFailure is null ? Task.CompletedTask : Task.FromException(ReleaseFailure);
         }
 
         public Task DestroyAsync(CancellationToken? cancellationToken = null) => Task.CompletedTask;
@@ -93,6 +94,64 @@ public class DbPolicyBaseTest
                                                                 && metric.Name.EndsWith(MetricSuffix)
                                                                 && metric.HasTag("operation_name", "Orders.Save")
                                                                 && metric.HasTag("success", false));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenOnlyReleaseFails_ThrowsTheReleaseException()
+    {
+        using var capture = new TestTelemetry();
+        var pool = new CountingConnectionPool { ReleaseFailure = new InvalidOperationException("release") };
+
+        var act = () => Sut(pool, capture.Telemetry).ExecuteAsync((_, _) => Task.FromResult(true), "Orders.Save",
+            TestContext.Current.CancellationToken);
+
+        (await act.Should().ThrowAsync<DbConnectionReleaseException>()).Which.InnerException.Should().BeSameAs(pool.ReleaseFailure);
+        pool.ReleaseCount.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_WhenCallbackAndReleaseFail_PreservesBothFailures(bool cancel)
+    {
+        using var capture = new TestTelemetry();
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var pool = new CountingConnectionPool { ReleaseFailure = new InvalidOperationException("release") };
+        Exception failure = cancel ? new OperationCanceledException(source.Token) : new InvalidOperationException("callback");
+
+        var task = Sut(pool, capture.Telemetry).ExecuteAsync<bool>((_, _) => {
+            if (cancel)
+            {
+                source.Cancel();
+            }
+            throw failure;
+        }, "Orders.Save", source.Token);
+
+        var thrown = await Record.ExceptionAsync(() => task);
+        Assert.Same(failure, thrown);
+        Assert.Equal(cancel, task.IsCanceled);
+        var cleanup = Assert.IsType<DbConnectionReleaseException>(failure.Data["DbPolicy.CleanupFailure"]);
+        Assert.Same(pool.ReleaseFailure, cleanup.InnerException);
+        pool.ReleaseCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenBorrowedCallbackFails_LeavesReleaseToTheSession()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var pool = new CountingConnectionPool();
+        var context = new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>>();
+        var policy = new DbPolicy<RecordingDbConnection>(pool, context);
+        var borrowed = await pool.ConnectAsync(token);
+        var failure = new InvalidOperationException("callback");
+
+        var act = () => context.RunAsync(borrowed, () => policy.ExecuteAsync<bool>((connection, _) => {
+            Assert.Same(borrowed, connection);
+            throw failure;
+        }, "Orders.Save", token), token);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
+        pool.ReleaseCount.Should().Be(0);
     }
 
     [Fact]

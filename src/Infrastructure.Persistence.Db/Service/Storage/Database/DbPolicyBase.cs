@@ -104,10 +104,12 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <typeparam name="TDbResult">Type of the callback result.</typeparam>
     /// <exception cref="DbConnectionAcquisitionException">Thrown when a connection cannot be acquired from the pool.</exception>
-    /// <exception cref="DbConnectionReleaseException">Thrown when the connection cannot be released back to the pool.</exception>
+    /// <exception cref="DbConnectionReleaseException">Thrown when release fails after a successful operation.</exception>
     /// <returns>Database result mapped to the provided type</returns>
     /// <remarks>
-    ///     <para>Exceptions raised by <paramref name="callback" /> propagate unchanged.</para>
+    ///     <para>Exceptions raised by <paramref name="callback" /> propagate unchanged. If release also fails, the
+    ///     <see cref="DbConnectionReleaseException" /> is available in the original exception's
+    ///     <see cref="Exception.Data" /> under <c>DbPolicy.CleanupFailure</c>.</para>
     ///     <para>
     ///     Every call records the histogram <c>&lt;policy_class&gt;.execute_async.execution_time</c> (seconds, measured
     ///     from before the connection is acquired), tagged <c>success</c> and, when known, <c>operation_name</c>.
@@ -131,6 +133,7 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
         var releaseConnection = false;
         var success = false;
         TimeSpan? queryTime = null;
+        Exception? operationFailure = null;
         StorageConnectionEnvelopeBase<TDbConnection>? connection = null;
 
         try
@@ -163,6 +166,11 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
 
             return result;
         }
+        catch (Exception exception)
+        {
+            operationFailure = exception;
+            throw;
+        }
         finally
         {
             var elapsed = timer.Elapsed;
@@ -178,6 +186,10 @@ public abstract class DbPolicyBase<TDbConnection> : IStoragePolicy<TDbConnection
                         Telemetry?.Log(LogLevel.Debug, caller, null, "Connection released to the pool");
                     }
                 }
+            }
+            catch (DbConnectionReleaseException cleanupFailure) when (operationFailure is not null)
+            {
+                operationFailure.Data["DbPolicy.CleanupFailure"] = cleanupFailure;
             }
             finally
             {

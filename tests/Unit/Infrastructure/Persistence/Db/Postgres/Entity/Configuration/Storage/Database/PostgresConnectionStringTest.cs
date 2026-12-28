@@ -27,6 +27,40 @@ public class PostgresConnectionStringTest
     }
 
     [Fact]
+    public void Value_PreservesOrdinaryTextAndKeyOrder()
+    {
+        var options = Options(password: "a=b") with { DbName = "order history" };
+        new PostgresConnectionString(options).Value(DataStorageInstanceType.Reader).Should().Be(
+            $"Host={ReaderHost};Port=5432;Username=user;Password=a=b;Database=order history;TimeZone=UTC;CommandTimeout=1;"
+            + "Timeout=10;Pooling=True;MinPoolSize=1;MaxPoolSize=100;Keepalive=30;Tcp Keepalive=True;"
+            + "Connection Idle Lifetime=60;Connection Pruning Interval=10");
+    }
+
+    [Theory]
+    [InlineData(DataStorageInstanceType.Reader, " user;name ", " p'\";Pooling=false ")]
+    [InlineData(DataStorageInstanceType.Writer, "=user", "=secret")]
+    public void Value_RoundTripsLiteralSettings(DataStorageInstanceType instanceType, string username, string password)
+    {
+        var options = Options(password: password) with
+        {
+            HostReader = new Uri("reader;one", UriKind.Relative),
+            HostWriter = new Uri("writer;two", UriKind.Relative),
+            Username = username,
+            DbName = "orders;\"history\"",
+            TimeZone = "UTC;Port=1234"
+        };
+        var builder = new NpgsqlConnectionStringBuilder(new PostgresConnectionString(options).Value(instanceType));
+
+        builder.Host.Should().Be(instanceType == DataStorageInstanceType.Reader ? "reader;one" : "writer;two");
+        builder.Username.Should().Be(options.Username);
+        builder.Password.Should().Be(options.Password);
+        builder.Database.Should().Be(options.DbName);
+        builder.Timezone.Should().Be(options.TimeZone);
+        builder.Port.Should().Be(5432);
+        builder.Pooling.Should().BeTrue();
+    }
+
+    [Fact]
     public void Value_UsesConfiguredPort()
     {
         new PostgresConnectionString(Options(port: 6543)).Value(DataStorageInstanceType.Writer)

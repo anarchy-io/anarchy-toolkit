@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Core.Events.Envelopes;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Entity.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Repository.Storage;
+using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Repository.Storage.Exceptions;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.Service.Storage.Exceptions;
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
@@ -139,6 +140,7 @@ internal static class EventStoreScenario
         }, ct));
         Assert.Empty(await adapters.OrderReader.GetAllAsync(cancellationToken: ct));
         Assert.Empty(await adapters.EventReader.GetAllAsync(cancellationToken: ct));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => adapters.EventReader.GetByIdAsync(1, ct));
         Assert.Equal(0, await CountAsync("SELECT COUNT(*) FROM domain_event"));
         Assert.Equal(0, await CountAsync("SELECT COUNT(*) FROM type_registry WHERE name IN ('OrderType', 'OrderPlaced')"));
 
@@ -149,6 +151,9 @@ internal static class EventStoreScenario
         Assert.Equal(2, await CountAsync("SELECT COUNT(*) FROM domain_event"));
         var storedEvents = (await adapters.EventReader.GetAllAsync(cancellationToken: ct)).OrderBy(x => x.Id).ToArray();
         Assert.Equal(2, storedEvents.Length);
+        var byId = await adapters.EventReader.GetByIdAsync(storedEvents[0].Id, ct);
+        Assert.Equal(storedEvents[0].Id, byId.Id);
+        AssertAttributes(event1, byId);
         Assert.Equal("order-1", storedEvents[0].Subject);
         Assert.Equal("OrderPlaced", storedEvents[0].Type);
         Assert.Equal("A", storedEvents[0].CastData<TestPayload>().Sku);
