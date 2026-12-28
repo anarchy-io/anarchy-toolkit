@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.4.0
+
+- Use `SecretsManagerSecretService.DecryptStringWithCancellationAsync` to propagate caller cancellation. The existing `DecryptStringAsync` retains `SecretRetrievalException`; both methods share the same cache.
+
 ### 2.3.0
 
 - chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies

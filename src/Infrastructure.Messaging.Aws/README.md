@@ -32,6 +32,31 @@ services.AddSqsMessageBroker(options);
 
 Alternatively, register the modules with options factories using `UseModule`. Resolve the keyed `topic` or `queue` publisher (`MessageBrokerPublisherKeys.Topic` / `MessageBrokerPublisherKeys.Queue`) and build messages with `OutboundMessageBuilder` from the abstractions package. Configure AWS credentials and permissions for the actual destinations, and plan for broker size limits, batch failures and duplicate delivery.
 
+### Batch completion callbacks
+
+AWS publishers notify the completion callback once for each completed chunk. A callback failure does not change the
+send outcome. The existing `PublishAsync` passes the caller's token and reports callback-only failure as a
+`MessageBatchPublishException` with `FailedMessageCount` equal to zero. On the concrete AWS publishers, opt into
+`PublishWithDistinctCallbackErrorsAsync` to receive `MessageBatchCallbackException` for that case instead. Avoid
+republishing a chunk because its notification failed. These outcomes are per request: neither method checks individual
+SNS/SQS batch response entries, and with `continueOnFailure: false` later chunks may not have been attempted.
+
+### Cancellation
+
+The two batch methods also differ when the caller cancels:
+
+| | `PublishAsync` | `PublishWithDistinctCallbackErrorsAsync` |
+| --- | --- | --- |
+| Cancelled send | Wrapped in `MessageBatchPublishException` and counted as failed | `OperationCanceledException` propagates |
+| Later chunks | Still attempted with the cancelled token when `continueOnFailure` is `true` | Never sent |
+| Completion callback of a cancelled send | Runs with `wasSuccessful: false` | Does not run |
+| Token for a completion callback | The caller's token | `CancellationToken.None` |
+
+The single-message `PublishAsync` wraps cancellation in `MessagePublishException` and counts it as a failure. On the
+concrete AWS publishers, opt into `PublishWithCancellationAsync` to let the caller's `OperationCanceledException`
+propagate without a failure metric, and to send nothing when the token is already cancelled. With any of these methods, a
+send cancelled in flight may still have reached AWS, so check before publishing it again.
+
 ### Options and overrides
 
 `AwsMessagingOptions` also carries `BatchSize` (messages per batch request, 1 to 10, default 10), `Compression` (applied above the 256 KB limit, default `Gzip`; `Uncompressed` rejects oversized messages) and `ServiceUrl` (default `null`; set it to an emulator endpoint such as Moto's `http://localhost:4566` to point the default clients and the SQS queue URLs at it).

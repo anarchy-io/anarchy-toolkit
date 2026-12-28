@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.4.0
+
+- Uses the new opt-in AWS publishing and Secrets Manager cancellation APIs through its dependencies. Existing wrapper exceptions remain available.
+
 ### 2.3.0
 
 - chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies
