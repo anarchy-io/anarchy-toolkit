@@ -1,5 +1,11 @@
 ## Releases
 
+### 9.1.0
+
+- Generate folder-mode libraries without adding their files or `obj` output to the parent layer’s implicit SDK items. Report custom parents that need manual exclusions.
+- Embed updated package pins, including Automation.Build 9.1.0. The mock-server runtime is not loaded by the CLI; newly generated build hosts use the updated lifecycle behavior.
+- Includes preset validation, one-run boilerplate synchronization and the updated runtime and test kit dependencies. See Automation.Build’s stop-before-upgrade instructions for running servers with PID-only state.
+
 ### 9.0.0
 
 - **Breaking:** bootstrap and boilerplate synchronization no longer create `banner-compact.sh` and `banner-wide.sh` when the solution preserves or replaces `scripts/console/banner.sh`. If your own banner calls them, copy both from the packaged boilerplate (`anarchy-toolkit boilerplate show <path>`).

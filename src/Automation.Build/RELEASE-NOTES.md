@@ -1,5 +1,11 @@
 ## Releases
 
+### 9.1.0
+
+- Launch background mock servers on Windows and verify process identity before signaling. Linux checks use the boot ID and process start ticks across invocations.
+- **Upgrade note:** Stop any running server started by a build that uses PID-only state with that build before upgrading. The new build will not signal a PID it cannot verify; restart after upgrading to write verified state.
+- Run the formatter against the selected solution and use the updated Make forwarding, preset handling and Serilog metric flush support.
+
 ### 9.0.0
 
 - **Breaking:** bootstrap and boilerplate synchronization no longer create `banner-compact.sh` and `banner-wide.sh` when the solution preserves or replaces `scripts/console/banner.sh`. If your own banner calls them, copy both from the packaged boilerplate (`anarchy-toolkit boilerplate show <path>`).
