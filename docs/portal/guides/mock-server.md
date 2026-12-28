@@ -33,6 +33,24 @@ combining them.
 4. Run `make test_end_to_end_mocked`: it starts the server, runs the tests, records every request to
    `artifacts/mock-server/requests.jsonl` and stops it.
 
+Stop any running background mock server with the version that started it before upgrading. `mock_server_stop`
+requires a verifiable process identity and retires older state it cannot verify without signaling the process.
+
+### Control API exposure
+
+Keep the listener on its default `localhost` when only local clients need it. Setting `--host` or `MOCKSERVER_HOST`
+to a non-loopback address exposes the `/__mock` control API to reachable clients. It can return captured headers and
+bodies and let clients change or clear expectations and records. A non-loopback binding still has no authentication
+by default. Startup then warns and names the address actually bound, but still starts; the banner, `BaseAddress` and
+ready line keep showing `localhost` for a wildcard or `127.0.0.1` listener.
+
+If you own the host, set `MockServerOptions.ControlApiAuthorization` to validate access to `/__mock`, including the
+default `/__mock/ui` route. The callback receives the HTTP context and request-abort token; returning `false` sends
+`401 Unauthorized`. For a console host, assign it through `server.Options` in `MockServerEntryPoint.RunAsync`'s
+configuration callback. The rule also applies to `/__mock/health`, so account for health probes when configuring it.
+Protect any UI mounted outside `/__mock` separately and keep the listener behind appropriate network and transport
+controls. With the callback unset, the control API remains unauthenticated.
+
 ## Expectations
 
 Expectations use [MockServer](https://www.mock-server.com/)'s JSON shape: one object or an array per file, with `httpRequest` (method, path, query, headers, body matchers)
@@ -51,6 +69,8 @@ header/query matchers produce warnings with a file and member path. Raw JSON pay
 expectation members. The default still loads the supported parts, so ignoring a matcher may make it match more broadly;
 inspect the warnings. Pass `--strict`, set `MOCKSERVER_STRICT=true`, or set `MockServerOptions.StrictExpectations` to
 reject files or runtime additions with warnings. A strict reload that fails leaves the previous expectations in place.
+An explicit `null` `httpRequest` or `httpResponse` is invalid in either mode; a reload containing one leaves the
+previous expectations in place. Omitting either member still uses its default.
 Warnings also appear in `/__mock/logs`; reload responses include warnings and errors. The legacy `Parse(json)` API
 continues to parse without reporting warnings; use its validation overload when loading JSON yourself.
 
@@ -201,8 +221,8 @@ real service and save each answer as an expectation file, then review the files,
 them:
 
 ```csharp
-var upstream = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("RECORD_UPSTREAM")!) };
-const string output = "tests/mocks/recorded";
+using var upstream = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("RECORD_UPSTREAM")!) };
+var output = Path.GetFullPath("tests/mocks/recorded");
 Directory.CreateDirectory(output);
 
 return await MockServerEntryPoint.RunAsync(args, server => server
@@ -230,7 +250,9 @@ return await MockServerEntryPoint.RunAsync(args, server => server
                 ["body"] = content
             }
         };
-        var name = $"{request.Method}{request.Path.Replace('/', '_')}.json".ToLowerInvariant();
+        // Only the hash enters the filename, so URL path characters cannot become filesystem separators.
+        var key = Encoding.UTF8.GetBytes($"{request.Method}\n{request.Path}");
+        var name = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(key)) + ".json";
         await File.WriteAllTextAsync(Path.Combine(output, name),
             expectation.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), context.RequestAborted);
 
@@ -241,9 +263,12 @@ return await MockServerEntryPoint.RunAsync(args, server => server
     }, name: "recording proxy"));
 ```
 
-Run it with `RECORD_UPSTREAM=https://… make mock_server`, exercise the application, and stop it. Add query, header
-or body matchers to the saved `httpRequest` when one path has several answers. The toolkit's unit tests run this
-recipe, so it stays correct.
+Run it with `RECORD_UPSTREAM=https://… make mock_server`, exercise the application, and stop it. The resulting filenames
+are stable for the same method and path, so another recording for that pair replaces the previous example. The saved
+request only contains the method and path: the example doesn't store credentials, query parameters, request headers,
+or the request body. It saves the response status, content type and body, with no other response headers. Review the
+saved body before committing. For several answers on one path, use separate fixtures and add the approved query,
+header or body matchers to distinguish them. The toolkit's unit tests run this recipe.
 
 ## What it covers
 

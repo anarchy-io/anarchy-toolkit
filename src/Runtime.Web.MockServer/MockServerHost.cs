@@ -5,6 +5,7 @@ using Anarchy.Toolkit.Runtime.Web.MockServer.Service;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using System.Diagnostics;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 
@@ -124,34 +125,59 @@ public sealed class MockServerHost : IAsyncDisposable
         }
 
         var app = webBuilder.Build();
-        var host = new MockServerHost(app, builder, console, store, recorder);
-        var load = host.LoadExpectations();
-        if (options.StrictExpectations && load.Errors.Count > 0)
+        MockServerHost? host = null;
+        try
         {
-            await app.DisposeAsync();
-            throw new InvalidOperationException("Strict expectation loading failed: " + string.Join("; ", load.Errors.Select(e => $"{e.Source}: {e.Error}")));
+            var builtHost = new MockServerHost(app, builder, console, store, recorder);
+            host = builtHost;
+            var load = builtHost.LoadExpectations(initialLoad: true, out var rejected);
+            if (rejected)
+            {
+                throw new InvalidOperationException("Strict expectation loading failed: " + string.Join("; ", load.Errors.Select(e => $"{e.Source}: {e.Error}")));
+            }
+            builtHost.ConfigurePipeline();
+
+            await app.StartAsync(cancellationToken);
+
+            var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+            builtHost.BaseAddress = new Uri(address.Replace("[::]", "localhost").Replace("0.0.0.0", "localhost").Replace("127.0.0.1", "localhost"));
+            builtHost.Port = builtHost.BaseAddress.Port;
+
+            console.Banner(builtHost.BaseAddress.ToString().TrimEnd('/'), options, load, builder.Expectations.Count, builder.Middlewares.Count, recorder.File,
+                builder.UiUrls.Select(url => url(builtHost)).FirstOrDefault(url => url is not null));
+            builtHost.WarnAboutRemoteExposure();
+            if (options.WatchExpectations)
+            {
+                builtHost.Watch();
+            }
+
+            if (options.KillTimeout is { } timeout)
+            {
+                builtHost.ScheduleKill(timeout);
+            }
+
+            return builtHost;
         }
-        host.ConfigurePipeline();
-
-        await app.StartAsync(cancellationToken);
-
-        var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-        host.BaseAddress = new Uri(address.Replace("[::]", "localhost").Replace("0.0.0.0", "localhost").Replace("127.0.0.1", "localhost"));
-        host.Port = host.BaseAddress.Port;
-
-        console.Banner(host.BaseAddress.ToString().TrimEnd('/'), options, load, builder.Expectations.Count, builder.Middlewares.Count, recorder.File,
-            builder.UiUrls.Select(url => url(host)).FirstOrDefault(url => url is not null));
-        if (options.WatchExpectations)
+        catch (Exception startupException)
         {
-            host.Watch();
-        }
+            try
+            {
+                if (host is null)
+                {
+                    await app.DisposeAsync();
+                }
+                else
+                {
+                    await host.DisposeAsync();
+                }
+            }
+            catch (Exception disposalException)
+            {
+                startupException.Data["MockServerHost.StartupDisposalException"] = disposalException;
+            }
 
-        if (options.KillTimeout is { } timeout)
-        {
-            host.ScheduleKill(timeout);
+            throw;
         }
-
-        return host;
     }
 
     /// <summary>Waits until the server stops (Ctrl+C, SIGTERM, the kill timeout or <see cref="StopAsync"/>).</summary>
@@ -162,12 +188,18 @@ public sealed class MockServerHost : IAsyncDisposable
     /// <returns>A task completing once stopped.</returns>
     public Task StopAsync() => _app.StopAsync(CancellationToken.None);
 
-    /// <summary>Reloads the expectation files and code expectations, keeping runtime ones.</summary>
+    /// <summary>
+    /// Reloads the expectation files and code expectations, keeping runtime ones. A candidate with a null request or
+    /// response leaves the previous expectations active, as does a strict reload with any errors.
+    /// </summary>
     /// <returns>What was loaded.</returns>
-    public ExpectationLoader.Result LoadExpectations()
+    public ExpectationLoader.Result LoadExpectations() => LoadExpectations(initialLoad: false, out _);
+
+    private ExpectationLoader.Result LoadExpectations(bool initialLoad, out bool rejected)
     {
-        var load = ExpectationLoader.Load(Options.ExpectationPaths, Options.StrictExpectations);
-        if (!Options.StrictExpectations || load.Errors.Count == 0)
+        var load = ExpectationLoader.Load(Options.ExpectationPaths, Options.StrictExpectations, out var hasNullEnvelopeMember);
+        rejected = (Options.StrictExpectations && load.Errors.Count > 0) || (!initialLoad && hasNullEnvelopeMember);
+        if (!rejected)
         {
             Expectations.ReplaceLoaded(_builder.Expectations.Concat(load.Expectations));
         }
@@ -186,8 +218,38 @@ public sealed class MockServerHost : IAsyncDisposable
         await _app.DisposeAsync();
     }
 
+    private void WarnAboutRemoteExposure()
+    {
+        if (Options.ControlApiAuthorization is not null)
+        {
+            return;
+        }
+
+        // The bound addresses, not Options.Host: Kestrel binds every interface for a host name other than localhost.
+        var remote = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses
+            .Where(address => !IsLocalOnly(address))
+            .ToList();
+        if (remote.Count > 0)
+        {
+            Console.Warning($"Listening beyond loopback on {string.Join(", ", remote)} without ControlApiAuthorization: unless something else "
+                + $"restricts access, any client that can reach the server can read recorded requests and change or clear them and the expectations through {ControlPath}.");
+        }
+    }
+
+    internal static bool IsLocalOnly(string address)
+    {
+        var binding = BindingAddress.Parse(address);
+        if (binding.IsUnixPipe || binding.IsNamedPipe || string.Equals(binding.Host, "localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return IPAddress.TryParse(binding.Host.Trim('[', ']'), out var ip) && IPAddress.IsLoopback(ip);
+    }
+
     private void ConfigurePipeline()
     {
+        _app.Use(AuthorizeControlApiAsync);
         _app.Use(RecordAsync);
         foreach (var extend in _builder.PipelineExtensions)
         {
@@ -206,6 +268,23 @@ public sealed class MockServerHost : IAsyncDisposable
         }
 
         _app.Run(RespondAsync);
+    }
+
+    private async Task AuthorizeControlApiAsync(HttpContext context, RequestDelegate next)
+    {
+        if (!context.Request.Path.StartsWithSegments(ControlPath) || Options.ControlApiAuthorization is not { } authorize)
+        {
+            await next(context);
+            return;
+        }
+
+        if (!await authorize(context, context.RequestAborted))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        await next(context);
     }
 
     private async Task RecordAsync(HttpContext context, RequestDelegate next)
@@ -455,8 +534,8 @@ public sealed class MockServerHost : IAsyncDisposable
                 await context.Response.WriteAsJsonAsync(new { removed, cleared }, MockServerJson.Options, context.RequestAborted);
                 break;
             case ("reload", "POST"):
-                var load = Reload();
-                if (Options.StrictExpectations && load.Errors.Count > 0)
+                var load = Reload(out var rejected);
+                if (rejected)
                 {
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 }
@@ -470,10 +549,12 @@ public sealed class MockServerHost : IAsyncDisposable
         }
     }
 
-    private ExpectationLoader.Result Reload()
+    private ExpectationLoader.Result Reload(out bool rejected)
     {
-        var load = LoadExpectations();
-        Console.Info($"Reloaded {load.Expectations.Count} expectation(s) from {load.Files.Count} file(s).");
+        var load = LoadExpectations(initialLoad: false, out rejected);
+        Console.Info(rejected
+            ? "Expectation reload rejected; keeping the active expectations."
+            : $"Reloaded {load.Expectations.Count} expectation(s) from {load.Files.Count} file(s).");
         foreach (var (source, error) in load.Errors)
         {
             Console.Warning($"{source}: {error}");
@@ -523,7 +604,7 @@ public sealed class MockServerHost : IAsyncDisposable
         _ = Task.Delay(TimeSpan.FromMilliseconds(300), debounce.Token).ContinueWith(task => {
             if (!task.IsCanceled)
             {
-                Reload();
+                Reload(out _);
             }
         }, TaskScheduler.Default);
     }

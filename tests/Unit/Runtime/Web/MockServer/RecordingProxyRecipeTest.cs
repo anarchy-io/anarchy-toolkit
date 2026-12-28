@@ -4,6 +4,8 @@ using Anarchy.Toolkit.Runtime.Web.MockServer.Extensions.Microsoft.AspNetCore.Htt
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Http;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -33,9 +35,11 @@ public class RecordingProxyRecipeTest
             using var client = new HttpClient { BaseAddress = proxy.BaseAddress };
 
             (await client.GetStringAsync("/carriers/dhl", Ct)).Should().Contain("DHL");
-            (await client.GetAsync("/known", Ct)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            using var known = await client.GetAsync("/known", Ct);
+            known.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
             var saved = Directory.GetFiles(output).Should().ContainSingle().Subject;
+            Path.GetFileName(saved).Should().MatchRegex("^[0-9a-f]{64}\\.json$");
             await using var replay = await MockServerHost.StartAsync(quiet, server => server.AddExpectationsFrom(saved), Ct);
             using var replayClient = new HttpClient { BaseAddress = replay.BaseAddress };
             (await replayClient.GetStringAsync("/carriers/dhl", Ct)).Should().Contain("DHL");
@@ -84,7 +88,8 @@ public class RecordingProxyRecipeTest
                         ["body"] = content
                     }
                 };
-                var name = $"{request.Method}{request.Path.Replace('/', '_')}.json".ToLowerInvariant();
+                var key = Encoding.UTF8.GetBytes($"{request.Method}\n{request.Path}");
+                var name = Convert.ToHexStringLower(SHA256.HashData(key)) + ".json";
                 await File.WriteAllTextAsync(Path.Combine(directory, name),
                     expectation.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), context.RequestAborted);
 

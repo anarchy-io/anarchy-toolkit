@@ -45,6 +45,22 @@ public class MockServerUiTest : TestCaseBase
     }
 
     [Fact]
+    public async Task UseUi_UnderControlPathUsesControlApiAuthorization()
+    {
+        var options = new MockServerOptions
+        {
+            Port = 0,
+            Verbosity = MockServerVerbosity.Quiet,
+            ControlApiAuthorization = (_, _) => Task.FromResult(false),
+        };
+        await using var host = await MockServerHost.StartAsync(options, server => server.UseUi(), Ct);
+        using var client = new HttpClient { BaseAddress = host.BaseAddress };
+
+        (await client.GetAsync("/__mock/ui/", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await client.GetAsync("/__mock/health", Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task UseUi_RedirectsToTheTrailingSlash()
     {
         await using var host = await StartAsync(ui: true);

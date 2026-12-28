@@ -42,8 +42,9 @@ return await MockServerEntryPoint.RunAsync(args, server => server
   recorded as a received request.
 - `--no-ui` (or `MOCKSERVER_UI=false`) turns it off without changing the host. The Anarchy `IMockServerBuild` targets
   take `--mock-server-ui false`, and the Make targets `UI=false`, e.g. `make mock_server_start UI=false`.
-- It has no login: it is meant for local and test environments, like the control API.
-- `UseUi(path)` serves it elsewhere under the same rules.
+- It has no built-in login. The default path uses `MockServerOptions.ControlApiAuthorization` when configured.
+- `UseUi(path)` can mount the UI outside `/__mock`. The control API's authorization and request-recording exclusions
+  do not apply there; protect and exclude the custom route in the host if needed.
 - The UI is mounted with `MapToolkitUiBranch` from `Anarchy.Toolkit.Runtime.Web.Ui`, which owns the static assets
   (`_framework/blazor.web.js`), antiforgery and route isolation. A host without a static web assets manifest of its
   own, such as a test project, falls back to this package's.

@@ -6,6 +6,8 @@ using Anarchy.Toolkit.Testing.MockServer.Assertion;
 using Anarchy.Toolkit.Testing.MockServer.Client;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -130,6 +132,94 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ControlApi_UsesOptionalAuthorizationCallbackOnlyForControlPaths()
+    {
+        var options = new MockServerOptions
+        {
+            Port = 0,
+            Verbosity = MockServerVerbosity.Quiet,
+            ControlApiAuthorization = (context, _) => Task.FromResult(context.Request.Headers["X-Control-Token"] == "test-token"),
+        };
+        await using var host = await MockServerHost.StartAsync(options, cancellationToken: Ct);
+        using var client = new HttpClient { BaseAddress = host.BaseAddress };
+
+        using var denied = await client.GetAsync("/__mock/health", Ct);
+        denied.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var ordinary = await client.GetAsync("/orders/42", Ct);
+        ordinary.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/__mock/health");
+        request.Headers.Add("X-Control-Token", "test-token");
+        using var allowed = await client.SendAsync(request, Ct);
+        allowed.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task StartupFailure_DisposesBuiltApplicationWithoutReplacingStartupFailure()
+    {
+        var startupFailure = new InvalidOperationException("startup failed");
+        var disposalFailure = new InvalidOperationException("disposal failed");
+        var service = new FailingStartupService(startupFailure, disposalFailure);
+        var options = new MockServerOptions { Port = 0, Verbosity = MockServerVerbosity.Quiet };
+
+        var start = async () => await MockServerHost.StartAsync(options, server => server.ConfigureServices(services => {
+            services.AddSingleton<IHostedService>(_ => service);
+        }), Ct);
+
+        var exception = (await start.Should().ThrowAsync<InvalidOperationException>()).Which;
+        exception.Should().BeSameAs(startupFailure);
+        exception.Data["MockServerHost.StartupDisposalException"].Should().NotBeNull();
+        service.DisposeCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task StartupCancellation_DisposesBuiltApplication()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var service = new BlockingStartupService();
+        var options = new MockServerOptions { Port = 0, Verbosity = MockServerVerbosity.Quiet };
+        var start = MockServerHost.StartAsync(options, server => server.ConfigureServices(services => {
+            services.AddSingleton<IHostedService>(_ => service);
+        }), cancellation.Token);
+
+        await service.Started;
+        cancellation.Cancel();
+        Func<Task> wait = async () => await start;
+
+        await wait.Should().ThrowAsync<OperationCanceledException>();
+        service.DisposeCount.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("http://localhost:6001", true)]
+    [InlineData("http://127.0.0.2:6001", true)]
+    [InlineData("http://[::1]:6001", true)]
+    [InlineData("http://0.0.0.0:6001", false)]
+    [InlineData("http://[::]:6001", false)]
+    [InlineData("http://192.0.2.10:6001", false)]
+    public void IsLocalOnly_ClassifiesBoundAddresses(string address, bool expected) =>
+        MockServerHost.IsLocalOnly(address).Should().Be(expected);
+
+    [Theory]
+    [InlineData("localhost", false, false)]
+    [InlineData("0.0.0.0", false, true)]
+    [InlineData("0.0.0.0", true, false)]
+    public async Task Start_WarnsOnlyAboutRemoteListenersWithoutAuthorization(string bindHost, bool authorize, bool warns)
+    {
+        var options = new MockServerOptions { Host = bindHost, Port = 0, Verbosity = MockServerVerbosity.Quiet };
+        if (authorize)
+        {
+            options.ControlApiAuthorization = (_, _) => Task.FromResult(false);
+        }
+
+        await using var host = await MockServerHost.StartAsync(options, cancellationToken: Ct);
+
+        host.BaseAddress.Host.Should().Be("localhost");
+        host.Log.After(0).Any(e => e.Level == MockServerLogLevel.Warning && e.Message.Contains("beyond loopback on http://")
+            && e.Message.Contains("without ControlApiAuthorization")).Should().Be(warns);
+    }
+
+    [Fact]
     public async Task ControlApi_ListsMiddlewaresInOrder()
     {
         var middlewares = await _client.GetFromJsonAsync<List<MockServerMiddleware>>("/__mock/middlewares", Ct);
@@ -232,6 +322,63 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
         logs.Should().Contain(entry => entry.Level == MockServerLogLevel.Warning && entry.Message.Contains(".not"));
     }
 
+    [Theory]
+    [InlineData("""{ "httpRequest": null }""")]
+    [InlineData("""{ "httpResponse": null }""")]
+    [InlineData("""[{ "httpRequest": { "path": "/added" } }, { "httpRequest": null }]""")]
+    public async Task ControlApi_RejectsNullMembersWithoutChangingExpectations(string json)
+    {
+        var count = _host.Expectations.All.Count;
+
+        using var body = new StringContent(json, Encoding.UTF8, "application/json");
+        using var put = await _client.PutAsync("/__mock/expectations", body, Ct);
+        using var valid = await _client.GetAsync("/orders/1", Ct);
+
+        put.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        _host.Expectations.All.Should().HaveCount(count);
+        valid.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reload_GivenNullMember_KeepsTheActiveExpectations(bool strict)
+    {
+        var changed = Path.Combine(_directory, "changed.json");
+        var valid = Path.Combine(_directory, "valid.json");
+        await File.WriteAllTextAsync(changed, """{ "httpRequest": { "path": "/changed" } }""", Ct);
+        await File.WriteAllTextAsync(valid, """{ "httpRequest": { "path": "/valid" } }""", Ct);
+        var options = new MockServerOptions { Port = 0, StrictExpectations = strict, Verbosity = MockServerVerbosity.Quiet };
+        options.ExpectationPaths.Add(changed);
+        options.ExpectationPaths.Add(valid);
+        await using var host = await MockServerHost.StartAsync(options, cancellationToken: Ct);
+        using var http = new HttpClient { BaseAddress = host.BaseAddress };
+
+        await File.WriteAllTextAsync(valid, """{ "httpRequest": { "path": "/replacement" } }""", Ct);
+        await File.WriteAllTextAsync(changed, """{ "httpRequest": null }""", Ct);
+        using var reload = await http.PostAsync("/__mock/reload", null, Ct);
+        using var previousValid = await http.GetAsync("/valid", Ct);
+        using var previousChanged = await http.GetAsync("/changed", Ct);
+        using var replacement = await http.GetAsync("/replacement", Ct);
+
+        reload.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        previousValid.StatusCode.Should().Be(HttpStatusCode.OK);
+        previousChanged.StatusCode.Should().Be(HttpStatusCode.OK);
+        replacement.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Start_GivenCodeExpectationWithNullMember_Fails()
+    {
+        var options = new MockServerOptions { Port = 0, Verbosity = MockServerVerbosity.Quiet };
+        Func<Task> start = async () => {
+            await using var unexpected = await MockServerHost.StartAsync(options,
+                server => server.AddExpectation(new MockExpectation { HttpRequest = null! }), Ct);
+        };
+
+        await start.Should().ThrowAsync<ArgumentException>().WithMessage("*must not be null*");
+    }
+
     [Fact]
     public async Task Unmatched_AndDumpRespectRecordLimitAndReset()
     {
@@ -257,5 +404,39 @@ public class MockServerHostTest : TestCaseBase, IAsyncLifetime
     private sealed class PassThroughMiddleware(RequestDelegate next)
     {
         public Task InvokeAsync(HttpContext context) => next(context);
+    }
+
+    private sealed class FailingStartupService(InvalidOperationException startupFailure, InvalidOperationException disposalFailure) : IHostedService, IAsyncDisposable
+    {
+        public int DisposeCount { get; private set; }
+
+        public Task StartAsync(CancellationToken cancellationToken) => Task.FromException(startupFailure);
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public ValueTask DisposeAsync()
+        {
+            DisposeCount++;
+            return ValueTask.FromException(disposalFailure);
+        }
+    }
+
+    private sealed class BlockingStartupService : IHostedService, IDisposable
+    {
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Started => _started.Task;
+
+        public int DisposeCount { get; private set; }
+
+        public Task StartAsync(CancellationToken cancellationToken)
+        {
+            _started.TrySetResult();
+            return Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public void Dispose() => DisposeCount++;
     }
 }

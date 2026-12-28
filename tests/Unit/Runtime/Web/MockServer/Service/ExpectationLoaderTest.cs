@@ -68,6 +68,50 @@ public class ExpectationLoaderTest
         }
     }
 
+    [Theory]
+    [InlineData("""{ "httpRequest": null }""", false)]
+    [InlineData("""{ "httpResponse": null }""", false)]
+    [InlineData("""{ "HttpRequest": null }""", true)]
+    [InlineData("""{ "httpRequest": {}, "httpRequest": null }""", false)]
+    [InlineData("""[{ "httpRequest": { "path": "/valid" } }, { "httpResponse": null }]""", false)]
+    [InlineData("""[{ "httpRequest": { "path": "/valid" } }, { "httpRequest": null }]""", true)]
+    public void Parse_GivenExplicitNullMember_Rejects(string json, bool strict)
+    {
+        var parse = () => ExpectationLoader.Parse(json, "test", strict, out _);
+
+        parse.Should().Throw<InvalidDataException>().WithMessage("*must not be null*");
+    }
+
+    [Fact]
+    public void Parse_GivenOmittedMembers_KeepsDefaults()
+    {
+        var expectation = ExpectationLoader.Parse("{}").Should().ContainSingle().Which;
+
+        expectation.HttpRequest.IsMatchAll.Should().BeTrue();
+        expectation.HttpResponse.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
+    public void Load_GivenFileWithNullMember_ReportsItAndLoadsTheOthers()
+    {
+        var directory = Directory.CreateTempSubdirectory("mock-null-").FullName;
+        var invalid = Path.Combine(directory, "invalid.json");
+        try
+        {
+            File.WriteAllText(invalid, """[{ "httpRequest": { "path": "/dropped" } }, { "httpRequest": null }]""");
+            File.WriteAllText(Path.Combine(directory, "valid.json"), """{ "httpRequest": { "path": "/valid" } }""");
+
+            var result = ExpectationLoader.Load([directory]);
+
+            result.Expectations.Should().ContainSingle().Which.HttpRequest.Path.Should().Be("/valid");
+            result.Errors.Should().ContainSingle().Which.Source.Should().Be(invalid);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void Parse_SupportedFormsAndArbitraryJsonPayloads_HaveNoWarnings()
     {
