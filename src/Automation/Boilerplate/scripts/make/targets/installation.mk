@@ -9,11 +9,11 @@ install: art_logo #? Sets up the development environment, restores dependencies 
 #+ ENV|str|Defaults to "dev"; "ci" skips local environment setup
 #+ WITH_HOOKS|bool|Enable local GIT hooks (DEFAULT=false)
 	@$(SCRIPTS_DIR)/console/title.sh 'green' 'Installing Environment'
-ifneq ($(ENV),ci)
+ifneq ($(call ANARCHY_MAKE_VALUE,ENV),ci)
 	@$(MAKE) install_dev_env
 endif
 	@$(MAKE) install_dependencies compile
-ifeq ($(WITH_HOOKS),true)
+ifeq ($(call ANARCHY_MAKE_VALUE,WITH_HOOKS),true)
 	@$(MAKE) git_hooks_enable OPTIONS="--skip-test-runtime"
 endif
 

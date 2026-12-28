@@ -25,7 +25,7 @@ BUILD_PROJECT_FILE="$PROJECT_ROOT/build/_build.csproj"
 if [ "${ANARCHY_RELOAD_ENV:-true}" = false ]; then
     echo -e "${CL_YELLOW}Skipping reloading as ANARCHY_RELOAD_ENV is set to false...${CL_RESET}"
 else
-    ENV_FILENAME="$("$SCRIPTS_DIR/bootstrap/shell-profile-path.sh")"
+    ENV_FILENAME="$("$SCRIPTS_DIR/bootstrap/shell-profile-path.sh" --read-only)"
 
     if [[ -f "$ENV_FILENAME" ]]; then
         echo -e "${CL_GREEN}Sourcing environment variables from '${ENV_FILENAME}'...${CL_RESET}"

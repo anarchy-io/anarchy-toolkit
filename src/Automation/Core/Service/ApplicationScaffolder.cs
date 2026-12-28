@@ -143,23 +143,7 @@ public static partial class ApplicationScaffolder
             ? Path.GetRelativePath(directory, Path.Combine(root, path)).Replace('\\', '/')
             : null;
         var central = CentralPackages.Find(directory);
-        if (central is not null)
-        {
-            foreach (var packageId in app.PackageIds)
-            {
-                CentralPackages.Ensure(central, packageId, versions[packageId]);
-            }
-        }
-
         var presetPackages = extras.PackagesFor(app.Kind);
-        if (central is not null)
-        {
-            foreach (var package in presetPackages)
-            {
-                CentralPackages.Ensure(central, package.Id, package.Version);
-            }
-        }
-
         var extraPackages = app.PackageIds.Skip(1).Where(id => id != ApplicationSpec.SwaggerPackageId)
             .Select(id => (id, central is null ? versions[id] : (string?)null))
             .Concat(presetPackages.Select(package => (package.Id, central is null ? package.Version : (string?)null)))
@@ -189,9 +173,25 @@ public static partial class ApplicationScaffolder
         }
 
         var applicationFiles = ApplicationTemplates.Render(context);
-        if (sharedSettings is not null && app.Kind is (ApplicationKind.Api or ApplicationKind.Ui))
+        var newAuth = sharedSettings is not null && app.Kind is (ApplicationKind.Api or ApplicationKind.Ui)
+            ? PlanSharedAuthService(root, layout, sharedSettings)
+            : null;
+        if (central is not null)
         {
-            EnsureSharedAuthService(root, layout, sharedSettings);
+            foreach (var packageId in app.PackageIds)
+            {
+                CentralPackages.Ensure(central, packageId, versions[packageId]);
+            }
+
+            foreach (var package in presetPackages)
+            {
+                CentralPackages.Ensure(central, package.Id, package.Version);
+            }
+        }
+
+        if (newAuth is { } auth)
+        {
+            FileHelper.WriteNewText(auth.Path, auth.Content);
         }
 
         foreach (var (file, content) in applicationFiles)
@@ -249,7 +249,7 @@ public static partial class ApplicationScaffolder
         return app.EventLambda ? "event Lambda" : null;
     }
 
-    private static void EnsureSharedAuthService(string root, SolutionLayout layout, SharedAppSettings shared)
+    private static (string Path, string Content)? PlanSharedAuthService(string root, SolutionLayout layout, SharedAppSettings shared)
     {
         var infrastructureDirectory = Path.GetDirectoryName(Path.Combine(root, layout.LibraryProjectPath(SolutionLayout.InfrastructureLayer)))!;
         var appSettingsPath = Path.Combine(infrastructureDirectory, SharedAppSettingsTemplates.AppSettingsPath);
@@ -298,10 +298,9 @@ public static partial class ApplicationScaffolder
             throw new SharedAppSettingsModuleRegistrationNotConditionalException(Path.GetRelativePath(root, moduleAppSettingsPath));
         }
 
-        if (!hasAuthInAppSettings && !hasAuthInPartial)
-        {
-            FileHelper.WriteNewText(authSettingsPath, SharedAppSettingsTemplates.AuthServiceAppSettings(shared));
-        }
+        return !hasAuthInAppSettings && !hasAuthInPartial
+            ? (authSettingsPath, SharedAppSettingsTemplates.AuthServiceAppSettings(shared))
+            : null;
     }
 
     private static bool DeclaresAuthServiceInterface(string content) =>

@@ -39,6 +39,75 @@ public sealed class BoilerplateSyncTest : IDisposable
     }
 
     [Fact]
+    public void PlanAndApply_AddNewTargetsToAnUpToDateMakefileInOneRun()
+    {
+        const string newTarget = "scripts/make/targets/code-quality.mk";
+        const string include = "include $(SCRIPTS_DIR)/make/targets/code-quality.mk";
+        const string customInclude = "include $(SCRIPTS_DIR)/make/targets/custom.mk\n";
+        SolutionScaffolder.Create(_root, null, new ScaffoldOptions { Items = "Makefile" });
+        var makefile = Path.Combine(_root, "Makefile");
+        File.AppendAllText(makefile, customInclude);
+        var paths = new[] { "Makefile", newTarget };
+
+        var comparison = BoilerplateCatalog.Compare(_root, paths).Single(file => file.Path == "Makefile");
+        var plan = BoilerplateSync.Plan(_root, paths);
+
+        comparison.Diff.Should().Contain($"+{include}");
+        plan.Single(change => change.Path == "Makefile").Diff.Should().Be(comparison.Diff);
+        BoilerplateSync.Apply(_root, plan, _ => { });
+
+        File.ReadAllText(makefile).Should().Contain(include).And.EndWith(customInclude);
+        File.Exists(Path.Combine(_root, newTarget)).Should().BeTrue();
+        BoilerplateSync.Plan(_root, paths).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlanAndApply_OmitUnselectedOrPreservedMissingTargets(bool preserve)
+    {
+        const string target = "scripts/make/targets/container.mk";
+        SolutionScaffolder.Create(_root, null, new ScaffoldOptions { Items = "Makefile" });
+        if (preserve)
+        {
+            File.WriteAllText(Path.Combine(_root, AutomationPreferences.FileName),
+                """{ "boilerplate": { "preserve": ["scripts/make/targets/container.mk"] } }""");
+        }
+
+        var paths = preserve ? new[] { "Makefile", target } : ["Makefile"];
+        var plan = BoilerplateSync.Plan(_root, paths);
+        plan.Should().NotContain(change => change.IsWritable);
+        BoilerplateSync.Apply(_root, plan, _ => { });
+
+        File.ReadAllText(Path.Combine(_root, "Makefile")).Should().NotContain("/targets/container.mk");
+        File.Exists(Path.Combine(_root, target)).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Apply_DoesNotPublishTheMakefileWhenCreatingAnIncludedTargetFails(bool existingMakefile)
+    {
+        const string target = "scripts/make/targets/container.mk";
+        var makefile = Path.Combine(_root, "Makefile");
+        string? original = null;
+        if (existingMakefile)
+        {
+            SolutionScaffolder.Create(_root, null, new ScaffoldOptions { Items = "Makefile" });
+            original = File.ReadAllText(makefile);
+        }
+
+        var plan = BoilerplateSync.Plan(_root, ["Makefile", target]);
+        var targetParent = Path.Combine(_root, MakeTargetFiles.Folder);
+        Directory.CreateDirectory(Path.GetDirectoryName(targetParent)!);
+        File.WriteAllText(targetParent, "blocks target creation");
+        var apply = () => BoilerplateSync.Apply(_root, plan, _ => { });
+
+        apply.Should().Throw<IOException>();
+        (File.Exists(makefile) ? File.ReadAllText(makefile) : null).Should().Be(original);
+    }
+
+    [Fact]
     public void Plan_NeverWritesPreservedFilesOrFolders()
     {
         SolutionScaffolder.Create(_root, null, new ScaffoldOptions { Items = "Makefile" });

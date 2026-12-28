@@ -51,4 +51,63 @@ public sealed class PhysicalPathTest
             Directory.Delete(temp, recursive: true);
         }
     }
+
+    [Fact]
+    public void Resolve_GivenRelativeLinkReachedThroughAnotherLink_ResolvesItFromItsPhysicalDirectory()
+    {
+        var temp = PhysicalPath.Resolve(Directory.CreateTempSubdirectory("anarchy-physical-path-").FullName);
+        try
+        {
+            var nested = Directory.CreateDirectory(Path.Combine(temp, "real", "nested")).FullName;
+            CreateSymlinkOrSkip(Path.Combine(nested, "sibling"), Path.Combine("..", "target"));
+            CreateSymlinkOrSkip(Path.Combine(temp, "alias"), nested);
+            CreateSymlinkOrSkip(Path.Combine(temp, "link"), Path.Combine("alias", "sibling"));
+
+            PhysicalPath.Resolve(Path.Combine(temp, "link")).Should().Be(Path.Combine(temp, "real", "target"));
+
+            if (!OperatingSystem.IsWindows())
+            {
+                CreateSymlinkOrSkip(Path.Combine(temp, "parent-link"), Path.Combine("alias", "..", "target"));
+                PhysicalPath.Resolve(Path.Combine(temp, "parent-link")).Should().Be(Path.Combine(temp, "real", "target"));
+            }
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("first/child", "unused")]
+    [InlineData("second", "first")]
+    public void Resolve_GivenLinksFormingACycle_ThrowsIOException(string firstTarget, string secondTarget)
+    {
+        var temp = Directory.CreateTempSubdirectory("anarchy-physical-path-").FullName;
+        try
+        {
+            CreateSymlinkOrSkip(Path.Combine(temp, "first"), firstTarget);
+            CreateSymlinkOrSkip(Path.Combine(temp, "second"), secondTarget);
+            var path = Path.Combine(temp, "first", "file.txt");
+
+            var resolve = () => PhysicalPath.Resolve(path);
+
+            resolve.Should().Throw<IOException>().WithMessage($"*{Path.GetFullPath(path)}*symbolic links*cycle*");
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
+    private static void CreateSymlinkOrSkip(string path, string target)
+    {
+        try
+        {
+            Directory.CreateSymbolicLink(path, target);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+        {
+            Assert.Skip("Symbolic links cannot be created here: " + exception.Message);
+        }
+    }
 }

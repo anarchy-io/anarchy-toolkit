@@ -82,10 +82,13 @@ public static class CentralPackages
         }
 
         var entry = new XElement(ns + "PackageVersion", new XAttribute("Include", packageId), new XAttribute("Version", version));
-        if (versions.LastOrDefault() is { } last)
+        var unconditionalIncludes = root.Elements(ns + "ItemGroup").Where(group => group.Attribute("Condition") is null)
+            .Elements(ns + "PackageVersion").Where(pin => pin.Attribute("Condition") is null && pin.Attribute("Include") is not null)
+            .ToArray();
+        if (unconditionalIncludes.LastOrDefault() is { } last)
         {
             // Keep a sorted list sorted: insert before the first entry that sorts after the new one.
-            var next = versions.FirstOrDefault(element =>
+            var next = unconditionalIncludes.FirstOrDefault(element =>
                 string.Compare((string?)element.Attribute("Include"), packageId, StringComparison.OrdinalIgnoreCase) > 0);
             var indent = last.PreviousNode is XText text ? text.Value : "\n    ";
             if (next is not null)

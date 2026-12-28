@@ -28,7 +28,8 @@ case "$current_shell" in
         ;;
 esac
 
-if [[ ! -f "$target_file" ]]; then
+# --read-only resolves the path without creating a missing file.
+if [[ "${1:-}" != "--read-only" && ! -f "$target_file" ]]; then
     touch "$target_file"
     echo -e "${CL_YELLOW}Created new shell environment file: ${CL_RESET}${target_file}" >&2
 fi

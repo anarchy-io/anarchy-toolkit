@@ -70,18 +70,25 @@ public sealed class DependencyUpgrader
     /// </summary>
     /// <param name="solution">The solution or project file.</param>
     /// <param name="query">Which packages to consider and how far they may be upgraded.</param>
-    /// <param name="cancellationToken">Cancels the version lookups.</param>
+    /// <param name="cancellationToken">Stops further work at the next cancellation check.</param>
     /// <returns>The outdated packages, by name.</returns>
+    /// <remarks>
+    /// In-progress restore, analysis and version lookups cannot be interrupted by the resolver. Cancellation is
+    /// checked before each such operation and before returning the results.
+    /// </remarks>
     /// <exception cref="DependencyUpgradeException">Thrown when the solution cannot be restored or analysed.</exception>
     public async Task<IReadOnlyList<OutdatedPackage>> FindOutdatedAsync(string solution, OutdatedPackageQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         solution = Path.GetFullPath(solution);
+        cancellationToken.ThrowIfCancellationRequested();
         Require(_restore.Restore(solution), $"Restoring {solution}");
+        cancellationToken.ThrowIfCancellationRequested();
         DefaultCredentialServiceUtility.SetupDefaultCredentialService(NuGet.Common.NullLogger.Instance, nonInteractive: true);
         List<Project> projects;
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             projects = await _analysis.AnalyzeProjectAsync(solution, false, query.IncludeCentralTransitivePins, TransitiveDepth, null).ConfigureAwait(false)
                        ?? [];
         }
@@ -90,6 +97,7 @@ public sealed class DependencyUpgrader
             throw new DependencyUpgradeException($"Could not analyse {solution}: {exception.Message}", exception);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         var pins = query.IncludeCentralTransitivePins ? CentralPins(Path.GetDirectoryName(solution)!) : null;
         var candidates = new List<(string Name, bool Transitive, Project Project, TargetFramework Framework, Dependency Dependency)>();
         foreach (var project in projects)
@@ -129,6 +137,7 @@ public sealed class DependencyUpgrader
                 candidate.Dependency.IsDevelopmentDependency).ConfigureAwait(false);
             return (Candidate: candidate, Latest: latest);
         })).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
 
         // A package referenced directly anywhere is upgraded in its references; only purely transitive ones are pins.
         return resolved.Where(item => item.Latest is not null && item.Latest > item.Candidate.Dependency.ResolvedVersion)

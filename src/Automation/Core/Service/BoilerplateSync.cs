@@ -67,20 +67,11 @@ public static class BoilerplateSync
     /// <exception cref="InvalidOperationException">Thrown when the solution's preferences are invalid.</exception>
     public static IReadOnlyList<Change> Plan(string root, IReadOnlyCollection<string>? paths = null)
     {
-        var preserved = (AutomationPreferences.Read(root).Get<string[]>(PreservePreference) ?? [])
-            .Select(path => path.Replace('\\', '/').Trim().TrimStart('/'))
-            .Where(path => path.Length > 0 && path != "./")
-            .Select(path => path.StartsWith("./", StringComparison.Ordinal) ? path[2..] : path)
-            .Concat(SavedPresetOverwrites(root))
-            .ToArray();
-        bool IsPreserved(string path) => preserved.Any(entry => entry.EndsWith('/')
-            ? path.StartsWith(entry, StringComparison.OrdinalIgnoreCase)
-            : string.Equals(path, entry, StringComparison.OrdinalIgnoreCase));
-
-        var unused = BoilerplateCatalog.UnusedCompanions(IsPreserved);
+        var isPreserved = PreservedFiles(root);
+        var unused = BoilerplateCatalog.UnusedCompanions(isPreserved);
         Change PlanFile(BoilerplateCatalog.FileComparison file)
         {
-            if (IsPreserved(file.Path))
+            if (isPreserved(file.Path))
             {
                 return new Change(file.Path, ChangeKind.Preserved, file.Diff);
             }
@@ -95,10 +86,23 @@ public static class BoilerplateSync
             return new Change(file.Path, Merge(root, file.Path) is null ? ChangeKind.Skip : ChangeKind.UpdateBlock, file.Diff);
         }
 
-        return BoilerplateCatalog.Compare(root, paths)
+        return BoilerplateCatalog.Compare(root, paths, path => !isPreserved(path) && !unused.ContainsKey(path))
             .Where(file => file.Status != BoilerplateCatalog.FileStatus.Identical)
             .Select(PlanFile)
             .ToArray();
+    }
+
+    internal static Func<string, bool> PreservedFiles(string root)
+    {
+        var preserved = (AutomationPreferences.Read(root).Get<string[]>(PreservePreference) ?? [])
+            .Select(path => path.Replace('\\', '/').Trim().TrimStart('/'))
+            .Where(path => path.Length > 0 && path != "./")
+            .Select(path => path.StartsWith("./", StringComparison.Ordinal) ? path[2..] : path)
+            .Concat(SavedPresetOverwrites(root))
+            .ToArray();
+        return path => preserved.Any(entry => entry.EndsWith('/')
+            ? path.StartsWith(entry, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(path, entry, StringComparison.OrdinalIgnoreCase));
     }
 
     private static IReadOnlyList<string> SavedPresetOverwrites(string root)
@@ -118,9 +122,10 @@ public static class BoilerplateSync
     {
         ArgumentNullException.ThrowIfNull(changes);
         ArgumentNullException.ThrowIfNull(log);
-        foreach (var change in changes)
+        // Only publish Makefile includes after the selected target files have been written successfully.
+        foreach (var change in changes.OrderBy(change => change.Path == "Makefile"))
         {
-            var destination = LocalPath(root, change.Path);
+            var destination = BoilerplateCatalog.LocalPath(root, change.Path);
             switch (change.Kind)
             {
                 case ChangeKind.UpdateBlock when Merge(root, change.Path) is { } merged:
@@ -128,8 +133,7 @@ public static class BoilerplateSync
                     log($"Synchronized the managed block of {change.Path}");
                     break;
                 case ChangeKind.Create when !File.Exists(destination):
-                    Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                    File.WriteAllText(destination, BoilerplateCatalog.Read(change.Path)!);
+                    FileHelper.WriteNewText(destination, BoilerplateCatalog.ReadForSync(root, change.Path));
                     if (!OperatingSystem.IsWindows() && destination.EndsWith(".sh", StringComparison.Ordinal))
                     {
                         File.SetUnixFileMode(destination, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
@@ -144,7 +148,7 @@ public static class BoilerplateSync
 
     private static string? Merge(string root, string path)
     {
-        var local = LocalPath(root, path);
+        var local = BoilerplateCatalog.LocalPath(root, path);
         if (!File.Exists(local) || ManagedFiles.Find(path) is null)
         {
             return null;
@@ -156,15 +160,6 @@ public static class BoilerplateSync
             return null;
         }
 
-        var merged = ManagedFiles.TryMerge(path, existing, BoilerplateCatalog.Read(path)!);
-        if (merged is not null && path == "Makefile")
-        {
-            merged = MakeTargetFiles.PruneIncludes(merged, file => File.Exists(Path.Combine(root, MakeTargetFiles.Folder, file)));
-        }
-
-        return merged;
+        return ManagedFiles.TryMerge(path, existing, BoilerplateCatalog.ReadForSync(root, path));
     }
-
-    private static string LocalPath(string root, string path) =>
-        FileHelper.ExistingEntryPath(Path.GetDirectoryName(Path.Combine(root, path))!, Path.GetFileName(path));
 }

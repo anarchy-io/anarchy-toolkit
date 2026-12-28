@@ -1,5 +1,12 @@
 ## Releases
 
+### 9.0.1
+
+- Validate predictable preset copy failures before bootstrap writes files. Keep preset file and skill paths within their intended roots and diagnose circular links.
+- Install newly selected Make targets and their includes in one upgrade. Preserve existing custom files and add new central package pins outside conditional groups.
+- Forward Make values literally, keep `COMPILE=true` and the existing unknown-target behavior, and use a read-only profile lookup in the launcher. Explicit Compose identity is carried through test and migration wrappers.
+- Append generated mock expectations without rewriting JSON comments. Stop scheduling dependency lookups after cancellation.
+
 ### 9.0.0
 
 - **Breaking:** bootstrap and boilerplate synchronization no longer create `banner-compact.sh` and `banner-wide.sh` when the solution preserves or replaces `scripts/console/banner.sh`. If your own banner calls them, copy both from the packaged boilerplate (`anarchy-toolkit boilerplate show <path>`).
