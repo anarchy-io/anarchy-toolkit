@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.4.0
+
+- `LogMetricRecorder` now implements `IFlushableMetricRecorder` and forwards flushes when the decorated recorder supports them. It keeps existing logging and recorder ownership.
+
 ### 2.3.0
 
 - feat(Core): Add the process snapshot participant contract

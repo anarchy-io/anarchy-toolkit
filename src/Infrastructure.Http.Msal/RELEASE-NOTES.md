@@ -1,5 +1,9 @@
 ## Releases
 
+### 1.3.1
+
+- Keep the client certificate alive while token acquisitions are active and release it once they finish. Dispose certificates when initialization fails.
+
 ### 1.3.0
 
 - feat(Core): Add the process snapshot participant contract
