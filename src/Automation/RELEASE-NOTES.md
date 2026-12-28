@@ -14,6 +14,8 @@
   > Also records that NuGet advisories stay warnings under make compile, verified on a bootstrapped solution.
 - fix(Core): Register process snapshot participants so each resolves on its own
   > The container resolves a list of services all or nothing, so one participant that could not be created hid every other. `AddProcessSnapshotParticipant` now records a registration that resolves only its participant.
+- docs(Bootstrap): Use ModuleLibBootstrap instead of its obsolete name
+  > The guides, package documentation and agent skills still recommended `ModuleLibConfiguration`, which only remains for compatibility.
 
 ### 8.8.0
 

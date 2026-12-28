@@ -8,6 +8,8 @@
   > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
 - fix(Core): Register process snapshot participants so each resolves on its own
   > The container resolves a list of services all or nothing, so one participant that could not be created hid every other. `AddProcessSnapshotParticipant` now records a registration that resolves only its participant.
+- docs(Bootstrap): Use ModuleLibBootstrap instead of its obsolete name
+  > The guides, package documentation and agent skills still recommended `ModuleLibConfiguration`, which only remains for compatibility.
 
 ### 2.2.2
 

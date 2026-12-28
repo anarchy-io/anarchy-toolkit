@@ -13,7 +13,7 @@
 - fix(Core): Register process snapshot participants so each resolves on its own
   > The container resolves a list of services all or nothing, so one participant that could not be created hid every other. `AddProcessSnapshotParticipant` now records a registration that resolves only its participant.
 - fix(Infrastructure.Persistence.Db): Empty the pool even when disposing a connection fails
-  > The first disposal failure left the remaining idle connections in the pool, so a connection opened before a process snapshot could be handed out after the restore. Every idle connection is now removed and the driver's pool cleared, then the failures are thrown together as an `AggregateException`.
+  > The first disposal failure left the remaining idle connections in the pool, so a connection opened before a process snapshot could be handed out after the restore. Every idle connection is now removed and the driver's pool cleared, then the failures are thrown together as a `DbConnectionPoolDisposalException`, an `AggregateException`.
 
 ### 3.1.3
 

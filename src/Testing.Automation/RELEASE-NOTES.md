@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.0.0
+
+- **Breaking:** the obsolete `PresetAcceptance*` types and `AcceptanceHostKind` are removed. Use `PresetVerificationRun`, `PresetVerificationOptions`, `PresetVerificationContext`, `PresetVerificationResult`, `PresetVerificationException` and `PresetHostKind`, to which they forwarded.
+
 ### 1.1.0
 
 - chore(build): Keep NuGet advisories as warnings in this repository
