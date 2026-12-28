@@ -21,6 +21,8 @@ fixes, minor for features, major for breaking changes). It also bumps every pack
   `make release_bump RELEASE_PLAN='Automation=major,Testing.Runtime.Web=minor' RELEASE_BASE=main`. Each dependent gets the
   maximum severity reaching it; sufficient earlier bumps are reused, while insufficient bumps or inconsistent propagation
   fail before writing. `RELEASE_PLAN` cannot be combined with `RELEASE_PROJECT` or `RELEASE_BUMP`.
+- Make forwards `RELEASE_PLAN`, `RELEASE_BASE` and other scalar options as individual arguments. Quote assignments with
+  spaces when invoking Make from a shell.
 - Publication status is not inferred. Review affected packages against the feed and explicitly list never-published
   initial-version packages as `RELEASE_EXEMPT='NewPackage,OtherPackage'`; missing-baseline packages otherwise fail.
   Exemptions retain their unchanged version but do not stop propagation. Pass the same `RELEASE_EXEMPT` to

@@ -183,4 +183,23 @@ public sealed class OpenApiExpectationSyncTest : IDisposable
         using var json = JsonDocument.Parse(File.ReadAllText(file));
         json.RootElement.GetArrayLength().Should().Be(2);
     }
+
+    [Theory]
+    [InlineData("[/* café, ] */] // after", 1)]
+    [InlineData("[{\"id\":\"a\"} /* café, ] */\n] // after", 2)]
+    [InlineData("[{\"id\":\"a\"}, /* café, ] */\n] // after", 2)]
+    [InlineData("/* café, ] */ {\"id\":\"a\"} // after", 2)]
+    public void Append_PreservesCommentsAndInsertsAtJsonTokenBoundaries(string original, int count)
+    {
+        var file = Path.Combine(_directory, "comments.json");
+        File.WriteAllText(file, original);
+
+        OpenApiExpectationSync.Append(file, [new() { ["id"] = "b" }]);
+
+        var updated = File.ReadAllText(file);
+        updated.Should().Contain("/* café, ] */").And.EndWith("// after");
+        var expectations = ExpectationLoader.Parse(updated);
+        expectations.Should().HaveCount(count);
+        expectations[^1].Id.Should().Be("b");
+    }
 }

@@ -27,7 +27,7 @@ list_projects: #? Lists all projects within the solution
 appsettings: #? Generates the untracked appsettings.Development.json files from their appsettings.json.template
 #+ RESET|bool|Ask again for every template key, offering the current value as default (DEFAULT=false)
 	@$(SCRIPTS_DIR)/console/title.sh 'cyan' 'Generating Development AppSettings'
-ifeq ($(RESET),true)
+ifeq ($(call ANARCHY_MAKE_VALUE,RESET),true)
 	${MAKE} anarchy SKIP_TITLE=true TARGET="GenerateAppSettings --reset-app-settings"
 else
 	${MAKE} anarchy SKIP_TITLE=true TARGET=GenerateAppSettings

@@ -5,6 +5,7 @@ using Anarchy.Toolkit.Automation.Core.Service.Preset;
 using Anarchy.Toolkit.Automation.Core.Service.Preset.Exceptions;
 using Anarchy.Toolkit.Automation.Helpers.Packages;
 using AwesomeAssertions;
+using System.Text.Json;
 
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Core.Service.Preset;
 
@@ -139,6 +140,136 @@ public sealed class PresetCatalogTest : IDisposable
     }
 
     [Fact]
+    public void CopyFiles_RelativeSegmentsInsideRoot_AreStillAllowed()
+    {
+        var preset = Path.Combine(_root, "safe-relative");
+        Directory.CreateDirectory(Path.Combine(preset, "files"));
+        File.WriteAllText(Path.Combine(preset, "files", "banner.sh"), "echo safe");
+        WriteBoilerplatePreset(preset, "Safe.Relative", "./files/../files/banner.sh", "./scripts/../scripts/console/banner.sh");
+        var solution = Path.Combine(_root, "safe-relative-solution");
+
+        PresetCatalog.CopyFiles(solution, [PresetCatalog.Load("safe-relative", _root)]);
+
+        File.ReadAllText(Path.Combine(solution, "scripts", "console", "banner.sh")).Should().Be("echo safe");
+    }
+
+    [Fact]
+    public void CopyFiles_RejectsATargetEscapingToASiblingPrefix()
+    {
+        var preset = Path.Combine(_root, "sibling-prefix");
+        Directory.CreateDirectory(preset);
+        File.WriteAllText(Path.Combine(preset, "banner.sh"), "echo safe");
+        WriteBoilerplatePreset(preset, "Sibling.Prefix", "banner.sh", "../shop-secrets/banner.sh");
+        var solution = Path.Combine(_root, "shop");
+        var escapedTarget = Path.Combine(_root, "shop-secrets", "banner.sh");
+
+        var act = () => PresetCatalog.CopyFiles(solution, [PresetCatalog.Load("sibling-prefix", _root)]);
+
+        act.Should().Throw<InvalidPresetException>().WithMessage("*outside the solution*");
+        File.Exists(escapedTarget).Should().BeFalse();
+    }
+
+    [Fact]
+    public void CopyFiles_RejectsARootedTargetOutsideTheSolution()
+    {
+        var preset = Path.Combine(_root, "rooted-target");
+        Directory.CreateDirectory(preset);
+        File.WriteAllText(Path.Combine(preset, "banner.sh"), "echo safe");
+        var escapedTarget = Path.Combine(_root, "outside-rooted", "banner.sh");
+        WriteBoilerplatePreset(preset, "Rooted.Target", "banner.sh", escapedTarget);
+        var solution = Path.Combine(_root, "rooted-target-solution");
+
+        var act = () => PresetCatalog.CopyFiles(solution, [PresetCatalog.Load("rooted-target", _root)]);
+
+        act.Should().Throw<InvalidPresetException>().WithMessage("*outside the solution*");
+        File.Exists(escapedTarget).Should().BeFalse();
+    }
+
+    [Fact]
+    public void CopyFiles_RejectsASourceEscapingThePresetWithTraversal()
+    {
+        var shared = Path.Combine(_root, "shared");
+        Directory.CreateDirectory(shared);
+        File.WriteAllText(Path.Combine(shared, "banner.sh"), "echo shared");
+        var preset = Path.Combine(_root, "source-traversal");
+        WriteBoilerplatePreset(preset, "Source.Traversal", "../shared/banner.sh", "scripts/banner.sh");
+        var solution = Path.Combine(_root, "source-traversal-solution");
+
+        var act = () => PresetCatalog.CopyFiles(solution, [PresetCatalog.Load("source-traversal", _root)]);
+
+        act.Should().Throw<InvalidPresetException>().WithMessage("*outside the preset*");
+        File.Exists(Path.Combine(solution, "scripts", "banner.sh")).Should().BeFalse();
+    }
+
+    [Fact]
+    public void CopyFiles_RejectsARootedSourceOutsideThePreset()
+    {
+        var external = Path.Combine(_root, "external-source");
+        Directory.CreateDirectory(external);
+        var source = Path.Combine(external, "banner.sh");
+        File.WriteAllText(source, "echo external");
+        var preset = Path.Combine(_root, "rooted-source");
+        WriteBoilerplatePreset(preset, "Rooted.Source", source, "scripts/banner.sh");
+        var solution = Path.Combine(_root, "rooted-source-solution");
+
+        var act = () => PresetCatalog.CopyFiles(solution, [PresetCatalog.Load("rooted-source", _root)]);
+
+        act.Should().Throw<InvalidPresetException>().WithMessage("*outside the preset*");
+        File.Exists(Path.Combine(solution, "scripts", "banner.sh")).Should().BeFalse();
+    }
+
+    [Fact]
+    public void CopyFiles_RejectsASymlinkedTargetComponentEscapingTheSolution()
+    {
+        var preset = Path.Combine(_root, "symlink-target");
+        Directory.CreateDirectory(preset);
+        File.WriteAllText(Path.Combine(preset, "banner.sh"), "echo safe");
+        WriteBoilerplatePreset(preset, "Symlink.Target", "banner.sh", "linked/banner.sh");
+        var solution = Path.Combine(_root, "symlink-target-solution");
+        Directory.CreateDirectory(solution);
+        var outside = Directory.CreateDirectory(Path.Combine(_root, "outside-target")).FullName;
+        CreateDirectorySymlinkOrSkip(Path.Combine(solution, "linked"), outside);
+
+        var act = () => PresetCatalog.CopyFiles(solution, [PresetCatalog.Load("symlink-target", _root)]);
+
+        act.Should().Throw<InvalidPresetException>().WithMessage("*outside the solution*");
+        File.Exists(Path.Combine(outside, "banner.sh")).Should().BeFalse();
+    }
+
+    [Fact]
+    public void CopyFiles_RejectsASymlinkedSourceComponentEscapingThePreset()
+    {
+        var outside = Directory.CreateDirectory(Path.Combine(_root, "outside-source")).FullName;
+        File.WriteAllText(Path.Combine(outside, "banner.sh"), "echo outside");
+        var preset = Path.Combine(_root, "symlink-source");
+        Directory.CreateDirectory(preset);
+        CreateDirectorySymlinkOrSkip(Path.Combine(preset, "linked"), outside);
+        WriteBoilerplatePreset(preset, "Symlink.Source", "linked/banner.sh", "scripts/banner.sh");
+        var solution = Path.Combine(_root, "symlink-source-solution");
+
+        var act = () => PresetCatalog.CopyFiles(solution, [PresetCatalog.Load("symlink-source", _root)]);
+
+        act.Should().Throw<InvalidPresetException>().WithMessage("*outside the preset*");
+        File.Exists(Path.Combine(solution, "scripts", "banner.sh")).Should().BeFalse();
+    }
+
+    [Fact]
+    public void CopyFiles_RejectsASourceWhoseLinksFormACycle()
+    {
+        var preset = Path.Combine(_root, "cyclic-source");
+        Directory.CreateDirectory(preset);
+        CreateDirectorySymlinkOrSkip(Path.Combine(preset, "linked"), Path.Combine("linked", "child"));
+        WriteBoilerplatePreset(preset, "Cyclic.Source", "linked/banner.sh", "scripts/banner.sh");
+        var solution = Path.Combine(_root, "cyclic-source-solution");
+
+        var act = () => PresetCatalog.CopyFiles(solution, [PresetCatalog.Load("cyclic-source", _root)]);
+
+        act.Should().Throw<InvalidPresetException>().WithMessage("*linked/banner.sh cannot be resolved*")
+            .WithInnerException<IOException>();
+        Directory.Exists(solution).Should().BeFalse();
+    }
+
+    [Fact]
     public void Preserved_AddsOnlyTheEntriesTheSolutionDoesNotListYet()
     {
         Write(Path.Combine(_root, "keep"), """{ "id": "Keep", "preserve": ["Makefile", "scripts/console/banner.sh", "scripts/ci/"] }""");
@@ -172,9 +303,79 @@ public sealed class PresetCatalogTest : IDisposable
         File.Exists(Path.Combine(solution, ".agents", "skills", "acme-deploy", "SKILL.md")).Should().BeTrue();
     }
 
+    [Fact]
+    public void InstallSkills_RejectsASourceOutsideThePreset()
+    {
+        var preset = Path.Combine(_root, "preset-with-skills");
+        var outside = Directory.CreateDirectory(Path.Combine(_root, "other-skills", "example")).FullName;
+        File.WriteAllText(Path.Combine(outside, "SKILL.md"), "example");
+        Write(preset, """{ "id": "Preset.WithSkills", "skills": "../other-skills" }""");
+        var target = Path.Combine(_root, "installed");
+
+        var install = () => PresetCatalog.InstallSkills(target, [PresetCatalog.Load(preset, _root)]);
+
+        install.Should().Throw<InvalidPresetException>().WithMessage("*outside the preset*");
+        Directory.Exists(target).Should().BeFalse();
+    }
+
+    [Fact]
+    public void InstallSkills_RejectsALinkedSkillDirectoryOutsideThePreset()
+    {
+        var preset = Path.Combine(_root, "preset-with-link");
+        var skills = Directory.CreateDirectory(Path.Combine(preset, "skills")).FullName;
+        var outside = Directory.CreateDirectory(Path.Combine(_root, "other-skill")).FullName;
+        File.WriteAllText(Path.Combine(outside, "SKILL.md"), "example");
+        CreateDirectorySymlinkOrSkip(Path.Combine(skills, "example"), outside);
+        Write(preset, """{ "id": "Preset.WithLink", "skills": "skills" }""");
+        var target = Path.Combine(_root, "installed");
+
+        var install = () => PresetCatalog.InstallSkills(target, [PresetCatalog.Load(preset, _root)]);
+
+        install.Should().Throw<InvalidPresetException>().WithMessage("*outside the preset's skills directory*");
+        Directory.Exists(target).Should().BeFalse();
+    }
+
+    [Fact]
+    public void InstallSkills_RejectsASkillWhoseLinksFormACycle()
+    {
+        var preset = Path.Combine(_root, "preset-with-cycle");
+        var skill = Directory.CreateDirectory(Path.Combine(preset, "skills", "example")).FullName;
+        File.WriteAllText(Path.Combine(skill, "SKILL.md"), "example");
+        CreateDirectorySymlinkOrSkip(Path.Combine(skill, "linked"), Path.Combine("linked", "child"));
+        Write(preset, """{ "id": "Preset.WithCycle", "skills": "skills" }""");
+        var target = Path.Combine(_root, "installed");
+
+        var install = () => PresetCatalog.InstallSkills(target, [PresetCatalog.Load(preset, _root)]);
+
+        install.Should().Throw<InvalidPresetException>().WithMessage("*cannot be resolved inside the preset's skills directory*")
+            .WithInnerException<IOException>();
+        Directory.Exists(target).Should().BeFalse();
+    }
+
     private static void Write(string directory, string manifest)
     {
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, PresetManifest.FileName), manifest);
+    }
+
+    private static void WriteBoilerplatePreset(string directory, string id, string source, string target, bool overwrite = false) =>
+        Write(directory, JsonSerializer.Serialize(new {
+            id,
+            boilerplate = new[]
+            {
+                new { source, target, overwrite }
+            }
+        }));
+
+    private static void CreateDirectorySymlinkOrSkip(string path, string target)
+    {
+        try
+        {
+            Directory.CreateSymbolicLink(path, target);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+        {
+            Assert.Skip("Symbolic links cannot be created here: " + exception.Message);
+        }
     }
 }

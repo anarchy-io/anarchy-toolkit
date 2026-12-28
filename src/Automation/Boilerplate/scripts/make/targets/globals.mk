@@ -4,6 +4,16 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
+# Make automatically expands recursive command-line variables when exporting them to recipes. Forward these
+# inputs explicitly instead; recursive Make still gets their literal command-line values through MAKEFLAGS.
+ANARCHY_MAKE_UNEXPORT_COMMAND_LINE = $(foreach name,$(1),$(if $(filter command,$(origin $(name))),$(eval unexport $(name))))
+$(call ANARCHY_MAKE_UNEXPORT_COMMAND_LINE,\
+  ANARCHY_RELOAD_ENV API_KEY APPEND APP_NAME ARGS AUTO_STAGE COMPILE CONTAINER DOCKER_COMPOSE_FILE_NAME DOCKER_PROJECT_NAME\
+  DRY_RUN ENV EXCLUDE EXPECTATIONS FLYWAY_CONFIG_FILES FLYWAY_IMAGE FLYWAY_LOCATIONS FLYWAY_NETWORK HEALTHY HOOK_TYPE\
+  ITEMS KEY LOCK MOCK_PROJECT OPTIONS OUT PORT PREFIX PROJECT_NAME PROJECT_NAMES PROJECT_PATH RECORD RELEASE_BASE\
+  RELEASE_BUMP RELEASE_EXEMPT RELEASE_HEAD RELEASE_PLAN RELEASE_PROJECT RESET SKIP_TITLE SOURCE SPEC START_TIMEOUT\
+  TARGET TIMEOUT UI UPGRADE VALUE VERBOSITY WAIT_FOR WITH_HOOKS)
+
 ###
 # Colors
 # One shell for all colors: every make invocation (including recursive ones) parses this file.
@@ -13,6 +23,9 @@ $(foreach color,$(shell source $(SCRIPTS_DIR)/shared/colors.env; printf 'CL_RESE
 # Global Flags
 ENV ?= dev
 
+# Expand trusted Makefile assignments; read command-line and environment inputs as literal data.
+ANARCHY_MAKE_VALUE = $(if $(filter command environment,$(origin $(1))),$(value $(1)),$($(1)))
+
 ###
 # Constants
 empty :=
@@ -20,7 +33,8 @@ space := $(empty) $(empty)
 PROJECT_ROOT := $(dir $(MAKEFILE_PATH))
 export PROJECT_ROOT
 export SCRIPTS_DIR
-PROJECT_NAME := $(notdir $(patsubst %/,%,$(subst $(space),-,$(PROJECT_ROOT))))
+ANARCHY_SOLUTION_DIRECTORY_NAME := $(notdir $(patsubst %/,%,$(subst $(space),-,$(PROJECT_ROOT))))
+PROJECT_NAME := $(ANARCHY_SOLUTION_DIRECTORY_NAME)
 PACKAGES_OUT_DIR := "$(PROJECT_ROOT)artifacts/packages"
 
 ###
@@ -28,7 +42,7 @@ PACKAGES_OUT_DIR := "$(PROJECT_ROOT)artifacts/packages"
 DOCKER_ROOT=${PROJECT_ROOT}docker
 DOCKER_COMPOSE_FILE_NAME_DEFAULT := ${DOCKER_ROOT}/docker-compose.yml
 # Compose project names must be lower case.
-DOCKER_PROJECT_NAME_DEFAULT := $(shell printf '%s' '$(PROJECT_NAME)' | tr '[:upper:]' '[:lower:]')
+DOCKER_PROJECT_NAME_DEFAULT := $(shell printf '%s' '$(subst ','"'"',$(call ANARCHY_MAKE_VALUE,PROJECT_NAME))' | tr '[:upper:]' '[:lower:]')
 # Keep generated fallbacks internal, so adopter-defined public variables remain
 # detectable whether assigned before or after this Makefile is included.
 DOCKER_COMPOSE_FILE_NAME_EFFECTIVE = $(if $(filter undefined,$(origin DOCKER_COMPOSE_FILE_NAME)),$(DOCKER_COMPOSE_FILE_NAME_DEFAULT),$(DOCKER_COMPOSE_FILE_NAME))
@@ -47,12 +61,14 @@ DOCKER_DEV_CONSOLE = ${DOCKER_COMPOSE_EXEC} -e DEV_LOG_LEVEL=${LOGLEVEL} "${DOCK
 GIT_HEAD_SHA = $(shell git rev-parse --short HEAD 2>/dev/null)
 
 .PHONY: info
+info: export ANARCHY_INFO_ENV = $(call ANARCHY_MAKE_VALUE,ENV)
+info: export ANARCHY_INFO_PROJECT_NAME = $(call ANARCHY_MAKE_VALUE,PROJECT_NAME)
 info: art_logo #? Prints out host-relevant information
 #@ anarchy-develop
 	@$(SCRIPTS_DIR)/console/title.sh 'blue' 'Environment Info'
-	@echo -e "${CL_GREEN}Current Env Rules:${CL_RESET} '$(ENV)'"
+	@printf "%b '%s'\n" '${CL_GREEN}Current Env Rules:${CL_RESET}' "$$ANARCHY_INFO_ENV"
 	@echo -e "${CL_GREEN}Project Root:${CL_RESET} '$(PROJECT_ROOT)'"
-	@echo -e "${CL_GREEN}Project Name:${CL_RESET} '$(PROJECT_NAME)'"
+	@printf "%b '%s'\n" '${CL_GREEN}Project Name:${CL_RESET}' "$$ANARCHY_INFO_PROJECT_NAME"
 	@echo -e "${CL_GREEN}Commands Auto-Prefix:${CL_RESET} '$(START_COMMAND)'"
 	@echo -e "${CL_GREEN}Run commands in Dev Console docker container:${CL_RESET} '$(DOCKER)'"
 	@echo -e "\n${CL_GREEN}Exported Paths (\$$PATH env var):${CL_RESET}"

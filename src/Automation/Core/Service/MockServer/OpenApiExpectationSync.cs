@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Automation.Core.Entity;
 using Microsoft.OpenApi;
 using Microsoft.OpenApi.Reader;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -374,28 +375,84 @@ public static partial class OpenApiExpectationSync
     /// </summary>
     internal static void Append(string file, IReadOnlyList<JsonObject> expectations)
     {
-        var items = string.Join(",\n", expectations.Select(e => Indent(e.ToJsonString(Indented))));
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-
-        if (!File.Exists(file) || File.ReadAllText(file).Trim().Length == 0)
+        if (expectations.Count == 0)
         {
-            File.WriteAllText(file, $"[\n{items}\n]\n");
             return;
         }
 
-        var text = File.ReadAllText(file).TrimEnd();
+        var text = File.Exists(file) ? File.ReadAllText(file) : "";
+        var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var items = string.Join(",\n", expectations.Select(e => Indent(e.ToJsonString(Indented)))).ReplaceLineEndings(newline);
         string updated;
-        if (text.EndsWith(']'))
+        try
         {
-            var body = text[..^1].TrimEnd();
-            var separator = body.EndsWith('[') || body.EndsWith(',') ? "" : ",";
-            updated = $"{body}{separator}\n{items}\n]\n";
+            updated = InsertItems(text, items, newline);
+            using var validated = JsonDocument.Parse(updated, Lenient);
         }
-        else
+        catch (JsonException exception)
         {
-            updated = $"[\n{Indent(text)},\n{items}\n]\n";
+            throw new InvalidOperationException($"Could not append expectations to '{file}': {exception.Message}", exception);
         }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, updated);
+    }
+
+    private static string InsertItems(string text, string items, string newline)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return $"[{newline}{items}{newline}]{newline}";
+        }
+
+        var utf8 = Encoding.UTF8.GetBytes(text);
+        var reader = new Utf8JsonReader(utf8, new JsonReaderOptions
+        {
+            CommentHandling = Lenient.CommentHandling,
+            AllowTrailingCommas = Lenient.AllowTrailingCommas
+        });
+        int TextIndex(long index) => Encoding.UTF8.GetCharCount(utf8.AsSpan(0, (int)index));
+        reader.Read();
+        if (reader.TokenType == JsonTokenType.StartObject)
+        {
+            var start = TextIndex(reader.TokenStartIndex);
+            reader.Skip();
+            var end = TextIndex(reader.BytesConsumed);
+            return $"{text[..start]}[{newline}{text[start..end]},{newline}{items}{newline}]{text[end..]}";
+        }
+
+        if (reader.TokenType != JsonTokenType.StartArray)
+        {
+            throw new JsonException("Expected an expectation object or array.");
+        }
+
+        long lastItemOffset = 0;
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            reader.Skip();
+            lastItemOffset = reader.BytesConsumed;
+        }
+
+        var closing = TextIndex(reader.TokenStartIndex);
+        var updated = text.Insert(closing, $"{newline}{items}{newline}");
+        if (lastItemOffset == 0)
+        {
+            return updated;
+        }
+
+        // The parser consumes commas between tokens. Probe only the suffix to distinguish a trailing comma from
+        // commas in comments without moving or rewriting those comments.
+        var lastItemEnd = TextIndex(lastItemOffset);
+        var tail = $"[null{text[lastItemEnd..closing]}null]";
+        try
+        {
+            using var withTrailingComma = JsonDocument.Parse(tail, Lenient);
+            return updated;
+        }
+        catch (JsonException)
+        {
+            return updated.Insert(lastItemEnd, ",");
+        }
     }
 
     private static string Indent(string text) => string.Join('\n', text.ReplaceLineEndings("\n").Split('\n').Select(line => "  " + line));

@@ -33,7 +33,10 @@ without `--dry-run` once the user agrees. `--force` replaces an existing hook: a
 **Build targets**: every operation has a make target; for anything else, `make anarchy_help` lists the build targets
 and parameters, and `make anarchy TARGET="<Target> --<Parameter> <value>"` runs one. To run several, list them in a
 single call (`make anarchy TARGET="Lint CheckLayering"` or `dotnet run --project build/_build.csproj -- Lint CheckLayering`)
-so their shared `Restore`/`Compile` run once.
+so their shared `Restore`/`Compile` run once. `TARGET` is parsed as a shell-style argument list (quotes group spaces).
+The parser treats shell substitutions and expansions as text. Makefile-defined wrapper options can reference other
+Make variables; command-line and environment options are forwarded literally. Named wrappers select their own build
+target even when a parent Make invocation supplies `TARGET`.
 
 **Boilerplate**: `make boilerplate ITEMS=Makefile,scripts APPEND=true` installs packaged files into the solution. It
 never overwrites: on a conflict it writes nothing and lists the files. Look before writing:
@@ -113,7 +116,7 @@ the generated skill's TODO text with the workflow and cautions, and run `make sk
 | `make skills_validate` | Checks that the agent skills required by #@ markers exist and list the current make targets | `PREFIX` (str): Prefix of skills named by a bare #@ (DEFAULT=the solution's name) |
 | `make skills_sync` | Creates missing agent skills and refreshes their generated commands from the make targets | `PREFIX` (str): Prefix of skills named by a bare #@ (DEFAULT=the solution's name) |
 | `make api_reference` | Generates the DocFX API reference website from the compiled packages (needs IApiReferenceBuild) |  |
-| `make anarchy` | Runs any target via the build project | `TARGET` (str): Name of the target defined in the build project<br>`ENV` (str): Set to "ci" to run it as a CI build (--IsCiBuild true)<br>`ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
+| `make anarchy` | Runs any target via the build project | `TARGET` (str): Build target and parameters, parsed as a shell-style argument list without command substitution<br>`ENV` (str): Set to "ci" to run it as a CI build (--IsCiBuild true)<br>`ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
 | `make anarchy_help` | Prints the build project's help information | `ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
 | `make upgrade_dependencies` | Allows for upgrading all solution dependencies at once (powered by dotnet-outdated, https://github.com/dotnet-outdated/dotnet-outdated) | `LOCK` (str): Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".<br>`UPGRADE` (bool): Allow upgrading without prompting (DEFAULT=false) |
 | `make git_get_head_sha` | Gets the current HEAD SHA of the Git repository |  |

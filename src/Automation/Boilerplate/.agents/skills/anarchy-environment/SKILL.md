@@ -23,6 +23,10 @@ description: "Local dependencies of an Anarchy Toolkit solution: start, stop, re
 `docker.waitFor` and `docker.waitForHealthy` in `.anarchy-toolkit.json`. Integration and end-to-end targets start
 and wait for Compose; unit tests do not. `make prepare_test_environment` runs the preparation without tests.
 Containers and their volumes remain in place after testing.
+`make test`, `test_integration`, `test_end_to_end`, `pull_request` and `flyway_migrate` forward an explicit
+`DOCKER_COMPOSE_FILE_NAME` or `DOCKER_PROJECT_NAME`, like `make start`. If unset, saved preferences and defaults apply.
+Configure readiness via `docker.waitFor` and `docker.waitForHealthy`, or use `make prepare_test_environment` to pass
+`WAIT_FOR`, `HEALTHY` and `ARGS` explicitly for that preparation.
 
 **Owned database migrations**: add `IFlywayBuild` to expose `make flyway_migrate` and `make flyway_info`, configured
 with `FLYWAY_CONFIG_FILES`, `FLYWAY_LOCATIONS` and, for Compose services, `FLYWAY_NETWORK`. When combined with
@@ -32,7 +36,11 @@ Compose. See the [Automation.Build package guide](https://anarchy-io.github.io/a
 **Mock server** (a runnable project ending in `MockServer`): prefer `make mock_server_start` (background, waits until
 ready, logs in `artifacts/mock-server/mock-server.log`) over `make mock_server`, which blocks until Ctrl+C. Stop it with
 `make mock_server_stop`. `make test_integration_mocked` and `make test_end_to_end_mocked` start and stop it around the
-tests and expose it as `MOCKSERVER_URL`. Recorded requests go to `artifacts/mock-server/requests.jsonl`.
+tests and expose it as `MOCKSERVER_URL`. These test targets also forward the explicit Compose file or project name.
+Recorded requests go to `artifacts/mock-server/requests.jsonl`.
+Keep the listener on loopback for local tests. A remote bind does not enable authentication; hosts you configure can
+opt into `MockServerOptions.ControlApiAuthorization` for `/__mock`. Stop a background server with the version that
+started it before upgrading the build package: newer builds may not be able to verify its saved process identity.
 
 Before concluding the mock server lacks something, check what it already does (guide:
 https://anarchy-io.github.io/anarchy-toolkit/guides/mock-server.html, and the `Anarchy.Toolkit.Runtime.Web.MockServer` and

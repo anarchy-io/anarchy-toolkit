@@ -87,14 +87,36 @@ public static class BoilerplateCatalog
     /// <exception cref="ArgumentException">Thrown when a path matches no packaged file.</exception>
     public static IReadOnlyList<FileComparison> Compare(string root, IReadOnlyCollection<string>? paths = null)
     {
+        var canCreate = new Lazy<Func<string, bool>>(() => {
+            try
+            {
+                var isPreserved = BoilerplateSync.PreservedFiles(root);
+                return path => !isPreserved(path);
+            }
+            catch (InvalidOperationException)
+            {
+                // A read-only diff is still useful when invalid preferences prevent planning an upgrade.
+                return _ => false;
+            }
+        });
+        return Compare(root, paths, path => canCreate.Value(path));
+    }
+
+    internal static IReadOnlyList<FileComparison> Compare(string root, IReadOnlyCollection<string>? paths, Func<string, bool> canCreate)
+    {
         var all = List();
-        var selected = paths is { Count: > 0 }
-            ? paths.Select(Normalize).SelectMany(path => Select(all, path)).Distinct().ToArray()
+        var explicitSelection = paths is { Count: > 0 };
+        var selected = explicitSelection
+            ? paths!.Select(Normalize).SelectMany(path => Select(all, path)).Distinct().ToArray()
             : all.Where(path => !path.StartsWith(".agents/", StringComparison.Ordinal)).ToArray();
+        var selection = selected.ToHashSet(StringComparer.Ordinal);
+        var optional = MakeTargetFiles.Optional.Select(file => $"{MakeTargetFiles.Folder}/{file}").ToHashSet(StringComparer.Ordinal);
+
+        bool WillCreate(string path) => selection.Contains(path) && (explicitSelection || !optional.Contains(path)) &&
+            !File.Exists(LocalPath(root, path)) && canCreate(path);
 
         return selected.Select(path => {
-            var packaged = Read(path)!;
-            var local = FileHelper.ExistingEntryPath(Path.GetDirectoryName(Path.Combine(root, path))!, Path.GetFileName(path));
+            var local = LocalPath(root, path);
             if (!File.Exists(local))
             {
                 return new FileComparison(path, FileStatus.Missing, "");
@@ -106,21 +128,29 @@ public static class BoilerplateCatalog
                 return new FileComparison(path, FileStatus.Identical, "");
             }
 
+            var packaged = ReadForSync(root, path, WillCreate);
             var expected = ManagedFiles.TryMerge(path, existing, packaged) ?? packaged;
-            if (path == "Makefile")
-            {
-                expected = MakeTargetFiles.PruneIncludes(expected, file => File.Exists(Path.Combine(root, MakeTargetFiles.Folder, file)));
-            }
 
             return Normalized(existing) == Normalized(expected)
                 ? new FileComparison(path, FileStatus.Identical, "")
                 : new FileComparison(path, FileStatus.Different, UnifiedDiff.Create(path, existing, expected));
-        }).Where(file => paths is { Count: > 0 } || file.Status != FileStatus.Missing ||
-                         !MakeTargetFiles.Optional.Any(optional => file.Path == $"{MakeTargetFiles.Folder}/{optional}"))
+        }).Where(file => explicitSelection || file.Status != FileStatus.Missing || !optional.Contains(file.Path))
             .ToArray();
 
         static string Normalized(string text) => text.ReplaceLineEndings("\n");
     }
+
+    internal static string ReadForSync(string root, string path, Func<string, bool>? willCreate = null)
+    {
+        var packaged = Read(path)!;
+        return path == "Makefile" ? MakeTargetFiles.PruneIncludes(packaged, file => {
+            var target = $"{MakeTargetFiles.Folder}/{file}";
+            return File.Exists(Path.Combine(root, target)) || willCreate?.Invoke(target) == true;
+        }) : packaged;
+    }
+
+    internal static string LocalPath(string root, string path) =>
+        FileHelper.ExistingEntryPath(Path.GetDirectoryName(Path.Combine(root, path))!, Path.GetFileName(path));
 
     /// <summary>The packaged files that nothing uses once the <paramref name="isReplaced"/> files are the solution's own.</summary>
     /// <param name="isReplaced">Whether the solution keeps its own copy of a packaged path.</param>

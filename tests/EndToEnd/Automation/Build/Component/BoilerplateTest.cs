@@ -1,6 +1,8 @@
 using Anarchy.Toolkit.Automation.Build.Component.Tasks;
 using Anarchy.Toolkit.Automation.Core.Service;
 using AwesomeAssertions;
+using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 
 namespace Anarchy.Toolkit.Tests.EndToEnd.Automation.Build.Component;
@@ -25,22 +27,50 @@ public partial class BoilerplateTest
             });
 
             var log = Path.Combine(root, "calls");
+            var fakeBin = Path.Combine(root, "fake-bin");
+            Directory.CreateDirectory(fakeBin);
+
             var environment = new Dictionary<string, string>
             {
                 ["MAKE_TEST_LOG"] = log,
-                ["ANARCHY_RELOAD_ENV"] = "false"
+                ["MAKEFLAGS"] = string.Empty,
+                ["ANARCHY_RELOAD_ENV"] = "false",
+                ["PATH"] = fakeBin + Path.PathSeparator + (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
             };
 
-            File.WriteAllText(Path.Combine(root, "scripts", "build.anarchy.sh"),
-                "#!/usr/bin/env bash\nprintf '<%s>\\n' \"$@\" >> \"$MAKE_TEST_LOG\"\n");
+            WriteExecutable(Path.Combine(root, "scripts", "build.anarchy.sh"),
+                "#!/usr/bin/env bash\n[[ -z ${ANARCHY_BUILD_TARGET+x} ]] || exit 1\nprintf '<%s>\\n' \"$@\" >> \"$MAKE_TEST_LOG\"\n");
 
-            File.WriteAllText(Path.Combine(root, "scripts", "bootstrap", "install-development-environment.sh"),
+            WriteExecutable(Path.Combine(root, "scripts", "bootstrap", "install-development-environment.sh"),
                 "#!/usr/bin/env bash\nprintf '<bootstrap>\\n' >> \"$MAKE_TEST_LOG\"\n");
+
+            WriteExecutable(Path.Combine(fakeBin, "dotnet"), """
+                #!/usr/bin/env bash
+                printf '<dotnet>\n' >> "$MAKE_TEST_LOG"
+                for arg in "$@"; do
+                    printf '<%s>\n' "$arg" >> "$MAKE_TEST_LOG"
+                done
+
+                """);
+
+            File.Copy(Path.Combine(RepositoryRoot(), "scripts", "make", "targets", "monorepo.mk"),
+                Path.Combine(root, "scripts", "make", "targets", "monorepo.mk"), overwrite: true);
 
             string RunMake(params string[] args)
             {
                 File.WriteAllText(log, "");
                 var result = LocalProcessTasks.Run(root, "make", args, environment);
+                result.ExitCode.Should()
+                    .Be(0, result.Output + result.Error);
+
+                return File.ReadAllText(log);
+            }
+
+            string RunMonorepoMake(params string[] args)
+            {
+                File.WriteAllText(log, "");
+                var result = LocalProcessTasks.Run(root, "make",
+                    ["-f", "Makefile", "-f", "scripts/make/targets/monorepo.mk", .. args], environment);
                 result.ExitCode.Should()
                     .Be(0, result.Output + result.Error);
 
@@ -55,6 +85,48 @@ public partial class BoilerplateTest
                 .Should()
                 .Contain(
                     "<UpgradeDependencies>\n<--DependencyVersionLock>\n<Minor>\n<--DependencyUpgrade>\n<true>");
+
+            // CI invokes the tests through recursive Make, which can export its TARGET in MAKEFLAGS.
+            environment["MAKEFLAGS"] = " -- TARGET=PullRequest";
+            RunMake("upgrade_dependencies", "LOCK=Minor", "UPGRADE=true")
+                .Should().Be("<UpgradeDependencies>\n<--DependencyVersionLock>\n<Minor>\n<--DependencyUpgrade>\n<true>\n");
+            environment["MAKEFLAGS"] = string.Empty;
+
+            File.AppendAllText(Path.Combine(root, "Makefile"), """
+
+                DOCKER_ROOT = fixture/docker
+                DOCKER_COMPOSE_FILE_NAME = $(DOCKER_ROOT)/compose dev.yml
+                FIXTURE_CONTAINERS := db broker
+                WAIT_FOR = $(FIXTURE_CONTAINERS)
+                FIXTURE_PROJECT := ./samples/Folder With Spaces/Demo.csproj
+                PROJECT_PATH = $(FIXTURE_PROJECT)
+
+                """);
+            RunMake("start").Should()
+                .Be("<DockerStart>\n<--DockerComposeFile>\n<fixture/docker/compose dev.yml>\n<--DockerWaitFor>\n<db>\n<broker>\n");
+            RunMake("start", "DOCKER_COMPOSE_FILE_NAME=./$(literal)/compose.yml", "WAIT_FOR=").Should()
+                .Be("<DockerStart>\n<--DockerComposeFile>\n<./$(literal)/compose.yml>\n<--DockerWaitFor>\n");
+            const string composeOption = "<--DockerComposeFile>\n<fixture/docker/compose dev.yml>\n";
+            RunMake("test").Should()
+                .Be("<TestAll>\n" + composeOption);
+            RunMake("flyway_migrate").Should()
+                .Be("<FlywayMigrate>\n" + composeOption);
+            RunMake("flyway_info").Should()
+                .Be("<FlywayInfo>\n");
+            RunMake("test_integration", "DOCKER_PROJECT_NAME=Team's $(literal)").Should()
+                .Be("<TestIntegration>\n" + composeOption + "<--DockerProjectName>\n<Team's $(literal)>\n");
+            RunMake("run_app").Should()
+                .Be("<dotnet>\n<run>\n<--property:Configuration=Release>\n<--project>\n<./samples/Folder With Spaces/Demo.csproj>\n");
+
+            const string literalAppName = "$(info FIXTURE_MAKE_VALUE_EXPANDED)Demo";
+            var literalApp = LocalProcessTasks.Run(root, "make", ["anarchy_run_app", $"PROJECT_NAME={literalAppName}"], environment);
+            literalApp.ExitCode.Should().Be(0, literalApp.Output + literalApp.Error);
+            (literalApp.Output + literalApp.Error).Split('\n').Should().NotContain("FIXTURE_MAKE_VALUE_EXPANDED");
+            File.ReadAllText(log).Should().EndWith($"<RunApp>\n<--AppName>\n<{literalAppName}>\n");
+
+            var missingAppName = LocalProcessTasks.Run(root, "make", ["anarchy_run_app", "PROJECT_NAME="], environment);
+            missingAppName.ExitCode.Should().NotBe(0);
+            missingAppName.Output.Should().Contain("PROJECT_NAME is required");
 
             RunMake("git_hooks_enable",
                     "OPTIONS=--hook-type pre-push --skip-lint-fix --skip-test-static --skip-test-runtime --dry-run --force")
@@ -90,9 +162,42 @@ public partial class BoilerplateTest
                 .Should()
                 .Be("<Pack>\n<--IsCiBuild>\n<false>\n");
 
+            RunMake("anarchy", "TARGET=Pack --Configuration \"Release ; literal $(not-evaluated)\"")
+                .Should()
+                .Be("<Pack>\n<--Configuration>\n<Release ; literal $(not-evaluated)>\n");
+
             RunMake("anarchy_help")
                 .Should()
                 .Be("<--help>\n");
+
+            RunMake("run_app", "PROJECT_PATH=./samples/Folder With Spaces/$(not-evaluated).csproj")
+                .Should()
+                .Be("<dotnet>\n<run>\n<--property:Configuration=Release>\n<--project>\n<./samples/Folder With Spaces/$(not-evaluated).csproj>\n");
+
+            RunMonorepoMake("run_dotnet_tool",
+                    "TOOL_ARGS=bootstrap Demo --output \"./tmp/with spaces\" \"literal;$(not-evaluated)\"")
+                .Should()
+                .Contain("<-->\n<bootstrap>\n<Demo>\n<--output>\n<./tmp/with spaces>\n<literal;$(not-evaluated)>\n");
+
+            RunMonorepoMake("run_dotnet_tool")
+                .Should()
+                .EndWith("<-->\n");
+
+            var sampleTargets = new Dictionary<string, string>
+            {
+                ["samples_run_api"] = "./samples/Samples.Api/Samples.Api.csproj",
+                ["samples_run_job"] = "./samples/Samples.Job/Samples.Job.csproj",
+                ["samples_run_mockserver"] = "./samples/Samples.MockServer/Samples.MockServer.csproj",
+                ["samples_run_ui"] = "./samples/Samples.Ui/Samples.Ui.csproj",
+                ["samples_run_worker"] = "./samples/Samples.Worker/Samples.Worker.csproj"
+            };
+
+            foreach (var (target, projectPath) in sampleTargets)
+            {
+                RunMonorepoMake(target)
+                    .Should()
+                    .Be($"<dotnet>\n<run>\n<--property:Configuration=Release>\n<--project>\n<{projectPath}>\n");
+            }
 
             var help = LocalProcessTasks.Run(root, "make", ["help", "COMMAND=install"], environment);
             help.ExitCode.Should()
@@ -122,6 +227,10 @@ public partial class BoilerplateTest
             RunMake("container_image_build", "APP_NAME=Api")
                 .Should()
                 .Contain("<ContainerImageBuild>\n<--AppName>\n<Api>");
+
+            RunMake("container_image_build", "APP_NAME=Team's Api & Tools")
+                .Should()
+                .Contain("<ContainerImageBuild>\n<--AppName>\n<Team's Api & Tools>");
 
             RunMake("container_image_push", "APP_NAME=Api")
                 .Should()
@@ -153,7 +262,28 @@ public partial class BoilerplateTest
 
             RunMake("pull_request", "ENV=ci")
                 .Should()
-                .Be("<PullRequest>\n<--IsCiBuild>\n<true>\n");
+                .Be("<PullRequest>\n" + composeOption + "<--IsCiBuild>\n<true>\n");
+
+            RunMake("test_unit", "COMPILE=true")
+                .Should()
+                .Be("<Compile>\n<TestUnit>\n");
+
+            RunMake("test_integration", "COMPILE=true")
+                .Should()
+                .Be("<Compile>\n<TestIntegration>\n" + composeOption);
+
+            RunMake("test_end_to_end", "COMPILE=true")
+                .Should()
+                .Be("<Compile>\n<TestEndToEnd>\n" + composeOption);
+
+            var unknownTarget = LocalProcessTasks.Run(root, "make", ["compiel"], environment);
+            unknownTarget.ExitCode.Should()
+                .Be(0, unknownTarget.Output + unknownTarget.Error);
+
+            (unknownTarget.Output + unknownTarget.Error).Should()
+                .Contain("UNKNOWN TARGET 'compiel'")
+                .And.Contain("make")
+                .And.Contain("help");
 
             var invalid = LocalProcessTasks.Run(root, "make", ["git_hooks_enable", "OPTIONS=--unknown"], environment);
             invalid.ExitCode.Should()
@@ -289,14 +419,8 @@ public partial class BoilerplateTest
             Directory.CreateDirectory(home);
             Directory.CreateDirectory(bin);
 
-            static void Executable(string path, string content)
-            {
-                File.WriteAllText(path, content);
-                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            }
-
-            Executable(Path.Combine(bin, "dotnet"), "#!/bin/bash\nexit 1\n");
-            Executable(Path.Combine(bin, "curl"), """
+            WriteExecutable(Path.Combine(bin, "dotnet"), "#!/bin/bash\nexit 1\n");
+            WriteExecutable(Path.Combine(bin, "curl"), """
                                                   #!/bin/bash
                                                   set -eu
                                                   while [ "$1" != "-Lsfo" ]; do shift; done
@@ -340,6 +464,14 @@ public partial class BoilerplateTest
                 .Should()
                 .Contain("DOTNET_ROOT")
                 .And.Contain("ASPNETCORE_ENVIRONMENT");
+
+            var profile = Path.Combine(home, ".bash_profile");
+            var helper = Path.Combine(root, "scripts", "bootstrap", "shell-profile-path.sh");
+            File.Delete(profile);
+            LocalProcessTasks.Run(root, "bash", [helper, "--read-only"], environment).ExitCode.Should().Be(0);
+            File.Exists(profile).Should().BeFalse();
+            LocalProcessTasks.Run(root, "bash", [helper], environment).ExitCode.Should().Be(0);
+            File.Exists(profile).Should().BeTrue();
         }
         finally
         {
@@ -355,4 +487,22 @@ public partial class BoilerplateTest
 
     [GeneratedRegex(@"(?m)^  (\S+)\s+", RegexOptions.None, 1000)]
     private static partial Regex TargetRegex();
+
+    [UnsupportedOSPlatform("windows")]
+    private static void WriteExecutable(string path, string content)
+    {
+        File.WriteAllText(path, content);
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    private static string RepositoryRoot([CallerFilePath] string path = "")
+    {
+        var directory = new DirectoryInfo(Path.GetDirectoryName(path)!);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Anarchy.Toolkit.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Could not find Anarchy.Toolkit.sln.");
+    }
 }

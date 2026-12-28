@@ -41,6 +41,6 @@ help_dynamic:
 	@$(SCRIPTS_DIR)/make/help.sh
 
 %:
-	@echo -e "\n${BG_RED} UNKNOWN TARGET '$@' ${CL_RESET}\n"
+	@printf "\n%s UNKNOWN TARGET '%s' %s\n\n" '$(BG_RED)' '$(subst ','"'"',$@)' '$(CL_RESET)'
 	@echo -e "Try running '${CL_YELLOW}make ${CL_CYAN}help${CL_RESET}' to see available commands\n"
 # <<< anarchy-toolkit <<<

@@ -124,4 +124,39 @@ public class SolutionBootstrapperTest
             TestDirectory.Delete(root);
         }
     }
+
+    [Theory]
+    [InlineData("missing.txt", "late.txt", "missing")]
+    [InlineData("source.txt", "build/Build.cs/late.txt", "conflicts")]
+    [InlineData("source.txt", "first.txt/late.txt", "conflicts")]
+    public void Create_PreflightsOrderedPresetCopiesBeforeWriting(string source, string target, string error)
+    {
+        var root = Directory.CreateTempSubdirectory("anarchy-bootstrapper-").FullName;
+        try
+        {
+            var preset = Path.Combine(root, "preset");
+            Directory.CreateDirectory(preset);
+            File.WriteAllText(Path.Combine(preset, "source.txt"), "value");
+            File.WriteAllText(Path.Combine(preset, "anarchy-preset.json"), $$"""
+                {"id":"Acme","boilerplate":[
+                  {"source":"source.txt","target":"first.txt"},
+                  {"source":"{{source}}","target":"{{target}}"}
+                ]}
+                """);
+            var solution = Path.Combine(root, "solution");
+            var plan = new SolutionPlan("Example", solution, SolutionLayout.Default, [])
+            {
+                TestKinds = [],
+                Presets = [PresetCatalog.Load("preset", root)]
+            };
+
+            var create = () => SolutionBootstrapper.Create(plan, ToolkitSolutionFixture.Versions);
+            create.Should().Throw<Anarchy.Toolkit.Automation.Core.Service.Preset.Exceptions.InvalidPresetException>().WithMessage($"*{error}*");
+            Directory.Exists(solution).Should().BeFalse();
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
+    }
 }

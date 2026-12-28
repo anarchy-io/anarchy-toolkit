@@ -52,6 +52,34 @@ public sealed class DependencyUpgraderTest : IDisposable
     }
 
     [Fact]
+    public async Task FindOutdatedAsync_WhenAlreadyCanceled_DoesNotRestore()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var fake = new Fakes();
+
+        Func<Task> find = () => fake.Upgrader.FindOutdatedAsync(Path.Combine(_root, "test.sln"), new OutdatedPackageQuery(), cancellation.Token);
+
+        await find.Should().ThrowAsync<OperationCanceledException>();
+        fake.Restored.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FindOutdatedAsync_WhenCanceledDuringLookup_DoesNotReturnResultsOrStartLaterLookups(bool multiple)
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var project = multiple ? Project(Dependency("First", "1.0.0"), Dependency("Second", "1.0.0")) : Project(Dependency("First", "1.0.0"));
+        var fake = new Fakes(project) { OnLookup = cancellation.Cancel };
+
+        Func<Task> find = () => fake.Upgrader.FindOutdatedAsync(Path.Combine(_root, "test.sln"), new OutdatedPackageQuery(), cancellation.Token);
+
+        await find.Should().ThrowAsync<OperationCanceledException>();
+        fake.Locks.Should().ContainSingle();
+    }
+
+    [Fact]
     public void Upgrade_UpdatesPinsAndReferencesThenRestores()
     {
         var props = Path.Combine(_root, "Directory.Packages.props");
@@ -140,6 +168,7 @@ public sealed class DependencyUpgraderTest : IDisposable
         public List<VersionLock> Locks { get; } = [];
         public List<(string Name, string Range)> Added { get; } = [];
         public int RestoreExitCode { get; init; }
+        public Action? OnLookup { get; init; }
         public DependencyUpgrader Upgrader => new(this, this, this, this);
 
         public Task<List<Project>> AnalyzeProjectAsync(string projectPath, bool runRestore, bool includeTransitiveDependencies, int transitiveDepth, string runtime) =>
@@ -154,6 +183,7 @@ public sealed class DependencyUpgraderTest : IDisposable
                 Locks.Add(versionLock);
             }
 
+            OnLookup?.Invoke();
             return Task.FromResult(NuGetVersion.Parse("2.0.0"));
         }
 

@@ -169,22 +169,82 @@ public static class PresetCatalog
     /// <param name="log">Receives a line per file.</param>
     public static void CopyFiles(string root, IEnumerable<PresetManifest> presets, Action<string>? log = null)
     {
+        foreach (var (preset, file, source, target, _) in ResolveCopies(root, presets))
+        {
+            var exists = File.Exists(target);
+            if (exists && !file.Overwrite) { log?.Invoke($"Keep: {file.Target}"); continue; }
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(source, target, file.Overwrite);
+            log?.Invoke($"{(exists ? "Overwrite" : "Create")}: {file.Target} (from {preset.Id})");
+        }
+    }
+
+    internal static void ValidateCopies(string root, IEnumerable<PresetManifest> presets, IEnumerable<string> generated)
+    {
+        var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var physicalRoot = PhysicalPath.Resolve(root);
+        var files = generated.Select(path => Path.GetFullPath(path, physicalRoot)).ToHashSet(comparer);
+        var directories = new HashSet<string>(comparer);
+        void AddParents(string path)
+        {
+            var parent = Path.GetDirectoryName(path);
+            while (parent is not null && directories.Add(parent))
+            {
+                parent = Path.GetDirectoryName(parent);
+            }
+        }
+        foreach (var file in files)
+        {
+            AddParents(file);
+        }
+
+        foreach (var (_, file, source, target, manifestPath) in ResolveCopies(root, presets))
+        {
+            if (!file.Overwrite && (files.Contains(target) || File.Exists(target)))
+            {
+                continue;
+            }
+
+            if (directories.Contains(target) || Directory.Exists(target) || FileAncestor(target))
+            {
+                throw new InvalidPresetException(manifestPath, $"'{file.Target}' conflicts with a file or directory in the solution.");
+            }
+
+            if ((!files.Contains(source) && !File.Exists(source)) || comparer.Equals(source, target))
+            {
+                throw new InvalidPresetException(manifestPath, $"'{file.Source}' is missing, is not a file, or is the copy destination.");
+            }
+
+            files.Add(target);
+            AddParents(target);
+        }
+
+        bool FileAncestor(string path)
+        {
+            for (var parent = Path.GetDirectoryName(path); parent is not null; parent = Path.GetDirectoryName(parent))
+            {
+                if (files.Contains(parent) || File.Exists(parent))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private static IEnumerable<(PresetManifest Preset, PresetFile File, string Source, string Target, string ManifestPath)> ResolveCopies(
+        string root, IEnumerable<PresetManifest> presets)
+    {
+        var solutionRoot = PresetPathContainment.CreateRoot(root);
         foreach (var preset in presets)
         {
+            var manifestPath = Path.Combine(preset.Directory, PresetManifest.FileName);
+            var presetRoot = PresetPathContainment.CreateRoot(preset.Directory);
             foreach (var file in preset.Boilerplate)
             {
-                var source = Path.GetFullPath(Path.Combine(preset.Directory, file.Source));
-                var target = Path.GetFullPath(Path.Combine(root, file.Target));
-                if (!target.StartsWith(Path.GetFullPath(root), StringComparison.Ordinal))
-                {
-                    throw new InvalidPresetException(Path.Combine(preset.Directory, PresetManifest.FileName), $"{file.Target} is outside the solution.");
-                }
-
-                var exists = File.Exists(target);
-                if (exists && !file.Overwrite) { log?.Invoke($"Keep: {file.Target}"); continue; }
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(source, target, file.Overwrite);
-                log?.Invoke($"{(exists ? "Overwrite" : "Create")}: {file.Target} (from {preset.Id})");
+                var source = ResolveInside(presetRoot, file.Source, file.Source, "the preset", manifestPath);
+                var target = ResolveInside(solutionRoot, file.Target, file.Target, "the solution", manifestPath);
+                yield return (preset, file, source, target, manifestPath);
             }
         }
     }
@@ -198,26 +258,81 @@ public static class PresetCatalog
     /// <param name="log">Receives a line per skill.</param>
     public static void InstallSkills(string skillsDirectory, IEnumerable<PresetManifest> presets, Action<string>? log = null)
     {
+        var destinationRoot = PresetPathContainment.CreateRoot(skillsDirectory);
         foreach (var preset in presets.Where(preset => preset.Skills is not null))
         {
-            var source = Path.Combine(preset.Directory, preset.Skills!);
+            var manifestPath = Path.Combine(preset.Directory, PresetManifest.FileName);
+            var presetRoot = PresetPathContainment.CreateRoot(preset.Directory);
+            var source = ResolveInside(presetRoot, preset.Skills!, preset.Skills!, "the preset", manifestPath);
             if (!Directory.Exists(source))
             {
                 continue;
             }
 
+            var sourceRoot = PresetPathContainment.CreateRoot(source);
             foreach (var skill in Directory.EnumerateDirectories(source))
             {
-                var target = Path.Combine(skillsDirectory, Path.GetFileName(skill));
+                var skillName = Path.GetFileName(skill);
+                var target = Path.Combine(destinationRoot.PhysicalPath, skillName);
                 if (Directory.Exists(target)) { log?.Invoke($"Keep: {target}"); continue; }
-                foreach (var file in Directory.EnumerateFiles(skill, "*", SearchOption.AllDirectories))
+
+                var files = EnumerateSkillFiles(sourceRoot, skill, skillName, [], manifestPath).ToArray();
+                foreach (var (relative, file) in files)
                 {
-                    var destination = Path.Combine(target, Path.GetRelativePath(skill, file));
+                    var destination = ResolveInside(destinationRoot, relative, relative, "the solution's skills directory", manifestPath);
                     Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                     File.Copy(file, destination);
                 }
-                log?.Invoke($"Installed the {Path.GetFileName(skill)} skill from {preset.Id}");
+                log?.Invoke($"Installed the {skillName} skill from {preset.Id}");
             }
+        }
+    }
+
+    private static string ResolveInside(PresetPathContainment.Root root, string path, string name, string rootName, string manifestPath)
+    {
+        try
+        {
+            if (PresetPathContainment.TryResolveInside(root, path, out var resolved))
+            {
+                return resolved;
+            }
+        }
+        catch (IOException exception)
+        {
+            throw new InvalidPresetException(manifestPath, $"{name} cannot be resolved inside {rootName}: {exception.Message}", exception);
+        }
+
+        throw new InvalidPresetException(manifestPath, $"{name} is outside {rootName}.");
+    }
+
+    private static IEnumerable<(string Relative, string Source)> EnumerateSkillFiles(
+        PresetPathContainment.Root sourceRoot, string path, string relative, HashSet<string> ancestors, string manifestPath)
+    {
+        var source = ResolveInside(sourceRoot, path, relative, "the preset's skills directory", manifestPath);
+        if (!Directory.Exists(source))
+        {
+            yield return (relative, source);
+            yield break;
+        }
+
+        if (!ancestors.Add(source))
+        {
+            throw new InvalidPresetException(manifestPath, $"{relative} forms a skill directory cycle.");
+        }
+
+        try
+        {
+            foreach (var child in Directory.EnumerateFileSystemEntries(source))
+            {
+                foreach (var file in EnumerateSkillFiles(sourceRoot, child, Path.Combine(relative, Path.GetFileName(child)), ancestors, manifestPath))
+                {
+                    yield return file;
+                }
+            }
+        }
+        finally
+        {
+            ancestors.Remove(source);
         }
     }
 

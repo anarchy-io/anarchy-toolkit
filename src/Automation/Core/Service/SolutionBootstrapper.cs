@@ -4,6 +4,7 @@ using Anarchy.Toolkit.Automation.Core.Service.Exceptions;
 using Anarchy.Toolkit.Automation.Core.Service.Preset;
 using Anarchy.Toolkit.Automation.Core.Template;
 using Anarchy.Toolkit.Automation.Core.Validation;
+using Anarchy.Toolkit.Automation.Helpers.Builds;
 using Anarchy.Toolkit.Automation.Helpers.Files;
 using Anarchy.Toolkit.Automation.Helpers.Packages;
 using Anarchy.Toolkit.Automation.Helpers.Solutions;
@@ -190,6 +191,23 @@ public static class SolutionBootstrapper
 
         packageVersions[SonarPackage] = LintingPackageVersion(SonarPackage);
 
+        var overwritten = PresetCatalog.OverwrittenFiles(plan.Presets).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var scaffold = new ScaffoldOptions
+        {
+            Items = plan.AgentSkills ? "all,skills" : null,
+            Exclude = string.Join(',', MakeTargetFiles.Excluded(layout.IsPackages).Prepend("core,samples")
+                .Concat(BoilerplateCatalog.UnusedCompanions(overwritten.Contains).Keys))
+        };
+        if (plan.Presets.Count > 0)
+        {
+            var packaged = BoilerplateCatalog.List();
+            var selection = new ScaffoldSelection(packaged, scaffold);
+            PresetCatalog.ValidateCopies(root, plan.Presets, packaged.Where(selection.Includes).Concat([
+                CentralPackages.FileName, "build/_build.csproj", "build/Build.cs", "build/README.md", $"{plan.Name}.sln",
+                "Directory.Build.props", "tests/.gitkeep", "docs/.gitkeep", Path.GetRelativePath(root, BuildEngineParameters.PathOf(root))
+            ]));
+        }
+
         report("Creating the central package versions");
         FileHelper.WriteNewText(Path.Combine(root, CentralPackages.FileName), CentralPackages.Render(packageVersions));
 
@@ -197,13 +215,7 @@ public static class SolutionBootstrapper
         BuildHostScaffolder.Create(root, null, plan.Namespace, presetBuild);
 
         report("Installing the scaffold and creating the solution");
-        var overwritten = PresetCatalog.OverwrittenFiles(plan.Presets).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        SolutionScaffolder.Create(root, plan.Name, new ScaffoldOptions
-        {
-            Items = plan.AgentSkills ? "all,skills" : null,
-            Exclude = string.Join(',', MakeTargetFiles.Excluded(layout.IsPackages).Prepend("core,samples")
-                .Concat(BoilerplateCatalog.UnusedCompanions(overwritten.Contains).Keys))
-        });
+        SolutionScaffolder.Create(root, plan.Name, scaffold);
         if (plan.Presets.Count > 0)
         {
             report($"Applying the presets {string.Join(", ", plan.Presets.Select(preset => preset.Id))}");
