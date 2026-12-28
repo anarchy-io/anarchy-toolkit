@@ -6,11 +6,12 @@ namespace Anarchy.Toolkit.Core.Service.Host;
 /// </summary>
 /// <remarks>
 /// <para>Register participants with <c>AddProcessSnapshotParticipant</c>. They are singletons, resolved from the root
-/// provider by hosts that support snapshots; other hosts never call them. A failing participant is logged and does not
-/// stop the others.</para>
+/// provider by hosts that support snapshots; other hosts never call them. A participant that fails, or cannot be
+/// created, is logged and does not stop the others. Registering this interface directly works too, but then one that
+/// cannot be created skips every participant registered that way.</para>
 /// <para>Before the snapshot they run in ascending <see cref="Order"/>, so warm-up runs before resources are released;
 /// after a restore, in descending order, so resources are renewed before anything uses them. Equal orders run in
-/// registration order both times.</para>
+/// registration order both times, those registered directly last.</para>
 /// </remarks>
 /// <example>
 /// <code language="csharp">
