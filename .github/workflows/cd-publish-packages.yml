@@ -4,19 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      release_base:
-        description: 'Optional baseline commit to generate bumps before publishing (leave empty to retry publishing)'
-        required: false
-        type: string
-      release_bump:
-        description: 'Bump when a baseline is provided'
-        type: choice
-        options: [patch, minor, major]
 
-permissions:
-  contents: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: publish-nuget
@@ -25,6 +14,9 @@ concurrency:
 jobs:
   packages_publish:
     name: "Validate and publish all new versions"
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -32,6 +24,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: NuGet login (OIDC → temp API key)
         uses: NuGet/login@v1
@@ -47,7 +40,8 @@ jobs:
       - name: Pack and publish in dependency order
         env:
           ANARCHY_RELOAD_ENV: 'false'
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
           make publish \
             SOURCE=https://api.nuget.org/v3/index.json \
-            API_KEY="${{steps.login.outputs.NUGET_API_KEY}}"
+            API_KEY="$NUGET_API_KEY"

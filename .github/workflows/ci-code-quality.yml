@@ -28,6 +28,10 @@ jobs:
       - name: Validate agent skills
         run: make skills_validate
 
+      # Fallout regenerates this schema from the repository build's executable targets on startup.
+      - name: Check the Fallout build schema matches the build
+        run: git diff --exit-code HEAD -- .fallout/build.schema.json
+
       - name: Check the conventions skill matches the docs
         run: docs/portal/scripts/sync-skill-docs.sh --check
 
@@ -61,3 +65,7 @@ jobs:
       - name: Run code quality checks
         shell: pwsh
         run: ./src/Automation/Boilerplate/scripts/build.anarchy.ps1 Lint TestUnit
+
+      - name: Check background mock server lifecycle
+        shell: pwsh
+        run: dotnet run --project tests/EndToEnd -c Release --no-build -- -class '*MockServerTasksTest'
