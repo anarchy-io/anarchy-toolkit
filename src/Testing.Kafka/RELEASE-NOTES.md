@@ -1,14 +1,5 @@
 ## Releases
 
-### 2.4.0
-
-- feat(Core): Add the process snapshot participant contract
-  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
-- fix(Core.Telemetry): Keep metric failures out of the business flow
-  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
-- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
-  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
-
 ### 2.3.1
 
 - chore(build): Keep NuGet advisories as warnings in this repository

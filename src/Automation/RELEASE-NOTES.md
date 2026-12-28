@@ -1,18 +1,5 @@
 ## Releases
 
-### 8.9.0
-
-- feat(Core): Add the process snapshot participant contract
-  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
-- feat(Automation): Refresh the README map on demand, leave out unused companions and accept blank exemptions
-  > `SolutionGuideFiles.SyncReadmeMap` tells apart an updated, unchanged, missing or unmarked README and supports a dry run. Synchronization and bootstrap no longer create the banner variants when the solution keeps its own `banner.sh`, the only file using them.
-  >
-  > A blank RELEASE_EXEMPT, as CI variables often are, means no exemptions instead of failing; malformed lists still fail.
-- docs: Describe the new telemetry, snapshot, web and boilerplate behaviour
-  > Also records that NuGet advisories stay warnings under make compile, verified on a bootstrapped solution.
-- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
-  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
-
 ### 8.8.0
 
 - docs: Document the toolkit's limits, preset overrides, advisories and shared mocks
