@@ -189,6 +189,23 @@ public sealed class ResilientWorkerBaseTest : IDisposable
         Assert.Equal(1, sut.PerformWorkCallCount); // token cancelled mid-work, no retry
     }
 
+    [Theory(Timeout = 5000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_WhenWorkThrowsUnrelatedCancellation_StopsWithoutRetrying(bool optIn)
+    {
+        var sut = CreateSut(ResilientWorkerFixture.PerformWorkResult.UnrelatedCancellation);
+        sut.OptIn = optIn;
+
+        await sut.StartAsync(TestContext.Current.CancellationToken);
+        await WaitUntilAsync(() => sut.Finished);
+        await sut.StopAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, sut.PerformWorkCallCount);
+        var expected = optIn ? "Worker failed" : "gracefully stopped";
+        _telemetry.Logs.Should().Contain(log => log.Message.Contains(expected));
+    }
+
     private static async Task WaitUntilAsync(Func<bool> predicate, int timeoutMs = 1000)
     {
         var timeoutAt = DateTime.UtcNow.AddMilliseconds(timeoutMs);
@@ -216,6 +233,10 @@ public sealed class ResilientWorkerBaseTest : IDisposable
     {
         private int _performWorkCallCount;
 
+        public bool OptIn { get; set; }
+
+        protected override bool TreatUnexpectedCancellationAsFailure => OptIn || base.TreatUnexpectedCancellationAsFailure;
+
         public int PerformWorkCallCount => _performWorkCallCount;
 
         public System.Collections.Concurrent.ConcurrentQueue<(string? CorrelationId, string? AttemptId)> Attempts { get; } = new();
@@ -226,7 +247,8 @@ public sealed class ResilientWorkerBaseTest : IDisposable
             False,
             Exception,
             BlocksUntilCancelled,
-            FailsOnceThenTrue
+            FailsOnceThenTrue,
+            UnrelatedCancellation
         }
 
         protected override async Task<bool> PerformWorkAsync(CancellationToken token)
@@ -248,6 +270,7 @@ public sealed class ResilientWorkerBaseTest : IDisposable
                 PerformWorkResult.Exception => throw new Exception("Mocked behavior"),
                 PerformWorkResult.FailsOnceThenTrue when call % 2 == 1 => throw new Exception("Transient"),
                 PerformWorkResult.FailsOnceThenTrue => true,
+                PerformWorkResult.UnrelatedCancellation => throw new OperationCanceledException("Unrelated"),
                 _ => throw new InvalidOperationException($"Unexpected {resultPerformWork}.")
             };
         }

@@ -76,8 +76,57 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
         Assert.Contains(_telemetry.Logs, log => log.Exception == failure && log.Message.Contains("Worker failed"));
     }
 
-    [Fact]
-    public async Task ExecuteAsync_WhenHostStops_DoesNotApplyFailurePolicy()
+    [Theory]
+    [InlineData(WorkerFailurePolicy.Swallow)]
+    [InlineData(WorkerFailurePolicy.StopHost)]
+    [InlineData(WorkerFailurePolicy.Rethrow)]
+    public async Task ExecuteAsync_WhenWorkThrowsUnexpectedCancellation_StopsGracefullyWithoutApplyingPolicy(
+        WorkerFailurePolicy policy)
+    {
+        using var lifetime = new TestHostApplicationLifetime();
+        using var stoppingCts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var failure = new OperationCanceledException("An unrelated operation was canceled.",
+            new CancellationToken(canceled: true));
+        var sut = new Fixture(_telemetry.Telemetry, policy, lifetime, _ => Task.FromException<bool>(failure));
+
+        await sut.RunAsync(stoppingCts.Token);
+
+        Assert.False(stoppingCts.IsCancellationRequested);
+        Assert.True(sut.Finished);
+        Assert.Equal(0, lifetime.StopApplicationCallCount);
+        Assert.DoesNotContain(_telemetry.Logs, log => log.Message.Contains("Worker failed"));
+        Assert.Contains(_telemetry.Logs, log => log.Message.Contains("gracefully stopped"));
+    }
+
+    [Theory]
+    [InlineData(WorkerFailurePolicy.Swallow)]
+    [InlineData(WorkerFailurePolicy.StopHost)]
+    [InlineData(WorkerFailurePolicy.Rethrow)]
+    public async Task ExecuteAsync_WhenOptedInAndWorkCancelsUnexpectedly_AppliesTheSelectedPolicy(WorkerFailurePolicy policy)
+    {
+        using var lifetime = new TestHostApplicationLifetime();
+        var failure = new TaskCanceledException("An HTTP request timed out.");
+        var sut = new Fixture(_telemetry.Telemetry, policy, lifetime, _ => Task.FromException<bool>(failure), optIn: true);
+
+        if (policy == WorkerFailurePolicy.Rethrow)
+        {
+            Assert.Same(failure, await Assert.ThrowsAsync<TaskCanceledException>(
+                () => sut.RunAsync(TestContext.Current.CancellationToken)));
+        }
+        else
+        {
+            await sut.RunAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(sut.Finished);
+        Assert.Equal(policy == WorkerFailurePolicy.StopHost ? 1 : 0, lifetime.StopApplicationCallCount);
+        Assert.Contains(_telemetry.Logs, log => log.Exception == failure && log.Message.Contains("Worker failed"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExecuteAsync_WhenHostStops_DoesNotApplyFailurePolicy(bool optIn)
     {
         using var lifetime = new TestHostApplicationLifetime();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -85,13 +134,14 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
             await cts.CancelAsync();
             await Task.Delay(Timeout.InfiniteTimeSpan, token);
             return false;
-        });
+        }, optIn);
 
         await sut.RunAsync(cts.Token);
 
         Assert.True(sut.Finished);
         Assert.Equal(0, lifetime.StopApplicationCallCount);
         Assert.DoesNotContain(_telemetry.Logs, log => log.Message.Contains("Worker failed"));
+        Assert.Contains(_telemetry.Logs, log => log.Message.Contains("gracefully stopped"));
     }
 
     [Fact]
@@ -99,8 +149,10 @@ public sealed class MonitoredWorkerBaseTest : IDisposable
         Assert.Throws<ArgumentNullException>(() => new Fixture(_telemetry.Telemetry, WorkerFailurePolicy.StopHost, null, _ => Task.FromResult(false)));
 
     private sealed class Fixture(AppTelemetry telemetry, WorkerFailurePolicy policy, IHostApplicationLifetime? lifetime,
-        Func<CancellationToken, Task<bool>> work) : MonitoredWorkerBase(telemetry, policy, lifetime)
+        Func<CancellationToken, Task<bool>> work, bool optIn = false) : MonitoredWorkerBase(telemetry, policy, lifetime)
     {
+        protected override bool TreatUnexpectedCancellationAsFailure => optIn || base.TreatUnexpectedCancellationAsFailure;
+
         public Task RunAsync(CancellationToken token) => ExecuteAsync(token);
 
         protected override Task<bool> RunIterationAsync(CancellationToken stoppingToken) => work(stoppingToken);

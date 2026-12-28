@@ -3,6 +3,7 @@ using Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware;
 using Anarchy.Toolkit.Tests.Unit.Runtime.Web.Fixture;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Moq;
 using System.Text.Json;
 
@@ -109,6 +110,46 @@ public sealed class ExceptionMiddlewareTest : IDisposable
 
         // Assert
         await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheResponseStarted_RethrowsWithoutChangingIt()
+    {
+        var failure = new ApplicationException("downstream failure");
+        var response = new Mock<IHttpResponseFeature>(MockBehavior.Strict);
+        response.SetupGet(feature => feature.HasStarted).Returns(true);
+        var originalResponse = _httpContextWithoutIgnoreAttribute.Features.Get<IHttpResponseFeature>();
+        _httpContextWithoutIgnoreAttribute.Features.Set(response.Object);
+        _mockNext.Setup(next => next(_httpContextWithoutIgnoreAttribute)).Throws(failure);
+
+        try
+        {
+            var act = () => _sut.InvokeAsync(_httpContextWithoutIgnoreAttribute);
+            (await act.Should().ThrowAsync<ApplicationException>()).Which.Should().BeSameAs(failure);
+        }
+        finally
+        {
+            _httpContextWithoutIgnoreAttribute.Features.Set(originalResponse);
+        }
+
+        response.VerifyGet(feature => feature.HasStarted, Times.Once);
+        response.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheRequestWasAborted_RethrowsWithoutWriting()
+    {
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+        _httpContextWithoutIgnoreAttribute.RequestAborted = source.Token;
+        var failure = new OperationCanceledException(source.Token);
+        _mockNext.Setup(next => next(_httpContextWithoutIgnoreAttribute)).Throws(failure);
+
+        var act = () => _sut.InvokeAsync(_httpContextWithoutIgnoreAttribute);
+        (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
+
+        _httpContextWithoutIgnoreAttribute.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        _httpContextWithoutIgnoreAttribute.Response.Body.Length.Should().Be(0);
     }
 
     [Fact]

@@ -21,7 +21,8 @@ namespace Anarchy.Toolkit.Runtime.Web.Service.Host.Middleware;
 /// </para>
 /// <para>
 /// Actions decorated with <see cref="Anarchy.Toolkit.Runtime.Web.Presentation.Attribute.IgnoreExceptionHandlingAttribute"/>
-/// bypass this handling. The middleware must run after routing so the endpoint is known.
+/// bypass this handling. If the response has started or the request has been aborted, the failure propagates without
+/// writing a replacement response. The middleware must run after routing so the endpoint is known.
 /// </para>
 /// </remarks>
 /// <param name="next">The next delegate in the pipeline.</param>
@@ -47,18 +48,22 @@ public class ExceptionMiddleware(
         }
         catch (Exception exception)
         {
-            await HandleExceptionAsync(exception, context);
+            var caller = this.CalledFrom();
+            telemetry.Log(LogLevel.Error, caller, exception, "Request failed with an unhandled exception in middleware");
+
+            if (context.Response.HasStarted || context.RequestAborted.IsCancellationRequested)
+            {
+                throw;
+            }
+
+            await WriteExceptionResponseAsync(exception, context);
         }
     }
 
-    private async Task HandleExceptionAsync(Exception exception, HttpContext httpContext)
+    private static async Task WriteExceptionResponseAsync(Exception exception, HttpContext httpContext)
     {
-        var caller = this.CalledFrom();
-        telemetry.Log(LogLevel.Error, caller, exception, "Request failed with an unhandled exception in middleware");
-
         var response = ResolveMapper(httpContext).Map(httpContext, exception);
         httpContext.Response.StatusCode = response.StatusCode;
-
         await httpContext.Response.WriteAsJsonAsync(response.Body, response.Body.GetType(), options: null,
             contentType: response.ContentType, httpContext.RequestAborted);
     }

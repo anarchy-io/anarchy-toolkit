@@ -15,7 +15,8 @@ namespace Anarchy.Toolkit.Runtime.Workers.Service.Worker;
 /// <remarks>
 /// <para>By default exceptions ending the loop are logged as fatal and counted (<c>failed</c> metric) but not rethrown.
 /// An explicit <see cref="WorkerFailurePolicy"/> can instead request host shutdown or rethrow. <see cref="Finished"/>
-/// becomes <see langword="true"/> in each case. Each loop delay logs an information
+/// becomes <see langword="true"/> in each case. Cancellation ends the worker gracefully by default; see
+/// <see cref="TreatUnexpectedCancellationAsFailure"/>. Each loop delay logs an information
 /// message and increments the <c>health.ping</c> counter.</para>
 /// <para>Use <see cref="BeginCorrelationScope"/> to give a unit of work its correlation and attempt ids: it sets
 /// <see cref="CorrelationContext"/>, tags the current activity and opens a logging scope, so the ids reach every
@@ -127,6 +128,12 @@ public abstract class MonitoredWorkerBase : WorkerBase
     /// </summary>
     public bool Finished { get; private set; }
 
+    /// <summary>
+    /// Override to apply the failure policy to an <see cref="OperationCanceledException"/> when the stopping token
+    /// is still active. Defaults to <see langword="false"/>. Shutdown remains graceful and retry rules are unchanged.
+    /// </summary>
+    protected virtual bool TreatUnexpectedCancellationAsFailure => false;
+
     /// <inheritdoc />
     protected sealed override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -140,7 +147,8 @@ public abstract class MonitoredWorkerBase : WorkerBase
         }
         catch (Exception exception)
         {
-            if (exception is OperationCanceledException)
+            if (exception is OperationCanceledException &&
+                (stoppingToken.IsCancellationRequested || !TreatUnexpectedCancellationAsFailure))
             {
                 RecordStopped(caller, startedAt);
             }

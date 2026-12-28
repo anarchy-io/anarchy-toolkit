@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.1.0
+
+- Use `StripLeadingStagePrefix` for whole-segment matching. `StripLeadingPathPrefix` retains its documented textual matching.
+- Uses the updated Runtime.Web and AWS bootstrap packages.
+
 ### 4.0.0
 
 - **Breaking:** depends on `Anarchy.Toolkit.Runtime.Web` 4.0.0, which replaces the request log's `Path` property with `Route`; see its release notes.

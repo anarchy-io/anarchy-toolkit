@@ -132,7 +132,7 @@ public class ApplicationHealthApi
     /// </summary>
     /// <param name="cancellationToken">Optional cancellation token.</param>
     /// <returns>The report body and status code.</returns>
-    public async Task<ApplicationHealthHttpResponse> GetHealthHttpResponse(
+    public async Task<ApplicationHealthHttpResponse> GetHealthHttpResponseAsync(
         CancellationToken? cancellationToken = null)
     {
         var response = await RespondAsync(HealthEndpoint.Services, cancellationToken ?? CancellationToken.None);
@@ -142,6 +142,15 @@ public class ApplicationHealthApi
             statusCode: (HttpStatusCode)response.StatusCode
         );
     }
+
+    /// <summary>
+    /// Run all service health reports and return their HTTP response. Use <see cref="GetHealthHttpResponseAsync"/>
+    /// for the method name with the asynchronous suffix.
+    /// </summary>
+    /// <param name="cancellationToken">Optional cancellation token.</param>
+    /// <returns>The report body and status code.</returns>
+    public Task<ApplicationHealthHttpResponse> GetHealthHttpResponse(CancellationToken? cancellationToken = null) =>
+        GetHealthHttpResponseAsync(cancellationToken);
 
     /// <summary>
     /// Construct an overview of an application's environment and build process and return it formatted as JSON

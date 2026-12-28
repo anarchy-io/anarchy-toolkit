@@ -13,6 +13,7 @@ public sealed class OrdersPresenter(IOrdersApiClient ordersApiClient, Notificati
     public const string AllStatuses = "All";
 
     private IReadOnlyCollection<Order> _orders = [];
+    private int _loadGeneration;
 
     public PaginationState Pagination { get; } = new();
     public IReadOnlyCollection<Order> PageOrders { get; private set; } = [];
@@ -28,23 +29,42 @@ public sealed class OrdersPresenter(IOrdersApiClient ordersApiClient, Notificati
     public bool IsConfirmationOpen => PendingCancellation is { IsPriority: false };
     public bool IsTypedConfirmationOpen => PendingCancellation is { IsPriority: true };
 
-    public async Task LoadAsync()
+    public Task LoadAsync() => LoadAsync(cancellationToken: null);
+
+    public async Task LoadAsync(CancellationToken? cancellationToken)
     {
+        var generation = ++_loadGeneration;
         IsLoading = true;
 
         try
         {
-            _orders = await ordersApiClient.GetOrdersAsync();
-            StatusOptions = [AllStatuses, .. _orders.Select(x => x.Status).Distinct().Order()];
+            var orders = await ordersApiClient.GetOrdersAsync(cancellationToken ?? CancellationToken.None);
+            if (generation != _loadGeneration || cancellationToken?.IsCancellationRequested == true)
+            {
+                return;
+            }
+
+            _orders = orders;
+            StatusOptions = [AllStatuses, .. orders.Select(x => x.Status).Distinct().Order()];
             ApplyFilters();
+        }
+        catch (OperationCanceledException) when (cancellationToken?.IsCancellationRequested == true)
+        {
+            // Leaving the view cancels its pending requests without a notification.
         }
         catch (Exception ex)
         {
-            notifications.Error(ex);
+            if (generation == _loadGeneration && cancellationToken?.IsCancellationRequested != true)
+            {
+                notifications.Error(ex);
+            }
         }
         finally
         {
-            IsLoading = false;
+            if (generation == _loadGeneration)
+            {
+                IsLoading = false;
+            }
         }
     }
 
@@ -71,7 +91,9 @@ public sealed class OrdersPresenter(IOrdersApiClient ordersApiClient, Notificati
 
     public void CloseCancellation() => PendingCancellation = null;
 
-    public async Task ConfirmCancellationAsync()
+    public Task ConfirmCancellationAsync() => ConfirmCancellationAsync(cancellationToken: null);
+
+    public async Task ConfirmCancellationAsync(CancellationToken? cancellationToken)
     {
         if (PendingCancellation is not { } order)
         {
@@ -82,9 +104,19 @@ public sealed class OrdersPresenter(IOrdersApiClient ordersApiClient, Notificati
 
         try
         {
-            await ordersApiClient.CancelOrderAsync(order.Id);
+            var token = cancellationToken ?? CancellationToken.None;
+            await ordersApiClient.CancelOrderAsync(order.Id, token);
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
             notifications.Success($"Order {order.Id} cancelled.");
-            await LoadAsync();
+            await LoadAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken?.IsCancellationRequested == true)
+        {
+            // Leaving the view cancels its pending requests without a notification.
         }
         catch (Exception ex)
         {

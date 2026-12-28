@@ -30,11 +30,19 @@ Choose this package for a long-running process that needs hosted workers, operat
 - **Self-host (default).** `AddServiceHealthCheckWorker(assembly)` starts a second, internal host (`Host.CreateDefaultBuilder`, Kestrel on `http://*:<WorkerHealthCheck.ServicePort>`, systemd integration) with its own logging configuration. Each request resolves the health API from a new scope of the worker's container. Suits systemd services.
 - **In-process (opt-in).** `hostBuilder.UseInProcessApplicationHealth(assembly, port)` adds a Kestrel listener to the worker's own host: the endpoints share its DI container, configuration, logging and telemetry, and no `ServiceHealthCheckWorker` runs. Prefer it in containers (ECS). Inside an existing web pipeline, call `services.AddInProcessApplicationHealth(assembly)` and `app.UseApplicationHealthEndpoints()` instead.
 
-Both read `HealthEndpointOptions` (paths, `ExposeDetails`) and the registered `IHealthResponseWriter`, as the web hosts do (see `Anarchy.Toolkit.Core.Health`). The endpoints are anonymous; expose the port only where your deployment needs it. With the default writer `/health/instance` now answers `{"status":"healthy"}` (it used to be an empty body), and `ExposeDetails` defaults to on locally and off remotely (on when no `IHostEnvironment` is known, as with the `WithCustomMetadata` factories).
+Both read `HealthEndpointOptions` (paths, `ExposeDetails`) and the registered `IHealthResponseWriter`, as the web hosts do (see `Anarchy.Toolkit.Core.Health`). The endpoints are anonymous; expose the port only where your deployment needs it. With the default writer `/health/instance` answers `{"status":"healthy"}`. Details default to on locally and off remotely when `IHostEnvironment` is available; environment-less manual factories, including assembly and custom-metadata factories, expose details unless configured otherwise.
 
 ### Failure and retry policy
 
-`MonitoredWorkerBase` records a fatal exception and ends the worker without stopping the host by default. Its policy overload accepts `WorkerFailurePolicy.StopHost` (pass the host's `IHostApplicationLifetime`) or `Rethrow` (the host's background-service exception behavior then applies). Prefer `StopHost` when the host has no purpose without that worker. Cancellation ends the worker gracefully and does not trigger a failure policy.
+`MonitoredWorkerBase` records a fatal exception and ends the worker without stopping the host by default. Its policy overload accepts `WorkerFailurePolicy.StopHost` (pass the host's `IHostApplicationLifetime`) or `Rethrow` (the host's background-service exception behavior then applies). Prefer `StopHost` when the host has no purpose without that worker.
+
+By default, any `OperationCanceledException` that reaches `MonitoredWorkerBase` ends the worker gracefully and bypasses the failure policy, even when the host is still running. This includes a `TaskCanceledException` from an `HttpClient` timeout. To count these exceptions as failures while the stopping token is still active, override this property in your worker:
+
+```csharp
+protected override bool TreatUnexpectedCancellationAsFailure => true;
+```
+
+The worker then logs the failure, increments `failed` and applies the selected policy, including `StopHost` or `Rethrow`. Cancellation during shutdown remains graceful. This override adds no retries: `ResilientWorkerBase` still retries its own attempt timeouts and lets other cancellation exceptions reach `MonitoredWorkerBase`.
 
 The existing `ResilientWorkerBase` constructor retains unlimited retries, quadratic backoff capped at 120 seconds, and a 120-second per-attempt timeout. The options overload accepts `ResilientWorkerOptions`: `MaxRetryAttempts` counts retries after the initial attempt (zero disables retries), `MaxRetryDelay` caps the backoff, `FailurePolicy` handles exhausted retries, and `AttemptTimeout` defaults to null (off). A timed-out attempt is cancelled and recorded as a failure, then retried using the normal delay if retries remain. Pass the supplied token through the work: the timeout is cooperative and cannot interrupt code that ignores cancellation. Host shutdown cancels work and retry delays without retrying or stopping the host a second time.
 
