@@ -71,6 +71,7 @@
   <ItemGroup>
     <!-- Build/: the repository build's package-hierarchy rules (build/ is a Fallout tool, not a referenceable project). -->
     <Compile Include="..\..\build\PackageHierarchy.cs" Link="Build\PackageHierarchy.cs" />
+    <Compile Include="..\..\build\ToolWrapperGeneration.cs" Link="Build\ToolWrapperGeneration.cs" />
   </ItemGroup>
 
   <ItemGroup>

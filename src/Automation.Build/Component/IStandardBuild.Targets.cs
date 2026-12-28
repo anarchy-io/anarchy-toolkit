@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Automation.Core.Service;
 using Fallout.Common;
+using Fallout.Common.Tooling;
 using Fallout.Common.Tools.DotNet;
 using Fallout.Common.Utilities;
 using static Fallout.Common.Tools.DotNet.DotNetTasks;
@@ -88,7 +89,7 @@ public partial interface IStandardBuild
     Target Lint => d => d
         .Description("Runs linter analysis on the whole solution")
         .DependsOn(Restore)
-        .Executes(() => Format(" --verify-no-changes"));
+        .Executes(() => Format(verifyNoChanges: true));
 
     /// <summary>
     /// Applies a single solution-wide <c>dotnet format</c> run's fixes of warning severity or above, the build host
@@ -98,7 +99,7 @@ public partial interface IStandardBuild
     Target LintFix => d => d
         .Description("Runs the linter auto-fixer on the whole solution")
         .DependsOn(Restore)
-        .Executes(() => LintStagingTasks.Run(RootDirectory, AutoStageLintFixes, () => Format("")));
+        .Executes(() => LintStagingTasks.Run(RootDirectory, AutoStageLintFixes, () => Format(verifyNoChanges: false)));
 
     /// <summary>
     /// Validates a pull request: lints, checks the layering (when the build implements
@@ -111,12 +112,18 @@ public partial interface IStandardBuild
         .DependsOn(TestAll);
 
     /// <summary>
-    /// Runs <c>dotnet format</c> on the solution.
+    /// Runs <c>dotnet format</c> on <see cref="IDefaultBuild.Solution"/>.
     /// </summary>
-    /// <param name="options">Extra options, each with a leading space.</param>
-    private void Format(string options)
+    /// <param name="verifyNoChanges">Whether to verify formatting without applying changes.</param>
+    private void Format(bool verifyNoChanges)
     {
-        DotNet("format " + LintFlags() + options, RootDirectory);
+        DotNetFormat(settings => settings
+            .SetProject(Solution?.Path.ToString())
+            .SetSeverity(DotNetFormatSeverity.warn)
+            .SetVerbosity(ToolVerbosity)
+            .SetNoRestore(IsRestored)
+            .SetVerifyNoChanges(verifyNoChanges)
+            .SetProcessWorkingDirectory(RootDirectory));
     }
 
     /// <summary>

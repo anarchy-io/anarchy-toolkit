@@ -20,17 +20,24 @@ internal sealed partial class Build
     public Target GenerateTools => d => d
         .Description("Regenerates Automation.Build's CLI tool wrappers from specification/*.json")
         .Executes(() => {
-            ToolWrapperDirectory.GlobFiles("**/*.Generated.cs").DeleteFiles();
-
-            CodeGenerator.GenerateCodeFromDirectory(
-                specificationDirectory: FalloutProjectDirectory / "specification",
-                outputFileProvider: tool => ToolWrapperDirectory / tool.DefaultOutputFileName,
-                namespaceProvider: tool => $"Anarchy.Toolkit.Automation.Build.Infrastructure.Service.Tool.{tool.Name}");
-
-            foreach (var file in ToolWrapperDirectory.GlobFiles("*.Generated.cs"))
+            var specifications = FalloutProjectDirectory / "specification";
+            if (!Directory.Exists(specifications))
             {
-                SplitGeneratedTypes(file, ToolWrapperDirectory / file.Name.Replace(".Generated.cs", ""));
+                throw new DirectoryNotFoundException($"No tool specifications directory exists at {specifications}.");
             }
+
+            ToolWrapperGeneration.Replace(ToolWrapperDirectory, FalloutProjectDirectory / "obj", output => {
+                var directory = AbsolutePath.Create(output);
+                CodeGenerator.GenerateCodeFromDirectory(
+                    specificationDirectory: specifications,
+                    outputFileProvider: tool => directory / tool.DefaultOutputFileName,
+                    namespaceProvider: tool => $"Anarchy.Toolkit.Automation.Build.Infrastructure.Service.Tool.{tool.Name}");
+
+                foreach (var file in directory.GlobFiles("*.Generated.cs"))
+                {
+                    SplitGeneratedTypes(file, directory / file.Name.Replace(".Generated.cs", ""));
+                }
+            });
         });
 
     /// <summary>
@@ -81,15 +88,17 @@ internal sealed partial class Build
             current = null;
             name = null;
         }
-        if (current is not null && current.Any(line => line.Trim().Length > 0))
+        if (current is not null || types.Count == 0)
         {
-            throw new InvalidOperationException($"{file} ends with an incomplete type.");
+            throw new InvalidOperationException($"{file} contains no types or ends with an incomplete type.");
         }
 
         directory.CreateDirectory();
         foreach (var (typeName, typeLines) in types)
         {
-            File.WriteAllText(directory / $"{typeName}.Generated.cs", header + "\n\n" + string.Join("\n", typeLines) + "\n");
+            using var source = new FileStream(directory / $"{typeName}.Generated.cs", FileMode.CreateNew);
+            using var writer = new StreamWriter(source);
+            writer.Write(header + "\n\n" + string.Join("\n", typeLines) + "\n");
         }
 
         file.DeleteFile();

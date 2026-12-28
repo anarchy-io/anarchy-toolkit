@@ -225,6 +225,10 @@ build execution never writes preferences. See the [complete inventory and defaul
 | `TestIntegrationWithMockServer`, `TestEndToEndWithMockServer` | `test_integration_mocked`, `test_end_to_end_mocked` | Runs the tests with `MOCKSERVER_URL` set, starting the server for them (and stopping it after) unless one is already running |
 | `MockServerSyncOpenApi` | `mock_server_sync_openapi SPEC=… [OUT=…] [DRY_RUN=true]` | Adds an expectation for each endpoint of an OpenAPI or Swagger specification (file or URL) that has none, into `<tag>.json` files for you to review and commit. It never changes existing expectations: endpoints that changed, disappeared or answer an undocumented status code are only reported |
 
+Before upgrading from a build that stores PID-only state, stop any background mock server using the version that
+started it. This version cannot verify that a PID in an old state file still belongs to that server and will not
+signal it. Start the server again after upgrading to write state with verifiable process identity.
+
 ## Build logs and telemetry
 
 Fallout owns the build's logging: right after creating the build it replaces Serilog's `Log.Logger` with its own

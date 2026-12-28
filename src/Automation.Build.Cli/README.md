@@ -133,6 +133,12 @@ by prefix, `src/Infrastructure.Telemetry.MonitoringEvents` in a package monorepo
 `<libraryRoot>/Infrastructure/Telemetry.MonitoringEvents` by folder. Never include the layer in the name; `--layer` is
 always required. Application names (`scaffold api`, `job`, `ui`, `cli`) stay undotted.
 
+In folder mode, the CLI excludes named child projects from the layer project's SDK default items, including the child
+projects' generated `obj` sources. For a previously scaffolded library, or if the CLI reports a custom layer project
+needs review, add `<DefaultItemExcludes>$(DefaultItemExcludes);Orders/**/*</DefaultItemExcludes>` in a property group
+of the parent project, replacing `Orders` with the child directory. Review any explicit `Compile Include` patterns
+that select child sources; default item exclusions don't affect those patterns.
+
 ## Scaffold
 
 Run `anarchy-toolkit scaffold` anywhere inside a solution created by `bootstrap` (or any solution whose `.fallout/parameters.json` names its solution file). It uses explicit arguments, saved preferences and then defaults; it does not require `.anarchy-toolkit.json` or infer a layout. It refuses names already used by a project and adds the new application to the solution.

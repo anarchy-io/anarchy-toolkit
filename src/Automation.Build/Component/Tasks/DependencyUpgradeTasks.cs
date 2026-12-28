@@ -36,6 +36,7 @@ internal static class DependencyUpgradeTasks
         }
 
         BuildConsole.Section($"Outdated packages (version lock: {normalized})", verbosity: verbosity);
+        // Fallout target actions do not receive a caller token.
         var outdated = upgrader.FindOutdatedAsync(solution, new OutdatedPackageQuery { VersionLock = normalized }, CancellationToken.None)
             .GetAwaiter().GetResult();
         if (outdated.Count == 0)
