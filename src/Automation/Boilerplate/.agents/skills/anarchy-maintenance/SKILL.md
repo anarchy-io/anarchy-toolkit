@@ -15,8 +15,8 @@ description: "Maintaining an Anarchy Toolkit solution's tooling: upgrade NuGet d
 ## Workflows
 
 **Update dependencies**: `make upgrade_dependencies` lists outdated packages with the embedded
-[dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated) library (no global tool; `INSTALL_TOOL` is
-deprecated and ignored); with the user's agreement, add `UPGRADE=true`. Respect the compatibility notes in `Directory.Packages.props`, then run
+[dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated) library (no global tool);
+with the user's agreement, add `UPGRADE=true`. Respect the compatibility notes in `Directory.Packages.props`, then run
 `make test_unit` (it compiles first). Without the flags it prompts, which fails in non-interactive shells.
 
 **Renamed toolkit packages**: old IDs get no new releases (`Configuration` → `Bootstrap`, `Hosting` → `Runtime`,
@@ -115,7 +115,7 @@ the generated skill's TODO text with the workflow and cautions, and run `make sk
 | `make api_reference` | Generates the DocFX API reference website from the compiled packages (needs IApiReferenceBuild) |  |
 | `make anarchy` | Runs any target via the build project | `TARGET` (str): Name of the target defined in the build project<br>`ENV` (str): Set to "ci" to run it as a CI build (--IsCiBuild true)<br>`ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
 | `make anarchy_help` | Prints the build project's help information | `ANARCHY_RELOAD_ENV` (bool): Reload the shell environment before running the build (default=true)<br>`ANARCHY_LOG_LEVEL` (str): Build log level (default=Information) |
-| `make upgrade_dependencies` | Allows for upgrading all solution dependencies at once (powered by dotnet-outdated, https://github.com/dotnet-outdated/dotnet-outdated) | `LOCK` (str): Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".<br>`INSTALL_TOOL` (bool): DEPRECATED and ignored: dotnet-outdated is embedded, no global tool is installed (DEFAULT=false)<br>`UPGRADE` (bool): Allow upgrading without prompting (DEFAULT=false) |
+| `make upgrade_dependencies` | Allows for upgrading all solution dependencies at once (powered by dotnet-outdated, https://github.com/dotnet-outdated/dotnet-outdated) | `LOCK` (str): Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".<br>`UPGRADE` (bool): Allow upgrading without prompting (DEFAULT=false) |
 | `make git_get_head_sha` | Gets the current HEAD SHA of the Git repository |  |
 | `make git_hooks_enable` | Sets up a GIT hook | `OPTIONS` (str): Set to "--help" for options, including --no-skip-* overrides for saved hook preferences |
 | `make config_show` | Shows saved Anarchy preferences separately from effective defaults |  |

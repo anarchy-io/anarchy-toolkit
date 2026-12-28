@@ -51,10 +51,10 @@ public partial class BoilerplateTest
                 .Should()
                 .Contain("<LintFix>\n<--AutoStageLintFixes>\n<true>");
 
-            RunMake("upgrade_dependencies", "LOCK=Minor", "INSTALL_TOOL=true", "UPGRADE=true")
+            RunMake("upgrade_dependencies", "LOCK=Minor", "UPGRADE=true")
                 .Should()
                 .Contain(
-                    "<UpgradeDependencies>\n<--DependencyVersionLock>\n<Minor>\n<--DependencyInstallTool>\n<true>\n<--DependencyUpgrade>\n<true>");
+                    "<UpgradeDependencies>\n<--DependencyVersionLock>\n<Minor>\n<--DependencyUpgrade>\n<true>");
 
             RunMake("git_hooks_enable",
                     "OPTIONS=--hook-type pre-push --skip-lint-fix --skip-test-static --skip-test-runtime --dry-run --force")

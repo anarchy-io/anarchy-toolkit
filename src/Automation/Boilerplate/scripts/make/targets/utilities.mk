@@ -33,10 +33,9 @@ anarchy_help: #? Prints the build project's help information
 .PHONY: upgrade_dependencies
 upgrade_dependencies: #? Allows for upgrading all solution dependencies at once (powered by dotnet-outdated, https://github.com/dotnet-outdated/dotnet-outdated)
 #+ LOCK|str|Specifies whether package versions should be partially locked. Possible values: "Major" (default), "Minor" or "None".
-#+ INSTALL_TOOL|bool|DEPRECATED and ignored: dotnet-outdated is embedded, no global tool is installed (DEFAULT=false)
 #+ UPGRADE|bool|Allow upgrading without prompting (DEFAULT=false)
 	@$(SCRIPTS_DIR)/console/title.sh 'blue' 'UPGRADE DEPENDENCIES'
-	${MAKE} anarchy SKIP_TITLE=true TARGET="UpgradeDependencies$(if $(LOCK), --DependencyVersionLock $(LOCK),)$(if $(filter true,$(INSTALL_TOOL)), --DependencyInstallTool true,)$(if $(filter true,$(UPGRADE)), --DependencyUpgrade true,)"
+	${MAKE} anarchy SKIP_TITLE=true TARGET="UpgradeDependencies$(if $(LOCK), --DependencyVersionLock $(LOCK),)$(if $(filter true,$(UPGRADE)), --DependencyUpgrade true,)"
 
 .PHONY: art_logo
 art_logo:
