@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.5.0
+
+- Uses the updated database session entry and cleanup behavior together with the Testing package fixture updates.
+
 ### 4.4.0
 
 - chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies

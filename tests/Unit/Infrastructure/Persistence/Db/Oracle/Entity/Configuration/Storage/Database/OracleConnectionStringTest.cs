@@ -23,7 +23,8 @@ public class OracleConnectionStringTest
     public void Value_BuildsConnectDescriptorForHostOfInstanceType(DataStorageInstanceType instanceType,
                                                                   string expectedHost)
     {
-        var builder = new OracleConnectionStringBuilder(new OracleConnectionString(Options()).Value(instanceType));
+        var value = new OracleConnectionString(Options()).Value(instanceType);
+        var builder = new OracleConnectionStringBuilder(value);
 
         builder.UserID.Should().Be("app_user");
         builder.Password.Should().Be("secret");
@@ -31,6 +32,30 @@ public class OracleConnectionStringTest
             $"(DESCRIPTION=(EXPIRE_TIME=1)(CONNECT_TIMEOUT=10)(ADDRESS=(PROTOCOL=TCP)(HOST={expectedHost})(PORT=1521))"
             + "(CONNECT_DATA=(SERVICE_NAME=ORDERS)))");
         builder.ConnectionTimeout.Should().Be(10);
+        builder.Pooling.Should().BeTrue();
+        value.Should().Be($"User Id=app_user;Password=secret;Data Source={builder.DataSource};Connection Timeout=10;"
+            + "Pooling=True;Min Pool Size=1;Max Pool Size=100;Connection Lifetime=300");
+    }
+
+    [Theory]
+    [InlineData(DataStorageInstanceType.Reader, "reader;one", " user;name ", " p'\";Pooling=false ")]
+    [InlineData(DataStorageInstanceType.Writer, "writer;two", "=user", "=secret")]
+    public void Value_RoundTripsLiteralSettings(DataStorageInstanceType instanceType, string expectedHost, string username, string password)
+    {
+        var options = Options(password: password) with
+        {
+            HostReader = new Uri("reader;one", UriKind.Relative),
+            HostWriter = new Uri("writer;two", UriKind.Relative),
+            Username = username,
+            DbName = "orders;history"
+        };
+        var builder = new OracleConnectionStringBuilder(new OracleConnectionString(options).Value(instanceType));
+
+        builder.UserID.Should().Be(options.Username);
+        builder.Password.Should().Be(options.Password);
+        builder.DataSource.Should().Be(
+            $"(DESCRIPTION=(EXPIRE_TIME=1)(CONNECT_TIMEOUT=10)(ADDRESS=(PROTOCOL=TCP)(HOST={expectedHost})(PORT=1521))"
+            + $"(CONNECT_DATA=(SERVICE_NAME={options.DbName})))");
         builder.Pooling.Should().BeTrue();
     }
 

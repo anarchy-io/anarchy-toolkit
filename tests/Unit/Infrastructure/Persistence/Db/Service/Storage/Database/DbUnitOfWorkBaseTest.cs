@@ -68,6 +68,29 @@ public class DbUnitOfWorkBaseTest
 
     private static AsyncLocalFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>> NewContext() => new();
 
+    private static IAsyncFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>> FailingContext(Exception failure)
+    {
+        var context = new Mock<IAsyncFlowContext<StorageConnectionEnvelopeBase<RecordingDbConnection>>>();
+        context.Setup(c => c.RunAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(),
+                It.IsAny<Func<Task<bool>>>(), It.IsAny<CancellationToken?>()))
+            .ThrowsAsync(failure);
+        return context.Object;
+    }
+
+    private Mock<IDbConnectionPool<RecordingDbConnection>> ForwardingPool()
+    {
+        var pool = new Mock<IDbConnectionPool<RecordingDbConnection>>();
+        pool.Setup(p => p.ConnectAsync(It.IsAny<CancellationToken?>()))
+            .Returns((CancellationToken? ct) => _pool.ConnectAsync(ct));
+        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), It.IsAny<CancellationToken?>()))
+            .Returns((StorageConnectionEnvelopeBase<RecordingDbConnection> envelope, CancellationToken? ct) => _pool.ReleaseAsync(envelope, ct));
+        return pool;
+    }
+
+    private static void VerifyReleasedOnce(Mock<IDbConnectionPool<RecordingDbConnection>> pool) =>
+        pool.Verify(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), It.IsAny<CancellationToken?>()),
+            Times.Once);
+
     [Fact]
     public async Task RunInManagedSessionAsync_DisposesCommittedTransaction()
     {
@@ -378,6 +401,74 @@ public class DbUnitOfWorkBaseTest
         await act.Should().ThrowAsync<OperationCanceledException>();
         (await sut.RunInAdhocSessionAsync(_ => Task.FromResult(true), TestContext.Current.CancellationToken))
             .Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task StartAsync_WhenCancelledBeforeEnteringTheSession_ReleasesThePooledConnectionOnce(bool transactional)
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        var connection = await PooledConnectionAsync(_ => { });
+        var pool = ForwardingPool();
+        var bus = new RecordingLocalEventBus();
+        var context = NewContext();
+        var sut = new DummyUnitOfWork(pool.Object, localEventBus: bus, context: context);
+        var callbackRan = false;
+
+        Task<bool> CallbackAsync()
+        {
+            callbackRan = true;
+            return Task.FromResult(true);
+        }
+
+        var act = () => transactional
+            ? sut.RunInManagedSessionAsync(_ => CallbackAsync(), cancellation.Token)
+            : sut.RunInAdhocSessionAsync(_ => CallbackAsync(), cancellation.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        callbackRan.Should().BeFalse();
+        VerifyReleasedOnce(pool);
+        context.HasValue.Should().BeFalse();
+        connection.IsDisposed.Should().BeFalse();
+        connection.Transactions.Should().BeEmpty();
+        bus.Events.Should().BeEmpty();
+        (await sut.RunInAdhocSessionAsync(_ => Task.FromResult(sut.CurrentSession.DataStorageConnection), token))
+            .Should().BeSameAs(connection);
+    }
+
+    [Fact]
+    public async Task RunInManagedSessionAsync_WhenTheFlowContextFailsBeforeTheCallback_ReleasesAndPropagatesUnchanged()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var failure = new InvalidOperationException("context failed");
+        var pool = ForwardingPool();
+        var sut = new DummyUnitOfWork(pool.Object, context: FailingContext(failure));
+
+        var act = () => sut.RunInManagedSessionAsync(_ => Task.FromResult(true), token);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
+        failure.Data.Contains("UnitOfWork.CleanupFailure").Should().BeFalse();
+        VerifyReleasedOnce(pool);
+    }
+
+    [Fact]
+    public async Task RunInManagedSessionAsync_WhenReleaseFailsBeforeTheCallback_PreservesTheOriginalFailure()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var failure = new InvalidOperationException("context failed");
+        var pool = ForwardingPool();
+        pool.Setup(p => p.ReleaseAsync(It.IsAny<StorageConnectionEnvelopeBase<RecordingDbConnection>>(), It.IsAny<CancellationToken?>()))
+            .ThrowsAsync(new InvalidOperationException("release failed"));
+        var sut = new DummyUnitOfWork(pool.Object, context: FailingContext(failure));
+
+        var act = () => sut.RunInManagedSessionAsync(_ => Task.FromResult(true), token);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
+        failure.Data["UnitOfWork.CleanupFailure"].Should().BeOfType<SessionFinishException>();
+        VerifyReleasedOnce(pool);
     }
 
     [Fact]

@@ -20,13 +20,15 @@ namespace Anarchy.Toolkit.Testing.Db.Oracle.Helpers.Database;
 /// </summary>
 /// <remarks>
 ///     <para>
-///     The instances are cached in static fields shared by every test in the process (without locking), and the
-///     settings passed on later calls are ignored until <c>forceRefresh</c> is used. All fixtures target the writer host.
+///     Cache creation and refresh transitions are synchronized. Later settings are ignored until the relevant
+///     fixture is refreshed with <c>forceRefresh</c>. All fixtures target the writer host.
 ///     </para>
 ///     <para>
-///     The retry policy builder is never rebuilt, and refreshing only the connection pool does not rebuild an
-///     already cached policy; call <see cref="DbPolicyFixture{TSettings}(TSettings, bool, AppTelemetry)" /> with
-///     <c>forceRefresh</c> to rebuild both pool and policy.
+///     Refreshing the connection pool or retry policy builder also drops the cached policy. Refreshing the policy
+///     rebuilds all three fixtures. Retired pools are destroyed through the pool contract rather than disposed so
+///     checked-out connections and policies already returned to callers can finish safely and remain usable.
+///     The helper drains idle connections at refresh. It cannot dispose the old pool while callers may still hold
+///     and use a reference to it.
 ///     </para>
 /// </remarks>
 /// <example>
@@ -37,9 +39,10 @@ namespace Anarchy.Toolkit.Testing.Db.Oracle.Helpers.Database;
 /// </example>
 public sealed class SingletonOracleHelper
 {
-    private static IDbConnectionPool<OracleConnection>? _instanceConnectionPool;
-    private static IAsyncRetryPolicyBuilder<OracleConnection>? _instanceRetryPolicyBuilder;
-    private static IStoragePolicy<OracleConnection>? _instanceDbPolicy;
+    private static IDbConnectionPool<OracleConnection>? _connectionPool;
+    private static IAsyncRetryPolicyBuilder<OracleConnection>? _retryPolicyBuilder;
+    private static IStoragePolicy<OracleConnection>? _dbPolicy;
+    private static readonly Lock Sync = new();
 
     /// <summary>
     ///     Register a Dapper <see cref="DescriptionEnumTypeHandler{TEnum}" />
@@ -67,42 +70,48 @@ public sealed class SingletonOracleHelper
     ///     Return the cached connection pool, optionally rebuilding it when <paramref name="forceRefresh" /> is set.
     /// </summary>
     /// <param name="settings">Settings used when the pool has to be created.</param>
-    /// <param name="forceRefresh">When <c>true</c>, disposes the cached pool and creates a new one.</param>
+    /// <param name="forceRefresh">When <c>true</c>, retires the cached pool and creates a new one.</param>
     /// <returns>The cached connection pool.</returns>
     public static IDbConnectionPool<OracleConnection> ConnectionPoolFixture(IOracleAppSettings settings, bool forceRefresh = false)
     {
-        if (_instanceConnectionPool is not null && forceRefresh)
+        lock (Sync)
         {
-            if (_instanceConnectionPool is IDisposable disposablePool)
+            if (_connectionPool is not null && !forceRefresh)
             {
-                disposablePool.Dispose();
-            }
-            else
-            {
-                _instanceConnectionPool.DestroyAsync().GetAwaiter().GetResult();
+                return _connectionPool;
             }
 
-            _instanceConnectionPool = null;
+            var connectionPool = new OracleConnectionPool(DataStorageInstanceType.Writer, ConnectionStringFixture(settings));
+            _connectionPool?.DestroyAsync().GetAwaiter().GetResult();
+            _connectionPool = connectionPool;
+            _dbPolicy = null;
+            return connectionPool;
         }
-
-        _instanceConnectionPool ??= new OracleConnectionPool(DataStorageInstanceType.Writer, ConnectionStringFixture(settings));
-        return _instanceConnectionPool;
     }
 
     /// <summary>
     ///     Return the cached retry policy builder, creating it on first use.
     /// </summary>
     /// <param name="settings">Settings used when the builder has to be created.</param>
-    /// <param name="forceRefresh">Currently ignored: the builder is never rebuilt.</param>
+    /// <param name="forceRefresh">When <c>true</c>, drops the cached builder (and policy) and creates a new one.</param>
     /// <param name="telemetry">Optional application telemetry for retry logging.</param>
     /// <returns>The cached retry policy builder.</returns>
     public static IAsyncRetryPolicyBuilder<OracleConnection> RetryPolicyBuilder(IResilienceAppSettings settings, bool forceRefresh = false,
         AppTelemetry? telemetry = null)
     {
-        _instanceRetryPolicyBuilder ??= new OracleAsyncRetryPolicyBuilder(
-            OracleOptionsMapper.ResilienceOptions(settings),
-            telemetry);
-        return _instanceRetryPolicyBuilder;
+        lock (Sync)
+        {
+            if (_retryPolicyBuilder is not null && !forceRefresh)
+            {
+                return _retryPolicyBuilder;
+            }
+
+            _retryPolicyBuilder = new OracleAsyncRetryPolicyBuilder(
+                OracleOptionsMapper.ResilienceOptions(settings),
+                telemetry);
+            _dbPolicy = null;
+            return _retryPolicyBuilder;
+        }
     }
 
     /// <summary>
@@ -110,7 +119,7 @@ public sealed class SingletonOracleHelper
     ///     optionally rebuilding it when <paramref name="forceRefresh" /> is set.
     /// </summary>
     /// <typeparam name="TAppSettings">The consumer's test settings type.</typeparam>
-    /// <param name="forceRefresh">When <c>true</c>, rebuilds the policy and the connection pool.</param>
+    /// <param name="forceRefresh">When <c>true</c>, rebuilds the policy, the connection pool and retry builder.</param>
     /// <param name="telemetry">Optional application telemetry for the policy and retry builder.</param>
     /// <returns>The cached policy.</returns>
     public static IStoragePolicy<OracleConnection> DbPolicyFixture<TAppSettings>(bool forceRefresh = false, AppTelemetry? telemetry = null)
@@ -125,25 +134,41 @@ public sealed class SingletonOracleHelper
     /// </summary>
     /// <typeparam name="TSettings">The settings type.</typeparam>
     /// <param name="settings">Settings used when the policy has to be created.</param>
-    /// <param name="forceRefresh">When <c>true</c>, rebuilds the policy and the connection pool.</param>
+    /// <param name="forceRefresh">When <c>true</c>, rebuilds the policy, the connection pool and retry builder.</param>
     /// <param name="telemetry">Optional application telemetry for the policy and retry builder.</param>
     /// <returns>The cached policy.</returns>
     public static IStoragePolicy<OracleConnection> DbPolicyFixture<TSettings>(TSettings settings, bool forceRefresh = false,
         AppTelemetry? telemetry = null)
         where TSettings : IOracleAppSettings, IResilienceAppSettings
     {
-        if (_instanceDbPolicy is not null && forceRefresh)
+        lock (Sync)
         {
-            _instanceDbPolicy = null;
+            if (_dbPolicy is not null && !forceRefresh)
+            {
+                return _dbPolicy;
+            }
+
+            var retryPolicyBuilder = forceRefresh || _retryPolicyBuilder is null
+                ? new OracleAsyncRetryPolicyBuilder(OracleOptionsMapper.ResilienceOptions(settings), telemetry)
+                : _retryPolicyBuilder;
+            var connectionPool = forceRefresh || _connectionPool is null
+                ? new OracleConnectionPool(DataStorageInstanceType.Writer, ConnectionStringFixture(settings))
+                : _connectionPool;
+            var dbPolicy = new OracleResilienceDbPolicy(
+                retryPolicyBuilder,
+                connectionPool,
+                new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>(),
+                telemetry);
+
+            if (forceRefresh)
+            {
+                _connectionPool?.DestroyAsync().GetAwaiter().GetResult();
+            }
+
+            _retryPolicyBuilder = retryPolicyBuilder;
+            _connectionPool = connectionPool;
+            return _dbPolicy = dbPolicy;
         }
-
-        _instanceDbPolicy ??= new OracleResilienceDbPolicy(
-            RetryPolicyBuilder(settings, forceRefresh, telemetry),
-            ConnectionPoolFixture(settings, forceRefresh),
-            new AsyncLocalFlowContext<StorageConnectionEnvelopeBase<OracleConnection>>(),
-            telemetry);
-
-        return _instanceDbPolicy;
     }
 
     /// <summary>

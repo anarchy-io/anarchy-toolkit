@@ -1,5 +1,10 @@
 ## Releases
 
+### 5.3.0
+
+- Observe cancellation before entering a managed session, release a connection if the flow context fails before entry, and keep the original failure when cleanup also fails.
+- `DbPolicyBase` attaches the wrapped release failure to the original operation exception when both fail. Borrowed connections and release-only failure behavior are unchanged.
+
 ### 5.2.0
 
 - feat(Core): Add the process snapshot participant contract

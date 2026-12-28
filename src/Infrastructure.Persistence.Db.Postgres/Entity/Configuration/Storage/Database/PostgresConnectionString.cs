@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Entity.Configuration.Storage.Database;
+using System.Data.Common;
 
 namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Postgres.Entity.Configuration.Storage.Database;
 
@@ -24,12 +25,12 @@ public class PostgresConnectionString(PostgresConnectionOptions options)
     protected override IEnumerable<KeyValuePair<string, object>> ConnectionSettings(Uri host)
     {
         return new Dictionary<string, object> {
-            { "Host", host },
+            { "Host", Escape(host.ToString()) },
             { "Port", Options.Port ?? 5432 },
-            { "Username", Options.Username },
-            { "Password", Options.Password },
-            { "Database", Options.DbName },
-            { "TimeZone", Options.TimeZone },
+            { "Username", Escape(Options.Username) },
+            { "Password", Escape(Options.Password) },
+            { "Database", Escape(Options.DbName) },
+            { "TimeZone", Escape(Options.TimeZone) },
             { "CommandTimeout", Math.Max(1, Options.CommandTimeout) },
             // Bound how long establishing a physical connection may block so a dead endpoint fails fast
             // instead of stalling the whole request.
@@ -45,5 +46,26 @@ public class PostgresConnectionString(PostgresConnectionOptions options)
             { "Connection Idle Lifetime", Options.ConnectionIdleLifetime },
             { "Connection Pruning Interval", Options.ConnectionPruningInterval }
         };
+    }
+
+    private static string Escape(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        if (value.StartsWith('='))
+        {
+            return $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+        }
+
+        if (value.AsSpan().IndexOfAny(';', '\'', '"') < 0 && value.Trim() == value && !value.Any(char.IsControl))
+        {
+            return value;
+        }
+
+        var builder = new DbConnectionStringBuilder { ["value"] = value };
+        return builder.ConnectionString["value=".Length..];
     }
 }

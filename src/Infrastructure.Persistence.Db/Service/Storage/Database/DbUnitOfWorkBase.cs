@@ -51,10 +51,11 @@ namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database
 ///     transaction publishes <see cref="RolledBackUowTransactionLocalEvent" />.
 ///     </para>
 ///     <para>
-///     Cancellation is observed while acquiring the connection, beginning the transaction, running the callback and
-///     just before an automatic commit; it propagates as an <see cref="OperationCanceledException" /> after rollback
-///     and cleanup, which use an uncancelled token. A commit is never interrupted once started. Lifecycle events are
-///     published with an uncancelled token, since they report something that already happened.
+///     Cancellation is observed while acquiring the connection, entering the session, beginning the transaction,
+///     running the callback and just before an automatic commit; it propagates as an
+///     <see cref="OperationCanceledException" /> after rollback and cleanup, which use an uncancelled token. A commit
+///     is never interrupted once started. Lifecycle events are published with an uncancelled token, since they report
+///     something that already happened.
 ///     </para>
 ///     <para>
 ///     If rollback or cleanup also fails, the original failure is retained. A rollback failure is available in the
@@ -445,84 +446,106 @@ public abstract class DbUnitOfWorkBase<TDbConnection, TDbTransaction>(
             var session = await DbConnectionPool.ConnectAsync(cancellationToken);
             _session = session;
 
-            // All the DbPolicies can now use this connection when retrieving
-            // it within the same scope of the callback.
-            return await ActiveConnectionStorage.RunAsync(session, async Task<TResult> () => {
-                Exception? sessionFailure = null;
-                try
-                {
-                    // Begin a new transaction
-                    if (enableTransaction)
+            var callbackEntered = false;
+            try
+            {
+                // All the DbPolicies can now use this connection when retrieving
+                // it within the same scope of the callback.
+                return await ActiveConnectionStorage.RunAsync(session, async Task<TResult> () => {
+                    callbackEntered = true;
+                    Exception? sessionFailure = null;
+                    try
                     {
-                        await BeginAsync(cancellationToken);
-                        Telemetry?.Log(LogLevel.Debug, caller, null, "Transaction started");
+                        cancellationToken?.ThrowIfCancellationRequested();
+
+                        // Begin a new transaction
+                        if (enableTransaction)
+                        {
+                            await BeginAsync(cancellationToken);
+                            Telemetry?.Log(LogLevel.Debug, caller, null, "Transaction started");
+                        }
+
+                        Telemetry?.Log(LogLevel.Information, caller, null, "Session started");
+
+                        var sessionResult = await callback(cancellationToken);
+
+                        // Auto commit
+                        if (autoManage && enableTransaction)
+                        {
+                            await CommitAsync(cancellationToken: cancellationToken);
+                            Telemetry?.Log(LogLevel.Debug, caller, null, "Transaction committed");
+                        }
+                        else if (HasPendingTransaction(session))
+                        {
+                            await RollbackAsync(cancellationToken: CancellationToken.None);
+                            Telemetry?.Log(LogLevel.Debug, caller, null, "Rolled back the transaction left pending by the session");
+                        }
+
+                        Telemetry?.Log(LogLevel.Information, caller, null, "Session finished successfully");
+                        Telemetry?.RecordDuration(caller, timer.Elapsed,
+                            new KeyValuePair<string, object?>("success", true));
+
+                        return sessionResult;
                     }
-
-                    Telemetry?.Log(LogLevel.Information, caller, null, "Session started");
-
-                    var sessionResult = await callback(cancellationToken);
-
-                    // Auto commit
-                    if (autoManage && enableTransaction)
+                    catch (Exception ex)
                     {
-                        await CommitAsync(cancellationToken: cancellationToken);
-                        Telemetry?.Log(LogLevel.Debug, caller, null, "Transaction committed");
-                    }
-                    else if (HasPendingTransaction(session))
-                    {
-                        await RollbackAsync(cancellationToken: CancellationToken.None);
-                        Telemetry?.Log(LogLevel.Debug, caller, null, "Rolled back the transaction left pending by the session");
-                    }
+                        // Roll back only a transaction that was started and is still pending
+                        if (HasPendingTransaction(session))
+                        {
+                            try
+                            {
+                                await RollbackAsync(ex, cancellationToken: CancellationToken.None);
+                                Telemetry?.Log(LogLevel.Debug, caller, null, "Rolled back transaction");
+                            }
+                            catch (Exception rollbackFailure)
+                            {
+                                ex.Data["UnitOfWork.RollbackFailure"] = rollbackFailure;
+                            }
+                        }
 
-                    Telemetry?.Log(LogLevel.Information, caller, null, "Session finished successfully");
-                    Telemetry?.RecordDuration(caller, timer.Elapsed,
-                        new KeyValuePair<string, object?>("success", true));
+                        Telemetry?.Log(LogLevel.Error, caller, ex, "Failed to execute session callback");
+                        Telemetry?.RecordDuration(caller, timer.Elapsed,
+                            new KeyValuePair<string, object?>("success", false));
 
-                    return sessionResult;
-                }
-                catch (Exception ex)
-                {
-                    // Roll back only a transaction that was started and is still pending
-                    if (HasPendingTransaction(session))
+                        // Re-throw the error
+                        if (ex is OperationCanceledException && cancellationToken?.IsCancellationRequested == true)
+                        {
+                            sessionFailure = ex;
+                            throw;
+                        }
+
+                        sessionFailure = new SessionCallbackException(ex);
+                        throw sessionFailure;
+                    }
+                    finally
                     {
                         try
                         {
-                            await RollbackAsync(ex, cancellationToken: CancellationToken.None);
-                            Telemetry?.Log(LogLevel.Debug, caller, null, "Rolled back transaction");
+                            await FinishSessionAsync(CancellationToken.None);
+                            Telemetry?.Log(LogLevel.Debug, caller, null, "Released connection back to the pool");
                         }
-                        catch (Exception rollbackFailure)
+                        catch (Exception cleanupFailure) when (sessionFailure is not null)
                         {
-                            ex.Data["UnitOfWork.RollbackFailure"] = rollbackFailure;
+                            sessionFailure.Data["UnitOfWork.CleanupFailure"] = cleanupFailure;
                         }
                     }
-
-                    Telemetry?.Log(LogLevel.Error, caller, ex, "Failed to execute session callback");
-                    Telemetry?.RecordDuration(caller, timer.Elapsed,
-                        new KeyValuePair<string, object?>("success", false));
-
-                    // Re-throw the error
-                    if (ex is OperationCanceledException && cancellationToken?.IsCancellationRequested == true)
-                    {
-                        sessionFailure = ex;
-                        throw;
-                    }
-
-                    sessionFailure = new SessionCallbackException(ex);
-                    throw sessionFailure;
-                }
-                finally
+                }, cancellationToken);
+            }
+            catch (Exception exception) when (!callbackEntered)
+            {
+                // The flow context failed or was cancelled before entering the callback, which otherwise cleans up
+                try
                 {
-                    try
-                    {
-                        await FinishSessionAsync(CancellationToken.None);
-                        Telemetry?.Log(LogLevel.Debug, caller, null, "Released connection back to the pool");
-                    }
-                    catch (Exception cleanupFailure) when (sessionFailure is not null)
-                    {
-                        sessionFailure.Data["UnitOfWork.CleanupFailure"] = cleanupFailure;
-                    }
+                    await FinishSessionAsync(CancellationToken.None);
+                    Telemetry?.Log(LogLevel.Debug, caller, null, "Released connection back to the pool");
                 }
-            }, cancellationToken);
+                catch (Exception cleanupFailure)
+                {
+                    exception.Data["UnitOfWork.CleanupFailure"] = cleanupFailure;
+                }
+
+                throw;
+            }
         }
         finally
         {

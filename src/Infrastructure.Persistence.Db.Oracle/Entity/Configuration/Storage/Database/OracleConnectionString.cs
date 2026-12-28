@@ -1,5 +1,6 @@
 using Anarchy.Toolkit.Core.Persistence.Abstractions.ValueSet.Storage.Database;
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Entity.Configuration.Storage.Database;
+using System.Data.Common;
 
 namespace Anarchy.Toolkit.Infrastructure.Persistence.Db.Oracle.Entity.Configuration.Storage.Database;
 
@@ -38,16 +39,16 @@ public class OracleConnectionString(OracleConnectionOptions options)
         var hostName = host.IsAbsoluteUri ? host.Host : host.OriginalString;
 
         return new Dictionary<string, object> {
-            { "User Id", Options.Username },
-            { "Password", Options.Password },
+            { "User Id", Escape(Options.Username) },
+            { "Password", Escape(Options.Password) },
             // Full connect descriptor rather than EZConnect so the client-side EXPIRE_TIME (minutes) can be set: it
             // sends TCP keepalive probes, detecting half-open connections (common after an AWS Lambda freeze/thaw)
             // instead of blocking on a dead socket until the OS TCP retransmit timeout elapses.
             {
                 "Data Source",
-                $"(DESCRIPTION=(EXPIRE_TIME={Options.ExpireTime})(CONNECT_TIMEOUT={Options.ConnectionTimeout})"
+                Escape($"(DESCRIPTION=(EXPIRE_TIME={Options.ExpireTime})(CONNECT_TIMEOUT={Options.ConnectionTimeout})"
                 + $"(ADDRESS=(PROTOCOL=TCP)(HOST={hostName})(PORT={Options.Port ?? DefaultPort}))"
-                + $"(CONNECT_DATA=(SERVICE_NAME={Options.DbName})))"
+                + $"(CONNECT_DATA=(SERVICE_NAME={Options.DbName})))")
             },
             // Bound how long establishing a physical connection may block so a dead endpoint fails fast
             // instead of stalling the whole request.
@@ -58,5 +59,22 @@ public class OracleConnectionString(OracleConnectionOptions options)
             // Retire pooled physical connections after a bounded lifetime so the pool does not hold stale sessions.
             { "Connection Lifetime", Options.ConnectionLifetime }
         };
+    }
+
+    private static string Escape(string value)
+    {
+        if (value.StartsWith('='))
+        {
+            return $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+        }
+
+        // Keep ordinary descriptors verbatim: their internal '=' signs need no quoting.
+        if (value.AsSpan().IndexOfAny(';', '\'', '"') < 0 && value.Trim() == value && !value.Any(char.IsControl))
+        {
+            return value;
+        }
+
+        var builder = new DbConnectionStringBuilder { ["value"] = value };
+        return builder.ConnectionString["value=".Length..];
     }
 }

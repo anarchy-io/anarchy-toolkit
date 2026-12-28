@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.3.0
+
+- Uses the updated database session entry and cleanup behavior.
+
 ### 4.2.0
 
 - chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies
