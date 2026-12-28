@@ -24,21 +24,23 @@ public sealed class ExpectationStore
 
     /// <summary>Replaces the expectations loaded from files or code.</summary>
     /// <param name="expectations">The new expectations.</param>
+    /// <exception cref="ArgumentException">An expectation, its request or its response is null; nothing changes.</exception>
     public void ReplaceLoaded(IEnumerable<MockExpectation> expectations)
     {
         lock (_lock)
         {
-            _loaded = expectations.ToList();
+            _loaded = Validated(expectations);
         }
     }
 
     /// <summary>Adds expectations at runtime; they take precedence over loaded ones of the same priority.</summary>
     /// <param name="expectations">The expectations.</param>
+    /// <exception cref="ArgumentException">An expectation, its request or its response is null; nothing changes.</exception>
     public void AddRuntime(IEnumerable<MockExpectation> expectations)
     {
         lock (_lock)
         {
-            foreach (var expectation in expectations)
+            foreach (var expectation in Validated(expectations))
             {
                 if (expectation.Source == "code")
                 {
@@ -48,6 +50,17 @@ public sealed class ExpectationStore
                 _runtime.Insert(0, expectation);
             }
         }
+    }
+
+    private static List<MockExpectation> Validated(IEnumerable<MockExpectation> expectations)
+    {
+        var list = expectations.ToList();
+        if (list.Any(e => e is not { HttpRequest: not null, HttpResponse: not null }))
+        {
+            throw new ArgumentException("Expectations, their HttpRequest and their HttpResponse must not be null.", nameof(expectations));
+        }
+
+        return list;
     }
 
     /// <summary>Removes the runtime expectations, or only the one with <paramref name="id"/>.</summary>

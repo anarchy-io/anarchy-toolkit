@@ -1,5 +1,9 @@
 ## Releases
 
+### 5.1.0
+
+- Uses the updated mock host and web packages. The default UI is covered by the configured control policy; custom paths outside `/__mock` need separate authorization and recording rules.
+
 ### 5.0.0
 
 - **Breaking:** depends on `Anarchy.Toolkit.Runtime.Web` 4.0.0, which replaces the request log's `Path` property with `Route`; see its release notes.

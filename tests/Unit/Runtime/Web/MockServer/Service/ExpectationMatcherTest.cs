@@ -41,6 +41,27 @@ public class ExpectationMatcherTest : TestCaseBase
             .Should().Be(ExpectationMatcher.PathMatch.None);
 
     [Theory]
+    [InlineData("""{ "name": "José+<>" }""", """{ "name": "Jos\u00e9\u002B\u003C\u003E" }""", true)]
+    [InlineData("""["a/b"]""", """["a\/b"]""", true)]
+    [InlineData("""{ "name": "José" }""", """{ "name": "Jose" }""", false)]
+    [InlineData("""{ "name": "a" }""", """{ "name": "A" }""", false)]
+    [InlineData("""{ "name": "1" }""", """{ "name": 1 }""", false)]
+    [InlineData("""{ "name": "a" }""", """{ "name": "\uD800" }""", false)]
+    [InlineData("1e400", "1e400", true)]
+    [InlineData("1e400", "2e400", false)]
+    [InlineData("1e400", "1", false)]
+    [InlineData("1", "1e400", false)]
+    [InlineData("1e2", "100.0", true)]
+    public void JsonContains_ComparesScalarValuesInBothModes(string expected, string actual, bool matches)
+    {
+        var expectedJson = JsonSerializer.Deserialize<JsonElement>(expected);
+        var actualJson = JsonSerializer.Deserialize<JsonElement>(actual);
+
+        ExpectationMatcher.JsonContains(expectedJson, actualJson).Should().Be(matches);
+        ExpectationMatcher.JsonContains(expectedJson, actualJson, strict: true).Should().Be(matches);
+    }
+
+    [Theory]
     [InlineData("""{ "body": { "order": { "id": 1 } } }""", true)]
     [InlineData("""{ "body": { "order": { "id": 2 } } }""", false)]
     [InlineData("""{ "body": { "type": "JSON", "json": { "order": { "id": 1 } }, "matchType": "STRICT" } }""", false)]

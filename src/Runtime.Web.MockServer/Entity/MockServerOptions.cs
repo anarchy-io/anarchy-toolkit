@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 namespace Anarchy.Toolkit.Runtime.Web.MockServer.Entity;
 
 /// <summary>
@@ -14,6 +16,13 @@ public sealed class MockServerOptions
 
     /// <summary>The host name or address to listen on.</summary>
     public string Host { get; set; } = "localhost";
+
+    /// <summary>
+    /// An optional asynchronous authorization callback for requests under <c>/__mock</c>, including the default UI
+    /// route. Return <see langword="true"/> to allow a request or <see langword="false"/> to reject it with
+    /// <c>401 Unauthorized</c>. When <see langword="null"/>, these routes remain unauthenticated.
+    /// </summary>
+    public Func<HttpContext, CancellationToken, Task<bool>>? ControlApiAuthorization { get; set; }
 
     /// <summary>Expectation sources: JSON files, directories (every <c>*.json</c> below them) or glob patterns.</summary>
     public List<string> ExpectationPaths { get; } = [];

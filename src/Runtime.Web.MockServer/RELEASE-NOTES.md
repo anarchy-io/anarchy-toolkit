@@ -1,5 +1,11 @@
 ## Releases
 
+### 1.3.0
+
+- Configure `ControlApiAuthorization` to protect control routes and the default UI route. Existing unauthenticated behavior remains when no policy is configured.
+- Reject explicit null expectation members and keep the active snapshot when a reload would introduce one. Compare decoded JSON strings and handle numbers outside decimal range without throwing.
+- Dispose a built mock host if startup fails or is canceled.
+
 ### 1.2.0
 
 - feat(Core): Add the process snapshot participant contract

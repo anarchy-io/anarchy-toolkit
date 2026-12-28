@@ -126,6 +126,29 @@ UI or `GET /__mock/logs?after=<sequence>` still follows it.
 | `GET /__mock/logs?after=` | Log entries, optionally only those after a sequence number. |
 | `GET /__mock/middlewares` | The consumer middlewares, in pipeline order. |
 
+### Exposure and authorization
+
+The listener defaults to `localhost`, but `--host` / `MOCKSERVER_HOST` can bind it to a non-loopback interface. The
+`/__mock` control API can return captured request headers and bodies and can change or clear expectations and records;
+any reachable client can do so unless the application protects it. Binding to a non-loopback host does not enable
+authentication automatically.
+
+When the server listens beyond loopback and `ControlApiAuthorization` is unset, startup writes a warning with the
+address actually bound, such as `http://[::]:6001`. A host name other than `localhost` binds every interface. The
+banner, `MockServerHost.BaseAddress` and the ready line keep advertising `localhost` for a wildcard or `127.0.0.1`
+listener, so they do not show how far it is exposed. The warning does not block startup; `--quiet` keeps it off the
+console, but not out of the log (`GET /__mock/logs`). It only checks this option, not access control added elsewhere.
+
+In an in-process host, set `MockServerOptions.ControlApiAuthorization` to an asynchronous callback. It receives the
+request and its cancellation token, and returns `true` to allow or `false` to reject with `401 Unauthorized`. The
+callback is opt-in: leaving it `null` preserves the existing unauthenticated behavior, even when `Host` is non-loopback.
+It applies to paths under `/__mock`, including the default UI route at `/__mock/ui` when the UI package is mounted.
+If `UseUi(path)` mounts the UI outside `/__mock`, protect that route separately; this callback does not cover it.
+
+This callback is an authorization hook, not a complete security boundary. The application must validate identity and
+credentials safely and separately protect network reachability and transport (for example, do not expose credentials
+over plain HTTP on an untrusted network). Do not assume that enabling the callback alone secures a remote mock server.
+
 ## Third-party dependencies
 
 This package brings these libraries, which its name does not announce:

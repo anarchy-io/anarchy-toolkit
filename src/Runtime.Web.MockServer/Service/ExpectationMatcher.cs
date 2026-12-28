@@ -250,9 +250,32 @@ public static class ExpectationMatcher
                 }
                 return expected.EnumerateArray().All(item => actualItems.Any(candidate => JsonContains(item, candidate)));
             case JsonValueKind.Number:
-                return actual.ValueKind == JsonValueKind.Number && actual.GetDecimal() == expected.GetDecimal();
+                return actual.ValueKind == JsonValueKind.Number &&
+                       (expected.TryGetDecimal(out var expectedNumber) && actual.TryGetDecimal(out var actualNumber)
+                           ? expectedNumber == actualNumber
+                           : expected.GetRawText() == actual.GetRawText());
+            case JsonValueKind.String:
+                return actual.ValueKind == JsonValueKind.String && StringEquals(expected, actual);
             default:
                 return expected.ValueKind == actual.ValueKind && expected.GetRawText() == actual.GetRawText();
+        }
+    }
+
+    private static bool StringEquals(JsonElement expected, JsonElement actual)
+    {
+        if (expected.GetRawText() == actual.GetRawText())
+        {
+            return true;
+        }
+
+        try
+        {
+            return expected.GetString() == actual.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            // Unpaired surrogate escapes parse but cannot be decoded.
+            return false;
         }
     }
 
