@@ -4,8 +4,10 @@ using Anarchy.Toolkit.Infrastructure.Persistence.Db.Extensions.Microsoft.Extensi
 using Anarchy.Toolkit.Infrastructure.Persistence.Db.Service.Storage.Database;
 using Anarchy.Toolkit.Runtime.Extensions.System;
 using Anarchy.Toolkit.Testing.Db.Fake;
+using Anarchy.Toolkit.Testing.Telemetry;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace Anarchy.Toolkit.Tests.Unit.Runtime.Extensions.System;
@@ -32,15 +34,47 @@ public class ProcessSnapshotServiceProviderExtensionsTest
     }
 
     [Fact]
-    public async Task Run_WhenAParticipantCannotBeResolved_DoesNotThrow()
+    public async Task Run_SkipsOnlyTheParticipantsThatCannotBeCreatedOrOrdered()
     {
+        var calls = new List<string>();
+        using var telemetry = new TestTelemetry();
         await using var services = new ServiceCollection()
-            .AddProcessSnapshotParticipant<Participant>(_ => throw new InvalidOperationException("no configuration"))
+            .AddSingleton(telemetry.Telemetry)
+            .AddProcessSnapshotParticipant<FailingConstructor>()
+            .AddProcessSnapshotParticipant<Participant>(_ => throw new InvalidOperationException("factory"))
+            .AddProcessSnapshotParticipant<FailingOrder>()
+            .AddProcessSnapshotParticipant(_ => new HealthyParticipant(calls))
+            .AddSingleton<IProcessSnapshotParticipant>(_ => throw new InvalidOperationException("direct"))
             .BuildServiceProvider();
 
-        var act = () => services.RunBeforeSnapshotAsync();
+        await services.RunBeforeSnapshotAsync();
+        await services.RunAfterRestoreAsync();
 
-        await act.Should().NotThrowAsync();
+        calls.Should().Equal("before", "after");
+        telemetry.Logs.Where(log => log.Level == LogLevel.Error).Should().HaveCount(8, "four participants fail in each phase");
+    }
+
+    [Fact]
+    public async Task AddProcessSnapshotParticipant_RegistersEachTypeOnceAsASingleton()
+    {
+        var created = 0;
+        var calls = new List<string>();
+        await using var services = new ServiceCollection()
+            .AddProcessSnapshotParticipant(Create)
+            .AddProcessSnapshotParticipant(Create)
+            .BuildServiceProvider();
+
+        await services.RunBeforeSnapshotAsync();
+        await services.RunAfterRestoreAsync();
+
+        created.Should().Be(1);
+        calls.Should().Equal("before", "after");
+
+        HealthyParticipant Create(IServiceProvider _)
+        {
+            created++;
+            return new HealthyParticipant(calls);
+        }
     }
 
     [Fact]
@@ -68,6 +102,31 @@ public class ProcessSnapshotServiceProviderExtensionsTest
             pool.Setup(p => p.DestroyAsync(It.IsAny<CancellationToken?>())).Callback(() => calls.Add(name)).Returns(Task.CompletedTask);
             return pool.Object;
         }
+    }
+
+    private sealed class HealthyParticipant(List<string> calls) : IProcessSnapshotParticipant
+    {
+        public Task BeforeSnapshotAsync()
+        {
+            calls.Add("before");
+            return Task.CompletedTask;
+        }
+
+        public Task AfterRestoreAsync()
+        {
+            calls.Add("after");
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FailingConstructor : IProcessSnapshotParticipant
+    {
+        public FailingConstructor() => throw new InvalidOperationException("constructor");
+    }
+
+    private sealed class FailingOrder : IProcessSnapshotParticipant
+    {
+        public int Order => throw new InvalidOperationException("order");
     }
 
     private sealed class Participant(string name, int order, List<string> calls, bool fails = false) : IProcessSnapshotParticipant

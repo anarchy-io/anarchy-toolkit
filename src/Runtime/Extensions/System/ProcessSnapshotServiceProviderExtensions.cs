@@ -18,7 +18,7 @@ public static class ProcessSnapshotServiceProviderExtensions
         /// <returns>A task that completes when every participant has run.</returns>
         public Task RunBeforeSnapshotAsync() =>
             RunAsync(services, nameof(IProcessSnapshotParticipant.BeforeSnapshotAsync),
-                participants => participants.OrderBy(participant => participant.Order),
+                participants => participants.OrderBy(entry => entry.Order),
                 participant => participant.BeforeSnapshotAsync());
 
         /// <summary>
@@ -28,26 +28,15 @@ public static class ProcessSnapshotServiceProviderExtensions
         /// <returns>A task that completes when every participant has run.</returns>
         public Task RunAfterRestoreAsync() =>
             RunAsync(services, nameof(IProcessSnapshotParticipant.AfterRestoreAsync),
-                participants => participants.OrderByDescending(participant => participant.Order),
+                participants => participants.OrderByDescending(entry => entry.Order),
                 participant => participant.AfterRestoreAsync());
     }
 
     private static async Task RunAsync(IServiceProvider services, string phase,
-        Func<IEnumerable<IProcessSnapshotParticipant>, IEnumerable<IProcessSnapshotParticipant>> sort,
+        Func<IEnumerable<(IProcessSnapshotParticipant Participant, int Order)>, IEnumerable<(IProcessSnapshotParticipant Participant, int Order)>> sort,
         Func<IProcessSnapshotParticipant, Task> run)
     {
-        IProcessSnapshotParticipant[] participants;
-        try
-        {
-            participants = sort(services.GetServices<IProcessSnapshotParticipant>()).ToArray();
-        }
-        catch (Exception exception)
-        {
-            LogFailure(services, phase, exception, "the participants could not be resolved");
-            return;
-        }
-
-        foreach (var participant in participants)
+        foreach (var (participant, _) in sort(Resolve(services, phase)))
         {
             try
             {
@@ -56,6 +45,38 @@ public static class ProcessSnapshotServiceProviderExtensions
             catch (Exception exception)
             {
                 LogFailure(services, phase, exception, participant.GetType().Name);
+            }
+        }
+    }
+
+    private static List<(IProcessSnapshotParticipant Participant, int Order)> Resolve(IServiceProvider services, string phase)
+    {
+        var resolved = new List<(IProcessSnapshotParticipant Participant, int Order)>();
+        foreach (var registration in services.GetServices<ProcessSnapshotParticipantRegistration>())
+        {
+            Try(registration.ParticipantType.Name, () => Add(registration.Resolve(services)));
+        }
+
+        IProcessSnapshotParticipant[] direct = [];
+        Try(nameof(IProcessSnapshotParticipant), () => direct = services.GetServices<IProcessSnapshotParticipant>().ToArray());
+        foreach (var participant in direct)
+        {
+            Try(participant.GetType().Name, () => Add(participant));
+        }
+
+        return resolved;
+
+        void Add(IProcessSnapshotParticipant participant) => resolved.Add((participant, participant.Order));
+
+        void Try(string name, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                LogFailure(services, phase, exception, name);
             }
         }
     }
