@@ -59,7 +59,7 @@ public class SqsMessageFixture
 
     /// <summary>
     /// Builds a message (see <see cref="BaseMessage"/>) whose body is <paramref name="payload"/> serialized as JSON,
-    /// with the corresponding MD5 of body.
+    /// with <see cref="SQSEvent.SQSMessage.Md5OfBody"/> set to the lower-case hexadecimal MD5 of the UTF-8 body.
     /// </summary>
     /// <param name="payload">The payload to serialize, or <see langword="null"/> for no body.</param>
     /// <param name="groupId">Optional FIFO <c>MessageGroupId</c> attribute.</param>
@@ -71,7 +71,8 @@ public class SqsMessageFixture
         var result = BaseMessage(groupId, withRandomAttributes);
 
         result.Body = payload?.ToJson();
-        result.Md5OfBody = payload is null ? null : HashHelper.HashWithMd5(payload);
+        // SQS reports the MD5 of the UTF-8 body as lowercase hexadecimal.
+        result.Md5OfBody = result.Body is null ? null : HashHelper.HashWithMd5(result.Body).ToLowerInvariant();
 
         return result;
     }

@@ -33,27 +33,59 @@ public static class HttpRequestMessageExtensions
         /// <returns>A new <see cref="HttpRequestMessage"/>.</returns>
         public HttpRequestMessage Clone(string? content)
         {
-            var httpRequestMessage = new HttpRequestMessage(request.Method, request.RequestUri)
+            var clonedRequest = request.CloneMetadata();
+
+            if (content is not null)
+            {
+                clonedRequest.Content = new StringContent(content, Encoding.UTF8, "application/json");
+            }
+
+            return clonedRequest;
+        }
+
+        /// <summary>
+        /// Creates an independent copy of the request, preserving its body bytes and content headers exactly.
+        /// </summary>
+        /// <param name="cancellationToken">Token used to cancel reading the request content.</param>
+        /// <returns>A new <see cref="HttpRequestMessage"/>.</returns>
+        public async Task<HttpRequestMessage> CloneAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var content = request.Content;
+            byte[]? body = content is null ? null : await content.ReadAsByteArrayAsync(cancellationToken);
+            var clonedRequest = request.CloneMetadata();
+            clonedRequest.VersionPolicy = request.VersionPolicy;
+
+            if (body is not null)
+            {
+                clonedRequest.Content = new ByteArrayContent(body);
+                foreach (var header in content!.Headers)
+                {
+                    clonedRequest.Content.Headers.TryAddWithoutValidation(header.Key, header.Value);
+                }
+            }
+
+            return clonedRequest;
+        }
+
+        private HttpRequestMessage CloneMetadata()
+        {
+            var clonedRequest = new HttpRequestMessage(request.Method, request.RequestUri)
             {
                 Version = request.Version
             };
 
-            if (content is not null)
-            {
-                httpRequestMessage.Content = new StringContent(content, Encoding.UTF8, "application/json");
-            }
-
             foreach (var header in request.Headers)
             {
-                httpRequestMessage.Headers.TryAddWithoutValidation(header.Key, header.Value);
+                clonedRequest.Headers.TryAddWithoutValidation(header.Key, header.Value);
             }
 
             foreach (var option in request.Options)
             {
-                httpRequestMessage.Options.Set(new HttpRequestOptionsKey<object?>(option.Key), option.Value);
+                clonedRequest.Options.Set(new HttpRequestOptionsKey<object?>(option.Key), option.Value);
             }
 
-            return httpRequestMessage;
+            return clonedRequest;
         }
     }
 }

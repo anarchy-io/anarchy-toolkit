@@ -111,8 +111,11 @@ public sealed class MockServerClient : IDisposable
 
     /// <summary>Forgets the recorded requests.</summary>
     /// <param name="cancellationToken">Cancels the call.</param>
-    public async Task ClearRequestsAsync(CancellationToken cancellationToken = default) =>
-        (await _http.DeleteAsync("/__mock/requests", cancellationToken)).EnsureSuccessStatusCode();
+    public async Task ClearRequestsAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await _http.DeleteAsync("/__mock/requests", cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
 
     /// <summary>Adds runtime expectations, which take precedence over file ones of the same priority.</summary>
     /// <param name="expectations">The expectations.</param>
@@ -158,18 +161,27 @@ public sealed class MockServerClient : IDisposable
     /// <summary>Removes runtime expectations, or only the one with <paramref name="id"/>.</summary>
     /// <param name="id">The expectation id.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    public async Task RemoveExpectationsAsync(string? id = null, CancellationToken cancellationToken = default) =>
-        (await _http.DeleteAsync("/__mock/expectations" + (id is null ? "" : $"?id={Uri.EscapeDataString(id)}"), cancellationToken)).EnsureSuccessStatusCode();
+    public async Task RemoveExpectationsAsync(string? id = null, CancellationToken cancellationToken = default)
+    {
+        using var response = await _http.DeleteAsync("/__mock/expectations" + (id is null ? "" : $"?id={Uri.EscapeDataString(id)}"), cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
 
     /// <summary>Forgets recorded requests and runtime expectations.</summary>
     /// <param name="cancellationToken">Cancels the call.</param>
-    public async Task ResetAsync(CancellationToken cancellationToken = default) =>
-        (await _http.PostAsync("/__mock/reset", null, cancellationToken)).EnsureSuccessStatusCode();
+    public async Task ResetAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await _http.PostAsync("/__mock/reset", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
 
     /// <summary>Reloads the expectation files.</summary>
     /// <param name="cancellationToken">Cancels the call.</param>
-    public async Task ReloadAsync(CancellationToken cancellationToken = default) =>
-        (await _http.PostAsync("/__mock/reload", null, cancellationToken)).EnsureSuccessStatusCode();
+    public async Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await _http.PostAsync("/__mock/reload", null, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
 
     /// <inheritdoc/>
     public void Dispose()

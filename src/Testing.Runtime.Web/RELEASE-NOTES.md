@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.1.0
+
+- Allow derived tests to override native request dispatch. Dispose native responses after parsing and assertions while leaving requests caller-owned.
+
 ### 4.0.0
 
 - **Breaking:** depends on `Anarchy.Toolkit.Runtime.Web` 4.0.0, which replaces the request log's `Path` property with `Route`; see its release notes.

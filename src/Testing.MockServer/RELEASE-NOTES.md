@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.5.0
+
+- Dispose unused control API responses. Uses the updated mock host authorization and expectation validation behavior.
+
 ### 4.4.0
 
 - feat(Core): Add the process snapshot participant contract

@@ -18,13 +18,11 @@ namespace Anarchy.Toolkit.Testing.Helpers.Tests;
 /// and reflection-based property overriding.
 /// </summary>
 /// <remarks>
-/// Random values come from a single shared <see cref="Random"/> instance and are not cryptographically secure
+/// Random values come from <see cref="Random.Shared"/> and are not cryptographically secure
 /// nor reproducible across runs.
 /// </remarks>
 public static class TestHelper
 {
-    private static readonly Random RandomNumberGenerator = new();
-
     private const int IdDefaultMin = 1_000;
     private const int IdDefaultMax = 100_000;
 
@@ -36,7 +34,7 @@ public static class TestHelper
     public static T RandomId<T>() where T : IBinaryNumber<T>
     {
         double range = IdDefaultMax - IdDefaultMin;
-        var value = RandomNumberGenerator.NextDouble() * range;
+        var value = Random.Shared.NextDouble() * range;
         return T.CreateChecked(IdDefaultMin + value);
     }
 
@@ -54,23 +52,37 @@ public static class TestHelper
     public static T RandomId<T>(T min, T? max = default) where T : IBinaryNumber<T>
     {
         var range = max is not null && max > min ? double.CreateChecked(max - min) : double.CreateChecked(min);
-        var value = RandomNumberGenerator.NextDouble() * range;
+        var value = Random.Shared.NextDouble() * range;
         return min + T.CreateChecked(value);
     }
 
     /// <summary>
-    /// Intended to return a random number up to <paramref name="max"/>.
+    /// Returns a random number in [0, <paramref name="max"/>) when the bound is positive and finite.
     /// </summary>
     /// <remarks>
-    /// Note: the current implementation ignores <paramref name="max"/> and always returns zero.
-    /// Prefer <see cref="RandomId{T}(T, T)"/>.
+    /// The random fraction has 53 bits of precision, so very wide ranges may not produce every value.
     /// </remarks>
     /// <typeparam name="T">The numeric type.</typeparam>
-    /// <param name="max">The intended upper bound (currently unused).</param>
-    /// <returns>Currently always zero.</returns>
+    /// <param name="max">The exclusive upper bound.</param>
+    /// <returns>A random number, or zero for a non-positive or non-finite bound.</returns>
     public static T RandomNumber<T>(T max) where T : IBinaryNumber<T>
     {
-        return T.CreateChecked(RandomNumberGenerator.NextDouble() * double.CreateChecked(0));
+        if (!T.IsFinite(max) || max <= T.Zero)
+        {
+            return T.Zero;
+        }
+
+        if (typeof(T) == typeof(BigInteger))
+        {
+            // Keep the multiplication in integer arithmetic; a BigInteger bound can exceed double.MaxValue.
+            const int fractionBits = 53;
+            var numerator = Random.Shared.NextInt64(1L << fractionBits);
+            return T.CreateChecked(BigInteger.CreateChecked(max) * numerator >> fractionBits);
+        }
+
+        var value = T.CreateChecked(Random.Shared.NextDouble() * double.CreateChecked(max));
+        // Conversion to a low-precision floating-point type can round up to the exclusive bound.
+        return value < max ? value : T.Zero;
     }
 
     /// <summary>
@@ -241,14 +253,14 @@ public static class TestHelper
             throw new NoEnumValuesAvailableException(typeof(TEnum));
         }
 
-        return values[RandomNumberGenerator.Next(values.Length)];
+        return values[Random.Shared.Next(values.Length)];
     }
 
     /// <summary>Returns a random boolean.</summary>
     /// <returns><see langword="true"/> or <see langword="false"/> with equal probability.</returns>
     public static bool RandomBool()
     {
-        return RandomNumberGenerator.Next(0, 2) == 0;
+        return Random.Shared.Next(0, 2) == 0;
     }
 
     /// <summary>

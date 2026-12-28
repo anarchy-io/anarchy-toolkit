@@ -30,13 +30,29 @@ public static class HealthProbe
     {
         var start = ProcessRunner.CreateStartInfo(Path.GetDirectoryName(project)!, "dotnet",
             ["run", "--project", Path.GetFileName(project), "-c", "Release", "--no-build"], environment);
+        return await ProbePathsWithStartInfoAsync(project, port, paths, start, timeout, cancellationToken);
+    }
+
+    internal static async Task<IReadOnlyDictionary<string, JsonElement>> ProbePathsWithStartInfoAsync(
+        string project,
+        int port,
+        IReadOnlyList<string> paths,
+        ProcessStartInfo start,
+        TimeSpan? timeout,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(timeout ?? TimeSpan.FromMinutes(2));
+        using var streamsLifetime = new CancellationTokenSource();
         using var process = Process.Start(start) ?? throw new PresetVerificationException($"Could not start {project}.");
-        var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var errors = process.StandardError.ReadToEndAsync(cancellationToken);
+        var output = process.StandardOutput.ReadToEndAsync(streamsLifetime.Token);
+        var errors = process.StandardError.ReadToEndAsync(streamsLifetime.Token);
+        Exception? failure = null;
+        Task<(string Output, string Errors)>? cleanup = null;
         try
         {
-            using var client = new HttpClient();
-            var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromMinutes(2));
+            using var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
             var bodies = new Dictionary<string, JsonElement>();
             foreach (var path in paths.Distinct())
             {
@@ -51,8 +67,8 @@ public static class HealthProbe
                 {
                     try
                     {
-                        using var response = await client.GetAsync($"http://localhost:{port}{path}", cancellationToken);
-                        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                        using var response = await client.GetAsync($"http://localhost:{port}{path}", deadline.Token);
+                        var body = await response.Content.ReadAsStringAsync(deadline.Token);
                         if (response.StatusCode != HttpStatusCode.OK)
                         {
                             throw new PresetVerificationException($"{project} answered {(int)response.StatusCode}: {body}");
@@ -61,26 +77,54 @@ public static class HealthProbe
                         using var document = JsonDocument.Parse(body);
                         return document.RootElement.Clone();
                     }
-                    catch (HttpRequestException) when (DateTime.UtcNow < deadline && !process.HasExited)
+                    catch (HttpRequestException) when (!deadline.IsCancellationRequested && !process.HasExited)
                     {
-                        await Task.Delay(500, cancellationToken);
-                    }
-                    catch (HttpRequestException exception)
-                    {
-                        process.Kill(entireProcessTree: true);
-                        throw new PresetVerificationException($"{project} did not answer: {await output}\n{await errors}", exception);
+                        await Task.Delay(500, deadline.Token);
                     }
                 }
             }
         }
-        finally
+        catch (Exception exception)
         {
-            if (!process.HasExited)
+            failure = exception;
+            var requestInterrupted = exception is OperationCanceledException or HttpRequestException;
+            var callerCanceled = requestInterrupted && cancellationToken.IsCancellationRequested;
+            var timedOut = requestInterrupted && deadline.IsCancellationRequested;
+            if (callerCanceled || timedOut || exception is HttpRequestException)
             {
-                process.Kill(entireProcessTree: true);
+                cleanup = ProcessRunner.StopProcessTreeAndObserveStreamsAsync(process, output, errors, streamsLifetime);
+                var streams = await ObserveCleanupAsync(cleanup, failure);
+                if (callerCanceled)
+                {
+                    throw new OperationCanceledException(exception.Message, exception, cancellationToken);
+                }
+
+                var message = timedOut ? "timed out" : "did not answer";
+                throw new PresetVerificationException($"{project} {message}: {streams.Output}\n{streams.Errors}", exception);
             }
 
-            await process.WaitForExitAsync(cancellationToken);
+            throw;
+        }
+        finally
+        {
+            if (cleanup is null)
+            {
+                await ObserveCleanupAsync(ProcessRunner.StopProcessTreeAndObserveStreamsAsync(process, output, errors, streamsLifetime), failure);
+            }
+        }
+    }
+
+    private static async Task<(string Output, string Errors)> ObserveCleanupAsync(
+        Task<(string Output, string Errors)> cleanup, Exception? failure)
+    {
+        try
+        {
+            return await cleanup;
+        }
+        catch (Exception cleanupFailure) when (failure is not null)
+        {
+            failure.Data["HealthProbe.CleanupException"] = cleanupFailure;
+            return (string.Empty, string.Empty);
         }
     }
 }

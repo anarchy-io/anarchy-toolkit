@@ -10,18 +10,86 @@ public static class ProcessRunner
     public static async Task<string> RunAsync(string directory, string command, IEnumerable<string> arguments,
         IReadOnlyDictionary<string, string>? environment = null, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var start = CreateStartInfo(directory, command, arguments, environment);
+        using var streamsLifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var process = Process.Start(start) ?? throw new PresetVerificationException($"Could not start {command}.");
-        var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var errors = process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken);
+        var output = process.StandardOutput.ReadToEndAsync(streamsLifetime.Token);
+        var errors = process.StandardError.ReadToEndAsync(streamsLifetime.Token);
+        string[] streams;
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken);
+            streams = await Task.WhenAll(output, errors);
+        }
+        catch (Exception failure)
+        {
+            try
+            {
+                await StopProcessTreeAndObserveStreamsAsync(process, output, errors, streamsLifetime);
+            }
+            catch (Exception cleanupFailure)
+            {
+                failure.Data["ProcessRunner.CleanupException"] = cleanupFailure;
+            }
+
+            throw;
+        }
+
         if (process.ExitCode != 0)
         {
             throw new PresetVerificationException(
-                $"{command} {string.Join(' ', start.ArgumentList)} exited with {process.ExitCode}: {await output}\n{await errors}");
+                $"{command} {string.Join(' ', start.ArgumentList)} exited with {process.ExitCode}: {streams[0]}\n{streams[1]}");
         }
 
-        return await output;
+        return streams[0];
+    }
+
+    internal static async Task<(string Output, string Errors)> StopProcessTreeAndObserveStreamsAsync(
+        Process process,
+        Task<string> outputTask,
+        Task<string> errorTask,
+        CancellationTokenSource streamsLifetime)
+    {
+        string output;
+        string errors;
+        try
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+            }
+            catch (InvalidOperationException) when (process.HasExited)
+            {
+                // The process may exit between checking HasExited and killing it.
+            }
+
+            await process.WaitForExitAsync(CancellationToken.None);
+        }
+        finally
+        {
+            // Usually EOF follows process exit immediately; bound the drain if another process still holds a pipe.
+            streamsLifetime.CancelAfter(TimeSpan.FromSeconds(1));
+            output = await ObserveAsync(outputTask);
+            errors = await ObserveAsync(errorTask);
+        }
+
+        return (output, errors);
+
+        static async Task<string> ObserveAsync(Task<string> stream)
+        {
+            try
+            {
+                return await stream;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
     }
 
     /// <summary>Creates a start info that redirects the output and applies the environment variables.</summary>

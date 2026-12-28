@@ -6,6 +6,58 @@ namespace Anarchy.Toolkit.Tests.Unit.Testing.Fixture;
 
 public class EntityFixtureBaseTest
 {
+    private sealed class DummyMutableEntity
+    {
+        public string? Name { get; set; }
+        public int Quantity { get; init; }
+        public string Label => $"{Name}: {Quantity}";
+        public string Category { get; } = "standard";
+        public int this[int index] { get => index; set => throw new InvalidOperationException(); }
+        public static string Shared { get => "shared"; set => throw new InvalidOperationException(); }
+    }
+
+    private sealed class DummyMutableEntityFixture : EntityFixtureBase<DummyMutableEntity>
+    {
+        protected override DummyMutableEntity BuildDefaultFixture() => new() { Name = "default", Quantity = 3 };
+    }
+
+    [Fact]
+    public void Build_WithComputedReadOnlyStaticAndIndexedProperties_AppliesWritableOverrides()
+    {
+        var fixture = new DummyMutableEntityFixture();
+
+        var entity = fixture.Build(new { Name = "custom", Quantitty = 7, Category = "ignored" });
+
+        entity.Label.Should().Be("custom: 3");
+        entity.Category.Should().Be("standard");
+    }
+
+    [Theory]
+    [InlineData(false, "default")]
+    [InlineData(true, null)]
+    public void Build_WithNullOverride_RespectsNullPolicy(bool overrideWithNulls, string? expected)
+    {
+        var entity = new DummyMutableEntityFixture().Build(new { Name = (string?)null, Quantity = 8 }, overrideWithNulls);
+
+        entity.Name.Should().Be(expected);
+        entity.Quantity.Should().Be(8);
+    }
+
+    private sealed record DummyRecord(string Name, int Quantity);
+
+    private sealed class DummyRecordFixture : EntityFixtureBase<DummyRecord>
+    {
+        protected override DummyRecord BuildDefaultFixture() => new("default", 3);
+    }
+
+    [Fact]
+    public void Build_WithPositionalRecord_UsesCaseInsensitiveConstructorArguments()
+    {
+        var entity = new DummyRecordFixture().Build(new { name = "custom" });
+
+        entity.Should().Be(new DummyRecord("custom", 3));
+    }
+
     private sealed class DummySpanEntity
     {
         public DummySpanEntity(ReadOnlySpan<char> name, int quantity)

@@ -145,10 +145,17 @@ public abstract class EntityFixtureBase<T> : IEntityFixture<T>
         {
             var result = Activator.CreateInstance<T>();
 
-            var inputProperties = inputObject.GetType().GetProperties();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public;
+            var inputProperties = inputObject.GetType().GetProperties(flags)
+                .Where(p => p.CanRead && p.GetIndexParameters().Length == 0).ToArray();
 
-            foreach (var propertyTarget in typeof(T).GetProperties())
+            foreach (var propertyTarget in typeof(T).GetProperties(flags))
             {
+                if (!propertyTarget.CanRead || !propertyTarget.CanWrite || propertyTarget.GetIndexParameters().Length != 0)
+                {
+                    continue;
+                }
+
                 var defaultValue = propertyTarget.GetValue(defaultObject);
                 try
                 {

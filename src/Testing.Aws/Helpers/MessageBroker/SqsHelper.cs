@@ -4,6 +4,7 @@ using Amazon.SQS;
 using Amazon.SQS.Model;
 using Anarchy.Toolkit.Bootstrap.Aws.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Testing.Helpers.Tests;
+using System.Collections.Concurrent;
 
 namespace Anarchy.Toolkit.Testing.Aws.Helpers.MessageBroker;
 
@@ -17,7 +18,8 @@ namespace Anarchy.Toolkit.Testing.Aws.Helpers.MessageBroker;
 /// <remarks>
 /// The client uses dummy <c>test</c>/<c>test</c> credentials, region <c>eu-west-1</c>, and the
 /// <c>Aws.EndpointSqs</c> setting from <see cref="Anarchy.Toolkit.Testing.Helpers.Tests.TestHelper.TestSettings{TAppSettings}"/>.
-/// Queue URLs are cached in a static, non-thread-safe dictionary per <typeparamref name="TAppSettings"/>.
+/// Queue URLs are cached per <typeparamref name="TAppSettings"/> and queue creation is synchronized so parallel callers
+/// reuse the same lookup/create operation.
 /// </remarks>
 /// <example>
 /// <code language="csharp">
@@ -41,7 +43,8 @@ public class SqsHelper<TAppSettings>
             AuthenticationRegion = "eu-west-1"
         });
 
-    private static readonly Dictionary<string, string> QueueUrls = new();
+    private static readonly ConcurrentDictionary<string, string> QueueUrls = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> QueueCreationLocks = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Builds an <see cref="SQSEvent"/> from a collection of SQS <see cref="Message"/> instances.
@@ -89,10 +92,7 @@ public class SqsHelper<TAppSettings>
     public static async Task<ReceiveMessageResponse> ReceiveMessagesFromQueue(
         string queueName, CancellationToken cancellationToken = default)
     {
-        if (!QueueUrls.TryGetValue(queueName, out var queueUrl))
-        {
-            queueUrl = await CreateQueue(queueName, cancellationToken);
-        }
+        var queueUrl = await CreateQueue(queueName, cancellationToken);
 
         return await SqsClient.ReceiveMessageAsync(new ReceiveMessageRequest
         {
@@ -112,11 +112,7 @@ public class SqsHelper<TAppSettings>
     /// <returns>A task that completes when the purge request has been accepted.</returns>
     public static async Task PurgeQueue(string queueName, CancellationToken cancellationToken = default)
     {
-        if (!QueueUrls.TryGetValue(queueName, out var queueUrl))
-        {
-            queueUrl = await CreateQueue(queueName, cancellationToken);
-        }
-
+        var queueUrl = await CreateQueue(queueName, cancellationToken);
         await SqsClient.PurgeQueueAsync(queueUrl, cancellationToken);
     }
 
@@ -126,22 +122,59 @@ public class SqsHelper<TAppSettings>
     /// <param name="queueName">The SQS queue name.</param>
     /// <param name="cancellationToken">Optional cancellation token.</param>
     /// <returns>The queue URL.</returns>
-    /// <remarks>Existing queues are matched by URL suffix among the queues listed with <paramref name="queueName"/> as prefix.</remarks>
-    public static async Task<string> CreateQueue(string queueName, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Existing queues are matched by their exact final URL path segment. The client determines the endpoint and account.
+    /// Parallel callers for the same queue share one lookup/create transition.
+    /// </remarks>
+    public static Task<string> CreateQueue(string queueName, CancellationToken cancellationToken = default) =>
+        CreateQueueCore(SqsClient, queueName, cancellationToken);
+
+    internal static async Task<string> CreateQueueCore(
+        IAmazonSQS client,
+        string queueName,
+        CancellationToken cancellationToken)
     {
-        var existingQueues = await SqsClient.ListQueuesAsync(queueName, cancellationToken);
-
-        if (existingQueues.QueueUrls == null ||
-            !existingQueues.QueueUrls.Any(q => q.EndsWith(queueName)))
+        if (QueueUrls.TryGetValue(queueName, out var cachedQueueUrl))
         {
-            var queue = await SqsClient.CreateQueueAsync(queueName, cancellationToken);
-            QueueUrls[queueName] = queue.QueueUrl;
-        }
-        else
-        {
-            QueueUrls[queueName] = existingQueues.QueueUrls.First(q => q.EndsWith(queueName));
+            return cachedQueueUrl;
         }
 
-        return QueueUrls[queueName];
+        var creationLock = QueueCreationLocks.GetOrAdd(queueName, static _ => new SemaphoreSlim(1, 1));
+        await creationLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (QueueUrls.TryGetValue(queueName, out cachedQueueUrl))
+            {
+                return cachedQueueUrl;
+            }
+
+            var existingQueues = await client.ListQueuesAsync(queueName, cancellationToken);
+            var queueUrl = existingQueues.QueueUrls?
+                .FirstOrDefault(candidate => HasQueueName(candidate, queueName));
+
+            if (queueUrl is null)
+            {
+                var queue = await client.CreateQueueAsync(queueName, cancellationToken);
+                queueUrl = queue.QueueUrl;
+            }
+
+            QueueUrls[queueName] = queueUrl;
+            return queueUrl;
+        }
+        finally
+        {
+            creationLock.Release();
+        }
+    }
+
+    private static bool HasQueueName(string? queueUrl, string queueName)
+    {
+        if (!Uri.TryCreate(queueUrl, UriKind.Absolute, out var queueUri))
+        {
+            return false;
+        }
+
+        var path = queueUri.AbsolutePath.TrimEnd('/');
+        return string.Equals(Uri.UnescapeDataString(path[(path.LastIndexOf('/') + 1)..]), queueName, StringComparison.Ordinal);
     }
 }

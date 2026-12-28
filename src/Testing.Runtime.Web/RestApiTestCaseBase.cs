@@ -59,6 +59,13 @@ public abstract class RestApiTestCaseBase<TStartup, TAppSettings>(
     /// </summary>
     protected readonly HttpClient Client = factory.CreateClient();
 
+    /// <summary>Sends a request through the native test client. The caller owns the response.</summary>
+    /// <param name="request">The request to send.</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    /// <returns>The response returned by the native pipeline.</returns>
+    protected virtual Task<HttpResponseMessage> SendNativeRequestAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        Client.SendAsync(request, cancellationToken);
+
     /// <summary>
     /// The OAuth2 scope(s) embedded in the mock bearer token when <c>includeAuthorizationToken</c> is <c>true</c>.
     /// </summary>
@@ -185,7 +192,7 @@ public abstract class RestApiTestCaseBase<TStartup, TAppSettings>(
             AddMockAuthorizationToken(requestFixture);
         }
 
-        var response = await Client.SendAsync(requestFixture, cancellationToken);
+        using var response = await SendNativeRequestAsync(requestFixture, cancellationToken);
         response.StatusCode.Should().Be(expectedStatusCode);
 
         var parsedBody = await ResponseHelper.ParseHttpResponse<TParsedOutput>(response, cancellationToken);

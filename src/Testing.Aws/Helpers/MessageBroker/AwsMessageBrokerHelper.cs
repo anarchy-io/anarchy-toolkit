@@ -39,8 +39,7 @@ public partial class AwsMessageBrokerHelper : IDisposable
     /// <summary>The SNS client, configured from <see cref="IAwsAppSettings.Aws"/>.</summary>
     public readonly AmazonSimpleNotificationServiceClient ClientSns;
     /// <summary>
-    /// The SQS client, configured from <see cref="IAwsAppSettings.Aws"/>. Note that it uses the SNS endpoint setting as service URL
-    /// (fine for Moto, where both share one endpoint).
+    /// The SQS client, configured from <see cref="IAwsAppSettings.Aws"/> with the SQS-specific endpoint.
     /// </summary>
     public readonly AmazonSQSClient ClientSqs;
 
@@ -72,7 +71,7 @@ public partial class AwsMessageBrokerHelper : IDisposable
             appSettings.Aws.SecretKey
         ), new AmazonSQSConfig
         {
-            ServiceURL = appSettings.Aws.EndpointSns,
+            ServiceURL = appSettings.Aws.EndpointSqs,
             AuthenticationRegion = appSettings.Aws.RegionName
         });
     }
@@ -376,7 +375,7 @@ public partial class AwsMessageBrokerHelper : IDisposable
     /// <returns>A task that completes when the operation has finished.</returns>
     public async Task DeleteQueueAsync(string queueName, CancellationToken cancellationToken = default)
     {
-        Log(LogLevel.Information, $"Purging queue '{queueName}'");
+        Log(LogLevel.Information, $"Deleting queue '{queueName}'");
 
         try
         {

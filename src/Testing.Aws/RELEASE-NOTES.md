@@ -1,5 +1,10 @@
 ## Releases
 
+### 6.0.0
+
+- **Breaking:** `AwsMessageBrokerHelper` now uses `Aws.EndpointSqs` for SQS; set it explicitly when the services use different endpoints. `SqsHelper` selects exact queue names and may reuse a cached URL on repeated calls. Isolate fixture processes when recreating a queue at a different URL.
+- `SqsMessageFixture` computes the lowercase MD5 from the exact emitted UTF-8 body.
+
 ### 5.4.0
 
 - chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies
