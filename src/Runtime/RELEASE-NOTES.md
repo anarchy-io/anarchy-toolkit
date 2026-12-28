@@ -1,5 +1,18 @@
 ## Releases
 
+### 2.3.0
+
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- fix(Core.Telemetry): Keep metric failures out of the business flow
+  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
+- feat(Runtime): Run process snapshot participants in order
+  > `RunBeforeSnapshotAsync` and `RunAfterRestoreAsync` are the building blocks for hosts that support snapshots; a failing participant is logged and does not stop the others.
+- fix(Core): Register process snapshot participants so each resolves on its own
+  > The container resolves a list of services all or nothing, so one participant that could not be created hid every other. `AddProcessSnapshotParticipant` now records a registration that resolves only its participant.
+- fix(Runtime): Run the remaining snapshot participants when one cannot be created or ordered
+  > A constructor, factory or `Order` getter that threw skipped every participant, including the clean-up of the database pools before a snapshot and after a restore. Only the failing participant is now logged and skipped.
+
 ### 2.2.2
 
 - chore(build): Keep NuGet advisories as warnings in this repository

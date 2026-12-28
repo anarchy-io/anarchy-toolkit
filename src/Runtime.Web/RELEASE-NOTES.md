@@ -1,5 +1,27 @@
 ## Releases
 
+### 4.0.0
+
+- **Breaking:** the request log's `Path` property is replaced by `Route`, the matched route pattern, and requests that throw now count in the duration metric. Update the log queries, alerts and dashboards that rely on them.
+- chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies
+  > Moves AWSSDK.Core, KeyManagementService, SQS, SecretsManager and SimpleNotificationService to their latest 4.1.10x builds, the IdentityModel token packages to 8.26.0 and MySqlConnector to 3.1.0.
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- fix(Core.Telemetry): Keep metric failures out of the business flow
+  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
+- feat(Runtime): Run process snapshot participants in order
+  > `RunBeforeSnapshotAsync` and `RunAfterRestoreAsync` are the building blocks for hosts that support snapshots; a failing participant is logged and does not stop the others.
+- fix(Runtime.Web): Keep collection items out of validation logs
+  > `ModelStateValidationException` prints every collection as its number of items, so list contents no longer reach the logs. It also no longer throws when the invalid model is itself a list or a string, which turned a bad request into a server error.
+- feat(Runtime.Web): Measure failed and cold requests, and log route patterns
+  > Requests that throw are now measured, tagged 500 unless the response had started; request methods are bounded; and the first request to each action is tagged `cold_start` and records `jit_time`.
+  >
+  > The finish log carries the matched route pattern instead of the requested path, which can hold identifiers or secrets: its property is now `Route` instead of `Path`, so update log queries that use it.
+- fix(Core): Register process snapshot participants so each resolves on its own
+  > The container resolves a list of services all or nothing, so one participant that could not be created hid every other. `AddProcessSnapshotParticipant` now records a registration that resolves only its participant.
+- fix(Runtime): Run the remaining snapshot participants when one cannot be created or ordered
+  > A constructor, factory or `Order` getter that threw skipped every participant, including the clean-up of the database pools before a snapshot and after a restore. Only the failing participant is now logged and skipped.
+
 ### 3.2.1
 
 - chore(build): Keep NuGet advisories as warnings in this repository
