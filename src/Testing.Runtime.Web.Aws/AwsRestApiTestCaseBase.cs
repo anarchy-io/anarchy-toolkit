@@ -1,3 +1,4 @@
+using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.TestUtilities;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration;
 using Anarchy.Toolkit.Bootstrap.Infrastructure.Entity.Configuration.Api;
@@ -134,6 +135,52 @@ public abstract class AwsRestApiTestCaseBase<TStartup, TAppSettings>(
     }
 
     /// <summary>
+    /// Like <see cref="TestEndpointAsync{TParsedOutput}"/>, but both pipelines receive the body bytes and content
+    /// headers of <paramref name="requestFixture"/>; a body that is not UTF-8 text reaches Lambda base64 encoded.
+    /// </summary>
+    /// <typeparam name="TParsedOutput">The expected response model type.</typeparam>
+    /// <param name="requestFixture">Pre-constructed HTTP request to send; it is not mutated.</param>
+    /// <param name="expectedStatusCode">Expected HTTP status code of the response.</param>
+    /// <param name="bodyAssertions">Optional domain-specific assertions on the deserialized body.</param>
+    /// <param name="includeAuthorizationToken">Adds an OAuth2 Token to the request's header (default: true); ignored when the settings have no auth service</param>
+    /// <param name="cancellationToken">Token used to cancel the request.</param>
+    /// <returns>The parsed response body of the Lambda execution (or <c>null</c> if empty).</returns>
+    protected async Task<TParsedOutput?> TestEndpointPreservingPayloadAsync<TParsedOutput>(
+        HttpRequestMessage requestFixture,
+        HttpStatusCode expectedStatusCode,
+        Action<TParsedOutput?>? bodyAssertions = null,
+        bool includeAuthorizationToken = true,
+        CancellationToken cancellationToken = default) where TParsedOutput : class
+    {
+        using (new AssertionScope())
+        {
+            // Snapshot once from the caller-owned request, then clone that snapshot for the second hosting path.
+            using var nativeRequest = await requestFixture.CloneAsync(cancellationToken);
+            using var lambdaRequest = await nativeRequest.CloneAsync(cancellationToken);
+
+            var responseNative = await TestEndpointNativeAsync(
+                nativeRequest,
+                expectedStatusCode,
+                bodyAssertions,
+                includeAuthorizationToken,
+                cancellationToken);
+
+            if (includeAuthorizationToken)
+            {
+                AddMockAuthorizationToken(lambdaRequest);
+            }
+
+            var proxyRequest = await ApiGatewayHttpRequestMessageExtensions.ToProxyRequestAsync(
+                lambdaRequest, preservePayload: true, cancellationToken);
+            var responseLambda = await InvokeRestHandlerAsync(proxyRequest, expectedStatusCode, bodyAssertions);
+
+            responseNative.Should().BeEquivalentTo(responseLambda);
+
+            return responseLambda;
+        }
+    }
+
+    /// <summary>
     /// Executes the request through the simulated AWS Lambda entrypoint,
     /// by translating it into an <c>APIGatewayProxyRequest</c> and invoking
     /// the entrypoint's function handler.
@@ -163,6 +210,14 @@ public abstract class AwsRestApiTestCaseBase<TStartup, TAppSettings>(
 
         var proxyRequest = await requestFixture.ToApiGatewayProxyRequestAsync(cancellationToken);
 
+        return await InvokeRestHandlerAsync(proxyRequest, expectedStatusCode, bodyAssertions);
+    }
+
+    private async Task<TParsedOutput?> InvokeRestHandlerAsync<TParsedOutput>(
+        APIGatewayProxyRequest proxyRequest,
+        HttpStatusCode expectedStatusCode,
+        Action<TParsedOutput?>? bodyAssertions) where TParsedOutput : class
+    {
         var response = await awsWebAppEntryPoint.FunctionHandlerAsync(proxyRequest, new TestLambdaContext());
 
         response.Should().HaveStatusCodeOrDump((int)expectedStatusCode, allowRichOutput: false);

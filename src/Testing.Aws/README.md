@@ -45,6 +45,11 @@ Use the client mockers for isolated unit tests of AWS publisher request mapping,
 
 The generic `SqsHelper<TAppSettings>` can use the test settings of your settings type; see the [testing guide](https://anarchy-io.github.io/anarchy-toolkit/conventions/testing.html) for details. `PrepareTopicAsync` deletes and recreates an existing topic, so isolate resource names carefully.
 
+When upgrading to 6.x, configure `Aws.EndpointSqs` for `AwsMessageBrokerHelper`; it no longer uses `Aws.EndpointSns`
+for SQS. `SqsHelper<TAppSettings>` matches the exact queue name and can reuse a cached URL on repeated calls, so
+start a fresh fixture process for tests that recreate a queue at a different URL. `SqsMessageFixture` emits the
+lowercase MD5 of the UTF-8 body, matching SQS.
+
 See [Infrastructure.Messaging.Aws](https://www.nuget.org/packages/Anarchy.Toolkit.Infrastructure.Messaging.Aws), the [testing conventions](https://anarchy-io.github.io/anarchy-toolkit/conventions/testing.html) and the [toolkit overview](https://anarchy-io.github.io/anarchy-toolkit/overview/).
 
 ## Releases

@@ -21,11 +21,13 @@ public sealed record PresetVerificationResult(
 /// </summary>
 public static class PresetVerificationRun
 {
+    private const int LaunchAttempts = 3;
+
     /// <summary>Runs the verification with <paramref name="options"/>.</summary>
     /// <exception cref="PresetVerificationException">A step or base assertion failed.</exception>
     public static async Task<PresetVerificationResult> RunAsync(PresetVerificationOptions options, CancellationToken cancellationToken = default)
     {
-        var root = options.Root ?? TemporaryRoot("anarchy-preset-verification-");
+        var root = options.Root is null ? TemporaryRoot("anarchy-preset-verification-") : Path.GetFullPath(options.Root);
         Directory.CreateDirectory(root);
         try
         {
@@ -129,27 +131,30 @@ public static class PresetVerificationRun
             await options.BeforeBuild(context, cancellationToken);
         }
 
-        var apiPort = await FreePorts.UseInEntryPointAsync(Path.Combine(Path.GetDirectoryName(hosts[PresetHostKind.ContainerApi])!, "EntryPoint.cs"),
-            cancellationToken);
+        var apiEntryPoint = Path.Combine(Path.GetDirectoryName(hosts[PresetHostKind.ContainerApi])!, "EntryPoint.cs");
+        var apiPort = await FreePorts.UseInEntryPointAsync(apiEntryPoint, cancellationToken);
         foreach (var project in new[] { hosts[PresetHostKind.ContainerApi], hosts[PresetHostKind.ContainerJob], runner })
         {
-            await BuildAsync(options, root, ["build", project, "-c", "Release", "-p:TreatWarningsAsErrors=true"], cancellationToken);
+            await BuildHostAsync(project);
         }
 
         using var parameterStore = new FakeParameterStore();
         var environment = HostEnvironment(options, parameterStore.Url);
-        var jobPort = FreePorts.Next();
         var apiPaths = AllPaths(options);
-        var api = await HealthProbe.ProbePathsAsync(hosts[PresetHostKind.ContainerApi], apiPort, ContainerEnvironment(environment, apiPort),
-            apiPaths, options.HealthTimeout, cancellationToken);
+        var api = await LaunchOnFreePortAsync(apiPort, port => ProbeAsync(PresetHostKind.ContainerApi, port), async () => {
+            // The API's ports are compiled into its entry point, so moving it needs a rebuild.
+            var moved = await FreePorts.UseInEntryPointAsync(apiEntryPoint, cancellationToken);
+            await BuildHostAsync(hosts[PresetHostKind.ContainerApi]);
+            return moved;
+        });
         var lambda = new Dictionary<string, JsonElement>();
         foreach (var path in apiPaths)
         {
             lambda[path] = await LambdaRunner.InvokeAsync(runner, environment, path, cancellationToken);
         }
 
-        var job = await HealthProbe.ProbePathsAsync(hosts[PresetHostKind.ContainerJob], jobPort, ContainerEnvironment(environment, jobPort),
-            apiPaths, options.HealthTimeout, cancellationToken);
+        var job = await LaunchOnFreePortAsync(FreePorts.Next(), port => ProbeAsync(PresetHostKind.ContainerJob, port),
+            () => Task.FromResult(FreePorts.Next()));
         var byHost = new Dictionary<PresetHostKind, IReadOnlyDictionary<string, JsonElement>>
         {
             [PresetHostKind.ContainerApi] = api,
@@ -162,6 +167,38 @@ public static class PresetVerificationRun
         var paths = parameterStore.Paths;
         Verify(options, health, paths, additional);
         return new PresetVerificationResult(health, paths, additional);
+
+        Task BuildHostAsync(string project) =>
+            BuildAsync(options, root, ["build", project, "-c", "Release", "-p:TreatWarningsAsErrors=true"], cancellationToken);
+
+        Task<IReadOnlyDictionary<string, JsonElement>> ProbeAsync(PresetHostKind kind, int port) =>
+            HealthProbe.ProbePathsAsync(hosts[kind], port, ContainerEnvironment(environment, port), apiPaths, options.HealthTimeout,
+                cancellationToken);
+    }
+
+    // Runs launch on port, moving to another port when that one is taken before or while the host starts.
+    internal static async Task<T> LaunchOnFreePortAsync<T>(int port, Func<int, Task<T>> launch, Func<Task<int>> movePort,
+        Func<int, bool>? isFree = null)
+    {
+        var retriesRemaining = LaunchAttempts - 1;
+        while (true)
+        {
+            try
+            {
+                if (!(isFree ?? FreePorts.IsFree)(port))
+                {
+                    throw new PresetVerificationException($"Port {port} is not available: address already in use.");
+                }
+
+                return await launch(port);
+            }
+            catch (PresetVerificationException exception) when (retriesRemaining > 0
+                && exception.Message.Contains("address already in use", StringComparison.OrdinalIgnoreCase))
+            {
+                retriesRemaining--;
+                port = await movePort();
+            }
+        }
     }
 
     private static IReadOnlyList<string> AllPaths(PresetVerificationOptions options) => [options.HealthPath, .. options.AdditionalHealthPaths];

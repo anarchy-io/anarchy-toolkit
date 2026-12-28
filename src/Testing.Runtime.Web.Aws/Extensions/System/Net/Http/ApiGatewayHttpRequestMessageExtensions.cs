@@ -1,5 +1,6 @@
 using Amazon.Lambda.APIGatewayEvents;
 using Microsoft.AspNetCore.WebUtilities;
+using System.Text;
 
 namespace Anarchy.Toolkit.Testing.Runtime.Web.Aws.Extensions.System.Net.Http;
 
@@ -24,54 +25,95 @@ public static class ApiGatewayHttpRequestMessageExtensions
         /// </remarks>
         /// <param name="cancellationToken">Token used to cancel reading the request content.</param>
         /// <returns>The equivalent API Gateway proxy request.</returns>
-        public async Task<APIGatewayProxyRequest> ToApiGatewayProxyRequestAsync(
-            CancellationToken cancellationToken = default)
+        public Task<APIGatewayProxyRequest> ToApiGatewayProxyRequestAsync(
+            CancellationToken cancellationToken = default) =>
+            ToProxyRequestAsync(request, preservePayload: false, cancellationToken);
+    }
+
+    /// <summary>With <paramref name="preservePayload"/>, the request is not mutated and the body bytes are kept.</summary>
+    internal static async Task<APIGatewayProxyRequest> ToProxyRequestAsync(
+        HttpRequestMessage request,
+        bool preservePayload,
+        CancellationToken cancellationToken)
+    {
+        var requestUri = request.RequestUri!;
+        if (!requestUri.IsAbsoluteUri)
         {
-            if (!request.RequestUri!.IsAbsoluteUri)
+            // Ensure absolute URI for Lambda request conversion
+            // Otherwise, APIGatewayProxyRequest conversion may fail
+            // to parse query and header parameters or calculating absolute path below
+            requestUri =
+                new Uri("http://localhost/" + requestUri.ToString()
+                    .TrimStart('/'), UriKind.Absolute);
+            if (!preservePayload)
             {
-                // Ensure absolute URI for Lambda request conversion
-                // Otherwise, APIGatewayProxyRequest conversion may fail
-                // to parse query and header parameters or calculating absolute path below
-                request.RequestUri =
-                    new Uri("http://localhost/" + request.RequestUri.ToString()
-                        .TrimStart('/'), UriKind.Absolute);
+                request.RequestUri = requestUri;
             }
+        }
 
-            // Parse query string using QueryHelpers
-            var queryDict = request.RequestUri != null ?
-                QueryHelpers.ParseQuery(request.RequestUri.Query)
-                    .ToDictionary(kvp => kvp.Key, kvp => string.Join(",", kvp.Value.ToArray())) :
-                null;
+        // Parse query string using QueryHelpers
+        var queryDict = QueryHelpers.ParseQuery(requestUri.Query)
+            .ToDictionary(kvp => kvp.Key, kvp => string.Join(",", kvp.Value.ToArray()));
 
-            // Merge headers + content headers
-            var headers = request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value));
-            if (request.Content?.Headers != null)
+        // Merge headers + content headers
+        var headers = request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value));
+        if (request.Content?.Headers != null)
+        {
+            foreach (var header in request.Content.Headers)
             {
-                foreach (var header in request.Content.Headers)
-                {
-                    headers[header.Key] = string.Join(",", header.Value);
-                }
+                headers[header.Key] = string.Join(",", header.Value);
             }
+        }
 
-            var body = request.Content != null ? await request.Content.ReadAsStringAsync(cancellationToken) : null;
+        var (body, isBase64Encoded) = preservePayload
+            ? await ReadBodyAsync(request.Content, cancellationToken)
+            : (request.Content != null ? await request.Content.ReadAsStringAsync(cancellationToken) : null, false);
 
-            return new APIGatewayProxyRequest
+        return new APIGatewayProxyRequest
+        {
+            HttpMethod = request.Method.Method,
+            Path = requestUri.AbsolutePath,
+            QueryStringParameters = queryDict,
+            Headers = headers,
+            Body = body,
+            IsBase64Encoded = isBase64Encoded,
+            // A domain name, as API Gateway always sends one, so the Lambda host builds the request URL from it.
+            RequestContext = new APIGatewayProxyRequest.ProxyRequestContext
             {
+                DomainName = requestUri.Host,
+                Stage = "test",
                 HttpMethod = request.Method.Method,
-                Path = request.RequestUri?.AbsolutePath,
-                QueryStringParameters = queryDict,
-                Headers = headers,
-                Body = body,
-                IsBase64Encoded = false,
-                // A domain name, as API Gateway always sends one, so the Lambda host builds the request URL from it.
-                RequestContext = new APIGatewayProxyRequest.ProxyRequestContext
-                {
-                    DomainName = request.RequestUri?.IsAbsoluteUri == true ? request.RequestUri.Host : "localhost",
-                    Stage = "test",
-                    HttpMethod = request.Method.Method,
-                    Path = request.RequestUri?.AbsolutePath
-                }
-            };
+                Path = requestUri.AbsolutePath
+            }
+        };
+    }
+
+    internal static async Task<(string? Body, bool IsBase64Encoded)> ReadBodyAsync(
+        HttpContent? content,
+        CancellationToken cancellationToken)
+    {
+        if (content is null)
+        {
+            return (null, false);
+        }
+
+        var bytes = await content.ReadAsByteArrayAsync(cancellationToken);
+        var charset = content.Headers.ContentType?.CharSet?.Trim('"');
+        if (charset is not null &&
+            !charset.Equals("utf-8", StringComparison.OrdinalIgnoreCase) &&
+            !charset.Equals("utf8", StringComparison.OrdinalIgnoreCase))
+        {
+            return (Convert.ToBase64String(bytes), true);
+        }
+
+        var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+        try
+        {
+            return (encoding.GetString(bytes), false);
+        }
+        catch (DecoderFallbackException)
+        {
+            return (Convert.ToBase64String(bytes), true);
         }
     }
 }

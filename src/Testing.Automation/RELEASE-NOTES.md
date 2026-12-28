@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.0.1
+
+- Apply readiness deadlines to HTTP work, terminate owned child processes on cancellation, and normalize preset-verification roots. Rewrite only the two port literals in supported generated entry points; ports are not reserved.
+
 ### 2.0.0
 
 - **Breaking:** the obsolete `PresetAcceptance*` types and `AcceptanceHostKind` are removed. Use `PresetVerificationRun`, `PresetVerificationOptions`, `PresetVerificationContext`, `PresetVerificationResult`, `PresetVerificationException` and `PresetHostKind`, to which they forwarded.

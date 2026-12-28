@@ -35,7 +35,8 @@ public class MockServerFixtureModesTest
                 spawned.Configured.Should().BeTrue();
                 spawned.BaseUrlFor("inventory").Should().Be($"{spawned.BaseAddress.ToString().TrimEnd('/')}/inventory/");
                 using var http = new HttpClient();
-                (await http.GetAsync(spawned.BaseUrlFor("inventory") + "items", Ct)).StatusCode.Should().Be(HttpStatusCode.Created);
+                using var response = await http.GetAsync(spawned.BaseUrlFor("inventory") + "items", Ct);
+                response.StatusCode.Should().Be(HttpStatusCode.Created);
             }
             finally
             {
@@ -53,7 +54,8 @@ public class MockServerFixtureModesTest
                 external.IsSpawned.Should().BeFalse();
                 external.Configured.Should().BeFalse();
                 using var http = new HttpClient();
-                (await http.GetAsync(external.BaseUrlFor("inventory") + "items", Ct)).StatusCode.Should().Be(HttpStatusCode.Created);
+                using var response = await http.GetAsync(external.BaseUrlFor("inventory") + "items", Ct);
+                response.StatusCode.Should().Be(HttpStatusCode.Created);
             }
             finally
             {
@@ -84,8 +86,10 @@ public class MockServerFixtureModesTest
             {
                 await fixture.InitializeAsync();
                 using var http = new HttpClient();
-                (await http.GetAsync(new Uri(fixture.BaseAddress, "/relative"), Ct)).StatusCode.Should().Be(HttpStatusCode.Accepted);
-                (await http.GetAsync(new Uri(fixture.BaseAddress, "/relative"), Ct)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+                using var first = await http.GetAsync(new Uri(fixture.BaseAddress, "/relative"), Ct);
+                first.StatusCode.Should().Be(HttpStatusCode.Accepted);
+                using var second = await http.GetAsync(new Uri(fixture.BaseAddress, "/relative"), Ct);
+                second.StatusCode.Should().Be(HttpStatusCode.Accepted);
                 // MaxLogEntries = 1 is --record-limit: only the latest request is retained for verification.
                 await fixture.Client.AssertReceivedAsync("relative", times: 1, cancellationToken: Ct);
             }

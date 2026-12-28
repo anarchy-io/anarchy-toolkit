@@ -17,10 +17,16 @@ public static class LambdaTriggerHttpRequestMessageExtensions
         /// <remarks>Relative URIs are made absolute against <c>http://localhost/</c>, as for the REST event.</remarks>
         /// <param name="cancellationToken">Cancels reading the content.</param>
         /// <returns>The event.</returns>
-        public async Task<APIGatewayHttpApiV2ProxyRequest> ToApiGatewayHttpApiV2ProxyRequestAsync(
-            CancellationToken cancellationToken = default)
+        public Task<APIGatewayHttpApiV2ProxyRequest> ToApiGatewayHttpApiV2ProxyRequestAsync(
+            CancellationToken cancellationToken = default) =>
+            request.ToApiGatewayHttpApiV2ProxyRequestAsync(preservePayload: false, cancellationToken);
+
+        internal async Task<APIGatewayHttpApiV2ProxyRequest> ToApiGatewayHttpApiV2ProxyRequestAsync(
+            bool preservePayload,
+            CancellationToken cancellationToken)
         {
-            var (path, query, rawQuery, headers, body) = await request.ReadPartsAsync(cancellationToken);
+            var (domainName, path, query, rawQuery, headers, body, isBase64Encoded) =
+                await request.ReadPartsAsync(preservePayload, cancellationToken);
 
             return new APIGatewayHttpApiV2ProxyRequest
             {
@@ -31,10 +37,10 @@ public static class LambdaTriggerHttpRequestMessageExtensions
                 QueryStringParameters = query,
                 Headers = headers.ToDictionary(h => h.Key.ToLowerInvariant(), h => h.Value),
                 Body = body,
-                IsBase64Encoded = false,
+                IsBase64Encoded = isBase64Encoded,
                 RequestContext = new APIGatewayHttpApiV2ProxyRequest.ProxyRequestContext
                 {
-                    DomainName = request.RequestUri!.Host,
+                    DomainName = domainName,
                     Stage = "$default",
                     Http = new APIGatewayHttpApiV2ProxyRequest.HttpDescription
                     {
@@ -50,10 +56,16 @@ public static class LambdaTriggerHttpRequestMessageExtensions
         /// <summary>Converts the request into an Application Load Balancer event (single-value headers).</summary>
         /// <param name="cancellationToken">Cancels reading the content.</param>
         /// <returns>The event.</returns>
-        public async Task<ApplicationLoadBalancerRequest> ToApplicationLoadBalancerRequestAsync(
-            CancellationToken cancellationToken = default)
+        public Task<ApplicationLoadBalancerRequest> ToApplicationLoadBalancerRequestAsync(
+            CancellationToken cancellationToken = default) =>
+            request.ToApplicationLoadBalancerRequestAsync(preservePayload: false, cancellationToken);
+
+        internal async Task<ApplicationLoadBalancerRequest> ToApplicationLoadBalancerRequestAsync(
+            bool preservePayload,
+            CancellationToken cancellationToken)
         {
-            var (path, query, _, headers, body) = await request.ReadPartsAsync(cancellationToken);
+            var (_, path, query, _, headers, body, isBase64Encoded) =
+                await request.ReadPartsAsync(preservePayload, cancellationToken);
 
             return new ApplicationLoadBalancerRequest
             {
@@ -62,7 +74,7 @@ public static class LambdaTriggerHttpRequestMessageExtensions
                 QueryStringParameters = query,
                 Headers = headers.ToDictionary(h => h.Key.ToLowerInvariant(), h => h.Value),
                 Body = body,
-                IsBase64Encoded = false,
+                IsBase64Encoded = isBase64Encoded,
                 RequestContext = new ApplicationLoadBalancerRequest.ALBRequestContext
                 {
                     Elb = new ApplicationLoadBalancerRequest.ElbInfo { TargetGroupArn = "arn:aws:elasticloadbalancing:test" }
@@ -70,15 +82,21 @@ public static class LambdaTriggerHttpRequestMessageExtensions
             };
         }
 
-        private async Task<(string Path, Dictionary<string, string> Query, string RawQuery, Dictionary<string, string> Headers, string? Body)>
-            ReadPartsAsync(CancellationToken cancellationToken)
+        private async Task<(string DomainName, string Path, Dictionary<string, string> Query, string RawQuery,
+                Dictionary<string, string> Headers, string? Body, bool IsBase64Encoded)>
+            ReadPartsAsync(bool preservePayload, CancellationToken cancellationToken)
         {
-            if (!request.RequestUri!.IsAbsoluteUri)
+            var requestUri = request.RequestUri!;
+            if (!requestUri.IsAbsoluteUri)
             {
-                request.RequestUri = new Uri("http://localhost/" + request.RequestUri.ToString().TrimStart('/'), UriKind.Absolute);
+                requestUri = new Uri("http://localhost/" + requestUri.ToString().TrimStart('/'), UriKind.Absolute);
+                if (!preservePayload)
+                {
+                    request.RequestUri = requestUri;
+                }
             }
 
-            var query = QueryHelpers.ParseQuery(request.RequestUri.Query)
+            var query = QueryHelpers.ParseQuery(requestUri.Query)
                 .ToDictionary(kvp => kvp.Key, kvp => string.Join(",", kvp.Value.ToArray()));
             var headers = request.Headers.ToDictionary(h => h.Key, h => string.Join(",", h.Value));
             if (request.Content?.Headers != null)
@@ -89,9 +107,12 @@ public static class LambdaTriggerHttpRequestMessageExtensions
                 }
             }
 
-            var body = request.Content != null ? await request.Content.ReadAsStringAsync(cancellationToken) : null;
+            var (body, isBase64Encoded) = preservePayload
+                ? await ApiGatewayHttpRequestMessageExtensions.ReadBodyAsync(request.Content, cancellationToken)
+                : (request.Content != null ? await request.Content.ReadAsStringAsync(cancellationToken) : null, false);
 
-            return (request.RequestUri.AbsolutePath, query, request.RequestUri.Query.TrimStart('?'), headers, body);
+            return (requestUri.Host, requestUri.AbsolutePath, query, requestUri.Query.TrimStart('?'), headers, body,
+                isBase64Encoded);
         }
     }
 }

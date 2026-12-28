@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.5.0
+
+- `CloneAsync` preserves body bytes and content metadata. The existing JSON replacement clone retains its default version-policy behavior.
+- Generate bounded random numbers with a thread-safe source. Retain usable fixture overrides and match unordered regex sequences without consuming an item that another assertion needs.
+
 ### 4.4.0
 
 - feat(Core): Add the process snapshot participant contract

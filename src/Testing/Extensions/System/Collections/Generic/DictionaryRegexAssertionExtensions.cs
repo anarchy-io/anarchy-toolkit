@@ -152,23 +152,13 @@ public static class DictionaryRegexAssertionExtensions
                 return;
             }
 
-            var usedActualIndexes = new HashSet<int>();
-            for (var i = 0; i < expectedList.Count; i++)
+            foreach (var i in UnmatchedIndexes(expectedList, actualList))
             {
-                var expectedItem = expectedList[i];
-                var matchedIndex = FindMatchingItemIndex(expectedItem, actualList, usedActualIndexes);
-                if (matchedIndex is null)
-                {
-                    assertionChain.FailWith(
-                        "Missing matching sequence item at path {0}[{1}]: expected item {2} was not found in actual sequence{reason}.",
-                        path,
-                        i,
-                        expectedItem?.ToJson(formatting: Formatting.Indented) ?? "null");
-
-                    continue;
-                }
-
-                usedActualIndexes.Add(matchedIndex.Value);
+                assertionChain.FailWith(
+                    "Missing matching sequence item at path {0}[{1}]: expected item {2} was not found in actual sequence{reason}.",
+                    path,
+                    i,
+                    expectedList[i]?.ToJson(formatting: Formatting.Indented) ?? "null");
             }
 
             return;
@@ -212,25 +202,54 @@ public static class DictionaryRegexAssertionExtensions
         return false;
     }
 
-    private static int? FindMatchingItemIndex(
-        object? expectedItem,
-        IReadOnlyList<object?> actualList,
-        ISet<int> usedActualIndexes)
+    private static IEnumerable<int> UnmatchedIndexes(IReadOnlyList<object?> expected, IReadOnlyList<object?> actual)
     {
-        for (var i = 0; i < actualList.Count; i++)
+        var owner = new int?[actual.Count];
+        for (var i = 0; i < expected.Count; i++)
         {
-            if (usedActualIndexes.Contains(i))
+            if (!TryAssign(i))
             {
-                continue;
-            }
-
-            if (AreValuesMatching(expectedItem, actualList[i]))
-            {
-                return i;
+                yield return i;
             }
         }
 
-        return null;
+        // Search for a free slot, allowing earlier matches to move. Only commit the chain once it succeeds.
+        bool TryAssign(int start)
+        {
+            var pending = new Queue<(int Expected, int PreviousSlot)>();
+            pending.Enqueue((start, -1));
+            var previous = new Dictionary<int, int>();
+            while (pending.TryDequeue(out var candidate))
+            {
+                for (var slot = 0; slot < actual.Count; slot++)
+                {
+                    if (previous.ContainsKey(slot) || !AreValuesMatching(expected[candidate.Expected], actual[slot]))
+                    {
+                        continue;
+                    }
+
+                    previous.Add(slot, candidate.PreviousSlot);
+                    if (owner[slot] is int displaced)
+                    {
+                        pending.Enqueue((displaced, slot));
+                        continue;
+                    }
+
+                    var free = slot;
+                    while (previous[free] >= 0)
+                    {
+                        var from = previous[free];
+                        owner[free] = owner[from];
+                        free = from;
+                    }
+
+                    owner[free] = start;
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     private static bool AreValuesMatching(object? expected, object? actual)
@@ -272,24 +291,7 @@ public static class DictionaryRegexAssertionExtensions
         if (TryGetEnumerable(expected, out var expectedList) &&
             TryGetEnumerable(actual, out var actualList))
         {
-            if (actualList.Count < expectedList.Count)
-            {
-                return false;
-            }
-
-            var usedActualIndexes = new HashSet<int>();
-            foreach (var expectedItem in expectedList)
-            {
-                var matchedIndex = FindMatchingItemIndex(expectedItem, actualList, usedActualIndexes);
-                if (matchedIndex is null)
-                {
-                    return false;
-                }
-
-                usedActualIndexes.Add(matchedIndex.Value);
-            }
-
-            return true;
+            return actualList.Count >= expectedList.Count && !UnmatchedIndexes(expectedList, actualList).Any();
         }
 
         return Equals(expected, actual);

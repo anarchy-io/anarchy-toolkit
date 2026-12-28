@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.1.0
+
+- Use `InvokeEnrichedAsync` for available multi-value headers, cookies, encoding flag, and decoded body. Use `TestEndpointPreservingPayloadAsync` when comparing native and Lambda requests that need exact payloads.
+- Existing invocation and translator entry points keep their original response shape and text request projection.
+
 ### 4.0.0
 
 - **Breaking:** depends on `Anarchy.Toolkit.Runtime.Web` 4.0.0, which replaces the request log's `Path` property with `Route`; see its release notes.

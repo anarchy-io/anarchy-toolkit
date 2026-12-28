@@ -11,15 +11,18 @@ namespace Anarchy.Toolkit.Testing.Automation.Helpers;
 /// </summary>
 public sealed class FakeParameterStore : IDisposable
 {
-    private readonly HttpListener _listener = new();
+    private const int StartAttempts = 5;
+    private readonly HttpListener _listener;
     private readonly ConcurrentQueue<string> _paths = new();
 
     /// <summary>Starts listening on a free local port.</summary>
-    public FakeParameterStore()
+    public FakeParameterStore() : this(FreePorts.Next)
     {
-        Url = $"http://localhost:{FreePorts.Next()}/";
-        _listener.Prefixes.Add(Url);
-        _listener.Start();
+    }
+
+    internal FakeParameterStore(Func<int> nextPort)
+    {
+        (_listener, Url) = Start(nextPort);
         _ = Task.Run(ServeAsync);
     }
 
@@ -31,6 +34,31 @@ public sealed class FakeParameterStore : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _listener.Close();
+
+    // HttpListener cannot bind port 0, so another port is tried when the chosen one was taken in the meantime.
+    private static (HttpListener Listener, string Url) Start(Func<int> nextPort)
+    {
+        var attemptsRemaining = StartAttempts;
+        while (true)
+        {
+            var url = $"http://localhost:{nextPort()}/";
+            var listener = new HttpListener();
+            try
+            {
+                listener.Prefixes.Add(url);
+                listener.Start();
+                return (listener, url);
+            }
+            catch (Exception exception)
+            {
+                listener.Close();
+                if (exception is not HttpListenerException || --attemptsRemaining == 0)
+                {
+                    throw;
+                }
+            }
+        }
+    }
 
     private async Task ServeAsync()
     {
