@@ -1,4 +1,5 @@
 using Anarchy.Toolkit.Core.Telemetry;
+using Anarchy.Toolkit.Core.Telemetry.Extensions.System;
 using Anarchy.Toolkit.Infrastructure.Telemetry.Serilog;
 using Anarchy.Toolkit.Infrastructure.Telemetry.Serilog.DependencyInjection.Module;
 using Anarchy.Toolkit.Infrastructure.Telemetry.Serilog.Extensions.Microsoft.Extensions.DependencyInjection;
@@ -135,6 +136,55 @@ public class SerilogTelemetryTest
         metricEvent.RenderMessage().Should().Contain("orders.processed");
         metricEvent.Properties["SourceContext"].ToString().Should().Contain(LogMetricRecorder.LoggerCategory);
         recorder.CounterTotal("orders.processed").Should().Be(2, "the decorated recorder still receives the metric");
+    }
+
+    [Fact]
+    public async Task FlushMetricsAsync_WaitsForTheDecoratedRecorderAndForwardsCancellation()
+    {
+        var recorder = new Mock<IMetricRecorder>(MockBehavior.Strict);
+        var flushable = recorder.As<IFlushableMetricRecorder>();
+        var disposable = recorder.As<IDisposable>();
+        using var capture = new TestTelemetry();
+        using var cancellation = new CancellationTokenSource();
+        var flushCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        flushable.Setup(inner => inner.FlushAsync(cancellation.Token)).Returns(flushCompleted.Task);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(recorder.Object);
+        services.AddLogging();
+        services.AddSingleton<ILoggerProvider>(capture.LoggerProvider);
+        services.AddTelemetryLogMetrics();
+
+        using (var provider = services.BuildServiceProvider())
+        {
+            var flush = provider.FlushMetricsAsync(cancellation.Token);
+
+            flush.IsCompleted.Should().BeFalse();
+            flushCompleted.SetResult();
+            await flush.WaitAsync(TestContext.Current.CancellationToken);
+        }
+
+        flushable.Verify(inner => inner.FlushAsync(cancellation.Token), Times.Once);
+        disposable.Verify(inner => inner.Dispose(), Times.Never);
+        capture.Logs.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task FlushMetricsAsync_WithANonFlushableRecorder_DoesNotRecordOrLog()
+    {
+        using var capture = new TestTelemetry();
+        var recorder = new Mock<IMetricRecorder>(MockBehavior.Strict);
+        var services = new ServiceCollection();
+        services.AddSingleton(recorder.Object);
+        services.AddLogging();
+        services.AddSingleton<ILoggerProvider>(capture.LoggerProvider);
+        services.AddTelemetryLogMetrics();
+
+        using var provider = services.BuildServiceProvider();
+        await provider.FlushMetricsAsync(TestContext.Current.CancellationToken);
+
+        recorder.VerifyNoOtherCalls();
+        capture.Logs.Should().BeEmpty();
     }
 
     [Fact]

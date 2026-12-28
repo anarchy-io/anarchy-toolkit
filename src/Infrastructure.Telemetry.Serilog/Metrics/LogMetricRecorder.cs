@@ -13,6 +13,7 @@ namespace Anarchy.Toolkit.Infrastructure.Telemetry.Serilog.Metrics;
 /// <para>Each metric is logged with the template <c>Metric {MetricType} {MetricName} = {MetricValue} {@MetricTags}</c>
 /// (event id <see cref="MetricEventId"/>), where <c>MetricType</c> is <c>counter</c>, <c>gauge</c>,
 /// <c>histogram</c> or <c>duration</c> (value in seconds); then it is forwarded to the decorated recorder.</para>
+/// <para>Flush requests are forwarded when the decorated recorder supports them.</para>
 /// <para>Opt in with <see cref="SerilogTelemetryExtensions.AddTelemetryLogMetrics"/>. The decorated recorder and the
 /// logger are not disposed here.</para>
 /// </remarks>
@@ -22,7 +23,7 @@ namespace Anarchy.Toolkit.Infrastructure.Telemetry.Serilog.Metrics;
 [SuppressMessage("Performance", "CA1848:Use the LoggerMessage delegates",
     Justification = "A single generic template; the level is configurable.")]
 public sealed class LogMetricRecorder(IMetricRecorder inner, ILogger logger, LogLevel level = LogLevel.Information)
-    : IMetricRecorder
+    : IMetricRecorder, IFlushableMetricRecorder
 {
     /// <summary>The logger category metric events are written to.</summary>
     public const string LoggerCategory = CoreTelemetry.InstrumentationName + ".Metrics";
@@ -62,6 +63,10 @@ public sealed class LogMetricRecorder(IMetricRecorder inner, ILogger logger, Log
         Write("duration", name, duration.TotalSeconds, tags);
         _inner.RecordDuration(name, duration, tags);
     }
+
+    /// <inheritdoc />
+    public Task FlushAsync(CancellationToken? cancellationToken = null) =>
+        _inner is IFlushableMetricRecorder flushable ? flushable.FlushAsync(cancellationToken) : Task.CompletedTask;
 
     private void Write(string type, string name, object value, KeyValuePair<string, object?>[] tags)
     {
