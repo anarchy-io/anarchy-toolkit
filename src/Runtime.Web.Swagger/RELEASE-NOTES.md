@@ -1,5 +1,9 @@
 ## Releases
 
+### 4.1.0
+
+- Uses the updated Runtime.Web package for process cancellation and HTTP error handling.
+
 ### 4.0.0
 
 - **Breaking:** depends on `Anarchy.Toolkit.Runtime.Web` 4.0.0, which replaces the request log's `Path` property with `Route`; see its release notes.

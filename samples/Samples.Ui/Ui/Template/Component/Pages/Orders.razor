@@ -1,5 +1,6 @@
 @page "/"
 @attribute [Authorize]
+@implements IDisposable
 
 @inject OrdersPresenter Presenter
 @inject JsonRenderPresenter JsonPresenter
@@ -9,7 +10,7 @@
 <div class="page-container">
     <div class="page-header-row">
         <h1>Orders</h1>
-        <button class="btn" @onclick="Presenter.LoadAsync" disabled="@Presenter.IsLoading">Reload</button>
+        <button class="btn" @onclick="LoadAsync" disabled="@Presenter.IsLoading">Reload</button>
     </div>
 
     <div class="form-section">
@@ -90,7 +91,7 @@
 <ConfirmationModal IsOpen="Presenter.IsConfirmationOpen"
                    Title="Cancel order"
                    ConfirmButtonLabel="Cancel order"
-                   OnConfirm="Presenter.ConfirmCancellationAsync"
+                   OnConfirm="ConfirmCancellationAsync"
                    OnClose="Presenter.CloseCancellation">
     <p>Cancel order <code>@Presenter.PendingCancellation?.Id</code> for @Presenter.PendingCancellation?.Customer.Name?</p>
 </ConfirmationModal>
@@ -99,11 +100,23 @@
                         Title="Cancel priority order"
                         Keyword="@(Presenter.PendingCancellation?.Id ?? string.Empty)"
                         ConfirmButtonLabel="Cancel order"
-                        OnConfirm="Presenter.ConfirmCancellationAsync"
+                        OnConfirm="ConfirmCancellationAsync"
                         OnClose="Presenter.CloseCancellation">
     <p>This is a priority order. Cancelling it cannot be undone.</p>
 </TypedConfirmationModal>
 
 @code {
-    protected override Task OnInitializedAsync() => Presenter.LoadAsync();
+    private readonly CancellationTokenSource _componentCancellation = new();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => Presenter.LoadAsync(_componentCancellation.Token);
+
+    private Task ConfirmCancellationAsync() => Presenter.ConfirmCancellationAsync(_componentCancellation.Token);
+
+    public void Dispose()
+    {
+        _componentCancellation.Cancel();
+        _componentCancellation.Dispose();
+    }
 }

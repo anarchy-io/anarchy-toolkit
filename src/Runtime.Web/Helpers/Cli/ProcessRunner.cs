@@ -14,15 +14,18 @@ public static class ProcessRunner
     /// </summary>
     /// <param name="fileName">The executable to run (resolved through <c>PATH</c>).</param>
     /// <param name="arguments">The arguments, passed individually without shell quoting.</param>
-    /// <param name="cancellationToken">Token to cancel waiting for the process and reading its output.</param>
+    /// <param name="cancellationToken">Token to cancel the process wait and output reads; cancellation stops the process tree.</param>
     /// <returns>The trimmed standard output.</returns>
-    /// <exception cref="ProcessStartException">The process could not be started.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">The operating system could not start the executable, e.g. it was not found or is not executable.</exception>
+    /// <exception cref="ProcessStartException">Starting returned no process.</exception>
     /// <exception cref="ProcessExitCodeException">The process exited with a non-zero exit code; includes the trimmed standard error.</exception>
     public static async Task<string> RunAsync(
         string fileName,
         IEnumerable<string> arguments,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var startInfo = new ProcessStartInfo
         {
             FileName = fileName,
@@ -43,16 +46,63 @@ public static class ProcessRunner
         var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
 
-        await process.WaitForExitAsync(cancellationToken);
-
-        var output = (await outputTask).Trim();
-        var error = (await errorTask).Trim();
-
-        if (process.ExitCode != 0)
+        try
         {
-            throw new ProcessExitCodeException(fileName, process.ExitCode, error);
-        }
+            await process.WaitForExitAsync(cancellationToken);
 
-        return output;
+            var output = (await outputTask).Trim();
+            var error = (await errorTask).Trim();
+
+            if (process.ExitCode != 0)
+            {
+                throw new ProcessExitCodeException(fileName, process.ExitCode, error);
+            }
+
+            return output;
+        }
+        catch (Exception failure)
+        {
+            try
+            {
+                await StopProcessTreeAndObserveStreamsAsync(process, outputTask, errorTask);
+            }
+            catch (Exception cleanupFailure)
+            {
+                failure.Data["ProcessRunner.CleanupException"] = cleanupFailure;
+            }
+
+            throw;
+        }
+    }
+
+    private static async Task StopProcessTreeAndObserveStreamsAsync(
+        Process process,
+        Task<string> outputTask,
+        Task<string> errorTask)
+    {
+        try
+        {
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+                // The process may exit between checking HasExited and killing it.
+            }
+
+            await process.WaitForExitAsync(CancellationToken.None);
+        }
+        finally
+        {
+            try
+            {
+                await Task.WhenAll(outputTask, errorTask);
+            }
+            catch
+            {
+                // Observe redirected-stream failures without replacing the process failure or cancellation.
+            }
+        }
     }
 }

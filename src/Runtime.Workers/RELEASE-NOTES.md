@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.3.0
+
+- Add `GetHealthHttpResponseAsync` and keep the existing alias. Override `TreatUnexpectedCancellationAsFailure` to apply a failure policy to unrelated cancellation; the default remains graceful and host shutdown remains graceful.
+
 ### 3.2.0
 
 - feat(Core): Add the process snapshot participant contract

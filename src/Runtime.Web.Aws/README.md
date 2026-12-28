@@ -11,7 +11,8 @@ dotnet add package Anarchy.Toolkit.Runtime.Web.Aws
 - Derive the Lambda handler from `AwsWebAppMultiTriggerEntryPointBase<TStartup>` (every trigger, response streaming) or `AwsWebAppEntryPointBase<TStartup>` (REST APIs only); both add the `X-Amzn-Trace-Id` middleware, register `IAmazonRequestContext` and flush buffered metrics after every invocation.
 - Override `ConfigureWebHostBuilder(IWebHostBuilder)` to customise the host before the toolkit first evaluates the environment (it is called first, before `ConfigureAppConfiguration`): call `AppEnvironments.Configure`/`Attach` or add configuration sources there. It must not use derived-class state. The entry points register `IAppHostContext` with `HostKind.Lambda`.
 - Other hosts behind AWS opt into the trace id middleware with `app.UseAmazonTraceId()`.
-- `AspNetCoreServerHelper.StripLeadingPathPrefix` removes an API Gateway stage prefix from request paths.
+- `AspNetCoreServerHelper.StripLeadingStagePrefix` removes an API Gateway stage prefix at a path-segment boundary.
+  `StripLeadingPathPrefix` still uses textual matching for callers that want it.
 
 ## When to use it
 

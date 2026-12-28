@@ -154,10 +154,10 @@ The native ASP.NET Core `ActionResult<T>` type gives you:
 public interface IUserController : IToolkitController
 {
     // Returns a payload: use ActionResult<T>
-    Task<ActionResult<UserOutput>> GetByIdAsync(string id);
+    Task<ActionResult<UserOutput>> GetByIdAsync(string id, CancellationToken cancellationToken);
 
     // No response body: use IActionResult
-    Task<IActionResult> DeleteAsync(string id);
+    Task<IActionResult> DeleteAsync(string id, CancellationToken cancellationToken);
 }
 ```
 
@@ -177,6 +177,9 @@ Unhandled exceptions are translated centrally by the toolkit's `ExceptionMiddlew
 
 ## Controller example
 
+ASP.NET Core binds the action's `CancellationToken` to the request-abort token. Pass it to the use case so work can
+stop if the request is canceled.
+
 ```csharp
 [Route(IUserController.RouteBase)]
 [Produces("application/json")]
@@ -186,9 +189,9 @@ public class UserController(IUserUseCase useCase) : ControllerBase, IUserControl
     [Route(IUserController.RouteCreate)]
     [ProducesResponseType(typeof(UserOutput), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<UserOutput>> CreateAsync([FromBody] CreateUserInput input)
+    public async Task<ActionResult<UserOutput>> CreateAsync([FromBody] CreateUserInput input, CancellationToken cancellationToken)
     {
-        var result = await useCase.CreateAsync(input.ToUseCaseParams());
+        var result = await useCase.CreateAsync(input.ToUseCaseParams(), cancellationToken);
         var output = UserOutput.FromDto(result);
 
         return CreatedAtAction(nameof(GetByIdAsync), new { userId = output.Id }, output);
@@ -198,9 +201,9 @@ public class UserController(IUserUseCase useCase) : ControllerBase, IUserControl
     [Route(IUserController.RouteGetById)]
     [ProducesResponseType(typeof(UserOutput), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<UserOutput>> GetByIdAsync(string userId)
+    public async Task<ActionResult<UserOutput>> GetByIdAsync(string userId, CancellationToken cancellationToken)
     {
-        var result = await useCase.GetByIdAsync(userId);
+        var result = await useCase.GetByIdAsync(userId, cancellationToken);
 
         return result == null
             ? NotFound()

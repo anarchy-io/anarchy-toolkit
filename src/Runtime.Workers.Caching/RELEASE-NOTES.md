@@ -1,5 +1,9 @@
 ## Releases
 
+### 1.3.0
+
+- Uses the updated worker health and cancellation contracts. The retry defaults for snapshot workers do not change.
+
 ### 1.2.0
 
 - feat(Core): Add the process snapshot participant contract

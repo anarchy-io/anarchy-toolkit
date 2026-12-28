@@ -42,7 +42,7 @@ public class ApplicationHealthApiTest
             "Health test 2", HealthCheckResult.Passed.ToDescription(),
             new DateTimeOffset(2017, 4, 7, 16, 43, 35, 334, TimeSpan.Zero), TimeSpan.FromMilliseconds(1750))));
 
-        var result = await CreateSut().GetHealthHttpResponse(TestContext.Current.CancellationToken);
+        var result = await CreateSut().GetHealthHttpResponseAsync(TestContext.Current.CancellationToken);
 
         var json = JsonNode.Parse(result.Content)!;
         json["Passed"]!.GetValue<bool>().Should().BeFalse();
@@ -76,7 +76,7 @@ public class ApplicationHealthApiTest
     {
         _reports.Add(new HealthCheckFake("Health test"));
 
-        var result = await CreateSut().GetHealthHttpResponse(TestContext.Current.CancellationToken);
+        var result = await CreateSut().GetHealthHttpResponseAsync(TestContext.Current.CancellationToken);
 
         result.StatusCode.Should().Be(HttpStatusCode.OK);
     }
@@ -84,10 +84,23 @@ public class ApplicationHealthApiTest
     [Fact]
     public async Task NoReportsReturnsStatusCodeOk()
     {
-        var result = await CreateSut().GetHealthHttpResponse(TestContext.Current.CancellationToken);
+        var result = await CreateSut().GetHealthHttpResponseAsync(TestContext.Current.CancellationToken);
 
         result.StatusCode.Should().Be(HttpStatusCode.OK);
         result.Content.Should().Contain("\"Tests\":[]");
+    }
+
+    [Fact]
+    public async Task GetHealthHttpResponse_ForwardsToAsyncMethod()
+    {
+        var sut = CreateSut();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var asyncResponse = await sut.GetHealthHttpResponseAsync(cancellationToken);
+
+        var legacyResponse = await sut.GetHealthHttpResponse(cancellationToken);
+
+        Assert.Equal(asyncResponse.StatusCode, legacyResponse.StatusCode);
+        legacyResponse.Content.Should().Contain("\"Tests\":[]");
     }
 
     [Fact]
@@ -96,7 +109,7 @@ public class ApplicationHealthApiTest
         _reports.Add(new HealthCheckFake("Health test"));
         _reports.Add(new HealthCheckFake("Health test", HealthCheckResult.Failed));
 
-        var result = await CreateSut().GetHealthHttpResponse(TestContext.Current.CancellationToken);
+        var result = await CreateSut().GetHealthHttpResponseAsync(TestContext.Current.CancellationToken);
 
         result.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
     }

@@ -1,5 +1,11 @@
 ## Releases
 
+### 4.1.0
+
+- Stop the process tree on command cancellation where it can still be identified, observe redirected output, and retain the primary failure. Apply the architecture fallback to actual Unix process-start failures.
+- Preserve the original exception after HTTP response start or request abort instead of attempting a replacement response.
+- Uses the updated Core persistence contracts.
+
 ### 4.0.0
 
 - **Breaking:** the request log's `Path` property is replaced by `Route`, the matched route pattern, and requests that throw now count in the duration metric. Update the log queries, alerts and dashboards that rely on them.
