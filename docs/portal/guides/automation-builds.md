@@ -118,9 +118,15 @@ Neither the toolkit build nor a converted build carries over old deployment targ
 
 Run `make anarchy_help` for the full list of targets and parameters, or `make anarchy TARGET="--plan"` for the execution plan.
 
+Named Make wrappers select their own build targets. Options defined in a Makefile can use Make variable references;
+values supplied on the command line or through the environment are forwarded literally. Options documented as lists,
+including `TARGET` for `make anarchy`, use shell-style quoting to group arguments without running shell substitutions.
+
 The distributed `scripts/build.anarchy.sh` launcher, and its PowerShell counterpart `scripts/build.anarchy.ps1` for Windows, reload the environment by default (the PowerShell one refreshes `PATH` from the machine and user settings). Set
 `ANARCHY_RELOAD_ENV=false` to skip that step, or set `ANARCHY_LOG_LEVEL` to change the engine log level. The engine's
-`FALLOUT_LOG_LEVEL` variable is a fallback when `ANARCHY_LOG_LEVEL` is unset or empty.
+`FALLOUT_LOG_LEVEL` variable is a fallback when `ANARCHY_LOG_LEVEL` is unset or empty. The Bash launcher skips a
+missing profile without creating it. If a profile requires syntax the Bash launcher cannot source, use
+`ANARCHY_RELOAD_ENV=false` to use the environment already available to Make.
 
 ### Without Make (including Windows)
 
@@ -183,7 +189,7 @@ this way, without Make or Bash:
 ```yaml
 - name: Windows checks
   shell: pwsh
-  run: ./scripts/build.anarchy.ps1 CheckLayering Lint TestUnit
+  run: ./src/Automation/Boilerplate/scripts/build.anarchy.ps1 Lint TestUnit
 ```
 
 ### Container registry login
@@ -229,11 +235,11 @@ make release_bump RELEASE_PLAN='Automation=major,Testing.Runtime.Web=minor' RELE
 
 Each package receives the highest severity of the roots that reach it, calculated from its baseline version, not its current version. Already sufficient increases are preserved. An insufficient existing increase, a decrease, or inconsistent propagation stops the entire plan before it writes. The graph is the current project's references; all selected projects must have explicit stable versions. A project absent from the baseline stops the plan unless explicitly exempted. Publication status cannot be determined from Git: verify which affected packages are still at their initial, never-published version and list them with `RELEASE_EXEMPT='NewPackage,OtherPackage'` (an empty value means none). Exemptions must name affected projects with unchanged baseline versions, or new projects, and leave their versions unchanged; severity still propagates through them. Pass the same `RELEASE_EXEMPT` to `make validate_release` (`--ReleaseExempt` for `ValidateLocalRelease`): exempt projects then need no dependent bump, and an exemption naming an unknown project or one whose version differs from the baseline fails. Do not exempt a published package. Review all project files and any pre-existing increases before committing. `RELEASE_PLAN` cannot be combined with `RELEASE_PROJECT` or `RELEASE_BUMP`; `RELEASE_BASE` can also come from the saved `release.base` preference. Without a plan, the single-project command above keeps its original current-version increment behavior.
 
-`make anarchy TARGET="ValidateLocalRelease --release-base origin/main"` compares current project versions with a Git commit or ref. For every existing package whose version increased, all existing transitive dependents must have at least the same severity bump (major > minor > patch); decreases fail. New projects have no baseline and are excluded from this comparison. This separate validator does not accept plan exemptions: an unchanged exempt project that exists at the baseline can therefore still fail validation and needs maintainer review. The PR workflow compares against the PR base commit with full Git history. This checks propagation of version changes, **not** whether source changes themselves require a version bump.
+`make validate_release RELEASE_BASE=origin/main` compares current project versions with a Git commit or ref. For every existing package whose version increased, all existing transitive dependents must have at least the same severity bump (major > minor > patch); decreases fail. New projects have no baseline and are excluded from this comparison. Pass the same `RELEASE_EXEMPT` used to plan bumps. The PR workflow compares against the PR base commit. This checks propagation of version changes, **not** whether source changes themselves require a version bump.
 
-#### Automatic releases
+#### Prepare releases before merging
 
-Pushes to `main` run change detection, bump affected packages, add missing release notes, run checks, commit the versions and notes, and publish in the same workflow. The default bump is patch. Source-project changes propagate to all transitive package dependents, once each. Shared build settings affect all packages. Changes in tests, samples and build tooling do not normally cause a release; `Automation` is an exception for the root dotfiles it embeds (its Makefile and scripts live in its own `Boilerplate/` folder), and its dependents (`Automation.Build`, `Tool`) follow. Central package version changes use restored dependency graphs, including transitive packages. Removal of a central pin, conditional entries, and changes to other central settings conservatively affect all packages because the previous restore graph is not available. Missing or invalid restored assets fail rather than silently missing consumers.
+Commit version bumps and release notes on the pull request branch before merging. If you already know the affected packages and bump severities, use the release plan above. For a change-based comparison, `release_bump_changed` defaults to patch bumps. Source-project changes propagate to all transitive package dependents, once each. Shared build settings affect all packages. Changes in tests, samples and build tooling do not normally cause a release; `Automation` is an exception for the root dotfiles it embeds, and its dependents follow. Central package version changes use restored dependency graphs, including transitive packages. Removal of a central pin, conditional entries, and changes to other central settings conservatively affect all packages because the previous restore graph is not available. Missing or invalid restored assets fail rather than silently missing consumers.
 
 For a local comparison, check out the head commit with clean source/build settings and run:
 
@@ -246,9 +252,7 @@ The head defaults to `HEAD` and must match the checkout; arbitrary commit pairs 
 
 After bumping, run `make release_notes RELEASE_BASE=origin/main RELEASE_HEAD=HEAD` to fill missing `### <version>` entries in affected packages' `RELEASE-NOTES.md` files under `## Releases`. The baseline must be an ancestor of the checked-out head. The target uses commit subjects from that range, matched to affected projects and their transitive dependents using the current project graph. Merge commits are compared with their first parent; their subjects and those of commits on the merged branch may both appear. Existing entries are never overwritten, and missing release-notes files or Releases sections are created. Review generated notes before committing. A package with no attributable nonempty commit subject fails the target rather than generating an empty entry.
 
-The workflow checks out the latest `main` and uses the latest automation release commit as its checkpoint, falling back to the push's previous commit on the first run. It records a checkpoint for each comparison, even an empty commit when nothing needs a bump. This lets a later run pick up changes when GitHub replaces a pending concurrency run and prevents a manual bump from covering subsequent changes. A competing push can cause the version-commit push to fail; the newer push's run processes the updated `main`. Force-pushes, a missing baseline, or branch protection that prevents the bot from pushing require manual intervention. Configure GitHub Actions with contents-write access, allow the bot to push through branch protection, and configure NuGet trusted publishing and `NUGET_USER`.
-
-If publishing fails after the version commit, use **Run workflow** without a baseline to retry publishing the current versions; duplicates are skipped. To explicitly generate bumps with a different severity, use **Run workflow** with `release_base` and `release_bump`. Every publish attempts all packages in dependency order, so missing versions can be recovered; a partial NuGet publication cannot be rolled back. Do not retry an old run with a manually selected baseline unless another bump is intended.
+The GitHub workflow publishes versions already committed to `main`, in dependency order, and skips versions already on NuGet. See [GitHub package publishing](github-package-publishing.md) for permissions, trusted publishing setup, and manual retries.
 
 ### Source and test roots
 
@@ -372,7 +376,10 @@ appended to the component list. See [Presets](automation-preferences.md#presets)
 
 ## Generating CLI tool wrappers
 
-The wrappers under `Infrastructure/Service/Tool/<Tool>/*.Generated.cs` (`aws`, `sam`, `dotnet lambda`, `pipenv`) are generated from `specification/*.json`, one type per file under a folder per tool, and treated as generated code (see the project's `.editorconfig`). After changing a specification, run:
+When `src/Automation.Build/specification/` contains tool specifications, the `GenerateTools` target writes wrappers to
+`src/Automation.Build/Infrastructure/Service/Tool/<Tool>/*.Generated.cs`, one type per file. The target generates and
+validates the replacement before moving the prior output. Keep hand-written sources outside that generated directory.
+After changing a specification, run:
 
 ```bash
 make anarchy TARGET=GenerateTools

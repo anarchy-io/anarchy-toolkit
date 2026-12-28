@@ -1,6 +1,7 @@
 using Anarchy.Toolkit.Core.Extensions.System;
 using Anarchy.Toolkit.Core.Health.Checks;
 using AwesomeAssertions;
+using System.Diagnostics;
 
 namespace Anarchy.Toolkit.Tests.Unit.Core.Health.Checks;
 
@@ -27,10 +28,13 @@ public class HealthCheckBaseTest
     public async Task RunAsyncReturnsTheCheckDuration()
     {
         var sut = new TestReport { Delay = TimeSpan.FromMilliseconds(500) };
+        var timer = Stopwatch.StartNew();
 
         var result = await sut.RunAsync(TestContext.Current.CancellationToken);
 
-        result.Duration.Should().BeCloseTo(TimeSpan.FromMilliseconds(500), precision: TimeSpan.FromMilliseconds(150));
+        var totalDuration = timer.Elapsed;
+        result.Duration.Should().BeGreaterThanOrEqualTo(sut.Elapsed);
+        result.Duration.Should().BeLessThanOrEqualTo(totalDuration);
     }
 
     [Fact]
@@ -69,6 +73,7 @@ public class HealthCheckBaseTest
     private class TestReport : HealthCheckBase
     {
         public TimeSpan Delay { get; init; } = TimeSpan.Zero;
+        public TimeSpan Elapsed { get; private set; }
         public Exception? ExceptionToThrow { get; init; }
 
         protected override string Name => "Health test";
@@ -80,7 +85,9 @@ public class HealthCheckBaseTest
                 throw ExceptionToThrow;
             }
 
+            var timer = Stopwatch.StartNew();
             await Task.Delay(Delay, cancellationToken);
+            Elapsed = timer.Elapsed;
         }
     }
 }

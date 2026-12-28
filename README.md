@@ -56,7 +56,7 @@ Run `make help` for the full, self-documenting list of targets.
 | `make lint` | Runs `dotnet format --verify-no-changes`. |
 | `make lint_fix` | Runs `dotnet format`; `AUTO_STAGE=true` stages eligible fixes again. |
 | `make test` | Runs every test project (unit, integration and end-to-end). |
-| `make test_unit` | Runs unit tests only; `COMPILE=true` rebuilds first. |
+| `make test_unit` | Builds and runs the unit tests; `COMPILE=true` runs a separate compile first. |
 | `make check_layering` | Verifies that dependencies only point down the layers. |
 | `make dependency_map` | Regenerates [`docs/portal/dependency-map.html`](docs/portal/dependency-map.html); commit it when project references change. |
 | `make config_show` / `make config_set KEY=… VALUE=…` | Inspect or explicitly edit optional `.anarchy-toolkit.json` automation overrides; `config_unset` clears one and `config_configure` opens the wizard. |
@@ -104,7 +104,9 @@ Replacing an existing hook requires `--force`.
 | `make pack` | Packs every package into a fresh `artifacts/packages/<run-id>/` directory. |
 | `make publish SOURCE=… [API_KEY=…]` | Packs and pushes to a NuGet feed. |
 
-Every project carries its own `<Version>`. A `ProjectReference` between toolkit projects becomes a NuGet `<dependency>` when packed, so the in-repository development loop and the published dependency metadata both work without switching to `PackageReference`s. Pushes to `main` detect changes, bump the affected packages and publish them; see [CONTRIBUTING.md](.github/CONTRIBUTING.md#publishing-packages-maintainers) and the [Anarchy Automation Builds guide](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html#automatic-releases).
+Every project carries its own `<Version>`. A `ProjectReference` between toolkit projects becomes a NuGet `<dependency>` when packed, so the in-repository development loop and the published dependency metadata both work without switching to `PackageReference`s. Prepare version bumps and release notes manually in a reviewed pull request. After merging, pushes to `main` trigger OIDC publishing of new committed versions; manual dispatch retries publishing versions already committed to `main`. See [CONTRIBUTING.md](.github/CONTRIBUTING.md#publishing-packages-maintainers) and the [Anarchy Automation Builds guide](docs/portal/guides/automation-builds.md#prepare-releases-before-merging).
+
+Automatic version bumps on `main` remain a future feature, on hold due to a GitHub RuleSet limitation.
 
 ### Upgrading dependencies
 

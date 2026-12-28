@@ -13,6 +13,7 @@ on:
       - 'global.json'
       - 'nuget.config'
       - 'build/**'
+      - 'Makefile'
       - 'scripts/make/targets/monorepo.mk'
       - 'src/**/*.cs'
       - 'src/**/*.csproj'
