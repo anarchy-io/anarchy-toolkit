@@ -39,7 +39,7 @@ The toolkit is [domain-free](../decisions/README.md#values): it never knows your
 ## The life of a request
 
 1. **Entry point.** `Program` calls the toolkit's web host builder with your `Startup` (an `IWebAppStartup`).
-2. **Composition.** `Startup` applies modules with `services.UseModule(...)`: `ModuleLibConfiguration` for settings, telemetry and secrets (in memory locally; a remote store such as AWS KMS is opt-in), then the infrastructure modules (`ModulePostgres`, `ModuleSnsMessageBroker`, ...) and your own. Settings are validated before the host starts.
+2. **Composition.** `Startup` applies modules with `services.UseModule(...)`: `ModuleLibBootstrap` for settings, telemetry and secrets (in memory locally; a remote store such as AWS KMS is opt-in), then the infrastructure modules (`ModulePostgres`, `ModuleSnsMessageBroker`, ...) and your own. Settings are validated before the host starts.
 3. **Pipeline.** The toolkit's middlewares add the correlation id, request logging and exception mapping; your controllers or endpoints run after them.
 4. **Your code.** A controller maps the input DTO, calls a Core service, which uses a repository contract implemented by an Infrastructure adapter built on a toolkit base (unit of work, retry policy, health report).
 5. **Telemetry.** Every layer logs and measures through the same `AppTelemetry`, written to the standard Microsoft logging and .NET metrics pipelines: the providers and exporters you registered decide where it all goes, and the correlation ID travels with the request.

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Hosting;
 namespace Anarchy.Toolkit.Bootstrap.Extensions.Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-/// The registrations that <c>ModuleLibConfiguration</c> and <c>ModuleTelemetry</c> make on their own, as building
+/// The registrations that <c>ModuleLibBootstrap</c> and <c>ModuleTelemetry</c> make on their own, as building
 /// blocks for applications composing their startup without those modules.
 /// </summary>
 public static class BootstrapServiceCollectionExtensions

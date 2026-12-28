@@ -20,7 +20,7 @@ replace the ones you need to.
 | *your registrations* | Registered here, they win over the defaults below |
 | `DiFactory.AddDefaults(services)` | With `TryAdd`: `CorrelationIdOptions`, `IHttpContextAccessor`, `ICachedSecretManagementService`, `TimeProvider.System`; once: `MetricsFlushOnShutdownService` |
 
-`ModuleLibConfiguration` applies the settings module, `ModuleTelemetry` and the secret management module; its two own
+`ModuleLibBootstrap` applies the settings module, `ModuleTelemetry` and the secret management module; its two own
 registrations are blocks too: `AddLocalSecretManagementFallback(environment)` (the in-memory secret service in local
 environments) and `AddApplicationContext()` (from `ModuleTelemetry`).
 

@@ -79,7 +79,7 @@ properties, and a `ModuleAppSettings : ModuleAppSettingsBase<AppSettings>`. It b
 on start (`ValidateDataAnnotations`, `ValidateOnStart`), and registers `AppSettings`, `IOptions<AppSettings>` and
 `IAppSettings`; override `RegisterAdditionalTypesForSettings` to expose capability interfaces (`IAwsAppSettings`,
 `IPostgresAppSettings`, ...). `ValidateDataAnnotations` does not recurse into nested settings objects: validate them
-from `AppSettings` (implement `IValidatableObject` and run `Validator.TryValidateObject` on each). `ModuleLibConfiguration<ModuleAppSettings, AppSettings>` registers the settings module, telemetry
+from `AppSettings` (implement `IValidatableObject` and run `Validator.TryValidateObject` on each). `ModuleLibBootstrap<ModuleAppSettings, AppSettings>` registers the settings module, telemetry
 and secrets in one go; hosts build the container with `DiFactory<ModuleAppSettings, AppSettings>`.
 
 ## Health reports
@@ -112,7 +112,7 @@ heartbeat metric (`heartbeat_worker.run_iteration_async.heartbeat`); Lambda jobs
 Everything logs and measures through `AppTelemetry` (`Anarchy.Toolkit.Core.Telemetry`), which sits on the standard
 Microsoft `ILogger` and .NET metrics. The application's providers and exporters decide where telemetry goes.
 
-**Register.** `ModuleLibConfiguration` registers it through `ModuleTelemetry`; elsewhere call `services.AddCoreTelemetry()`.
+**Register.** `ModuleLibBootstrap` registers it through `ModuleTelemetry`; elsewhere call `services.AddCoreTelemetry()`.
 It uses `TryAdd`: what the application registered first is kept, anything registered later wins, and the toolkit never
 disposes instances it was given. To register the application's logging and metrics once, derive a module:
 
@@ -127,7 +127,7 @@ public sealed class AcmeTelemetryModule : ModuleTelemetryBase
             .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation().AddOtlpExporter());
     }
 }
-// new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(new ModuleTelemetry(new AcmeTelemetryModule()))
+// new ModuleLibBootstrap<ModuleAppSettings, AppSettings>(new ModuleTelemetry(new AcmeTelemetryModule()))
 ```
 
 **Backends.** OTLP is the preferred path: the exporter reads `OTEL_EXPORTER_OTLP_ENDPOINT`, `_HEADERS`, `_PROTOCOL` and

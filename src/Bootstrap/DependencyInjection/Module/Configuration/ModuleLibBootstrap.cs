@@ -32,11 +32,11 @@ namespace Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration;
 /// <typeparam name="TAppSettings">The consumer's concrete application settings type.</typeparam>
 /// <example>
 /// <code language="csharp">
-/// services.UseModule(new ModuleLibConfiguration&lt;ModuleAppSettings, AppSettings&gt;(), configuration, environment);
+/// services.UseModule(new ModuleLibBootstrap&lt;ModuleAppSettings, AppSettings&gt;(), configuration, environment);
 ///
 /// // Remote environments decrypt secrets with AWS KMS (Anarchy.Toolkit.Bootstrap.Aws):
 /// services.UseModule(
-///     new ModuleLibConfiguration&lt;ModuleAppSettings, AppSettings&gt;()
+///     new ModuleLibBootstrap&lt;ModuleAppSettings, AppSettings&gt;()
 ///         .WithSecretManagement(new ModuleAwsSecretManagement()),
 ///     configuration, environment);
 /// </code>

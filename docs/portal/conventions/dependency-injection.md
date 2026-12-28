@@ -43,11 +43,11 @@ Toolkit modules and `Add*` extensions register their services with `TryAdd` (`Tr
 
 ```csharp
 services.AddSingleton<IHealthResponseWriter, AcmeHealthResponseWriter>(); // before: the toolkit default is skipped
-services.UseModule(new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(), configuration, environment);
+services.UseModule(new ModuleLibBootstrap<ModuleAppSettings, AppSettings>(), configuration, environment);
 services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FakeTimeProvider())); // after: replaces explicitly
 ```
 
-The startup bases help with the order. `WebAppStartupBase` and `JobStartupBase` apply the settings module first, then call your `ConfigureWebCustomServices` / `ConfigureJobCustomServices` hook, and only then add the runtime defaults (`CorrelationIdOptions`, `IHttpContextAccessor`, `ICachedSecretManagementService`, `TimeProvider.System`) with `TryAdd`, so whatever the hook registers wins. The settings module is applied once, even when `ModuleLibConfiguration` applies it again from the hook, so list-valued settings are not bound twice.
+The startup bases help with the order. `WebAppStartupBase` and `JobStartupBase` apply the settings module first, then call your `ConfigureWebCustomServices` / `ConfigureJobCustomServices` hook, and only then add the runtime defaults (`CorrelationIdOptions`, `IHttpContextAccessor`, `ICachedSecretManagementService`, `TimeProvider.System`) with `TryAdd`, so whatever the hook registers wins. The settings module is applied once, even when `ModuleLibBootstrap` applies it again from the hook, so list-valued settings are not bound twice.
 
 The exceptions to "first registration wins":
 
@@ -71,4 +71,4 @@ AWS clients are services like any other: `IAmazonSQS` and `IAmazonSimpleNotifica
 | Keep [`IOptions<T>`](https://learn.microsoft.com/dotnet/api/microsoft.extensions.options.ioptions-1) | Keep it. `ModuleAppSettingsBase` is optional; you can pass `c => c.GetSection("X").Get<T>()!` to toolkit modules from any settings model. |
 | Use another container ([Autofac](https://autofac.org/), ...) | Modules only touch `IServiceCollection`, which other containers populate from. |
 
-**What you lose by opting out:** start-up validation of all settings in one place, and the one-line wiring of `ModuleLibConfiguration` (settings and telemetry together, plus secrets when you opt in with `WithSecretManagement(...)`, e.g. `new ModuleAwsSecretManagement()` from `Bootstrap.Aws`).
+**What you lose by opting out:** start-up validation of all settings in one place, and the one-line wiring of `ModuleLibBootstrap` (settings and telemetry together, plus secrets when you opt in with `WithSecretManagement(...)`, e.g. `new ModuleAwsSecretManagement()` from `Bootstrap.Aws`).

@@ -26,7 +26,7 @@ Once two solutions need it, move it to a shared internal package (`Acme.Toolkit.
 | Health contract (paths, body, status codes) | `HealthEndpointOptions` and your own `IHealthResponseWriter`, registered before the toolkit's default | [Core.Health](https://anarchy-io.github.io/anarchy-toolkit/packages/Core.Health/) |
 | Environment names | `AppEnvironments.Configure` / `Attach` in the entry point's host-builder hook | [Environments](#environments) |
 | Any toolkit service | Register yours before the toolkit module, or `Replace` after it | [Dependency Injection](https://anarchy-io.github.io/anarchy-toolkit/conventions/dependency-injection.html#overriding-a-toolkit-registration) |
-| Configuration sources and secrets | `ConfigureAppConfiguration` hooks on the hosts; a remote secret store through `ModuleLibConfiguration.WithSecretManagement(...)` (secrets stay in memory locally). On AWS, the opt-in `Bootstrap.Aws` package adds SSM Parameter Store (`AddAwsSystemsManagerParameterStore`), Secrets Manager (`GetAwsSecretValue`) and KMS (`ModuleAwsSecretManagement`) | [Runtime](https://anarchy-io.github.io/anarchy-toolkit/packages/Runtime/), [Bootstrap.Aws](https://anarchy-io.github.io/anarchy-toolkit/packages/Bootstrap.Aws/) |
+| Configuration sources and secrets | `ConfigureAppConfiguration` hooks on the hosts; a remote secret store through `ModuleLibBootstrap.WithSecretManagement(...)` (secrets stay in memory locally). On AWS, the opt-in `Bootstrap.Aws` package adds SSM Parameter Store (`AddAwsSystemsManagerParameterStore`), Secrets Manager (`GetAwsSecretValue`) and KMS (`ModuleAwsSecretManagement`) | [Runtime](https://anarchy-io.github.io/anarchy-toolkit/packages/Runtime/), [Bootstrap.Aws](https://anarchy-io.github.io/anarchy-toolkit/packages/Bootstrap.Aws/) |
 | Outbound auth (token handlers) | A [`DelegatingHandler`](https://learn.microsoft.com/dotnet/api/system.net.http.delegatinghandler) registered in your own module; for Microsoft Entra ID with certificate credentials, the opt-in `MsalCertificateHttpClientConfiguration<TClient>` | [Infrastructure.Http](https://anarchy-io.github.io/anarchy-toolkit/packages/Infrastructure.Http/), [Infrastructure.Http.Msal](https://anarchy-io.github.io/anarchy-toolkit/packages/Infrastructure.Http.Msal/) |
 | Inbound auth in tests | Mock-server expectations for your identity provider and an unsigned-token handler in test settings | [Mock Server](https://anarchy-io.github.io/anarchy-toolkit/guides/mock-server.html#sharing-mocks-across-solutions) |
 | Private NuGet feeds | `nuget.config` with package source mapping; login scripts as extra make targets | [Anarchy automation builds](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html) |
@@ -91,14 +91,14 @@ public sealed class ModuleAcmeConfiguration : IDependencyInjectionModule
 {
     public IServiceCollection RegisterServices(IServiceCollection services, IConfiguration configuration, IHostEnvironment environment) =>
         services.UseModule(
-            new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(
+            new ModuleLibBootstrap<ModuleAppSettings, AppSettings>(
                 new ModuleTelemetry(new AcmeTelemetryModule(), _ => new CorrelationIdOptions { CorrelationIdHeaderName = "X-Request-Id" })),
             configuration,
             environment);
 }
 ```
 
-On AWS, chain `.WithSecretManagement(new ModuleAwsSecretManagement())` onto `ModuleLibConfiguration` to decrypt secrets with KMS in remote environments.
+On AWS, chain `.WithSecretManagement(new ModuleAwsSecretManagement())` onto `ModuleLibBootstrap` to decrypt secrets with KMS in remote environments.
 
 The destination (endpoint, API key, temporality) is the exporter's configuration, usually the `OTEL_EXPORTER_OTLP_*` environment variables, so the same module serves every environment. Keep keys in the host's secret store.
 

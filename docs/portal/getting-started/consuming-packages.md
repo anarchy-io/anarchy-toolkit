@@ -46,7 +46,7 @@ Modules never assume a configuration section or settings type: options always co
 | Messaging over SNS/SQS | [`Infrastructure.Messaging.Aws`](../packages/Infrastructure.Messaging.Aws/README.md) |
 | A new solution from scratch | The [`anarchy-toolkit` tool](../packages/Automation.Build.Cli/README.md) and [`Automation.Build`](../packages/Automation.Build/README.md) |
 
-Every host registers [`Bootstrap`](../packages/Bootstrap/README.md)'s `ModuleLibConfiguration`, which brings settings binding and the [telemetry](../guides/observability.md) registration (`AppTelemetry`, correlation IDs) in one module. Secrets are opt-in: `.WithSecretManagement(new ModuleAwsSecretManagement())` from [`Bootstrap.Aws`](../packages/Bootstrap.Aws/README.md) adds AWS KMS secrets. Not sure which packages you need? See [Which package do I need?](../packages/README.md#which-package-do-i-need).
+Every host registers [`Bootstrap`](../packages/Bootstrap/README.md)'s `ModuleLibBootstrap`, which brings settings binding and the [telemetry](../guides/observability.md) registration (`AppTelemetry`, correlation IDs) in one module. Secrets are opt-in: `.WithSecretManagement(new ModuleAwsSecretManagement())` from [`Bootstrap.Aws`](../packages/Bootstrap.Aws/README.md) adds AWS KMS secrets. Not sure which packages you need? See [Which package do I need?](../packages/README.md#which-package-do-i-need).
 
 ## Plugging in your organization's conventions
 
