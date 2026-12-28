@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.4.0
+
+- Report each completed chunk once and keep send counts independent of callback failures. `PublishAsync` keeps the caller token and broker wrapper exceptions; a callback-only failure reports zero failed messages.
+- Use `PublishWithDistinctCallbackErrorsAsync` for an uncancelled completion token and a separate callback-only exception, or `PublishWithCancellationAsync` to propagate caller cancellation from a single send.
+
 ### 4.3.0
 
 - chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies

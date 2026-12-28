@@ -28,6 +28,10 @@ services.UseModule(
 
 `ModuleAwsSecretsManager` registers AWS Secrets Manager as the `ISecretManagementService` (`SecretsManagerSecretService`: the value passed to `DecryptStringAsync` is the secret name or ARN, cached per instance), next to the KMS-based `ModuleAwsSecretManagement`. Both add their services and AWS clients (`IAmazonSecretsManager`, `IAmazonKeyManagementService`, created from the default AWS credential and region chain) with `TryAdd`: register a client of your own (with a region or a service URL) or another `ISecretManagementService` before the module and it is kept. `ModuleAwsSecretManagement` uses the in-memory secret service in local environments.
 
+On the concrete `SecretsManagerSecretService`, use `DecryptStringWithCancellationAsync` to propagate caller
+cancellation as `OperationCanceledException`. `DecryptStringAsync` still wraps it in `SecretRetrievalException`.
+Both methods use the same cache.
+
 Register explicit SSM paths in precedence order (later paths override earlier ones):
 
 ```csharp
