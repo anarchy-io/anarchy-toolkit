@@ -1,5 +1,9 @@
 ## Releases
 
+### 1.2.0
+
+- Uses the updated Core.Events parsing and opt-in cancellation APIs.
+
 ### 1.1.0
 
 - feat(Core): Add the process snapshot participant contract

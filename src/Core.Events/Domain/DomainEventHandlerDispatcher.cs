@@ -2,6 +2,7 @@ using Anarchy.Toolkit.Core.Entity;
 using Anarchy.Toolkit.Core.Events.Domain.Exceptions;
 using Anarchy.Toolkit.Core.Events.Envelopes;
 using System.Collections.Immutable;
+using System.Runtime.ExceptionServices;
 
 namespace Anarchy.Toolkit.Core.Events.Domain;
 
@@ -65,5 +66,33 @@ public class DomainEventHandlerDispatcher<T>(ImmutableList<IDomainEventHandler<T
         }
 
         return entityState ?? throw new EmptyStateAfterHandlerDispatchException();
+    }
+
+    /// <summary>
+    /// Calls the virtual <see cref="ProcessAsync"/> and propagates caller cancellation from handler failures.
+    /// </summary>
+    /// <remarks>
+    /// Overrides of <see cref="ProcessAsync"/> still run. Only an <see cref="EventHandlerExecutionException"/>
+    /// with an immediate <see cref="OperationCanceledException"/> inner exception is unwrapped, and only while
+    /// the caller's token is canceled. Other results and exceptions pass through unchanged.
+    /// </remarks>
+    /// <param name="domainEvent">The event to dispatch.</param>
+    /// <param name="entityState">The current state, or <see langword="null"/> when none exists yet.</param>
+    /// <param name="cancellationToken">Optional cancellation token forwarded to the handlers.</param>
+    /// <returns>The state returned by <see cref="ProcessAsync"/>.</returns>
+    /// <exception cref="OperationCanceledException">A handler signals cancellation while the caller's token is canceled.</exception>
+    public async Task<T> ProcessWithCallerCancellationAsync(DomainEventEnvelope domainEvent, T? entityState,
+        CancellationToken? cancellationToken = null)
+    {
+        try
+        {
+            return await ProcessAsync(domainEvent, entityState, cancellationToken);
+        }
+        catch (EventHandlerExecutionException ex) when (cancellationToken?.IsCancellationRequested == true
+            && ex.InnerException is OperationCanceledException cancellation)
+        {
+            ExceptionDispatchInfo.Throw(cancellation);
+            throw;
+        }
     }
 }

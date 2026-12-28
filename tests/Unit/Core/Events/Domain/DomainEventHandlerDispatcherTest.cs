@@ -92,6 +92,60 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
     }
 
     [Fact]
+    public async Task ProcessAsync_WhenHandlerThrowsForCallerCancellation_WrapsHandlerFailure()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        var cancellationException = new OperationCanceledException(cancellation.Token);
+        _mockEventHandlerCanHandle.Setup(x =>
+                x.HandleAsync(It.IsAny<DomainEventEnvelope>(), It.IsAny<DummyStateEntity?>(), It.IsAny<CancellationToken?>()))
+            .ThrowsAsync(cancellationException);
+
+        var act = () => _sut.ProcessAsync(
+            DummyDomainEventEnvelopeFixture.CreateForReadyOrder(), _fixtureGenericDomainModel, cancellation.Token);
+
+        var exception = (await act.Should().ThrowAsync<EventHandlerExecutionException>()).Which;
+        exception.InnerException.Should().BeSameAs(cancellationException);
+    }
+
+    [Fact]
+    public async Task ProcessWithCallerCancellationAsync_WhenCallerCancels_InvokesOverrideAndPropagatesCancellation()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        var failure = new OperationCanceledException(cancellation.Token);
+        _mockEventHandlerCanHandle.Setup(x =>
+                x.HandleAsync(It.IsAny<DomainEventEnvelope>(), _fixtureGenericDomainModel, cancellation.Token))
+            .ThrowsAsync(failure);
+        var dispatcher = new TrackingDispatcher(_mockEventHandlerCanHandle.Object);
+
+        var act = () => dispatcher.ProcessWithCallerCancellationAsync(
+            DummyDomainEventEnvelopeFixture.CreateForReadyOrder(), _fixtureGenericDomainModel, cancellation.Token);
+
+        (await act.Should().ThrowAsync<OperationCanceledException>()).Which.Should().BeSameAs(failure);
+        dispatcher.Calls.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProcessAsync_WhenHandlerThrowsUnrelatedCancellation_WrapsHandlerFailure(bool optIn)
+    {
+        var unrelatedCancellation = new OperationCanceledException("handler canceled independently");
+        _mockEventHandlerCanHandle.Setup(x =>
+                x.HandleAsync(It.IsAny<DomainEventEnvelope>(), It.IsAny<DummyStateEntity?>(), It.IsAny<CancellationToken?>()))
+            .ThrowsAsync(unrelatedCancellation);
+
+        var envelope = DummyDomainEventEnvelopeFixture.CreateForReadyOrder();
+        var act = () => optIn
+            ? _sut.ProcessWithCallerCancellationAsync(envelope, _fixtureGenericDomainModel, TestContext.Current.CancellationToken)
+            : _sut.ProcessAsync(envelope, _fixtureGenericDomainModel, TestContext.Current.CancellationToken);
+
+        var exception = (await act.Should().ThrowAsync<EventHandlerExecutionException>()).Which;
+        exception.InnerException.Should().BeSameAs(unrelatedCancellation);
+    }
+
+    [Fact]
     public async Task ProcessAsync_WhenAllHandlersWork_ShouldFinish()
     {
         // Act
@@ -192,5 +246,18 @@ public class DomainEventHandlerDispatcherTest : TestCaseBase
 
         // Act & Assert
         await act.Should().ThrowAsync<EmptyStateAfterHandlerDispatchException>();
+    }
+
+    private sealed class TrackingDispatcher(IDomainEventHandler<DummyStateEntity> handler)
+        : DomainEventHandlerDispatcher<DummyStateEntity>(ImmutableList.Create(handler))
+    {
+        public int Calls { get; private set; }
+
+        public override Task<DummyStateEntity> ProcessAsync(DomainEventEnvelope domainEvent, DummyStateEntity? entityState,
+            CancellationToken? cancellationToken = null)
+        {
+            Calls++;
+            return base.ProcessAsync(domainEvent, entityState, cancellationToken);
+        }
     }
 }

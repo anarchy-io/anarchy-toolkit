@@ -1,5 +1,9 @@
 ## Releases
 
+### 3.3.0
+
+- `AsyncLocalFlowContext.RunWithCancellationAsync` checks cancellation before entry. The existing `RunAsync` leaves cancellation to the action.
+
 ### 3.2.0
 
 - feat(Core): Add the process snapshot participant contract
