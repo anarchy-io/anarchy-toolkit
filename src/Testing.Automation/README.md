@@ -46,8 +46,6 @@ The run adds test AWS credentials and region when `Environment` has none, and `P
 - `LambdaRunnerTestKitReference` also accepts a full item, including a `VersionOverride`, when the test kit is pinned (for example `<PackageReference Include="Anarchy.Toolkit.Testing.Runtime.Web.Aws" VersionOverride="10.0.0" />`).
 - `BuildLock` serializes builds when several runs share project outputs. Host names, the health path and timeout are configurable.
 
-The former `PresetAcceptance*` and `AcceptanceHostKind` names remain as `[Obsolete]` wrappers that forward to the `PresetVerification*` and `PresetHostKind` types.
-
 ## Helpers
 
 `FakeParameterStore`, `FreePorts`, `HealthProbe`, `LambdaRunner` and `ProcessRunner` are public for scenarios the fixed run does not cover.
