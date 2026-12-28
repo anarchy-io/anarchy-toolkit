@@ -24,7 +24,7 @@ consumer needs to customize.
 ```csharp
 using Anarchy.Toolkit.Automation.Build.Component;
 using Anarchy.Toolkit.Automation.Build.Core.Entity.Build;
-using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common;
+using Anarchy.Toolkit.Automation.Build.Extensions.Common;
 class Build : AnarchyBuild, INuGetBuild, ILayeringBuild, IDependencyMapBuild,
               IDependencyUpgradeBuild, IGitHooksBuild
 {
@@ -176,7 +176,7 @@ After the initial bootstrap, `SyncBoilerplate` (`make boilerplate_sync [ITEMS=Ma
 
 `SyncReadmeMap` (`make readme_map_sync [DRY_RUN=true]`) regenerates the list of project READMEs between the `anarchy-toolkit readmes` markers of the root `README.md`, so projects added by hand appear in it. A README without the markers is left untouched.
 
-`UpgradeDependencies` (`make upgrade_dependencies`) is powered by [dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated), embedded as the `DotNetOutdatedTool.Core` library: no global tool is installed, and `--dependency-install-tool` (`INSTALL_TOOL`) is deprecated and ignored.
+`UpgradeDependencies` (`make upgrade_dependencies`) is powered by [dotnet-outdated](https://github.com/dotnet-outdated/dotnet-outdated), embedded as the `DotNetOutdatedTool.Core` library: no global tool is installed.
 
 ## Agent skills
 

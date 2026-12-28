@@ -1,6 +1,5 @@
 using Anarchy.Toolkit.Automation.Build.Component.Tasks;
 using Fallout.Common;
-using Serilog;
 
 namespace Anarchy.Toolkit.Automation.Build.Component;
 
@@ -18,14 +17,6 @@ public interface IDependencyUpgradeBuild : IStandardBuild
     string DependencyVersionLock => TryGetValue(() => DependencyVersionLock) ?? Preference<string>("dependencies.versionLock") ?? "Major";
 
     /// <summary>
-    /// Deprecated and ignored (<c>--dependency-install-tool</c>): <see cref="UpgradeDependencies"/> embeds the
-    /// dotnet-outdated library and no longer installs the global <c>dotnet-outdated-tool</c>.
-    /// </summary>
-    [Obsolete("UpgradeDependencies no longer installs the global dotnet-outdated-tool; this parameter is ignored and will be removed.")]
-    [Parameter("Deprecated and ignored: dotnet-outdated is embedded, no global tool is installed")]
-    bool DependencyInstallTool => TryGetValue<bool?>(() => DependencyInstallTool) ?? false;
-
-    /// <summary>
     /// Whether to upgrade the outdated dependencies without asking (<c>--dependency-upgrade</c>). Defaults to
     /// <see langword="false"/>.
     /// </summary>
@@ -41,12 +32,6 @@ public interface IDependencyUpgradeBuild : IStandardBuild
     /// </summary>
     Target UpgradeDependencies => d => d.Description("List and optionally upgrade outdated NuGet packages (powered by dotnet-outdated)")
         .Executes(() => {
-#pragma warning disable CS0618 // Read only to warn about the deprecated parameter.
-            if (DependencyInstallTool)
-            {
-                Log.Warning("--dependency-install-tool is deprecated and ignored: dotnet-outdated is embedded, no global tool is installed.");
-            }
-#pragma warning restore CS0618
             DependencyUpgradeTasks.Run(Solution.Path, DependencyVersionLock, DependencyUpgrade,
                 !IsServerBuild && !IsCiBuild && !Console.IsInputRedirected, verbosity: ToolVerbosity);
         });

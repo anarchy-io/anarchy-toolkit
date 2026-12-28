@@ -39,7 +39,7 @@ Replace `build/Program.cs` with a build class (e.g. `build/Build.cs`) implementi
 ```csharp
 using Anarchy.Toolkit.Automation.Build.Component;
 using Anarchy.Toolkit.Automation.Build.Core.Entity.Build;
-using Anarchy.Toolkit.Automation.Build.Extensions.Fallout.Common;
+using Anarchy.Toolkit.Automation.Build.Extensions.Common;
 class Build : AnarchyBuild, IStandardBuild, ILayeringBuild, IDependencyMapBuild,
               IDependencyUpgradeBuild, IGitHooksBuild, IBoilerplateBuild, IAgentSkillsBuild
 {
