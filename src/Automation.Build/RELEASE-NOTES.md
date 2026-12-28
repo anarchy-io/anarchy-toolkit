@@ -3,6 +3,8 @@
 ### 9.0.0
 
 - **Breaking:** bootstrap and boilerplate synchronization no longer create `banner-compact.sh` and `banner-wide.sh` when the solution preserves or replaces `scripts/console/banner.sh`. If your own banner calls them, copy both from the packaged boilerplate (`anarchy-toolkit boilerplate show <path>`).
+- **Breaking:** the `INSTALL_TOOL` variable of `make upgrade_dependencies` and the `--dependency-install-tool` parameter (`DependencyInstallTool`), already ignored, are removed. Drop them from scripts and pipelines, and run `make boilerplate_sync` to update the make target.
+- **Breaking:** the obsolete `ConversionExtensions` and `ProjectExtensions` in `Anarchy.Toolkit.Automation.Build.Extensions.Fallout.*` are removed. Use `Anarchy.Toolkit.Automation.Build.Extensions.Common` and `Anarchy.Toolkit.Automation.Build.Extensions.Solutions`: only the `using` changes.
 - feat(Core): Add the process snapshot participant contract
   > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
 - fix(Core.Telemetry): Keep metric failures out of the business flow
