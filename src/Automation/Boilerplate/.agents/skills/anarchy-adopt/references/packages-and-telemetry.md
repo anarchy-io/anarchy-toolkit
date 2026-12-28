@@ -26,7 +26,7 @@ and exporters:
 
 - **Install:** `Core.Telemetry` (already brought by `Configuration`, `Web` and `Hosting.Workers`); add
   `Infrastructure.Telemetry.Serilog` only when using Serilog, and `Infrastructure.CorrelationId` for correlation IDs.
-- **Register:** `ModuleLibConfiguration` registers telemetry via `ModuleTelemetry`; otherwise call
+- **Register:** `ModuleLibBootstrap` registers telemetry via `ModuleTelemetry`; otherwise call
   `services.AddCoreTelemetry()`. Inject `AppTelemetry` and use `this.CalledFrom()` call sites. Existing registrations
   are preserved; later registrations win.
 - **Export:** configure logging providers with `AddLogging(...)` or `AddSerilogTelemetry(...)`; use OpenTelemetry with

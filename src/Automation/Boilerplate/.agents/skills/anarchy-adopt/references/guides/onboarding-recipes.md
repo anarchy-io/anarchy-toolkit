@@ -64,7 +64,7 @@ Done when: the module test passes and the application resolves the service at st
 ## Add validated settings
 
 1. Add `AppSettings : IAppSettings` with one property per section, each marked `[Required, ValidateObjectMembers]` where it must be present.
-2. Add `ModuleAppSettings : ModuleAppSettingsBase<AppSettings>` and register `ModuleLibConfiguration<ModuleAppSettings, AppSettings>`, which also registers telemetry and, locally, in-memory secrets; opt into a remote secret store with `.WithSecretManagement(new ModuleAwsSecretManagement())` from `Bootstrap.Aws`. In a bootstrapped monorepo with shared settings, these already exist once: `AppSettings` in the Infrastructure library, `ModuleAppSettings` and the `appsettings*.json` files in the Bootstrap library.
+2. Add `ModuleAppSettings : ModuleAppSettingsBase<AppSettings>` and register `ModuleLibBootstrap<ModuleAppSettings, AppSettings>`, which also registers telemetry and, locally, in-memory secrets; opt into a remote secret store with `.WithSecretManagement(new ModuleAwsSecretManagement())` from `Bootstrap.Aws`. In a bootstrapped monorepo with shared settings, these already exist once: `AppSettings` in the Infrastructure library, `ModuleAppSettings` and the `appsettings*.json` files in the Bootstrap library.
 3. List the keys a developer must provide in `appsettings.json.template`; `make appsettings` asks for them.
 4. Add a test that boots the settings from each environment's configuration, and one that removes a section and expects the boot to fail.
 
@@ -86,6 +86,6 @@ Done when: the worker logs and counts each iteration through `AppTelemetry`, sto
 
 ## Register telemetry
 
-`ModuleLibConfiguration` already registers `AppTelemetry`. Add your logging providers and, for metrics and traces, an OpenTelemetry OTLP exporter listening to the toolkit meter; package them as a `ModuleTelemetryBase` when several solutions share the setup. See [Observability](https://anarchy-io.github.io/anarchy-toolkit/guides/observability.html) and [Bringing your company stack](bringing-your-company-stack.md).
+`ModuleLibBootstrap` already registers `AppTelemetry`. Add your logging providers and, for metrics and traces, an OpenTelemetry OTLP exporter listening to the toolkit meter; package them as a `ModuleTelemetryBase` when several solutions share the setup. See [Observability](https://anarchy-io.github.io/anarchy-toolkit/guides/observability.html) and [Bringing your company stack](bringing-your-company-stack.md).
 
 Done when: a log line and a metric written through `AppTelemetry` reach your backend, with the correlation ID on the log line.

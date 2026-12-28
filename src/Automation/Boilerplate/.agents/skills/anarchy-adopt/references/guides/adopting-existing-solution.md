@@ -75,7 +75,7 @@ Build hosts on the toolkit's startup base, keeping every middleware in the same 
 
 ### Telemetry last
 
-Register `AppTelemetry` (`ModuleLibConfiguration` does it for you) on the logging providers and metrics exporter the application uses: [Serilog](https://serilog.net/) through `AddSerilogTelemetry`, or an OpenTelemetry OTLP exporter for the toolkit's meter. Toolkit packages then write to that pipeline. Check one log line and the metric names on a test environment: dashboards and monitors read them. See [Observability](https://anarchy-io.github.io/anarchy-toolkit/guides/observability.html) and [Bringing your company stack](bringing-your-company-stack.md).
+Register `AppTelemetry` (`ModuleLibBootstrap` does it for you) on the logging providers and metrics exporter the application uses: [Serilog](https://serilog.net/) through `AddSerilogTelemetry`, or an OpenTelemetry OTLP exporter for the toolkit's meter. Toolkit packages then write to that pipeline. Check one log line and the metric names on a test environment: dashboards and monitors read them. See [Observability](https://anarchy-io.github.io/anarchy-toolkit/guides/observability.html) and [Bringing your company stack](bringing-your-company-stack.md).
 
 ### Pull-request gate
 

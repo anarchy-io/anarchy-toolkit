@@ -19,12 +19,12 @@ namespace Anarchy.Toolkit.Bootstrap.Aws.DependencyInjection.Module;
 /// (<see cref="AmazonKeyManagementServiceClient"/>, credentials and region from the default AWS SDK chain) as singletons
 /// with <c>TryAdd</c>, so earlier registrations of either service win. Locally, registers
 /// <see cref="InMemoryAppSecretService"/> unless a secret service is already registered. Pass it to
-/// <c>ModuleLibConfiguration.WithSecretManagement</c>, or apply it with <c>UseModule</c>.
+/// <c>ModuleLibBootstrap.WithSecretManagement</c>, or apply it with <c>UseModule</c>.
 /// </remarks>
 /// <example>
 /// <code language="csharp">
 /// services.UseModule(
-///     new ModuleLibConfiguration&lt;ModuleAppSettings, AppSettings&gt;()
+///     new ModuleLibBootstrap&lt;ModuleAppSettings, AppSettings&gt;()
 ///         .WithSecretManagement(new ModuleAwsSecretManagement()),
 ///     configuration, environment);
 /// </code>

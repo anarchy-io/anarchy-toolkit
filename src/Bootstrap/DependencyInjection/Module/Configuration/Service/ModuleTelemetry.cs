@@ -28,7 +28,7 @@ namespace Anarchy.Toolkit.Bootstrap.DependencyInjection.Module.Configuration.Ser
 /// <example>
 /// <code language="csharp">
 /// services.UseModule(
-///     new ModuleLibConfiguration&lt;ModuleAppSettings, AppSettings&gt;(new ModuleTelemetry(new CompanyTelemetryModule())),
+///     new ModuleLibBootstrap&lt;ModuleAppSettings, AppSettings&gt;(new ModuleTelemetry(new CompanyTelemetryModule())),
 ///     configuration, environment);
 /// </code>
 /// </example>

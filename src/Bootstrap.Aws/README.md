@@ -9,7 +9,7 @@ dotnet add package Anarchy.Toolkit.Bootstrap.Aws
 ```
 
 - `IAwsAppSettings`/`AwsSettings` bind the `Aws` settings section.
-- `ModuleAwsSecretManagement` decrypts secrets with AWS KMS in remote environments; pass it to `ModuleLibConfiguration.WithSecretManagement`.
+- `ModuleAwsSecretManagement` decrypts secrets with AWS KMS in remote environments; pass it to `ModuleLibBootstrap.WithSecretManagement`.
 - `IHostEnvironment.GetAwsSecretValue` reads AWS Secrets Manager remotely; `AddAwsSystemsManagerParameterStore` adds the SSM Parameter Store as a configuration source.
 - `AmazonRequestContext`/`IAmazonRequestContext` (`ModuleAwsRequestContext`) expose the X-Ray trace id of the current request.
 
@@ -21,7 +21,7 @@ Use this package only in applications that run on AWS. `Anarchy.Toolkit.Bootstra
 
 ```csharp
 services.UseModule(
-    new ModuleLibConfiguration<ModuleAppSettings, AppSettings>()
+    new ModuleLibBootstrap<ModuleAppSettings, AppSettings>()
         .WithSecretManagement(new ModuleAwsSecretManagement()),
     configuration, environment);
 ```

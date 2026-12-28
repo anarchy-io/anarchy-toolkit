@@ -13,7 +13,7 @@ The toolkit adds **no logging or metrics backend of its own**. By default it wri
 |---|---|
 | `Anarchy.Toolkit.Core.Telemetry` | `ICoreTelemetry`: the primitives (`ILogger Logger`, `IMetricRecorder Metrics`). `AppTelemetry`: the toolkit conventions on top of them (call sites, standard metric names, timers, monitored actions, log helpers, `LogContext` scopes). `AddCoreTelemetry()` and `ModuleTelemetryBase` for registration. |
 | `Anarchy.Toolkit.Infrastructure.CorrelationId` | `CorrelationContext`, the `UseCorrelationId()` middleware and `CorrelationContext.BeginScope(...)` for non-HTTP entry points. Provider-neutral: no Serilog dependency. |
-| `Anarchy.Toolkit.Bootstrap` | `ModuleTelemetry`, which registers telemetry, the correlation context and `IApplicationContext`; `ModuleLibConfiguration` applies it with the settings. |
+| `Anarchy.Toolkit.Bootstrap` | `ModuleTelemetry`, which registers telemetry, the correlation context and `IApplicationContext`; `ModuleLibBootstrap` applies it with the settings. |
 | `Anarchy.Toolkit.Infrastructure.Telemetry.Serilog` | Optional. Serilog as one more logging provider, a console default for tools, a correlation enricher, a structured-exception enricher and opt-in log-based metrics. |
 | `Anarchy.Toolkit.Infrastructure.Telemetry.StatsD` | Optional. DogStatsD recorder with application-supplied client configuration. |
 | `Anarchy.Toolkit.Infrastructure.Messaging.Aws` | `InboundMessage.BeginCorrelationScope(logger)`: the entry point for consumers of mapped SQS messages. |
@@ -43,7 +43,7 @@ public sealed class OrderService(AppTelemetry telemetry)
 }
 ```
 
-Applications that use `ModuleLibConfiguration` (every scaffolded host) get this registration, plus the correlation context, from `ModuleTelemetry`; they do not call `AddCoreTelemetry()` themselves.
+Applications that use `ModuleLibBootstrap` (every scaffolded host) get this registration, plus the correlation context, from `ModuleTelemetry`; they do not call `AddCoreTelemetry()` themselves.
 
 Toolkit packages (database policies, HTTP repositories, workers, the event pipeline, the web middleware) take the same registered `AppTelemetry`, so their logs and metrics land in the same pipeline as yours.
 
@@ -184,7 +184,7 @@ Swapping Serilog for another provider (or back) changes only the composition roo
 
 ### Your company's setup
 
-Put the organization's logging and metrics in one `ModuleTelemetryBase`, in your own library, and pass it to `ModuleTelemetry` (which `ModuleLibConfiguration` applies):
+Put the organization's logging and metrics in one `ModuleTelemetryBase`, in your own library, and pass it to `ModuleTelemetry` (which `ModuleLibBootstrap` applies):
 
 ```csharp
 public sealed class AcmeTelemetryModule : ModuleTelemetryBase
@@ -197,7 +197,7 @@ public sealed class AcmeTelemetryModule : ModuleTelemetryBase
 }
 
 services.UseModule(
-    new ModuleLibConfiguration<ModuleAppSettings, AppSettings>(
+    new ModuleLibBootstrap<ModuleAppSettings, AppSettings>(
         new ModuleTelemetry(new AcmeTelemetryModule(), config => new CorrelationIdOptions { CorrelationIdHeaderName = "X-Request-Id" })),
     configuration,
     environment);
