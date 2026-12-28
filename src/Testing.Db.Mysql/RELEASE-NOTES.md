@@ -1,5 +1,28 @@
 ## Releases
 
+### 4.4.0
+
+- chore(deps): Upgrade the AWS SDK, IdentityModel and MySqlConnector dependencies
+  > Moves AWSSDK.Core, KeyManagementService, SQS, SecretsManager and SimpleNotificationService to their latest 4.1.10x builds, the IdentityModel token packages to 8.26.0 and MySqlConnector to 3.1.0.
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- feat(Testing): Add a throwing metric recorder and series lookup, and skip uninvocable fixture constructors
+  > `ThrowingMetricRecorder` proves that a failing metric sink does not break business flow, and `InMemoryMetricRecorder.Series` finds the records carrying a set of tags.
+  >
+  > `EntityFixtureBase` skips constructors with ref struct or pointer parameters, which reflection cannot invoke, and names the constructor that failed.
+- fix(Core.Telemetry): Keep metric failures out of the business flow
+  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
+- feat(Testing.Db): Simulate failures to open in the recording connection
+- feat(Infrastructure.Persistence.Db): Measure pools, retries and queries, and stop leaking connections
+  > Policies record the callback's time apart from the connection's acquisition, retries are counted by attempt, and pools count where connections come from and go to, tagged with the writer or reader pool. Policies release the connection before recording metrics. A connection that fails to open or be prepared is now disposed and the original exception propagates; before, it was dropped undisposed.
+  >
+  > Pools take part in process snapshots: idle connections and the driver's own pool are cleared before a snapshot and after a restore.
+- feat(Infrastructure.Persistence.Db.Mysql): Tag metrics by pool and clear MySqlConnector pools around snapshots
+- fix(Core): Register process snapshot participants so each resolves on its own
+  > The container resolves a list of services all or nothing, so one participant that could not be created hid every other. `AddProcessSnapshotParticipant` now records a registration that resolves only its participant.
+- fix(Infrastructure.Persistence.Db): Empty the pool even when disposing a connection fails
+  > The first disposal failure left the remaining idle connections in the pool, so a connection opened before a process snapshot could be handed out after the restore. Every idle connection is now removed and the driver's pool cleared, then the failures are thrown together as an `AggregateException`.
+
 ### 4.3.1
 
 - chore(build): Keep NuGet advisories as warnings in this repository

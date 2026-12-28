@@ -1,5 +1,19 @@
 ## Releases
 
+### 9.0.0
+
+- **Breaking:** bootstrap and boilerplate synchronization no longer create `banner-compact.sh` and `banner-wide.sh` when the solution preserves or replaces `scripts/console/banner.sh`. If your own banner calls them, copy both from the packaged boilerplate (`anarchy-toolkit boilerplate show <path>`).
+- feat(Core): Add the process snapshot participant contract
+  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
+- feat(Automation): Refresh the README map on demand, leave out unused companions and accept blank exemptions
+  > `SolutionGuideFiles.SyncReadmeMap` tells apart an updated, unchanged, missing or unmarked README and supports a dry run. Synchronization and bootstrap no longer create the banner variants when the solution keeps its own `banner.sh`, the only file using them.
+  >
+  > A blank RELEASE_EXEMPT, as CI variables often are, means no exemptions instead of failing; malformed lists still fail.
+- docs: Describe the new telemetry, snapshot, web and boilerplate behaviour
+  > Also records that NuGet advisories stay warnings under make compile, verified on a bootstrapped solution.
+- fix(Core): Register process snapshot participants so each resolves on its own
+  > The container resolves a list of services all or nothing, so one participant that could not be created hid every other. `AddProcessSnapshotParticipant` now records a registration that resolves only its participant.
+
 ### 8.8.0
 
 - docs: Document the toolkit's limits, preset overrides, advisories and shared mocks
