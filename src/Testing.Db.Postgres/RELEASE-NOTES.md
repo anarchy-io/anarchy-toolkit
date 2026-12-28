@@ -1,24 +1,5 @@
 ## Releases
 
-### 4.4.0
-
-- feat(Core): Add the process snapshot participant contract
-  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
-- feat(Testing): Add a throwing metric recorder and series lookup, and skip uninvocable fixture constructors
-  > `ThrowingMetricRecorder` proves that a failing metric sink does not break business flow, and `InMemoryMetricRecorder.Series` finds the records carrying a set of tags.
-  >
-  > `EntityFixtureBase` skips constructors with ref struct or pointer parameters, which reflection cannot invoke, and names the constructor that failed.
-- fix(Core.Telemetry): Keep metric failures out of the business flow
-  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
-- feat(Testing.Db): Simulate failures to open in the recording connection
-- feat(Infrastructure.Persistence.Db): Measure pools, retries and queries, and stop leaking connections
-  > Policies record the callback's time apart from the connection's acquisition, retries are counted by attempt, and pools count where connections come from and go to, tagged with the writer or reader pool. Policies release the connection before recording metrics. A connection that fails to open or be prepared is now disposed and the original exception propagates; before, it was dropped undisposed.
-  >
-  > Pools take part in process snapshots: idle connections and the driver's own pool are cleared before a snapshot and after a restore.
-- feat(Infrastructure.Persistence.Db.Postgres): Tag metrics by pool and clear Npgsql pools around snapshots
-- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
-  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
-
 ### 4.3.1
 
 - chore(build): Keep NuGet advisories as warnings in this repository

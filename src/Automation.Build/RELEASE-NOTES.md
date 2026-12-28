@@ -1,24 +1,5 @@
 ## Releases
 
-### 8.9.0
-
-- feat(Core): Add the process snapshot participant contract
-  > `IProcessSnapshotParticipant` lets application code and toolkit packages act before a process snapshot and after a restore, as AWS Lambda SnapStart does. Its order runs warm-up before resources are released, and renews resources first after a restore; `AddProcessSnapshotParticipant` registers participants.
-- fix(Core.Telemetry): Keep metric failures out of the business flow
-  > A metric recorder that throws is logged once per call and never rethrown, so metrics recorded in finally blocks can neither skip clean-up nor replace the exception in flight. Adds the metric suffixes for JIT time, query time, retries and pool use.
-- feat(Automation): Refresh the README map on demand, leave out unused companions and accept blank exemptions
-  > `SolutionGuideFiles.SyncReadmeMap` tells apart an updated, unchanged, missing or unmarked README and supports a dry run. Synchronization and bootstrap no longer create the banner variants when the solution keeps its own `banner.sh`, the only file using them.
-  >
-  > A blank RELEASE_EXEMPT, as CI variables often are, means no exemptions instead of failing; malformed lists still fail.
-- feat(Automation.Build): Add the SyncReadmeMap target and accept blank release exemptions
-  > `make readme_map_sync` regenerates the project map of the root README for projects added by hand, with DRY_RUN=true to preview it. `GenerateLocalRelease` treats a blank exemption as none.
-- docs: Describe the new telemetry, snapshot, web and boilerplate behaviour
-  > Also records that NuGet advisories stay warnings under make compile, verified on a bootstrapped solution.
-- fix(deps): Pin YamlDotNet to clear a vulnerability brought by Docfx
-  > Docfx.App 2.82.0, the latest version, brings YamlDotNet 18.1.0 into Automation.Build, where deeply nested YAML can exhaust the stack (GHSA-r5w3-c3gf-w53h). The pin can be dropped once Docfx.App and Fallout.Common resolve to 18.1.2 or later.
-- chore(release): Bump the packages affected by the telemetry, snapshot, web and tooling changes
-  > Every package gets a minor version: the snapshot contract added to Core cascades to its dependents, and the Automation and Testing packages gain features of their own.
-
 ### 8.8.0
 
 - chore(deps): Upgrade the AWS SDK and MSAL dependencies
