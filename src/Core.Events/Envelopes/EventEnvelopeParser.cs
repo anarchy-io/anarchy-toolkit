@@ -26,9 +26,12 @@ public class EventEnvelopeParser<TInboundMessage, TEventEnvelope> : IEventEnvelo
     /// The message body is not valid JSON, cannot be bound to <typeparamref name="TEventEnvelope"/>, or deserializes
     /// to <see langword="null"/>.
     /// </exception>
+    /// <exception cref="OperationCanceledException">The cancellation token is canceled.</exception>
     public Task<TEventEnvelope> FromInboundMessage(TInboundMessage inboundMessage,
                                                    CancellationToken? cancellationToken = null)
     {
+        cancellationToken?.ThrowIfCancellationRequested();
+
         return Task.FromResult(EventEnvelopeMessageMapper.ToEnvelope<TEventEnvelope>(inboundMessage));
     }
 }

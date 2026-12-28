@@ -43,6 +43,20 @@ public class EventEnvelopeParserTest
     }
 
     [Fact]
+    public async Task FromInboundMessage_WhenAlreadyCanceled_DoesNotDeserializeMessage()
+    {
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        var fixtureInboundMessage = new InboundMessageFixture().Build(message: "{");
+        var parser = new EventEnvelopeParser<InboundMessage, DomainEventEnvelope>();
+
+        var act = async () => await parser.FromInboundMessage(fixtureInboundMessage, cancellation.Token);
+
+        var exception = (await act.Should().ThrowAsync<OperationCanceledException>()).Which;
+        exception.CancellationToken.Should().Be(cancellation.Token);
+    }
+
+    [Fact]
     public async Task FromInboundMessage_WithPersistedDomainEvent_WhenPayloadIsInvalid_ThrowsException()
     {
         var fixtureInboundMessage = new InboundMessageFixture().Build(message: "{");

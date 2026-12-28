@@ -26,6 +26,9 @@ Reference this package from application and domain-facing code that needs reposi
 
 Select transaction boundaries deliberately: the abstractions do not provision databases, retry entire business operations or make external side effects transactional.
 
+When using `AsyncLocalFlowContext<T>` directly, opt into a pre-entry token check with `RunWithCancellationAsync`.
+`RunAsync` retains its original behavior: the action owns cancellation.
+
 `AttributeIdCacheBase` shares results across a closed generic type, so use it only when the backing store identity and committed visibility are guaranteed. `AttributeIdResolver` does not cache or share identifiers: both callbacks must use the caller's intended transaction, and any returned uncommitted ID stays within that transaction. Concurrent first-time registration requires atomic storage get-or-insert and a uniqueness constraint.
 
 See the [package catalog](https://anarchy-io.github.io/anarchy-toolkit/packages/) and [database provider guide](https://anarchy-io.github.io/anarchy-toolkit/guides/database-providers.html#adding-a-database-provider).

@@ -1,5 +1,9 @@
 ## Releases
 
+### 2.4.0
+
+- Uses the updated Core.Events parsing and cancellation support.
+
 ### 2.3.0
 
 - feat(Core): Add the process snapshot participant contract

@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.4.0
+
+- `PublishWithCallerCancellationAsync` and `ProcessWithCallerCancellationAsync` propagate caller cancellation explicitly. Existing event dispatch APIs keep their published absorb and wrapper behavior.
+- The envelope parser checks an already-canceled token before deserialization.
+
 ### 4.3.0
 
 - feat(Core): Add the process snapshot participant contract

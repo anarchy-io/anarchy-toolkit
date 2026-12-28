@@ -54,14 +54,25 @@ public class AsyncLocalFlowContext<TValue> : IAsyncFlowContext<TValue>
 
     /// <inheritdoc/>
     /// <remarks><paramref name="cancellationToken"/> is not observed by this implementation.</remarks>
-    public async Task<TResult> RunAsync<TResult>(TValue value, Func<Task<TResult>> action,
-                                                 CancellationToken? cancellationToken = null)
+    public Task<TResult> RunAsync<TResult>(TValue value, Func<Task<TResult>> action,
+                                            CancellationToken? cancellationToken = null) =>
+        RunWithCancellationAsync(value, action);
+
+    /// <summary>Runs an action in this flow only if cancellation has not been requested before entry.</summary>
+    /// <param name="value">The value to expose during <paramref name="action"/>.</param>
+    /// <param name="action">The asynchronous action to run.</param>
+    /// <param name="cancellationToken">The token checked before invoking the action. The action owns later cancellation.</param>
+    /// <typeparam name="TResult">The action's result type.</typeparam>
+    /// <returns>The action's result.</returns>
+    public async Task<TResult> RunWithCancellationAsync<TResult>(TValue value, Func<Task<TResult>> action,
+                                                                  CancellationToken? cancellationToken = null)
     {
         var original = _current.Value;
         _current.Value = value;
 
         try
         {
+            cancellationToken?.ThrowIfCancellationRequested();
             return await action();
         }
         finally
