@@ -1,7 +1,4 @@
-{% comment %}
-  The level 2 and 3 headings of `include.html`, as a flat list. The theme's own toc.html drops every level 2 heading of
-  a page whose first heading is level 3.
-{% endcomment %}
+{% comment %} The level 2 and 3 headings of `include.html`, as a flat list. {% endcomment %}
 {%- capture toc_items -%}
   {%- assign nodes = include.html | split: "<h" -%}
   {%- for node in nodes offset: 1 -%}

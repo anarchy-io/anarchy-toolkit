@@ -1,0 +1,19 @@
+---
+layout: default
+---
+<div class="hero" style="background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('{{ page.image | relative_url }}')">
+  <div class="hero__inner">
+    <h1 class="hero__title">{{ page.title }}</h1>
+    <div class="hero__lead">{{ page.excerpt | markdownify }}</div>
+    <p class="hero__actions">
+      {%- for action in page.actions %}
+      <a class="btn btn--outline" href="{{ action.url | relative_url }}">{{ action.label }}</a>
+      {%- endfor %}
+    </p>
+  </div>
+</div>
+<main id="main" tabindex="-1">
+  <div class="page__content">
+    {{ content }}
+  </div>
+</main>

@@ -1,5 +1,4 @@
 ---
-layout: archive
 title: Leandro Melão Medeiros
 permalink: /blog/leandro-melao-medeiros/
 ---

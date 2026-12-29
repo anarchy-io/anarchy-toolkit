@@ -146,7 +146,7 @@ The distributed Makefile and scripts live in `src/Automation/Boilerplate/`, the 
 
 ## Working on the documentation
 
-The portal under `docs/portal/` is built with [Jekyll](https://jekyllrb.com/) and the [Minimal Mistakes](https://mmistakes.github.io/minimal-mistakes/) theme; the DocFX API reference lives under `docs/api-reference/`. They are published together to GitHub Pages by the [`Publish documentation`](.github/workflows/cd-publish-docs.yml) workflow on every push to `main` (set **Settings → Pages → Source** to **GitHub Actions**).
+The portal under `docs/portal/` is built with [Jekyll](https://jekyllrb.com/), without a theme: its layouts are in `_layouts/` and its styles in `assets/css/main.css`; the DocFX API reference lives under `docs/api-reference/`. They are published together to GitHub Pages by the [`Publish documentation`](.github/workflows/cd-publish-docs.yml) workflow on every push to `main` (set **Settings → Pages → Source** to **GitHub Actions**).
 
 Pages are plain Markdown, readable on GitHub too: titles come from each page's first heading, `.md` links are rewritten to the generated pages, and ` ```mermaid ` blocks render as diagrams. The package and samples pages are not committed under `docs/portal/`: `docs/portal/scripts/sync-readmes.sh` copies them from `src/*/README.md` and `samples/README.md` before every build, so each package README stays the single source of truth.
 
@@ -155,7 +155,7 @@ make docs_serve   # sync the READMEs, then serve with live reload at http://loca
 make docs_build   # sync the READMEs, then build into docs/portal/_site
 ```
 
-The menus, breadcrumbs and previous/next links come from `docs/portal/_data/navigation.yml` (a page missing from it can't be reached from the menus), and brand colors and fonts in `docs/portal/assets/css/main.scss`.
+The menus, breadcrumbs and previous/next links come from `docs/portal/_data/navigation.yml` (a page missing from it can't be reached from the menus), and brand colors and fonts in `docs/portal/assets/css/tokens.css`, which the API reference shares.
 
 ## License
 

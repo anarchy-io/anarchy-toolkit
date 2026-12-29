@@ -1,0 +1,39 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% seo %}
+
+<!-- Light/dark mode: `auto` follows the system preference, `light` and `dark` are explicit choices remembered in the
+     browser. The attribute is set before the page paints, so the first frame already has the right colours; the
+     masthead control and live system changes are handled by assets/js/theme.js. -->
+<meta name="color-scheme" content="light dark">
+<script>
+  (() => {
+    const root = document.documentElement;
+    root.classList.remove("no-js");
+    const key = "theme"; // DocFX's own key, so the API reference follows the same choice
+    let mode = "auto";
+    try { mode = localStorage.getItem(key) || "auto"; } catch (error) { /* storage unavailable */ }
+    if (mode !== "light" && mode !== "dark") mode = "auto";
+    const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = mode === "auto" ? (dark ? "dark" : "light") : mode;
+    root.dataset.themeMode = mode;
+  })();
+</script>
+
+<!-- Brand tokens, shared with the DocFX API reference, and the site's styles built on them -->
+<link rel="stylesheet" href="{{ '/assets/css/tokens.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
+
+<!-- Brand typefaces (Inter for text, JetBrains Mono for code) and icons -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css" media="print" onload="this.media = 'all'">
+
+<link rel="icon" type="image/png" href="{{ site.logo | relative_url }}">
+<link rel="apple-touch-icon" href="{{ site.logo | relative_url }}">
+
+{%- assign scripts = "theme,nav,search,content" | split: "," %}
+{%- for script in scripts %}
+<script src="{{ script | prepend: '/assets/js/' | append: '.js' | relative_url }}" defer></script>
+{%- endfor %}

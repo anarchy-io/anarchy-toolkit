@@ -1,11 +1,12 @@
 # Jekyll configuration for the Anarchy I/O Toolkit documentation, published with GitHub Pages
 # by .github/workflows/cd-publish-docs.yml. Restart `make docs_serve` after editing this file.
+# The site has no theme: its layouts are in _layouts/ and all its styles in assets/css/main.css.
 
 title: Anarchy I/O Toolkit
-subtitle: "Build without limits."
+tagline: "Build without limits."
 description: >-
   A .NET developer platform: consistent architecture, reusable infrastructure and automated development workflows.
-locale: en-US
+lang: en-US
 url: "https://anarchy-io.github.io"
 baseurl: "/anarchy-toolkit"
 repository: "anarchy-io/anarchy-toolkit"
@@ -13,21 +14,14 @@ logo: "/assets/images/logo/anarchy-512.png"
 copyright: "Leandro Melão Medeiros"
 copyright_url: "https://github.com/leandrommedeiros"
 
-remote_theme: "mmistakes/minimal-mistakes@4.28.0"
-minimal_mistakes_skin: "default"  # recolored with the brand palette in assets/css/main.scss
-search: true
-search_full_content: true
-lunr:
-  search_within_pages: true
-atom_feed:
-  hide: true
+theme: null # GitHub Pages falls back to its own theme when none is set
 
 plugins:
-  - jekyll-remote-theme
   - jekyll-include-cache
   - jekyll-optional-front-matter
   - jekyll-readme-index
   - jekyll-relative-links
+  - jekyll-seo-tag
   - jekyll-titles-from-headings
 
 # Pages are plain Markdown readable on GitHub too: titles come from their first heading
@@ -45,15 +39,6 @@ readme_index:
   remove_originals: true
   with_frontmatter: true
 
-footer:
-  links:
-    - label: "NuGet.org"
-      icon: "fas fa-fw fa-cube"
-      url: "https://www.nuget.org/profiles/anarchy-io"
-    - label: "GitHub"
-      icon: "fab fa-fw fa-github"
-      url: "https://github.com/anarchy-io/anarchy-toolkit"
-
 markdown: kramdown
 kramdown:
   input: GFM
@@ -67,24 +52,13 @@ exclude:
   - vendor
   - .jekyll-cache
 
-# The page bar (_includes/breadcrumbs.html): the page's place in the navigation and its "On this page" menu. It replaces
-# the theme's two sidebars, so tables and diagrams get the full width.
-breadcrumbs: true
-
 defaults:
   - scope:
       path: ""
     values:
-      layout: single
-      sidebar: false
-      toc: false
-      share: false
-      read_time: false
-      show_date: false
+      layout: page
   - scope:
       path: ""
       type: posts
     values:
       permalink: /blog/:title/
-      classes: blog-post
-      show_date: true

@@ -1,0 +1,16 @@
+---
+layout: default
+---
+{% include page-bar.html %}
+<main id="main" tabindex="-1">
+  <article class="page">
+    <h1 class="page__title">{{ page.title | markdownify | remove: "<p>" | remove: "</p>" | strip }}</h1>
+    {%- if page.date %}
+    <p class="page__date"><i class="far fa-calendar-alt" aria-hidden="true"></i> <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time></p>
+    {%- endif %}
+    <div class="page__content">
+      {{ content }}
+    </div>
+    {% include page-pager.html %}
+  </article>
+</main>

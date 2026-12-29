@@ -1,16 +1,14 @@
 {% comment %}
-  The site's masthead and its only navigation menu, from _data/navigation.yml. It replaces the theme's: a section with
-  `groups` is a button opening a menu with every page of that section, instead of a link next to a separate sidebar.
-  Below the width where everything fits, the same markup becomes a drawer opened by the menu button.
-  assets/js/nav.js opens and closes the menus and marks the current page; without scripts they open on hover or focus, on wide screens.
+  The site's masthead and its only navigation menu, from _data/navigation.yml: a section with `groups` is a button opening
+  a menu with every page of that section. Below the width where everything fits, the same markup becomes a drawer opened by
+  the menu button. assets/js/nav.js opens and closes the menus and marks the current page; without scripts they open on
+  hover or focus, on wide screens.
 {% endcomment %}
-{% assign locale = include.locale | default: site.locale %}
-
-<div class="masthead">
+<header class="masthead">
   <div class="masthead__bar">
     <a class="masthead__brand" href="{{ '/' | relative_url }}">
       <img src="{{ site.logo | relative_url }}" alt="">
-      <span>{{ site.masthead_title | default: site.title }}{% if site.subtitle %}<span class="masthead__subtitle">{{ site.subtitle }}</span>{% endif %}</span>
+      <span>{{ site.title }}<span class="masthead__tagline">{{ site.tagline }}</span></span>
     </a>
     <nav id="site-nav" class="site-nav" aria-label="Primary navigation">
       <ul class="site-nav__sections">
@@ -51,19 +49,17 @@
       <a class="masthead__tool masthead__tool--link" href="{{ link.url | relative_url }}" title="{{ link.title }}"><i class="{{ link.icon }}" aria-hidden="true"></i><span class="visually-hidden">{{ link.title }}</span></a>
         {%- endif -%}
       {%- endfor %}
-      {%- if site.search == true %}
-      <button class="masthead__tool search__toggle" type="button">
-        <span class="visually-hidden">{{ site.data.ui-text[locale].search_label | default: "Toggle search" }}</span>
+      <button class="masthead__tool search-toggle" type="button">
+        <span class="visually-hidden">Search</span>
         <i class="fas fa-search" aria-hidden="true"></i>
       </button>
-      {%- endif %}
       <button class="masthead__tool theme-toggle" type="button" aria-label="Theme: auto (follows the system)">
         <i class="fas fa-circle-half-stroke" aria-hidden="true"></i>
       </button>
       <button class="masthead__tool site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-        <span class="visually-hidden">{{ site.data.ui-text[locale].menu_label | default: "Toggle menu" }}</span>
+        <span class="visually-hidden">Toggle menu</span>
         <i class="fas fa-bars" aria-hidden="true"></i>
       </button>
     </div>
   </div>
-</div>
+</header>

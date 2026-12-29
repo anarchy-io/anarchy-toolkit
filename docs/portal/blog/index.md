@@ -1,5 +1,4 @@
 ---
-layout: archive
 title: Blog
 permalink: /blog/
 ---
@@ -13,10 +12,9 @@ problems that prompted it to the way teams can share and evolve their own engine
 
 {% assign other_posts = site.posts | where_exp: "entry", "entry.series != series_title" %}
 {% if other_posts.size > 0 %}
-<h2 class="archive__subtitle">More posts</h2>
-<div class="entries-list">
-  {% for post in other_posts %}
-    {% include archive-single.html type="list" %}
-  {% endfor %}
-</div>
+## More posts
+
+{% for post in other_posts %}
+- [{{ post.title }}]({{ post.url | relative_url }}): {{ post.excerpt | markdownify | strip_html | strip }}
+{% endfor %}
 {% endif %}
