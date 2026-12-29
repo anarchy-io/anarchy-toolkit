@@ -32,7 +32,10 @@ public sealed partial class PresetScaffoldTest
                    "--root-namespace", "Acme.Orders", "--layering-layers", Layers, "--save-preferences"];
             application.Run(bootstrap, interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
             application.Run(["scaffold", "api", "Orders", "--container"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
-            application.Run(["scaffold", "api", "Payments", "--lambda-api"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
+            string[] lambdaArgs = withPreset
+                ? ["scaffold", "api", "Payments", "--lambda-api", "--response-streaming"]
+                : ["scaffold", "api", "Payments", "--lambda-api"];
+            application.Run(lambdaArgs, interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
             application.Run(["scaffold", "job", "Reports", "--container"], interactive: false).Should().Be(0, string.Join("\n", prompter.Errors));
 
             foreach (var library in new[] { "Core", "Infrastructure", "Bootstrap" })
@@ -53,12 +56,17 @@ public sealed partial class PresetScaffoldTest
             File.Exists(Path.Combine(api, "EntryPointLambda.cs")).Should().BeFalse();
 
             var lambda = File.ReadAllText(Path.Combine(lambdaApi, "EntryPointLambda.cs"));
+            var streamingPath = Path.Combine(lambdaApi, "EntryPointLambdaStreaming.cs");
             ParameterStoreCallRegex().Count(lambda).Should().Be(1, "one Systems Manager call per entry point");
             if (!withPreset)
             {
                 lambda.Should().Contain("optional: true");
+                File.Exists(streamingPath).Should().BeFalse();
                 return;
             }
+
+            File.ReadAllText(streamingPath).Should().Contain("EntryPointLambdaStreaming : EntryPointLambda")
+                .And.Contain("Acme.Orders.Apps.Apis.Payments::Acme.Orders.Apps.Apis.Payments.EntryPointLambdaStreaming::HttpApiV2HandlerAsync");
 
             // Bootstrap.Aws from the preset gives every host the configured Parameter Store paths.
             foreach (var entryPoint in new[] { Path.Combine(api, "EntryPoint.cs"), Path.Combine(lambdaApi, "EntryPointLambda.cs"), Path.Combine(job, "EntryPoint.cs") })

@@ -35,6 +35,27 @@ public class ToolCommandLineTest
         ToolCommandLine.ScaffoldUsage.Should().Contain("--for <src-project.csproj>");
     }
 
+    [Theory]
+    [InlineData("--lambda-api", "--response-streaming")]
+    [InlineData("--response-streaming", "--lambda-api")]
+    public void Parse_ScaffoldApiWithLambdaAndResponseStreaming_AcceptsEitherOptionOrder(string first, string second)
+    {
+        var command = ToolCommandLine.Parse(["scaffold", "api", "Orders", first, second]);
+
+        command.Mode.Should().Be(ToolMode.Scaffold);
+        command.Application.Should().Be(new ApplicationSpec(ApplicationKind.Api, "Orders") { ApiLambda = true, ResponseStreaming = true });
+    }
+
+    [Theory]
+    [InlineData("scaffold api Orders --response-streaming")]
+    [InlineData("scaffold job Reports --lambda-event --response-streaming")]
+    [InlineData("scaffold ui Admin --response-streaming")]
+    [InlineData("scaffold cli Admin --response-streaming")]
+    public void Parse_ResponseStreamingWithoutAnApiLambda_IsInvalid(string args)
+    {
+        ToolCommandLine.Parse(args.Split(' ')).Mode.Should().Be(ToolMode.Invalid);
+    }
+
     [Fact]
     public void Parse_ScaffoldCli_ReturnsACliApplication()
     {

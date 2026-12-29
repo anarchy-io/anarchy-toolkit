@@ -96,11 +96,14 @@ APIs, UIs and worker jobs have a single root-level `EntryPoint`. It runs the loc
 
 ```bash
 anarchy-toolkit scaffold api Orders --container --lambda-api
+anarchy-toolkit scaffold api Export --lambda-api --response-streaming
 anarchy-toolkit scaffold ui Admin --container
 anarchy-toolkit scaffold job Reports --job-mode once --lambda-event
 anarchy-toolkit scaffold job Processor --job-mode worker
 anarchy-toolkit scaffold cli Admin
 ```
+
+`--response-streaming` requires `--lambda-api`. It adds `EntryPointLambdaStreaming` for a separate streaming function built from the same API assembly. See [response streaming](../Runtime.Web.Aws/README.md#response-streaming) for handler and deployment details.
 
 A CLI application has no web host: `--container`, `--lambda-api`, `--lambda-event` and the Swagger flags are rejected for it, and its wizard asks no entry-point questions. Run it with `dotnet run --project <project> -- --help` to list its commands; register more with `AddCliCommand<TCommand>()` in its startup (see the [Runtime.Cli package README](../Runtime.Cli/README.md)). It gets no generated DI validation test.
 

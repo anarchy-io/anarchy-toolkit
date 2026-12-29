@@ -39,7 +39,8 @@ internal static class EntryPointWizard
             return app with
             {
                 Container = container,
-                ApiLambda = apiLambda
+                ApiLambda = apiLambda,
+                ResponseStreaming = apiLambda && prompter.Confirm("Add a response-streaming Lambda entry point?", false)
             };
         }
 

@@ -34,7 +34,7 @@ public static class ToolCommandLine
     /// <summary>Flag to enable the toolkit's Swagger UI theme for a scaffolded API.</summary>
     public const string SwaggerTheme = "--swagger-theme";
     /// <summary>Usage for application, library and test-project scaffolding.</summary>
-    public const string ScaffoldUsage = "anarchy-toolkit scaffold api|job|ui|cli <Name> [--container] [--lambda-api|--lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] | library <Name> --layer <Layer> | tests [unit|integration|endtoend] [--for <src-project.csproj>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--dry-run] [--save-preferences]";
+    public const string ScaffoldUsage = "anarchy-toolkit scaffold api|job|ui|cli <Name> [--container] [--lambda-api [--response-streaming] | --lambda-event] [--job-mode worker|once] [--swagger|--no-swagger] [--swagger-theme|--no-swagger-theme] | library <Name> --layer <Layer> | tests [unit|integration|endtoend] [--for <src-project.csproj>] [--root-namespace <Namespace>] [--namespace-prefix <Prefix>] [--dry-run] [--save-preferences]";
     /// <summary>Usage for showing or editing preferences.</summary>
     public const string ConfigUsage = "anarchy-toolkit config show|set <section.property> <json-value>|unset <section.property>|configure [--output <solution-directory>]";
 
@@ -224,6 +224,7 @@ public static class ToolCommandLine
         bool? swaggerTheme = null;
         var container = false;
         var apiLambda = false;
+        var responseStreaming = false;
         var eventLambda = false;
         JobExecutionMode? jobMode = null;
         var save = false;
@@ -249,6 +250,9 @@ public static class ToolCommandLine
                     break;
                 case "--lambda-api" when !apiLambda && application?.Kind == ApplicationKind.Api:
                     apiLambda = true;
+                    break;
+                case "--response-streaming" when !responseStreaming && application?.Kind == ApplicationKind.Api:
+                    responseStreaming = true;
                     break;
                 case "--lambda-event" when !eventLambda && application?.Kind == ApplicationKind.Job:
                     eventLambda = true;
@@ -311,6 +315,11 @@ public static class ToolCommandLine
 
             index++;
         }
+        if (responseStreaming && !apiLambda)
+        {
+            return Invalid("--response-streaming requires --lambda-api.");
+        }
+
         if (swagger == false && swaggerTheme is not null)
         {
             return Invalid($"{NoSwagger} cannot be combined with {SwaggerTheme} or {NoSwaggerTheme}.");
@@ -333,7 +342,14 @@ public static class ToolCommandLine
 
         if (application is not null)
         {
-            application = application with { Container = container, ApiLambda = apiLambda, EventLambda = eventLambda, JobMode = jobMode ?? JobExecutionMode.Worker };
+            application = application with
+            {
+                Container = container,
+                ApiLambda = apiLambda,
+                ResponseStreaming = responseStreaming,
+                EventLambda = eventLambda,
+                JobMode = jobMode ?? JobExecutionMode.Worker
+            };
         }
 
         return new ToolCommand(ToolMode.Scaffold, Application: application)
