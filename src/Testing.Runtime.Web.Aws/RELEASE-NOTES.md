@@ -1,5 +1,14 @@
 ## Releases
 
+### 4.2.0
+
+- feat(Infrastructure.Http): Add an opt-in outgoing header handler
+  > `AddOutgoingHeader` forwards an ambient value on the clients that register it, for hosts without an `HttpContext`. The value is read on every send; null, blank and control-character values are skipped, a header the request already has is kept, and an added header is removed after the send so a retry reads the value again.
+- docs(Runtime.Web.Aws): Describe the scaffolded streaming entry point
+  > Streaming applies to the whole function, so the buffered and streaming classes deploy as separate functions from one assembly. Existing applications get the same result by removing `sealed` and adding the subclass.
+- chore(release): Bump the dependents of Infrastructure.Http
+  > Minor bumps for the packages that depend on `Infrastructure.Http`, directly or through `Runtime.Web`, which gains the outgoing header handler.
+
 ### 4.1.0
 
 - Use `InvokeEnrichedAsync` for available multi-value headers, cookies, encoding flag, and decoded body. Use `TestEndpointPreservingPayloadAsync` when comparing native and Lambda requests that need exact payloads.
