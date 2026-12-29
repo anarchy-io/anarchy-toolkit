@@ -715,12 +715,13 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
     public void ScaffoldWizard_RecordsSelectedEntryPoints()
     {
         var workspace = new SolutionWorkspace("/work", "/work/Shop.sln", SolutionLayout.Default, [], []);
-        var prompter = new ScriptedPrompter(ApplicationKind.Api, "Orders", true, true, true, true, true, false);
+        var prompter = new ScriptedPrompter(ApplicationKind.Api, "Orders", true, true, true, true, true, true, false);
 
         var app = new ScaffoldWizard(prompter).Run(workspace);
 
         app!.Container.Should().BeTrue();
         app.ApiLambda.Should().BeTrue();
+        app.ResponseStreaming.Should().BeTrue();
         prompter.ShownScaffold.Should().Be(app);
 
         var ui = new ScriptedPrompter(ApplicationKind.Ui, "Admin", true, true);
@@ -1655,7 +1656,7 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
         var prompter = new ScriptedPrompter(
             "Anarchy.Echoes", TempRoot(), SolutionLayoutPreset.Monorepo, "", LayeringMode.Folder, "",
             new object[] { ApplicationKind.Api, ApplicationKind.Job, ApplicationKind.Ui },
-            "EventStore", true, true, true, true, true,
+            "EventStore", true, true, true, true, false, true,
             "Maintenance", true, true, false, false, false,
             "Projector", JobExecutionMode.Worker, false, false, true,
             "Publisher", JobExecutionMode.Once, true, false,

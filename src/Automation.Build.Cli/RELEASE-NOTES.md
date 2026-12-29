@@ -1,5 +1,18 @@
 ## Releases
 
+### 9.2.0
+
+- feat(Infrastructure.Http): Add an opt-in outgoing header handler
+  > `AddOutgoingHeader` forwards an ambient value on the clients that register it, for hosts without an `HttpContext`. The value is read on every send; null, blank and control-character values are skipped, a header the request already has is kept, and an added header is removed after the send so a retry reads the value again.
+- feat(Automation): Generate an opt-in response-streaming Lambda entry point
+  > `ApplicationSpec.ResponseStreaming` adds `EntryPointLambdaStreaming`, a subclass of the generated `EntryPointLambda`, so preset hooks and configuration sources are inherited instead of copied. It requires `ApiLambda`; without the option the generated files are unchanged.
+- feat(Automation.Build.Cli): Add the response-streaming scaffold option
+  > `scaffold api` accepts `--response-streaming` together with `--lambda-api`, in either order, and the wizards offer it after the API Gateway Lambda question, defaulting to No.
+- docs(Runtime.Web.Aws): Describe the scaffolded streaming entry point
+  > Streaming applies to the whole function, so the buffered and streaming classes deploy as separate functions from one assembly. Existing applications get the same result by removing `sealed` and adding the subclass.
+- chore(release): Bump the dependents of Infrastructure.Http
+  > Minor bumps for the packages that depend on `Infrastructure.Http`, directly or through `Runtime.Web`, which gains the outgoing header handler.
+
 ### 9.1.0
 
 - Generate folder-mode libraries without adding their files or `obj` output to the parent layer’s implicit SDK items. Report custom parents that need manual exclusions.
