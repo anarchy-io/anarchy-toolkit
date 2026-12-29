@@ -77,7 +77,8 @@ public static class TestTemplates
     /// <param name="inheritBuildProperties">Whether <c>Directory.Build.props</c> sets the build properties.</param>
     /// <returns>The file contents, keyed by path relative to the project directory.</returns>
     public static IReadOnlyDictionary<string, string> TestProjectFiles(string kind, string projectName, string rootNamespace,
-        string? commonReference, IReadOnlyList<string> otherReferences, bool inheritBuildProperties) => new Dictionary<string, string>
+        string? commonReference, IReadOnlyList<string> otherReferences, bool inheritBuildProperties) =>
+        new Dictionary<string, string>
         {
             [$"{projectName}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec
             {
@@ -87,6 +88,52 @@ public static class TestTemplates
             }),
             ["README.md"] = Readme(kind, projectName)
         };
+
+    /// <summary>
+    /// A test kind's project files, as the overload without <paramref name="runnerPackages"/>, marked as a test project
+    /// and referencing the test runner itself: the build only runs projects that do.
+    /// </summary>
+    /// <param name="kind">The test kind, e.g. <c>Unit</c>, which selects the README.</param>
+    /// <param name="projectName">The project name: the kind or its alias.</param>
+    /// <param name="rootNamespace">The root namespace and assembly name.</param>
+    /// <param name="commonReference">The common project's path relative to the test project's directory, if any.</param>
+    /// <param name="otherReferences">Further projects it references, relative to its directory.</param>
+    /// <param name="inheritBuildProperties">Whether <c>Directory.Build.props</c> sets the build properties.</param>
+    /// <param name="runnerPackages">The test runner's packages, each versioned unless its version is null; none when the project inherits them.</param>
+    /// <param name="testingPlatform">
+    /// Whether the project, through these packages or inherited ones, runs on Microsoft.Testing.Platform. It is then an
+    /// executable, and test targets pass while it has no tests.
+    /// </param>
+    /// <returns>The file contents, keyed by path relative to the project directory.</returns>
+    public static IReadOnlyDictionary<string, string> TestProjectFiles(string kind, string projectName, string rootNamespace,
+        string? commonReference, IReadOnlyList<string> otherReferences, bool inheritBuildProperties,
+        IReadOnlyList<(string Id, string? Version)> runnerPackages, bool testingPlatform) => new Dictionary<string, string>
+        {
+            [$"{projectName}.csproj"] = ApplicationTemplates.ProjectFile(new ProjectSpec
+            {
+                InheritsBuildProperties = inheritBuildProperties,
+                Exe = testingPlatform,
+                RootNamespace = rootNamespace,
+                Properties = ["<IsTestProject>true</IsTestProject>", "<IsPackable>false</IsPackable>"],
+                ProjectReferences = [.. commonReference is null ? Array.Empty<string>() : [commonReference], .. otherReferences],
+                Packages = runnerPackages,
+                Targets = testingPlatform ? AllowNoTestsTarget : ""
+            }),
+            ["README.md"] = Readme(kind, projectName)
+        };
+
+    // Hooked to the test target, not set as a property of the project: 'dotnet run' would also pass it to xUnit's own
+    // runner, which rejects it. Inside a target, the assignment also adds to arguments the build passes as a global property.
+    private const string AllowNoTestsTarget = """
+
+          <!-- Test targets pass while there are no tests (exit code 8). Remove this once there are, so that finding none fails. -->
+          <Target Name="AllowNoTests" BeforeTargets="InvokeTestingPlatform">
+            <PropertyGroup>
+              <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
+            </PropertyGroup>
+          </Target>
+
+        """;
 
     private static string Readme(string kind, string projectName) =>
         TemplateFiles.Render($"Readme/Tests/{kind}.md", new Dictionary<string, string> { ["ProjectName"] = projectName });

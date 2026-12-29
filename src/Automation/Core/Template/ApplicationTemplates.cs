@@ -269,7 +269,7 @@ public static class ApplicationTemplates
         {
             ["Sdk"] = spec.Sdk,
             ["Properties"] = text,
-            ["ItemGroups"] = string.Concat(groups)
+            ["ItemGroups"] = string.Concat(groups) + spec.Targets
         });
     }
 
@@ -332,6 +332,7 @@ internal sealed record ProjectSpec
     public IReadOnlyList<string> ProjectReferences { get; init; } = [];
     public IReadOnlyList<(string Comment, IReadOnlyList<string> Items)> ItemGroups { get; init; } = [];
     public IReadOnlyList<(string Id, string? Version)> Packages { get; init; } = [];
+    public string Targets { get; init; } = "";
 }
 
 /// <summary>A template's files: the application project's, and those it puts in the layer libraries.</summary>
