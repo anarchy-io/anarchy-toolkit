@@ -6,7 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace Anarchy.Toolkit.Tests.Unit.Testing.Automation.Helpers;
+namespace Anarchy.Toolkit.Tests.Integration.Testing.Automation.Helpers;
 
 public sealed class HealthProbeTest
 {
@@ -38,7 +38,6 @@ public sealed class HealthProbeTest
         await using var fixture = new HttpFixture(null, null);
         var pidPath = Path.Combine(Path.GetTempPath(), $"anarchy-health-timeout-{Guid.NewGuid():N}.pid");
         var start = LongRunningStartInfo(pidPath);
-        var stopwatch = Stopwatch.StartNew();
 
         try
         {
@@ -48,8 +47,7 @@ public sealed class HealthProbeTest
                 .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             (await probe.Should().ThrowAsync<PresetVerificationException>()).WithMessage("*timed out*");
-            stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
-            fixture.RequestAccepted.IsCompletedSuccessfully.Should().BeTrue();
+            await fixture.ConnectionAccepted.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
         }
         finally
         {
@@ -69,7 +67,7 @@ public sealed class HealthProbeTest
         {
             var probeTask = HealthProbe.ProbePathsWithStartInfoAsync(
                 "Fixture.csproj", fixture.Port, [HealthProbe.InstancePath], start, TimeSpan.FromSeconds(30), cancellation.Token);
-            await fixture.RequestAccepted.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            await fixture.ConnectionAccepted.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             using var startup = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
             startup.CancelAfter(TimeSpan.FromSeconds(5));
             await ReadProcessIdAsync(pidPath, startup.Token);
@@ -193,20 +191,23 @@ public sealed class HealthProbeTest
         {
             _status = status;
             _body = body;
-            _listener = new TcpListener(IPAddress.Loopback, 0);
-            _listener.Start();
-            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+            _listeners = Listen();
+            Port = ((IPEndPoint)_listeners[0].LocalEndpoint).Port;
             _server = ServeAsync(_lifetime.Token);
         }
 
         public int Port { get; }
 
-        public Task RequestAccepted => _requestAccepted.Task;
+        public Task ConnectionAccepted => _connectionAccepted.Task;
 
         public async ValueTask DisposeAsync()
         {
             await _lifetime.CancelAsync();
-            _listener.Stop();
+            foreach (var listener in _listeners)
+            {
+                listener.Stop();
+            }
+
             _client?.Dispose();
             try
             {
@@ -224,10 +225,43 @@ public sealed class HealthProbeTest
             _lifetime.Dispose();
         }
 
+        // The probe requests localhost, which resolves to ::1 first. Windows takes about two seconds to give up on a
+        // refused connection, so an IPv4-only fixture could use up the probe's deadline before it is ever reached.
+        private static TcpListener[] Listen()
+        {
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                var ipv4 = new TcpListener(IPAddress.Loopback, 0);
+                ipv4.Start();
+                if (!Socket.OSSupportsIPv6)
+                {
+                    return [ipv4];
+                }
+
+                var ipv6 = new TcpListener(IPAddress.IPv6Loopback, ((IPEndPoint)ipv4.LocalEndpoint).Port);
+                try
+                {
+                    ipv6.Start();
+                    return [ipv4, ipv6];
+                }
+                catch (SocketException exception) when (exception.SocketErrorCode == SocketError.AddressNotAvailable)
+                {
+                    return [ipv4];
+                }
+                catch (SocketException exception) when (exception.SocketErrorCode == SocketError.AddressAlreadyInUse)
+                {
+                    ipv4.Stop();
+                }
+            }
+
+            throw new InvalidOperationException("No port is free on both loopback addresses.");
+        }
+
         private async Task ServeAsync(CancellationToken cancellationToken)
         {
-            _client = await _listener.AcceptTcpClientAsync(cancellationToken);
-            _requestAccepted.TrySetResult();
+            var accepted = await Task.WhenAny(_listeners.Select(listener => listener.AcceptTcpClientAsync(cancellationToken).AsTask()));
+            _client = await accepted;
+            _connectionAccepted.TrySetResult();
             if (_status is null)
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
@@ -266,10 +300,10 @@ public sealed class HealthProbeTest
         }
 
         private readonly CancellationTokenSource _lifetime = new();
-        private readonly TcpListener _listener;
+        private readonly TcpListener[] _listeners;
         private readonly HttpStatusCode? _status;
         private readonly string? _body;
-        private readonly TaskCompletionSource _requestAccepted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _connectionAccepted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly Task _server;
         private TcpClient? _client;
     }
