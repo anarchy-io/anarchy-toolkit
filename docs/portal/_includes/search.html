@@ -1,0 +1,15 @@
+<!-- Opened by the masthead's search button; assets/js/search.js loads the index then and lists the results -->
+<dialog class="search" aria-labelledby="search-label" data-index="{{ '/assets/data/search.json' | relative_url }}">
+  <form class="search__form" role="search">
+    <label class="visually-hidden" id="search-label" for="search-input">Search the documentation</label>
+    <i class="fas fa-search" aria-hidden="true"></i>
+    <input class="search__input" id="search-input" type="text" enterkeyhint="search" placeholder="Search the documentation" autocomplete="off" spellcheck="false">
+    <button class="search__close" type="button" aria-label="Close search">Esc</button>
+  </form>
+  <p class="search__notice">
+    Guides, conventions, decisions, packages and posts. To look up a type or member, use the search of the
+    <a href="{{ '/api/' | relative_url }}">API reference</a>.
+  </p>
+  <p class="search__status" role="status"></p>
+  <ul class="search__results"></ul>
+</dialog>

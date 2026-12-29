@@ -102,7 +102,7 @@
       form.appendChild(el("label", { "class": "advisor__answer" }, [input, el("span", { text: a.label })]));
     });
 
-    var back = el("button", { type: "button", "class": "btn btn--inverse", text: "Back", onclick: function () {
+    var back = el("button", { type: "button", "class": "btn btn--secondary", text: "Back", onclick: function () {
       unanswer(ids[step - 2]); unanswer(q.id); saveHash(); render();
     } });
     if (step === 1) back.disabled = true;
@@ -154,7 +154,7 @@
     }
 
     result.appendChild(el("div", { "class": "advisor__actions" }, [
-      el("button", { type: "button", "class": "btn btn--inverse", text: "Change answers", onclick: function () {
+      el("button", { type: "button", "class": "btn btn--secondary", text: "Change answers", onclick: function () {
         var ids = path(); unanswer(ids[ids.length - 1]); saveHash(); render();
       } }),
       el("button", { type: "button", "class": "btn btn--primary", text: "Start over", onclick: function () {

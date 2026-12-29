@@ -1,5 +1,5 @@
 // Light/dark mode for the documentation site. The mode is applied before painting by the inline script in
-// _includes/head/custom.html: "auto" follows the system preference, "light" and "dark" are explicit choices remembered
+// _includes/head.html: "auto" follows the system preference, "light" and "dark" are explicit choices remembered
 // in the browser. This script keeps the page in sync (including live system changes) and drives the masthead control.
 (() => {
   const key = "theme"; // DocFX's own key, so the API reference follows the same choice

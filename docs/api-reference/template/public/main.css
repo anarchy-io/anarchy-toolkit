@@ -94,7 +94,7 @@ body > footer .container-xxl {
 }
 
 /* Brand, as the Jekyll masthead: the logo, the title and the "Build without limits." subtitle under it */
-/* Same pixel sizes as the Jekyll masthead (docs/portal/assets/css/main.scss) */
+/* Same pixel sizes as the Jekyll masthead (docs/portal/assets/css/main.css) */
 body > header .navbar-brand {
   display: grid !important;
   grid-template-columns: auto auto;

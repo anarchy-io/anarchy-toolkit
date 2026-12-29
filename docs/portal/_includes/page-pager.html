@@ -1,0 +1,21 @@
+{% comment %} What to read next: posts of a series list its chapters, other posts link the ones published before and after,
+   and the documentation pages link their neighbours in the menu. {% endcomment %}
+{%- if page.series -%}
+  {%- assign series_url = page.series | slugify | prepend: '/blog/' | append: '/' -%}
+  {% include post-series.html series=page.series series_url=series_url %}
+{%- else -%}
+  {%- if page.collection == "posts" -%}
+    {%- assign previous = page.previous -%}
+    {%- assign next = page.next -%}
+  {%- else -%}
+    {%- include nav-location.html -%}
+    {%- assign previous = nav_previous -%}
+    {%- assign next = nav_next -%}
+  {%- endif -%}
+  {%- if previous or next %}
+<nav class="page-pager" aria-label="Previous and next page">
+  {% if previous %}<a class="page-pager__link" rel="prev" href="{{ previous.url | relative_url }}"><span>Previous</span>{{ previous.title }}</a>{% endif %}
+  {% if next %}<a class="page-pager__link page-pager__link--next" rel="next" href="{{ next.url | relative_url }}"><span>Next</span>{{ next.title }}</a>{% endif %}
+</nav>
+  {%- endif -%}
+{%- endif -%}

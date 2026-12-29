@@ -1,6 +1,6 @@
 source "https://rubygems.org"
 
-# Mirrors the GitHub Pages build environment (Jekyll, the remote theme and the default plugins).
+# Mirrors the GitHub Pages build environment (Jekyll and its default plugins).
 gem "github-pages", "~> 232", group: :jekyll_plugins
 gem "jekyll-include-cache", group: :jekyll_plugins
 

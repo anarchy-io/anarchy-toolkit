@@ -1,0 +1,11 @@
+{% comment %} The home page's cards, from a list in its front matter: include.items {% endcomment %}
+<div class="features">
+  {%- for feature in include.items %}
+  <div class="feature">
+    <img class="feature__image" src="{{ feature.image | relative_url }}" alt="{{ feature.alt }}">
+    <h2 class="feature__title">{{ feature.title }}</h2>
+    <div class="feature__text">{{ feature.text | markdownify }}</div>
+    <a class="btn btn--primary" href="{{ feature.url | relative_url }}">{{ feature.label }}</a>
+  </div>
+  {%- endfor %}
+</div>

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="{{ site.lang }}" class="no-js">
+  <head>
+    {% include head.html %}
+  </head>
+  <body class="layout-{{ page.layout }}">
+    <a class="skip-link" href="#main">Skip to content</a>
+    {% include_cached masthead.html %}
+    {{ content }}
+    {% include_cached footer.html %}
+    {% include_cached search.html %}
+  </body>
+</html>

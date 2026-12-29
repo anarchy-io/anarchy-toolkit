@@ -1,5 +1,4 @@
 ---
-layout: archive
 title: Building Anarchy
 permalink: /blog/building-anarchy/
 ---
