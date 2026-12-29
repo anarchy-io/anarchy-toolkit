@@ -182,6 +182,11 @@ public static class SolutionBootstrapper
             .Concat(hasTests ? commonPackages : [])
             .Concat(plan.MockServer ? [TestTemplates.MockServerPackage] : [])
             .Distinct().ToDictionary(id => id, id => versions[id]);
+        if (hasTests)
+        {
+            packageVersions[DependencyInjectionTestProject.XunitPackage] = DependencyInjectionTestProject.XunitVersion;
+        }
+
         foreach (var package in plan.Applications.SelectMany(app => extras.PackagesFor(app.Kind))
                      .Concat(plan.SharedAppSettings && extras.Modules.Lines.Count > 0 ? LibraryPackages(extras) : [])
                      .Concat(presetBuild.Packages))
@@ -354,7 +359,8 @@ public static class SolutionBootstrapper
                     ? new[] { $"../{TestTemplates.MockServerProject}/{TestTemplates.MockServerProject}.csproj" }
                     : [];
                 foreach (var (file, content) in TestTemplates.TestProjectFiles(kind, kind, SolutionLayout.Namespace(plan.Namespace, $"tests/{kind}"),
-                             $"../{plan.CommonTestProject}/{plan.CommonTestProject}.csproj", others, inheritBuildProperties: true))
+                             $"../{plan.CommonTestProject}/{plan.CommonTestProject}.csproj", others, inheritBuildProperties: true,
+                             [(DependencyInjectionTestProject.XunitPackage, null)], testingPlatform: true))
                 {
                     FileHelper.WriteNewText(Path.Combine(root, "tests", kind, file), content);
                 }

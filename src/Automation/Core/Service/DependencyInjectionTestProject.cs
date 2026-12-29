@@ -21,6 +21,10 @@ public static class DependencyInjectionTestProject
     public const string XunitPackage = "xunit.v3";
     /// <summary>The MVC testing package, directly referenced for its content-root build targets.</summary>
     public const string MvcTestingPackage = "Microsoft.AspNetCore.Mvc.Testing";
+    /// <summary>The version of <see cref="XunitPackage"/> generated test projects use.</summary>
+    /// <exception cref="GeneratedTestPackageVersionMissingException">Thrown when the toolkit was built without it.</exception>
+    public static string XunitVersion => GeneratedPackageVersion(XunitPackage);
+
     private static readonly string[] Packages = [TestTemplates.TestingWebPackage, XunitPackage, MvcTestingPackage];
 
     /// <summary>Finds the preferred existing integration or end-to-end project, respecting configured roots and aliases.</summary>
@@ -273,13 +277,11 @@ public static class DependencyInjectionTestProject
         catch (XmlException exception) { throw new UnsafeTestProjectException(path, exception); }
     }
 
-    private static string PackageVersion(string package, ToolkitPackageVersions versions)
-    {
-        if (package == TestTemplates.TestingWebPackage)
-        {
-            return versions[package];
-        }
+    private static string PackageVersion(string package, ToolkitPackageVersions versions) =>
+        package == TestTemplates.TestingWebPackage ? versions[package] : GeneratedPackageVersion(package);
 
+    private static string GeneratedPackageVersion(string package)
+    {
         var key = "AnarchyGeneratedTestPackage:" + package;
         return typeof(DependencyInjectionTestProject).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                    .FirstOrDefault(attribute => attribute.Key == key && !string.IsNullOrWhiteSpace(attribute.Value))?.Value
