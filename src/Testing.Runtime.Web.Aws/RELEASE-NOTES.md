@@ -1,5 +1,10 @@
 ## Releases
 
+### 4.2.1
+
+- chore(deps): Upgrade the AWS SDK core and SQS packages
+  > `AWSSDK.SQS` moves to 4.1.100.2 and `AWSSDK.Core` to 4.1.100.4, the version it requires. The core package is pinned for every AWS package, also those that only get it through others, so each of them is released with it.
+
 ### 4.2.0
 
 - feat(Infrastructure.Http): Add an opt-in outgoing header handler
