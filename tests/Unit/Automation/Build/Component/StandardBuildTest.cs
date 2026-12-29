@@ -1,6 +1,10 @@
 using Anarchy.Toolkit.Automation.Build.Component;
+using Anarchy.Toolkit.Automation.Build.Core.Entity.Build;
 using AwesomeAssertions;
+using Fallout.Common;
 using Fallout.Common.IO;
+using Fallout.Persistence.Solution.Model;
+using Fallout.Solutions;
 
 namespace Anarchy.Toolkit.Tests.Unit.Automation.Build.Component;
 
@@ -143,5 +147,45 @@ public class StandardBuildTest
 
         IStandardBuild.IsInDirectory(child, root).Should().Be(OperatingSystem.IsWindows());
         IStandardBuild.IsInDirectory(sibling, root).Should().BeFalse();
+    }
+
+    [Fact]
+    public void SelectTestProjects_GivenProjectsOfTheKind_ReportsThoseWithoutTheirOwnRunnerAsSkipped()
+    {
+        var root = AbsolutePath.Create(Path.GetTempPath()) / $"standard-build-{Guid.NewGuid():N}";
+        var model = new SolutionModel();
+        const string common = """<ItemGroup><ProjectReference Include="../Common/Common.csproj" /></ItemGroup>""";
+        foreach (var (path, content) in new[] {
+                     ("tests/Orders/Orders.Tests.Unit.csproj", """<ItemGroup><PackageReference Include="xunit.v3" /></ItemGroup>"""),
+                     ("tests/Billing/Billing.Tests.Unit.csproj", common),
+                     ("tests/Kit/Kit.Tests.Unit.csproj", "<PropertyGroup><IsTestProject>false</IsTestProject></PropertyGroup>" + common),
+                     ("other/Other.Tests.Unit.csproj", common),
+                     ("tests/Integration/Integration.csproj", common)
+                 })
+        {
+            (root / path).WriteAllText($"""<Project Sdk="Microsoft.NET.Sdk">{content}</Project>""");
+            model.AddProject(path);
+        }
+
+        try
+        {
+            IStandardBuild build = new SolutionBuild(root, new Solution(model, root / "test.sln"));
+
+            var (projects, skipped) = build.SelectTestProjects("Unit");
+
+            projects.Select(project => project.Name).Should().Equal("Orders.Tests.Unit");
+            skipped.Select(project => project.Name).Should().Equal("Billing.Tests.Unit");
+        }
+        finally
+        {
+            TestDirectory.Delete(root);
+        }
+    }
+
+    private sealed class SolutionBuild(AbsolutePath root, Solution solution) : FalloutBuild, IStandardBuild
+    {
+        AbsolutePath IFalloutBuild.RootDirectory => root;
+        Solution IDefaultBuild.Solution => solution;
+        public IReadOnlyCollection<Artifact> Artifacts => [];
     }
 }

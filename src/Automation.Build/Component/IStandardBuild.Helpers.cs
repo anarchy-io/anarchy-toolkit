@@ -70,17 +70,23 @@ public partial interface IStandardBuild
 
     /// <summary>
     /// Runs every test project of the given kind (see <see cref="IsTestProjectOfKind"/>), skipping the build
-    /// when <see cref="Compile"/> already ran.
+    /// when <see cref="Compile"/> already ran. Warns about the projects it skips because they do not reference a test
+    /// runner package themselves (see <see cref="IDefaultBuild.IsTestProject"/>).
     /// </summary>
     /// <param name="kind">The kind of tests, one of the <see cref="TestKind"/> constants.</param>
     void RunTestsOfKind(string kind)
     {
-        var projects = Solution.AllProjects
-            .Where(p => IsTestProject(p) && IsTestProjectOfKind(p, kind))
-            .OrderBy(p => p.Name, StringComparer.Ordinal)
-            .ToArray();
+        var (projects, skipped) = SelectTestProjects(kind);
 
-        if (projects.Length == 0)
+        if (skipped.Count > 0)
+        {
+            Log.Warning(
+                "Skipping '{Kind}' projects that do not reference a test runner package themselves, so any tests in them do not run: {Projects}. "
+                + "Reference it in the project (for xUnit v3: the xunit.v3 package and <OutputType>Exe</OutputType>), or set <IsTestProject>false</IsTestProject> if it holds no tests",
+                kind, skipped.Select(RelativePath).Join(", "));
+        }
+
+        if (projects.Count == 0)
         {
             Log.Warning("No '{Kind}' test projects found. Skipping", kind);
             return;
@@ -89,6 +95,24 @@ public partial interface IStandardBuild
         Log.Information("Testing {ProjectNames}", projects.Select(p => p.Name).Join(", "));
 
         this.RunTests(projects.Select(p => p.Path), noBuild: IsBuilt);
+    }
+
+    /// <summary>
+    /// The test projects of the given kind, and the projects of that kind under
+    /// <see cref="IDefaultBuild.TestsDirectory"/> that are no test projects without setting <c>IsTestProject</c> to
+    /// <c>false</c>, both ordered by name.
+    /// </summary>
+    internal (IReadOnlyCollection<Project> Projects, IReadOnlyCollection<Project> Skipped) SelectTestProjects(string kind)
+    {
+        var projects = Solution.AllProjects
+            .Where(p => IsTestProjectOfKind(p, kind))
+            .OrderBy(p => p.Name, StringComparer.Ordinal)
+            .ToLookup(IsTestProject);
+
+        return (projects[true].ToArray(), projects[false]
+            .Where(p => IsInDirectory(p.Path, TestsDirectory)
+                        && !string.Equals(p.GetProperty("IsTestProject"), "false", StringComparison.OrdinalIgnoreCase))
+            .ToArray());
     }
 
     /// <summary>

@@ -1,5 +1,16 @@
 ## Releases
 
+### 9.3.0
+
+- feat(Automation): Generate test projects that run their tests
+  > Bootstrapped test projects got their test packages only through the common project, so the build did not detect them and the first tests added never ran, with a green target. Each one now references `xunit.v3` itself, with `<OutputType>Exe</OutputType>`, and an `AllowNoTests` target that lets the test targets succeed while it is empty; remove that target once the project has tests.
+  >
+  > Existing solutions are not changed: in each test project they already have, set `<OutputType>Exe</OutputType>` and add `<PackageReference Include="xunit.v3" />`, with its version in `Directory.Packages.props`.
+- feat(Automation.Build): Name the test projects a test target skips
+  > The test targets, the mock-server ones included, now warn about the projects of their kind that do not reference a test runner package themselves, and say how to fix them. The build still succeeds. Set `<IsTestProject>false</IsTestProject>` in a project that holds no tests to silence the warning.
+- docs(Automation): Explain what makes a project run as a test project
+  > The testing convention, ADRs 0008 and 0013 and the build and pitfalls guides state that a test project declares its own runner, and what ignoring exit code 8 also lets through. The `anarchy-develop` skill tells agents to declare the runner and to check that the first test of a project ran.
+
 ### 9.2.0
 
 - feat(Automation): Generate an opt-in response-streaming Lambda entry point

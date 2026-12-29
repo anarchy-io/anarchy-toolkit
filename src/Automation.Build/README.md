@@ -37,6 +37,15 @@ Create Fallout's `.fallout/parameters.json` with the solution path, then run `do
 
 See the [Anarchy automation builds guide](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html) for component details and package publishing.
 
+## Test projects
+
+`TestUnit`, `TestIntegration` and `TestEndToEnd` (and their mock-server variants) run the solution's projects of their
+kind that reference a test runner package themselves: `xunit.v3`, `Microsoft.NET.Test.Sdk`,
+`xunit.runner.visualstudio` or `NUnit3TestAdapter`. Packages that arrive through a project reference do not count: such
+a project is skipped with a warning that names it. Reference the runner in it (for xUnit v3, `xunit.v3` and
+`<OutputType>Exe</OutputType>`), or set `<IsTestProject>false</IsTestProject>` if it holds no tests. See
+[how test projects are found](https://anarchy-io.github.io/anarchy-toolkit/guides/automation-builds.html#how-istandardbuild-finds-test-projects).
+
 ## Local containers
 
 `IDockerBuild` manages a local environment on a Docker Compose file (default: `docker/docker-compose.yml`, project named after the repository directory). It uses `docker compose` when available, otherwise the legacy `docker-compose`, and passes the compose file's directory as `DOCKER_ROOT`. The boilerplate's `docker.mk` exposes each target to Make:
