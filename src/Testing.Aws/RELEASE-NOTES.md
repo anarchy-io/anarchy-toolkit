@@ -1,5 +1,10 @@
 ## Releases
 
+### 6.0.1
+
+- chore(deps): Upgrade the AWS SDK core and SQS packages
+  > `AWSSDK.SQS` moves to 4.1.100.2 and `AWSSDK.Core` to 4.1.100.4, the version it requires. The core package is pinned for every AWS package, also those that only get it through others, so each of them is released with it.
+
 ### 6.0.0
 
 - **Breaking:** `AwsMessageBrokerHelper` now uses `Aws.EndpointSqs` for SQS; set it explicitly when the services use different endpoints. `SqsHelper` selects exact queue names and may reuse a cached URL on repeated calls. Isolate fixture processes when recreating a queue at a different URL.
