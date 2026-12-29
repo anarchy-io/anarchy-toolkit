@@ -61,6 +61,11 @@ other, while tests inside one do. Unit tests must not need external resources: p
 them, and never the other kinds. A repository with other names (e.g. `*.Tests.Acceptance`) maps them with
 `"TestKindAliases": ["EndToEnd=Acceptance"]` in `.fallout/parameters.json` instead of renaming; another scheme means
 overriding `IsTestProjectOfKind` in `build/Build.cs` (ask the user first).
+A test project added or moved by hand must declare the test runner itself, as the scaffolded ones do: a `PackageReference`
+to `xunit.v3` and `<OutputType>Exe</OutputType>`. A runner that only arrives through the common test project is not
+detected, and the project is skipped with a warning. After adding the first test of a project, check that the output
+reports it ran: a green target alone does not show it, because scaffolded projects pass with no tests. Then
+remove the `AllowNoTests` target from the project.
 
 **Run applications**: in a single-app solution, `make run_app` runs the application (its generated
 `scripts/make/targets/application.mk` is yours to edit). In a

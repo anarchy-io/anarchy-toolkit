@@ -286,6 +286,8 @@ normal target execution never writes preferences.
 
 `TestUnit`, `TestIntegration` and `TestEndToEnd` run the test projects of their kind. A project is of a kind when its name *is* the kind (a single `Unit` project) or when one of its dot-separated segments is the kind and another is `Tests`: `Tests.Unit.Core.Primitives`, `MyService.Unit.Tests` and `MyService.Tests.Unit` are all unit test projects. `TestKindAliases` (in `.fallout/parameters.json`, e.g. `["EndToEnd=Acceptance"]`) accepts other names for a kind; override `IsTestProjectOfKind` for another scheme. When `Compile` ran first, the tests skip restoring and building. `Pack` and `ContainerPublishAppArtifact` run `TestUnit` first, so delivery runs the unit tests and never the integration or end-to-end ones; see [Testing conventions](../conventions/testing.md#why-three-kinds-and-one-project-per-kind) for why.
 
+Only projects that reference a test runner package themselves run: detection reads the project's own `PackageReference` items (those of its `Directory.Build.props` included) and looks for `xunit.v3`, `Microsoft.NET.Test.Sdk`, `xunit.runner.visualstudio` or `NUnit3TestAdapter`. Packages that arrive through a project reference, typically a shared `tests/Common`, do not count. The test projects the toolkit generates reference `xunit.v3`. Any other project of the kind under `TestsDirectory` is skipped with a warning that names it: reference the runner in it (for xUnit v3, `xunit.v3` and `<OutputType>Exe</OutputType>`), or set `<IsTestProject>false</IsTestProject>` if it holds no tests.
+
 ### Local `appsettings.Development.json`
 
 `GenerateAppSettings` (`make appsettings` in this repo) writes the untracked `appsettings.Development.json` next to every tracked `appsettings.json.template` (override `AppSettingsTemplates` to choose which). The template holds only the keys a developer must override from the shared `appsettings.json`, and each value is a short explanation of what is expected and, optionally, where to find it:
@@ -329,6 +331,22 @@ Setting `TestFilter` while platform projects exist, without also setting `Testin
 | `Category!=NoCI&Category!=Integration` | `--filter-not-trait Category=NoCI Category=Integration` |
 | `Category=Unit\|Category=Integration` | `--filter-trait Category=Unit Category=Integration` |
 | `Category=Unit&Speed!=Slow` | `--filter-trait Category=Unit --filter-not-trait Speed=Slow` |
+
+### Test projects without tests
+
+Microsoft.Testing.Platform fails a run in which no test ran, with [exit code 8](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-exit-codes). The test projects the toolkit generates start empty, so they ignore it in the build's test targets:
+
+```xml
+<Target Name="AllowNoTests" BeforeTargets="InvokeTestingPlatform">
+  <PropertyGroup>
+    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
+  </PropertyGroup>
+</Target>
+```
+
+It is a target because `dotnet run` passes a property of the project to xUnit's own runner, which rejects the option. `dotnet test` does not use it, and still fails while no project has tests.
+
+Failing tests still fail the target. What also passes is a filter that selects nothing, and a project whose tests are not discovered. Remove the target from a project once it has tests, and check the number of tests the output reports after adding the first one.
 
 ## Customizing targets
 
