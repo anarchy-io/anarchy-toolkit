@@ -1,5 +1,10 @@
 ## Releases
 
+### 3.4.0
+
+- feat(Infrastructure.Http): Add an opt-in outgoing header handler
+  > `AddOutgoingHeader` forwards an ambient value on the clients that register it, for hosts without an `HttpContext`. The value is read on every send; null, blank and control-character values are skipped, a header the request already has is kept, and an added header is removed after the send so a retry reads the value again.
+
 ### 3.3.0
 
 - feat(Core): Add the process snapshot participant contract

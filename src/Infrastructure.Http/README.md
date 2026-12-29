@@ -71,6 +71,32 @@ the handler cannot distinguish these sources: a configured `HttpClient.Timeout` 
 exception rather than a 504. Buffering occurs outside the handler, so its failures also propagate. This preserves the
 body timeout and caller cancellation, at the cost of not translating every configured timeout to a 504.
 
+### Forward an ambient value as a request header
+
+Use `AddOutgoingHeader(name, value)` on each `IHttpClientBuilder` that needs the header. No ambient values are
+forwarded by this feature unless you register it for the client. The callback runs on every send. Values that are
+null, empty, blank or contain control characters are skipped, and existing headers are kept. Any added header is
+removed when the inner send completes or throws. Register `AddOutgoingHeader` **after** a retry handler to evaluate
+the value on each attempt, or **before** it to share the same value across retries.
+
+The callback receives the HTTP handler's service scope, which is separate from application request scopes and can
+outlive a request. Read ambient state or resolve a singleton such as `IAmazonRequestContext`. For example, in a host
+where `IAmazonRequestContext` is registered, forward the AWS trace id only when it is known:
+
+```csharp
+using Anarchy.Toolkit.Bootstrap.Aws.Core.Service;
+using Anarchy.Toolkit.Infrastructure.Http.Extensions.Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+
+services.AddHttpClient("downstream")
+    .AddOutgoingHeader("X-Amzn-Trace-Id", provider => {
+        var traceId = provider.GetRequiredService<IAmazonRequestContext>().AmazonTraceId;
+        return traceId == "Unknown" ? null : traceId;
+    });
+```
+
+Add headers carrying credentials only to clients that send requests to trusted destinations.
+
 See the [toolkit overview](https://anarchy-io.github.io/anarchy-toolkit/overview/) and [architecture guide](https://anarchy-io.github.io/anarchy-toolkit/guides/architecture.html).
 
 ## Third-party dependencies
