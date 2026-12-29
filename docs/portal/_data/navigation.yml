@@ -31,6 +31,8 @@ main:
     url: /packages/
   - title: "API"
     url: /api/
+  - title: "Blog"
+    url: /blog/
   - title: "NuGet"
     url: https://www.nuget.org/profiles/anarchy-io
     icon: "fas fa-fw fa-cube"

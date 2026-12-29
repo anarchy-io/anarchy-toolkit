@@ -88,3 +88,4 @@ Adopt the whole platform, or start with the single piece you need.
 - **[Conventions](conventions/)**: recommendations for your code, each with a way to opt out.
 - **[Samples](samples/)**: runnable applications composed from the platform.
 - **[API reference](api/)**: the generated reference for every public type.
+- **[Blog](blog/)**: why the toolkit exists and the decisions behind it, starting with the [Building Anarchy](blog/building-anarchy/) series.

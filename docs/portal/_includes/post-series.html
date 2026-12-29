@@ -1,0 +1,21 @@
+{% assign chapters = site.posts | where: "series", include.series | sort: "chapter" %}
+{% assign series_id = include.series | slugify %}
+<nav class="post-series" aria-labelledby="{{ series_id }}">
+  <h2 id="{{ series_id }}">
+    {% if include.series_url and page.url != include.series_url %}
+      <a href="{{ include.series_url | absolute_url }}">{{ include.series | escape }}</a>
+    {% else %}
+      {{ include.series | escape }}
+    {% endif %}
+  </h2>
+  <ol role="list">
+    {% for chapter in chapters %}
+      <li>
+        <a href="{{ chapter.url | absolute_url }}"{% if page.url == chapter.url %} aria-current="page"{% endif %}>{{ chapter.title | escape }}</a>
+        {% if include.show_excerpts and chapter.excerpt %}
+          <p>{{ chapter.excerpt | markdownify | strip_html | strip }}</p>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</nav>
