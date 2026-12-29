@@ -80,6 +80,17 @@ defaults:
       read_time: false
       show_date: false
   - scope:
+      path: ""
+      type: posts
+    values:
+      permalink: /blog/:title/
+      classes:
+        - wide
+        - blog-post
+      sidebar: false
+      toc: false
+      show_date: true
+  - scope:
       path: "guides"
     values:
       sidebar:

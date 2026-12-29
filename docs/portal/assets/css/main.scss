@@ -325,6 +325,114 @@ $masthead-icons-breakpoint: 64em;
   color: $anarchy-red;
 }
 
+/* The blog has no sidebars, so use the full content column on the index and posts. */
+.wide.blog-index #main > .archive,
+.wide.blog-post #main > article.page {
+  display: flow-root;
+  float: none;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.post-series {
+  clear: both; /* The theme floats the article content and metadata above this navigation. */
+  margin-block: 1.5em;
+  padding: 1em;
+  border: 1px solid var(--site-border);
+  border-radius: $border-radius;
+  background: var(--site-surface);
+
+  h2 {
+    margin: 0 0 0.65em;
+    padding: 0;
+    border: 0;
+  }
+
+  ol {
+    padding-inline-start: 1.5em;
+  }
+
+  li {
+    margin-bottom: 0.5em;
+    list-style-type: decimal;
+  }
+
+  p {
+    margin: 0.2em 0 0;
+    color: var(--site-muted);
+  }
+
+  [aria-current="page"] {
+    font-weight: 700;
+  }
+}
+
+.blog-post .page__content {
+  .post-lede {
+    font-size: 1.15em;
+  }
+
+  .post-problems > li {
+    margin-bottom: 0.85em;
+
+    &::marker {
+      color: var(--site-link);
+      font-weight: 700;
+    }
+  }
+
+  .post-brief {
+    margin: 1.25em 0;
+    padding: 0.85em 1em;
+    border-inline-start-color: var(--site-link);
+    background: var(--site-surface);
+    color: var(--site-text);
+    font-style: normal;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .post-diagram {
+    display: block;
+    margin: 1.25em 0;
+    padding: 1em;
+    border: 1px solid var(--site-border);
+    border-radius: $border-radius;
+    background: var(--site-surface);
+
+    .mermaid {
+      margin: 0;
+    }
+
+    figcaption {
+      margin: 0.75em 0 0;
+      color: var(--site-muted);
+      text-align: center;
+    }
+  }
+
+  .post-next-steps {
+    display: grid;
+    gap: 0.75em;
+    padding: 0;
+    list-style: none;
+
+    @include breakpoint($medium) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    > li {
+      margin: 0;
+      padding: 1em;
+      border: 1px solid var(--site-border);
+      border-radius: $border-radius;
+      background: var(--site-surface);
+    }
+  }
+}
+
 /* Tables and code */
 table {
   font-size: 0.85em;
