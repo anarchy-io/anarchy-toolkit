@@ -1,5 +1,10 @@
 ## Releases
 
+### 9.1.0
+
+- feat(Automation): Generate an opt-in response-streaming Lambda entry point
+  > `ApplicationSpec.ResponseStreaming` adds `EntryPointLambdaStreaming`, a subclass of the generated `EntryPointLambda`, so preset hooks and configuration sources are inherited instead of copied. It requires `ApiLambda`; without the option the generated files are unchanged.
+
 ### 9.0.1
 
 - Validate predictable preset copy failures before bootstrap writes files. Keep preset file and skill paths within their intended roots and diagnose circular links.

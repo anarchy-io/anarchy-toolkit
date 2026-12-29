@@ -12,5 +12,5 @@ namespace {{Namespace}};
 /// The Toolkit Lambda base builds the web host and runs the same Startup composition as the local entry point.
 /// Add application services and any required ICoreTelemetry/IAppSettings registrations in Startup, not in this handler.
 /// </remarks>
-public sealed class EntryPointLambda : AwsWebAppMultiTriggerEntryPointBase<{{Startup}}>
+public {{Sealed}}class EntryPointLambda : AwsWebAppMultiTriggerEntryPointBase<{{Startup}}>
 {{{Body}}}
