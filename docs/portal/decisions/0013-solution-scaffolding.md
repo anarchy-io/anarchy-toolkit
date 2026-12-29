@@ -11,7 +11,7 @@ A bootstrapped solution contains what most solutions keep, and nothing they dele
 - **Build host:** `build/_build.csproj` with its `build/Build.cs` entry file, added at the solution root; it shows `.fallout/parameters.json` in the solution view. Automation is customized there, never in a library.
 - **Libraries:** one per layer except `Apps` (see [ADR 0001](0001-layered-architecture.md)), each referencing the one below it.
 - **Applications:** in `src/Apps/<Apis|Jobs|Ui>/<Name>` (or `src/Apps.<Kind>.<Name>`), referencing the `Runtime` library, with shared settings in a monorepo ([ADR 0004](0004-validated-app-settings.md)).
-- **Tests:** `tests/Unit`, `tests/Integration`, `tests/EndToEnd` and `tests/Common` by default, and optionally `tests/MockServer` ([ADR 0008](0008-test-levels.md)).
+- **Tests:** `tests/Unit`, `tests/Integration`, `tests/EndToEnd` and `tests/Common` by default, and optionally `tests/MockServer`. The three levels are runnable from the start and pass while they are empty ([ADR 0008](0008-test-levels.md)).
 - **Namespaces:** every scaffolded project's root namespace starts with the solution name and follows its directory: `Shop.Apps.Apis.Orders`, `Shop.Library.Infrastructure`, `Shop.Tests.Unit`.
 - **Solution items:** `scripts`, `Makefile`, `.anarchy-toolkit.json`, `global.json`, `nuget.config`, `Directory.Build.props`, `Directory.Packages.props` and `.editorconfig` appear under a `solution items` solution folder.
 - **No `samples` folder.**

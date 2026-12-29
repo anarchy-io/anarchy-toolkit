@@ -50,7 +50,34 @@ tests/
 | Integration | `tests/Integration/Integration.csproj` | against real local resources: tools such as Git and the .NET SDK, or Docker services ([PostgreSQL](https://www.postgresql.org/), [Moto](https://github.com/getmoto/moto) for AWS) | `TestIntegration` |
 | End-to-end | `tests/EndToEnd/EndToEnd.csproj` | end-to-end through a hosted API or job, or a user-facing entry point (a CLI, a Makefile) | `TestEndToEnd` |
 
-The Anarchy build discovers test projects by name (a project named after its kind is of that kind), so keep the naming exact. All test projects share `tests/Directory.Build.props`: xunit.v3 on [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro), [AwesomeAssertions](https://awesomeassertions.org/), [Moq](https://github.com/devlooped/moq), and a reference to `Anarchy.Toolkit.Testing`. All suites of a kind run in one process, so tests must not rely on process-wide state another suite could change.
+The Anarchy build discovers test projects by name (a project named after its kind is of that kind), so keep the naming exact. It runs a project only if the project has its own reference to a test runner package; see [What a test project declares](#what-a-test-project-declares). All suites of a kind run in one process, so tests must not rely on process-wide state another suite could change.
+
+#### What a test project declares
+
+A test project declares the runner **itself**. A runner it only gets through a project reference, such as the common test project, is not detected: the build skips the project with a warning, and the target succeeds without running its tests.
+
+| Where | What |
+|---|---|
+| Each test project | `<OutputType>Exe</OutputType>`, `<IsTestProject>true</IsTestProject>`, a `PackageReference` to `xunit.v3`, and a reference to the common project |
+| The common project (`tests/Common`) | `<IsTestProject>false</IsTestProject>` and the `Anarchy.Toolkit.Testing*` kits, which bring [AwesomeAssertions](https://awesomeassertions.org/) and [Moq](https://github.com/devlooped/moq) |
+
+A minimal project created by hand, in a solution with [central package versions](https://learn.microsoft.com/nuget/consume-packages/central-package-management) and the target framework in `Directory.Build.props`:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Common\Common.csproj" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+</Project>
+```
+
+`anarchy-toolkit bootstrap` and `anarchy-toolkit scaffold tests <kind>` generate projects like this one, which also pass while they are empty ([why, and when to remove the target that allows it](../guides/automation-builds.md#test-projects-without-tests)). The toolkit repository has no common project: there, `tests/Directory.Build.props` gives every test project the runner and the test kit.
 
 #### Why three kinds, and one project per kind
 
