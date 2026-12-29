@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Anarchy.Toolkit.Tests.Integration" />
     <InternalsVisibleTo Include="Anarchy.Toolkit.Tests.Unit" />
   </ItemGroup>
 </Project>
