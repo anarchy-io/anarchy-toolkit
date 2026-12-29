@@ -40,196 +40,535 @@ $navicon-link-color-hover: $anarchy-orange;
 $footer-background-color: $anarchy-carbon;
 $border-radius: $anarchy-radius;
 
+/* The theme grows the text up to 22px on wide screens */
+$doc-font-size-medium: 17px;
+$doc-font-size-large: 18px;
+$doc-font-size-x-large: 18px;
+
 @import "minimal-mistakes/skins/{{ site.minimal_mistakes_skin | default: 'default' }}"; // skin
 @import "minimal-mistakes"; // main partials
 
-/* Sticky masthead: anchors and sticky sidebars leave room for it */
+/* Layout: the sticky masthead and page bar on top, then one centred column. Text stays at a readable width, while
+   tables, diagrams and embedded pages may grow past it, up to --page-wide. */
+:root {
+  --masthead-height: 72px; /* as the API reference's header (docs/api-reference/template/public/main.css) */
+  --page-bar-height: 44px;
+  --page-gutter: 1rem;
+  --page-text: 50rem;
+  --page-wide: min(68rem, 100vw - 3 * var(--page-gutter));
+
+  @media (min-width: 48em) {
+    --page-gutter: 1.5rem;
+  }
+
+  @media (min-width: 64em) {
+    --masthead-height: 100px;
+  }
+}
+
 html {
-  scroll-padding-top: 7em;
+  scroll-padding-top: calc(var(--masthead-height) + var(--page-bar-height) + 1rem);
+}
+
+#main,
+.page__hero--overlay .wrapper,
+.page__footer footer {
+  padding-inline: var(--page-gutter);
+}
+
+#main > .page,
+#main > .archive {
+  display: flow-root;
+  float: none;
+  width: 100%;
+  max-width: var(--page-text);
+  margin-inline: auto;
+  padding-inline: 0;
+  overflow-wrap: break-word; /* long type names in inline code */
+}
+
+.page__content > table,
+.page__content > .mermaid,
+.page__content > iframe,
+.page__content > p > iframe {
+  position: relative;
+  inset-inline-start: 50%;
+  max-width: var(--page-wide);
+  transform: translateX(-50%);
+}
+
+.page__content > table,
+.page__content > .mermaid,
+.page__content > iframe,
+.page__content > p > iframe {
+  width: var(--page-wide);
+}
+
+.page__content iframe {
+  display: block;
+}
+
+/* Masthead (_includes/masthead.html): dark in both modes, with the brand accent underline. Sizes are in pixels so the
+   API reference, which has another root font size, can match them. */
+$nav-drawer: "(max-width: 63.99em)"; // below it, the menus become a drawer
+$nav-desktop: "(min-width: 64em)";
+$nav-roomy: "(min-width: 81.25em)"; // the API reference's breakpoint too
+
+@mixin gradient-underline {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: $anarchy-gradient;
 }
 
 .masthead {
   position: sticky;
   top: 0;
-}
-
-.sidebar.sticky,
-.sidebar__right.sticky {
-  top: 7em;
-}
-
-/* Masthead layout: logo on the left, the icon links and search on the right, the other links centred between them */
-.greedy-nav .visible-links {
-  justify-content: center;
-}
-
-/* The icon links are rendered twice (see _includes/masthead.html): on the right from the width where every link fits,
-   among the links (and into the collapsed menu) below it. */
-$masthead-icons-breakpoint: 64em;
-
-.greedy-nav .masthead__icon {
-  display: none;
-
-  @media (min-width: $masthead-icons-breakpoint) {
-    display: inline-block;
-  }
-}
-
-.masthead__menu-item--icon {
-  @media (min-width: $masthead-icons-breakpoint) {
-    display: none !important;
-  }
-
-  .visually-hidden {
-    position: static !important;
-    width: auto !important;
-    height: auto !important;
-    margin: 0 0 0 0.4em;
-    overflow: visible;
-    clip: auto;
-    white-space: normal;
-  }
-}
-
-.masthead__icon {
-  margin: 0 0.25rem;
-  padding: 0 0.25rem;
-  color: $anarchy-white;
-  font-size: 1.15em;
-
-  &:hover,
-  &:focus {
-    color: $anarchy-orange;
-  }
-}
-
-/* Light/dark control (_includes/masthead.html and assets/js/theme.js): the icon shows the choice (auto, light, dark)
-   and the title says what the next click does. The masthead is dark in both modes, so the colours don't change. */
-.theme-toggle {
-  margin: 0 0.25rem 0 0.5rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: $anarchy-white;
-  font-size: 1.1em;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    color: $anarchy-orange;
-  }
-}
-
-/* Dark masthead with the brand accent underline */
-.masthead {
+  z-index: 20;
+  height: var(--masthead-height);
   background: $anarchy-black;
   border-bottom: $anarchy-accent-width solid transparent;
   border-image: $anarchy-gradient 1;
+  color: $anarchy-white;
+  font-size: 16px;
 
-  .site-title,
-  .greedy-nav a,
-  .site-subtitle {
+  a,
+  button {
     color: $anarchy-white;
-  }
+    font-family: inherit;
+    text-decoration: none;
 
-  .greedy-nav {
-    background: $anarchy-black;
-
-    a:hover {
+    &:hover {
       color: $anarchy-orange;
     }
 
-    .visible-links a:before {
-      background: $anarchy-gradient;
-    }
-
-    .hidden-links {
-      background: $anarchy-carbon;
+    &:focus-visible {
+      outline: 2px solid $anarchy-orange;
+      outline-offset: -2px;
     }
   }
 
-  .greedy-nav__toggle .navicon,
-  .greedy-nav__toggle .navicon:before,
-  .greedy-nav__toggle .navicon:after,
-  .search__toggle {
-    color: $anarchy-white;
-    background-color: $anarchy-white;
-  }
-
-  .search__toggle {
-    background-color: transparent;
+  button {
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
 }
 
-/* Masthead dropdowns (see _includes/masthead.html): open on hover or keyboard focus. The theme clips the visible
-   links (its script moves those that don't fit to the collapsed menu), so the dropdown is positioned against the
-   unclipped nav bar: without top or left it stays where it would be, right under its link. */
-.masthead__menu-item--dropdown {
-  > a::after {
-    content: "\25BE";
-    margin-left: 0.3em;
-    font-size: 0.8em;
+.masthead__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+.masthead__brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+
+  @media #{$nav-roomy} {
+    font-size: 22px;
+  }
+
+  img {
+    height: 36px;
+
+    @media #{$nav-desktop} {
+      height: 44px;
+    }
   }
 }
 
-.masthead__submenu {
+.masthead__subtitle {
+  display: block;
+  color: $anarchy-footer-text;
+  font-size: 0.65em;
+  font-weight: 500;
+}
+
+.masthead__tools {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.masthead .masthead__tool {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border-radius: $border-radius;
+  font-size: 18px;
+}
+
+/* Menus: every page of a section, in a panel as wide as the masthead */
+.site-nav {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.site-nav__trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  i {
+    font-size: 10px;
+    transition: transform 0.2s ease-in-out;
+  }
+
+  &[aria-expanded="true"] i {
+    transform: rotate(180deg);
+  }
+}
+
+.site-nav__menu {
   display: none;
 }
 
-.visible-links .masthead__menu-item--dropdown {
-  &:hover > .masthead__submenu,
-  &:focus-within > .masthead__submenu {
-    display: block;
+.site-nav__trigger[aria-expanded="true"] + .site-nav__menu {
+  display: grid;
+}
+
+.site-nav__intro {
+  color: $anarchy-footer-text;
+
+  a {
+    display: inline-block;
+    margin-top: 10px;
+    font-weight: 600;
   }
 
-  .masthead__submenu {
+  i {
+    font-size: 12px;
+  }
+}
+
+.site-nav__group-title {
+  color: $anarchy-footer-text;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.site-nav__group li a {
+  display: block;
+  margin-inline: -10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  &[aria-current="page"] {
+    background: rgba(255, 255, 255, 0.1);
+    color: $anarchy-orange;
+    font-weight: 600;
+  }
+}
+
+@media #{$nav-desktop} {
+  .site-nav {
+    height: 100%;
+    margin-inline: auto;
+  }
+
+  .site-nav__sections {
+    display: flex;
+    height: 100%;
+  }
+
+  .site-nav__trigger {
+    height: 100%;
+    padding: 0 10px;
+
+    @media #{$nav-roomy} {
+      padding-inline: 14px;
+      font-size: 17px;
+    }
+
+    &.is-current::after,
+    &[aria-expanded="true"]::after {
+      @include gradient-underline;
+    }
+  }
+
+  .site-nav__toggle.masthead__tool {
+    display: none;
+  }
+
+  .site-nav__menu {
     position: absolute;
-    z-index: 30;
-    min-width: 19em;
-    margin: 0;
-    padding: 0.5em 0;
-    list-style: none;
+    inset: calc(100% + #{$anarchy-accent-width}) var(--page-gutter) auto;
+    grid-template-columns: minmax(0, 1.1fr) repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    max-height: calc(100vh - var(--masthead-height) - 16px);
+    padding: 24px 28px 28px;
+    overflow-y: auto;
+    border: 1px solid $anarchy-dark-border;
+    border-top: 0;
+    border-radius: 0 0 $border-radius $border-radius;
     background: $anarchy-carbon;
-    border-top: $anarchy-accent-width solid $anarchy-red;
-    border-radius: 0 0 $anarchy-radius $anarchy-radius;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    font-size: 15px;
+  }
 
-    a {
-      margin: 0;
-      padding: 0.45em 1.25em;
-      color: $anarchy-white;
-      font-size: $type-size-6;
-      white-space: nowrap;
+  .site-nav__group-title {
+    margin-bottom: 8px;
+  }
 
-      &::before {
-        display: none;
-      }
+  .no-js .site-nav__section:hover > .site-nav__menu,
+  .no-js .site-nav__section:focus-within > .site-nav__menu {
+    display: grid;
+  }
+}
 
-      &:hover,
-      &:focus {
-        color: $anarchy-orange;
-        background: rgba(255, 255, 255, 0.05);
-      }
+@media #{$nav-drawer} {
+  .site-nav {
+    display: none;
+    position: fixed;
+    inset: var(--masthead-height) 0 0;
+    padding: 8px var(--page-gutter) 32px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: $anarchy-black;
+  }
+
+  html:has(.site-nav__toggle[aria-expanded="true"]) {
+    overflow: hidden;
+
+    .site-nav {
+      display: block;
+    }
+  }
+
+  .site-nav__section {
+    border-bottom: 1px solid $anarchy-dark-border;
+  }
+
+  .masthead .site-nav__trigger {
+    justify-content: space-between;
+    width: 100%;
+    padding: 14px 0;
+    font-size: 18px;
+
+    &.is-current {
+      color: $anarchy-orange;
+    }
+  }
+
+  .site-nav__menu {
+    gap: 20px;
+    padding: 4px 0 24px;
+  }
+
+  .site-nav__group li a {
+    padding-block: 9px;
+  }
+}
+
+@media (max-width: 29.99em) {
+  .masthead__tool--link.masthead__tool {
+    display: none; /* also in the footer */
+  }
+}
+
+/* Page bar (_includes/breadcrumbs.html): the breadcrumbs, and the page's headings as a menu */
+.page-bar {
+  position: sticky;
+  top: var(--masthead-height);
+  z-index: 15;
+  height: var(--page-bar-height);
+  border-bottom: 1px solid var(--site-border);
+  background: var(--site-bg);
+  font-size: 14px;
+}
+
+.page-bar__inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+.page-bar__crumbs {
+  min-width: 0;
+
+  ol {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    white-space: nowrap;
+  }
+
+  li:not(:last-child)::after {
+    content: "/";
+    margin-inline: 0.6em;
+    color: var(--site-muted);
+  }
+
+  a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  [aria-current="page"] {
+    overflow: hidden;
+    color: var(--site-muted);
+    text-overflow: ellipsis;
+  }
+}
+
+.page-toc {
+  flex-shrink: 0;
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.35em 0.75em;
+    border: 1px solid var(--site-border);
+    border-radius: $border-radius;
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      border-color: var(--site-link);
+    }
+  }
+
+  nav {
+    position: absolute;
+    inset: calc(100% + 4px) var(--page-gutter) auto auto;
+    width: min(26rem, 100vw - 2 * var(--page-gutter));
+    max-height: calc(100vh - var(--masthead-height) - var(--page-bar-height) - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--site-border);
+    border-radius: $border-radius;
+    background: var(--site-elevated);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0.5em;
+    list-style: none;
+  }
+
+  a {
+    display: block;
+    padding: 0.4em 0.75em;
+    border-radius: 6px;
+    text-decoration: none;
+
+    &,
+    &:visited {
+      color: var(--site-text);
+    }
+
+    &:hover {
+      background: var(--site-surface);
+    }
+
+    &[aria-current] {
+      color: var(--site-link);
+      font-weight: 600;
     }
   }
 }
 
-.masthead__submenu-description {
-  display: block;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.85em;
-  font-weight: 400;
+.page-toc__item--3 a {
+  padding-inline-start: 2em;
+  font-size: 0.93em;
 }
 
-/* In the collapsed menu, dropdown children are listed under their parent */
-.hidden-links .masthead__submenu {
-  display: block;
-  padding-left: 1em;
-  list-style: none;
+.page-toc__current {
+  display: none;
+  max-width: 18rem;
+  overflow: hidden;
+  color: var(--site-muted);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
-  .masthead__submenu-description {
-    display: none;
+  @media (min-width: 48em) {
+    &:not(:empty) {
+      display: block;
+    }
   }
+}
+
+/* Previous and next page of the section (_includes/post_pagination.html) */
+.page-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  clear: both;
+  padding-block: 2rem 1rem;
+}
+
+.page-pager__link {
+  padding: 0.75em 1em;
+  border: 1px solid var(--site-border);
+  border-radius: $border-radius;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--site-link);
+  }
+
+  span {
+    display: block;
+    color: var(--site-muted);
+    font-size: 0.8em;
+    font-weight: 400;
+  }
+}
+
+.page-pager__link--next {
+  grid-column: 2;
+  text-align: end;
 }
 
 /* Search overlay: the API reference has its own search */
@@ -256,6 +595,21 @@ $masthead-icons-breakpoint: 64em;
 }
 
 /* Headings */
+.page > .page__inner-wrap,
+#main > .archive {
+  margin-top: 2rem;
+}
+
+.page > .page__inner-wrap .page__title {
+  margin-bottom: 1rem;
+  line-height: 1.2;
+}
+
+.page__title,
+.page__title a {
+  color: var(--site-text);
+}
+
 .page__title,
 .page__content h1,
 .page__content h2 {
@@ -302,36 +656,6 @@ $masthead-icons-breakpoint: 64em;
       color: $anarchy-white;
     }
   }
-}
-
-/* Sidebar navigation */
-.nav__list .nav__items {
-  .active {
-    color: $anarchy-red;
-    font-weight: 600;
-  }
-}
-
-.nav__sub-title {
-  color: $anarchy-steel;
-  border-bottom-color: $anarchy-border;
-}
-
-.toc .nav__title {
-  background: $anarchy-black;
-}
-
-.toc__menu a:hover {
-  color: $anarchy-red;
-}
-
-/* The blog has no sidebars, so use the full content column on the index and posts. */
-.wide.blog-index #main > .archive,
-.wide.blog-post #main > article.page {
-  display: flow-root;
-  float: none;
-  width: 100%;
-  margin-inline: auto;
 }
 
 .post-series {
@@ -433,13 +757,25 @@ $masthead-icons-breakpoint: 64em;
   }
 }
 
-/* Tables and code */
+/* Tables: all as wide as the page allows, so the ones on a page line up, with room around them and in their rows */
 table {
+  margin-block: 1.75rem 2.5rem;
   font-size: 0.85em;
+
+  @media (min-width: 72em) {
+    display: table; // fills its width; the theme's `block` lets it scroll on narrower screens
+  }
 }
 
 thead {
-  background: $anarchy-cloud;
+  background: var(--site-surface);
+  border-bottom-color: var(--site-border);
+}
+
+th,
+td {
+  padding: 0.75em 1em;
+  border-color: var(--site-border);
 }
 
 /* Inline code: same colour as the DocFX API reference */
@@ -454,7 +790,7 @@ figure.highlight {
 
 /* Mermaid diagrams */
 .mermaid {
-  margin: 1.5em 0;
+  margin: 2rem 0;
   text-align: center;
 }
 
@@ -593,25 +929,26 @@ h2.adoption-heading {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  background-color: #111114;
-  --site-bg: #111114;
-  --site-text: #F5F5F7;
-  --site-muted: #A1A1AA;
-  --site-surface: #1C1C21;
-  --site-elevated: #232329;
-  --site-border: #2E2E36;
-  --site-code-bg: #1C1C21;
-  --site-code-text: #FF9AC1;
-  --site-link: #FF8A5C;
-  --site-link-hover: #FFC08C;
-  --site-link-visited: #FFB27A;
+  background-color: $anarchy-black;
+  --site-bg: #{$anarchy-black};
+  --site-text: #{$anarchy-dark-text};
+  --site-muted: #{$anarchy-dark-muted};
+  --site-surface: #{$anarchy-carbon};
+  --site-elevated: #{$anarchy-dark-elevated};
+  --site-border: #{$anarchy-dark-border};
+  --site-code-bg: #{$anarchy-carbon};
+  --site-code-text: #{$anarchy-dark-code};
+  --site-link: #{$anarchy-dark-link};
+  --site-link-hover: #{$anarchy-dark-link-hover};
+  --site-link-visited: #{$anarchy-dark-link-visited};
 
   body {
     background-color: var(--site-bg);
     color: var(--site-text);
   }
 
-  a {
+  /* The masthead, page titles and the "On this page" menu set their own link colours */
+  a:where(:not(.masthead *, .page__title *, .page-toc *)) {
     color: var(--site-link);
 
     &:visited {
@@ -624,19 +961,7 @@ html[data-theme="dark"] {
     }
   }
 
-  /* The masthead, footer, buttons and notices keep their own contrasting palettes */
-  .masthead {
-    .greedy-nav a,
-    .site-title,
-    .site-subtitle {
-      color: $anarchy-white;
-    }
-
-    .greedy-nav a:hover {
-      color: $anarchy-orange;
-    }
-  }
-
+  /* The footer, buttons and notices keep their own contrasting palettes (as the masthead does, with its own rules) */
   .page__footer a {
     color: $anarchy-white;
   }
@@ -648,27 +973,9 @@ html[data-theme="dark"] {
     }
   }
 
-  /* Sidebars, tables and separators */
-  .nav__list a {
-    color: var(--site-text);
-  }
-
-  .nav__sub-title {
-    color: $anarchy-steel;
-    border-bottom-color: var(--site-border);
-  }
-
+  /* Separators */
   .page__content h2 {
     border-bottom-color: var(--site-border);
-  }
-
-  th,
-  td {
-    border-color: var(--site-border);
-  }
-
-  thead {
-    background: var(--site-surface);
   }
 
   hr,
@@ -683,17 +990,17 @@ html[data-theme="dark"] {
   /* Notices (including the ones written as blockquotes, `> text` + `{: .notice--info}`) are callouts with the skin's
      own light pastel backgrounds. They keep the original light-theme palette, which is the one designed to be read
      on them; the dark text and link colours above would disappear on those backgrounds. */
-  .notice {
+  :is(.notice, [class*="notice--"]) {
     color: $anarchy-black;
     border-color: $anarchy-border;
   }
 
-  .notice blockquote {
+  :is(.notice, [class*="notice--"]) blockquote {
     color: $anarchy-muted;
     border-color: $anarchy-border;
   }
 
-  .notice a {
+  :is(.notice, [class*="notice--"]) a {
     color: $anarchy-link;
 
     &:visited {
@@ -706,12 +1013,12 @@ html[data-theme="dark"] {
     }
   }
 
-  .notice code {
+  :is(.notice, [class*="notice--"]) code {
     color: $anarchy-code;
     background-color: $anarchy-cloud;
   }
 
-  /* Sidebars, tables and separators */
+  /* Secondary text */
   .page__taxonomy,
   .page__date,
   .adoption-lead,
@@ -834,11 +1141,6 @@ html[data-theme="dark"] {
   }
 
   /* Components with light surfaces of their own */
-  .toc .nav__title {
-    color: var(--site-text);
-    background: var(--site-surface);
-  }
-
   .pagination li a {
     color: var(--site-text);
     background-color: var(--site-surface);

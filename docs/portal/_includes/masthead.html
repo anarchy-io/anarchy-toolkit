@@ -1,65 +1,69 @@
 {% comment %}
-  Minimal Mistakes 4.28.0 masthead, extended for this site:
-  - a link with `children` opens a dropdown (hover or keyboard focus); in the collapsed "more" menu the children are
-    listed under it;
-  - a link with `icon` and `icon_only: true` shows only its icon, keeping its title for screen readers and as tooltip,
-    and sits on the right next to the search button. The theme's script doesn't count those icons when it decides
-    which links fit, so below the width where every link fits they are listed among the links instead, and collapse
-    into the "more" menu with them (see .masthead__icon in main.scss).
+  The site's masthead and its only navigation menu, from _data/navigation.yml. It replaces the theme's: a section with
+  `groups` is a button opening a menu with every page of that section, instead of a link next to a separate sidebar.
+  Below the width where everything fits, the same markup becomes a drawer opened by the menu button.
+  assets/js/nav.js opens and closes the menus and marks the current page; without scripts they open on hover or focus, on wide screens.
 {% endcomment %}
 {% assign locale = include.locale | default: site.locale %}
-{% capture logo_path %}{{ site.logo }}{% endcapture %}
 
 <div class="masthead">
-  <div class="masthead__inner-wrap">
-    <div class="masthead__menu">
-      <nav id="site-nav" class="greedy-nav" aria-label="Primary navigation">
-        {% unless logo_path == empty %}
-          <a class="site-logo" href="{{ '/' | relative_url }}"><img src="{{ logo_path | relative_url }}" alt="{{ site.masthead_title | default: site.title }}"></a>
-        {% endunless %}
-        <a class="site-title" href="{{ '/' | relative_url }}">
-          {{ site.masthead_title | default: site.title | escape_once | strip }}
-          {% if site.subtitle %}<span class="site-subtitle">{{ site.subtitle | escape_once | strip }}</span>{% endif %}
-        </a>
-        <ul class="visible-links">
-          {%- for link in site.data.navigation.main -%}
-            <li class="masthead__menu-item{% if link.children %} masthead__menu-item--dropdown{% endif %}{% if link.icon_only %} masthead__menu-item--icon{% endif %}">
-              <a
-                href="{{ link.url | relative_url }}"
-                {% if link.description %} title="{{ link.description }}"{% elsif link.icon_only %} title="{{ link.title }}"{% endif %}
-                {% if link.target %} target="{{ link.target }}"{% endif %}
-                {% if link.children %} aria-haspopup="true"{% endif %}
-              >{% if link.icon %}<i class="{{ link.icon }}" aria-hidden="true"></i>{% endif %}{% if link.icon_only %}<span class="visually-hidden">{{ link.title }}</span>{% else %}{{ link.title }}{% endif %}</a>
-              {%- if link.children -%}
-              <ul class="masthead__submenu">
-                {%- for child in link.children -%}
-                <li><a href="{{ child.url | relative_url }}">{{ child.title }}{% if child.description %}<span class="masthead__submenu-description">{{ child.description }}</span>{% endif %}</a></li>
-                {%- endfor -%}
+  <div class="masthead__bar">
+    <a class="masthead__brand" href="{{ '/' | relative_url }}">
+      <img src="{{ site.logo | relative_url }}" alt="">
+      <span>{{ site.masthead_title | default: site.title }}{% if site.subtitle %}<span class="masthead__subtitle">{{ site.subtitle }}</span>{% endif %}</span>
+    </a>
+    <nav id="site-nav" class="site-nav" aria-label="Primary navigation">
+      <ul class="site-nav__sections">
+        {%- for section in site.data.navigation.main -%}
+        {%- unless section.icon_only %}
+        <li class="site-nav__section">
+          {%- if section.groups %}
+          {%- assign menu_id = section.title | slugify | prepend: "menu-" %}
+          <button class="site-nav__trigger" type="button" aria-expanded="false" aria-controls="{{ menu_id }}" data-section="{{ section.url }}">{{ section.title }}<i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+          <div class="site-nav__menu" id="{{ menu_id }}">
+            <div class="site-nav__intro">
+              <p>{{ section.description }}</p>
+              <a href="{{ section.url | relative_url }}">{{ section.index }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            {%- for group in section.groups %}
+            {%- assign group_id = group.title | slugify | prepend: "-" | prepend: menu_id %}
+            <div class="site-nav__group">
+              <p class="site-nav__group-title" id="{{ group_id }}">{{ group.title }}</p>
+              <ul aria-labelledby="{{ group_id }}">
+                {%- for link in group.links %}
+                <li><a href="{{ link.url | relative_url }}">{{ link.title }}</a></li>
+                {%- endfor %}
               </ul>
-              {%- endif -%}
-            </li>
-          {%- endfor -%}
-        </ul>
-        {%- for link in site.data.navigation.main -%}
-          {%- if link.icon_only -%}
-        <a class="masthead__icon" href="{{ link.url | relative_url }}" title="{{ link.title }}"{% if link.target %} target="{{ link.target }}"{% endif %}><i class="{{ link.icon }}" aria-hidden="true"></i><span class="visually-hidden">{{ link.title }}</span></a>
-          {%- endif -%}
+            </div>
+            {%- endfor %}
+          </div>
+          {%- else %}
+          <a class="site-nav__trigger" href="{{ section.url | relative_url }}" data-section="{{ section.url }}">{{ section.title }}</a>
+          {%- endif %}
+        </li>
+        {%- endunless -%}
         {%- endfor %}
-        {% if site.search == true %}
-        <button class="search__toggle" type="button">
-          <span class="visually-hidden">{{ site.data.ui-text[locale].search_label | default: "Toggle search" }}</span>
-          <i class="fas fa-search"></i>
-        </button>
-        {% endif %}
-        <button class="theme-toggle" type="button" aria-label="Theme: auto (follows the system)">
-          <i class="fas fa-circle-half-stroke" aria-hidden="true"></i>
-        </button>
-        <button class="greedy-nav__toggle hidden" type="button">
-          <span class="visually-hidden">{{ site.data.ui-text[locale].menu_label | default: "Toggle menu" }}</span>
-          <div class="navicon"></div>
-        </button>
-        <ul class="hidden-links hidden"></ul>
-      </nav>
+      </ul>
+    </nav>
+    <div class="masthead__tools">
+      {%- for link in site.data.navigation.main -%}
+        {%- if link.icon_only %}
+      <a class="masthead__tool masthead__tool--link" href="{{ link.url | relative_url }}" title="{{ link.title }}"><i class="{{ link.icon }}" aria-hidden="true"></i><span class="visually-hidden">{{ link.title }}</span></a>
+        {%- endif -%}
+      {%- endfor %}
+      {%- if site.search == true %}
+      <button class="masthead__tool search__toggle" type="button">
+        <span class="visually-hidden">{{ site.data.ui-text[locale].search_label | default: "Toggle search" }}</span>
+        <i class="fas fa-search" aria-hidden="true"></i>
+      </button>
+      {%- endif %}
+      <button class="masthead__tool theme-toggle" type="button" aria-label="Theme: auto (follows the system)">
+        <i class="fas fa-circle-half-stroke" aria-hidden="true"></i>
+      </button>
+      <button class="masthead__tool site-nav__toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="visually-hidden">{{ site.data.ui-text[locale].menu_label | default: "Toggle menu" }}</span>
+        <i class="fas fa-bars" aria-hidden="true"></i>
+      </button>
     </div>
   </div>
 </div>

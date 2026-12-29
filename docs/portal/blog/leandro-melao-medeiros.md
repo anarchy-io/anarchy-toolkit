@@ -2,11 +2,6 @@
 layout: archive
 title: Leandro Melão Medeiros
 permalink: /blog/leandro-melao-medeiros/
-classes:
-  - wide
-  - blog-index
-sidebar: false
-toc: false
 ---
 
 I'm the creator and principal architect of Anarchy I/O. Over 16 years as a software engineer, I've kept coming back

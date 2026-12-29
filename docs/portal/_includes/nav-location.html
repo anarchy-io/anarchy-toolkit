@@ -1,0 +1,61 @@
+{% comment %}
+  Finds the current page in _data/navigation.yml, for the page bar and the previous/next links. Sets:
+  - nav_section: the masthead section the page belongs to;
+  - nav_parent: the link the page sits under, when the page isn't in the menu itself (decisions, package READMEs);
+  - nav_previous and nav_next: its neighbours in the section, in menu order.
+{% endcomment %}
+{%- assign nav_section = nil -%}
+{%- assign nav_parent = nil -%}
+{%- assign nav_previous = nil -%}
+{%- assign nav_next = nil -%}
+{%- assign nav_found = false -%}
+{%- for section in site.data.navigation.main -%}
+  {%- if nav_found -%}{%- break -%}{%- endif -%}
+  {%- if section.url == page.url -%}
+    {%- assign nav_section = section -%}
+    {%- break -%}
+  {%- endif -%}
+  {%- assign last_link = nil -%}
+  {%- for group in section.groups -%}
+    {%- for link in group.links -%}
+      {%- if link.url == page.url -%}
+        {%- assign nav_found = true -%}
+        {%- assign nav_section = section -%}
+        {%- assign nav_previous = last_link -%}
+      {%- elsif nav_found and nav_next == nil -%}
+        {%- assign nav_next = link -%}
+      {%- endif -%}
+      {%- assign last_link = link -%}
+      {%- for child in link.children -%}
+        {%- if child.url == page.url -%}
+          {%- assign nav_found = true -%}
+          {%- assign nav_section = section -%}
+          {%- assign nav_parent = link -%}
+          {%- assign nav_previous = last_link -%}
+        {%- elsif nav_found and nav_next == nil -%}
+          {%- assign nav_next = child -%}
+        {%- endif -%}
+        {%- assign last_link = child -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- unless nav_section -%}
+  {%- assign page_root = page.url | split: "/" | slice: 1 | first | prepend: "/" | append: "/" -%}
+  {%- for section in site.data.navigation.main -%}
+    {%- if section.url == page_root -%}{%- assign nav_section = section -%}{%- endif -%}
+  {%- endfor -%}
+  {%- for group in nav_section.groups -%}
+    {%- for link in group.links -%}
+      {%- if link.prefix -%}
+        {%- assign prefix_size = link.prefix | size -%}
+        {%- assign page_prefix = page.url | slice: 0, prefix_size -%}
+        {%- if page_prefix == link.prefix -%}{%- assign nav_parent = link -%}{%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endunless -%}
+{%- if nav_section.pager == false -%}
+  {%- assign nav_previous = nil -%}
+  {%- assign nav_next = nil -%}
+{%- endif -%}

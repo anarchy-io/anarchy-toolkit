@@ -2,11 +2,6 @@
 layout: archive
 title: Building Anarchy
 permalink: /blog/building-anarchy/
-classes:
-  - wide
-  - blog-index
-sidebar: false
-toc: false
 ---
 
 How do you share a fix across .NET applications without making every team build the same kind of application?

@@ -1,9 +1,11 @@
 # The navbar, mirroring the portal's masthead (docs/portal/_data/navigation.yml, `main`, top level only): keep them in sync.
 # API points into this site, so DocFX highlights it and shows the API table of contents under it.
-- name: Overview
-  href: https://anarchy-io.github.io/anarchy-toolkit/overview/
 - name: Get Started
   href: https://anarchy-io.github.io/anarchy-toolkit/getting-started/
+- name: Guides
+  href: https://anarchy-io.github.io/anarchy-toolkit/guides/
+- name: Conventions
+  href: https://anarchy-io.github.io/anarchy-toolkit/conventions/
 - name: Packages
   href: https://anarchy-io.github.io/anarchy-toolkit/packages/
 - name: API
