@@ -25,6 +25,9 @@ harness constraints and the user's authorized scope still apply.
   owned hunks in mixed files; never `git add -A` or `git commit -a`. Do not stash user work to clean the tree.
 - Follow `docs/portal/contributing/README.md` and the conventions listed in `AGENTS.md`; here they are required. A
   choice shaping the packages gets an ADR in `docs/portal/decisions/`.
+- Before planning or accepting a change that reacts to a reported failure, follow
+  [Reported failures](../../../docs/portal/contributing/README.md#reported-failures): fix the template or default that
+  produces it before adding a check.
 - Subagents own non-overlapping implementation files, not formatting, checks, commits, generated artifacts or release
   commands. The coordinator integrates dependent tasks and owns shared release/version files and final validation.
 - Public automation in-code default changes are breaking: published packages need the appropriate major bump and

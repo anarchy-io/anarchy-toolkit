@@ -51,6 +51,15 @@ Each [adopter convention](../conventions/README.md) applies in full, without its
   build); extend an existing scenario before adding one, and justify any new one in the pull request.
 - Pass `TestContext.Current.CancellationToken` to calls that accept a token ([xUnit1051](https://xunit.net/xunit.analyzers/rules/xUnit1051)).
 
+### Reported failures
+
+Fix a defect where it is produced before guarding against it. "A rule that matters is checked by the build" is no reason to add a check where correcting a default is smaller. Before accepting a change that reacts to a reported failure:
+
+1. Reproduce it on a freshly generated solution, with no edits beyond the ones the report needs.
+2. If generated files or defaults produce it, fix the template or the default. Add a build check only for what the toolkit does not generate and cannot fix.
+3. Before ruling out a fix because a tool refuses something, look for that tool's own option.
+4. Prefer the change after which the adopter has nothing to do.
+
 ### Generated files and skills
 
 - Regenerate and commit `docs/portal/dependency-map.html` (`make dependency_map`) with any new project, project reference or package dependency.
