@@ -1,5 +1,12 @@
 ## Releases
 
+### 5.2.0
+
+- feat(Infrastructure.Http): Add an opt-in outgoing header handler
+  > `AddOutgoingHeader` forwards an ambient value on the clients that register it, for hosts without an `HttpContext`. The value is read on every send; null, blank and control-character values are skipped, a header the request already has is kept, and an added header is removed after the send so a retry reads the value again.
+- chore(release): Bump the dependents of Infrastructure.Http
+  > Minor bumps for the packages that depend on `Infrastructure.Http`, directly or through `Runtime.Web`, which gains the outgoing header handler.
+
 ### 5.1.0
 
 - Uses the updated Runtime.Web package for process cancellation and HTTP error handling.
