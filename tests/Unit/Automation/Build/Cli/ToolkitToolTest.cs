@@ -461,6 +461,16 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
             solution.Should().Contain(@"tests\Common\Common.csproj").And.NotContain("MockServer.csproj");
             File.ReadAllText(Path.Combine(root, "tests", "Unit", "Unit.csproj"))
                 .Should().Contain("<RootNamespace>MyApp.Tests.Unit</RootNamespace>").And.Contain(@"..\Common\Common.csproj");
+            // Each kind references the test runner itself, or the build would skip its tests, and passes while empty.
+            foreach (var kind in new[] { "Unit", "Integration", "EndToEnd" })
+            {
+                File.ReadAllText(Path.Combine(root, "tests", kind, $"{kind}.csproj"))
+                    .Should().Contain("<OutputType>Exe</OutputType>", Exactly.Once())
+                    .And.Contain("<PackageReference Include=\"xunit.v3\" />", Exactly.Once())
+                    .And.Contain("<Target Name=\"AllowNoTests\" BeforeTargets=\"InvokeTestingPlatform\">", Exactly.Once());
+            }
+
+            packages.Should().Contain($"<PackageVersion Include=\"xunit.v3\" Version=\"{DependencyInjectionTestProject.XunitVersion}\" />");
             packages.Should().Contain("<PackageVersion Include=\"Anarchy.Toolkit.Testing\" Version=\"6.0.0\" />")
                 .And.Contain("<PackageVersion Include=\"Anarchy.Toolkit.Testing.Runtime.Web\" Version=\"6.1.0\" />");
             Directory.Exists(Path.Combine(root, "tests", "MockServer")).Should().BeFalse();
@@ -1470,7 +1480,7 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
             File.Exists(project).Should().BeTrue();
             // The bootstrapped Directory.Build.props sets the target framework, so the project leaves it out.
             File.ReadAllText(project).Should().Contain("<RootNamespace>MyApp.Tests.Acceptance</RootNamespace>")
-                .And.NotContain("<TargetFramework>").And.NotContain("PackageReference");
+                .And.NotContain("<TargetFramework>").And.NotContain("Anarchy.Toolkit.Testing");
             File.ReadAllText(Path.Combine(root, "tests", "Acceptance", "README.md")).Should().StartWith("# Acceptance");
             File.ReadAllText(Path.Combine(root, "MyApp.sln")).Should().Contain("tests\\Acceptance\\Acceptance.csproj");
 
@@ -1690,8 +1700,11 @@ public partial class ToolkitToolTest(ToolkitSolutionFixture fixture)
             File.Exists(Path.Combine(root, "tests", "Common", "README.md")).Should().BeTrue();
             File.ReadAllText(Path.Combine(root, "tests", "Unit", "Unit.csproj"))
                 .Should().Contain("<RootNamespace>MyApp.Tests.Unit</RootNamespace>").And.Contain(@"..\Common\Common.csproj");
+            File.ReadAllText(Path.Combine(root, "tests", "Unit", "Unit.csproj"))
+                .Should().Contain("<OutputType>Exe</OutputType>").And.Contain("<PackageReference Include=\"xunit.v3\" />");
             File.ReadAllText(Path.Combine(root, "Directory.Packages.props"))
-                .Should().Contain("<PackageVersion Include=\"Anarchy.Toolkit.Testing\" Version=\"6.0.0\" />");
+                .Should().Contain("<PackageVersion Include=\"Anarchy.Toolkit.Testing\" Version=\"6.0.0\" />")
+                .And.Contain("<PackageVersion Include=\"xunit.v3\"");
             File.ReadAllText(Path.Combine(root, "MyApp.sln")).Should().Contain(@"tests\Common\Common.csproj").And.Contain(@"tests\Unit\Unit.csproj");
 
             var second = new ScriptedPrompter();

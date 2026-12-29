@@ -200,6 +200,42 @@ public class TestProjectScaffolderTest
         act.Should().Throw<TestProjectPathOutsideRootException>();
     }
 
+    [Theory]
+    // Nothing that applies to this project: it needs its own runner.
+    [InlineData("props", "'$(MSBuildProjectName)' == 'Unit'", "xunit.v3", "", true, true)]
+    [InlineData("props", "'$(MSBuildProjectName)' == 'Integration'", "Moq", "", true, true)]
+    // Inherited on Microsoft.Testing.Platform: no second reference, but an empty project must still pass.
+    [InlineData("props", "'$(MSBuildProjectName)' == 'Integration'", "xunit.v3", "", false, true)]
+    [InlineData("targets", "'$(IsTestProject)' == 'true'", "xunit.v3", "", false, true)]
+    [InlineData("props", "", "NUnit", "<EnableNUnitRunner>true</EnableNUnitRunner>", false, true)]
+    // Inherited on VSTest, which passes without tests by itself.
+    [InlineData("props", "", "NUnit", "", false, false)]
+    public void Add_ForANewTestSuite_ReferencesTheRunnerUnlessTheProjectInheritsOne(string file, string condition, string package,
+        string properties, bool ownRunner, bool testingPlatform)
+    {
+        using var root = new TemporaryRoot();
+        root.File("tests/Common/Common.csproj", ProjectFile);
+        root.File("MyApp.slnx", "<Solution />");
+        root.File($"tests/Directory.Build.{file}", $"""
+            <Project>
+              <PropertyGroup>{properties}</PropertyGroup>
+              <ItemGroup Condition="{condition}">
+                <PackageReference Include="{package}" Version="1.0.0" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        var plan = TestProjectScaffolder.Plan(root.Path, "Integration", new(), AutomationPreferences.Parse("{}"));
+        TestProjectScaffolder.Add(root.Path, "MyApp.slnx", plan, dryRun: false, new ToolkitPackageVersions(new Dictionary<string, string>()));
+
+        var project = XDocument.Load(Path.Combine(root.Path, "tests", "Integration", "Integration.csproj"));
+        project.Descendants("PackageReference").Select(element => (string?)element.Attribute("Include"))
+            .Should().Equal(ownRunner ? ["xunit.v3"] : []);
+        project.Descendants("Target").Select(element => (string?)element.Attribute("Name"))
+            .Should().Equal(testingPlatform ? ["AllowNoTests"] : []);
+        project.Descendants("OutputType").Select(element => element.Value).Should().Equal(testingPlatform ? ["Exe"] : []);
+    }
+
     private static void SeedExistingTestProjects(TemporaryRoot root)
     {
         root.File("tests/Unit/Unit.csproj", ProjectFile);
