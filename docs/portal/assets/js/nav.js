@@ -5,6 +5,7 @@
   if (!nav) return;
 
   const drawerToggle = document.querySelector(".site-nav__toggle");
+  const desktop = matchMedia("(width >= 64em)"); // below it, the menus are in the drawer
   const triggers = [...nav.querySelectorAll("button.site-nav__trigger")];
   const toc = document.querySelector(".page-toc");
   const isOpen = (button) => button.getAttribute("aria-expanded") === "true";
@@ -24,26 +25,66 @@
   const current = section && nav.querySelector(`.site-nav__trigger[data-section="${section}"]`);
   if (current) current.classList.add("is-current");
 
-  triggers.forEach((trigger) => trigger.addEventListener("click", () => {
-    const open = !isOpen(trigger);
+  const openMenu = (trigger) => {
     closeMenus(trigger);
     closeToc();
-    setOpen(trigger, open);
+    setOpen(trigger, true);
+  };
+
+  // With a mouse, the menus also open on hover. Both ways wait a moment, so crossing the masthead doesn't flash menus and
+  // cutting a corner on the way to one doesn't close it. Clicking an open menu's title keeps it open; again closes it.
+  let hovered = null;
+  let timer = 0;
+  const later = (action, delay) => {
+    clearTimeout(timer);
+    timer = setTimeout(action, delay);
+  };
+  const closeHovered = () => {
+    if (hovered) setOpen(hovered, false);
+    hovered = null;
+  };
+  triggers.forEach((trigger) => {
+    const item = trigger.closest(".site-nav__section"); // the title and its menu
+    item.addEventListener("pointerenter", (event) => {
+      if (event.pointerType !== "mouse" || !desktop.matches) return;
+      clearTimeout(timer);
+      if (isOpen(trigger)) return;
+      later(() => {
+        openMenu(trigger);
+        hovered = trigger;
+      }, 120);
+    });
+    item.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse" && desktop.matches) later(closeHovered, 250);
+    });
+  });
+
+  triggers.forEach((trigger) => trigger.addEventListener("click", () => {
+    clearTimeout(timer);
+    if (isOpen(trigger) && hovered !== trigger) setOpen(trigger, false);
+    else openMenu(trigger);
+    hovered = null;
   }));
 
-  drawerToggle.addEventListener("click", () => {
-    const open = !isOpen(drawerToggle);
+  // While the drawer covers the page, only it and the masthead can be reached
+  const setDrawer = (open) => {
     setOpen(drawerToggle, open);
-    closeToc();
-    // The drawer opens on the section being read
+    document.querySelectorAll("body > :not(.masthead, dialog, script)").forEach((element) => { element.inert = open; });
     closeMenus();
-    if (open && current && triggers.includes(current)) setOpen(current, true);
-  });
+    if (!open) return;
+    closeToc();
+    // It opens on the section being read
+    const start = current ?? nav.querySelector(".site-nav__trigger");
+    if (triggers.includes(start)) setOpen(start, true);
+    start.focus();
+  };
+  drawerToggle.addEventListener("click", () => setDrawer(!isOpen(drawerToggle)));
+  desktop.addEventListener("change", () => { if (isOpen(drawerToggle)) setDrawer(false); });
 
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".site-nav, .site-nav__toggle")) {
       closeMenus();
-      setOpen(drawerToggle, false);
+      if (isOpen(drawerToggle)) setDrawer(false);
     }
     if (toc && !toc.contains(event.target)) closeToc();
   });
@@ -55,8 +96,7 @@
       closeToc();
       toc.querySelector("summary").focus();
     } else if (isOpen(drawerToggle)) {
-      closeMenus();
-      setOpen(drawerToggle, false);
+      setDrawer(false);
       drawerToggle.focus();
     } else if (open) {
       closeMenus();
@@ -69,16 +109,14 @@
     if (event.relatedTarget && !nav.contains(event.relatedTarget) && !isOpen(drawerToggle)) closeMenus();
   });
 
-  // Links to a heading of this page: the theme's smooth scrolling ignores the sticky bars and leaves the heading under
-  // them, so let the browser scroll instead, which honours scroll-padding-top.
-  window.addEventListener("click", (event) => {
-    const link = event.target.closest?.("a[href*='#']");
-    if (!link || link.origin !== location.origin || link.pathname !== location.pathname || link.hash.length < 2) return;
-    event.stopPropagation();
+  // Links to a heading of this page don't load another one, so what they were in has to be closed
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a[href*='#']");
+    if (!link || link.origin !== location.origin || link.pathname !== location.pathname) return;
+    if (isOpen(drawerToggle)) setDrawer(false);
     closeMenus();
-    setOpen(drawerToggle, false);
     closeToc();
-  }, true);
+  });
 
   if (!toc) return;
 
