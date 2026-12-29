@@ -24,7 +24,9 @@ count=0
 for readme in "$repo_dir"/src/*/README.md; do
   project="$(basename "$(dirname "$readme")")"
   mkdir -p "$docs_dir/packages/$project"
-  rewrite_links "../../" < "$readme" > "$docs_dir/packages/$project/README.md"
+  rewrite_links "../../" < "$readme" \
+    | sed -E -e "s#\]\(RELEASE-NOTES\.md\)#](${repo_url}/blob/main/src/$project/RELEASE-NOTES.md)#g" \
+    > "$docs_dir/packages/$project/README.md"
   count=$((count + 1))
 done
 
@@ -58,6 +60,7 @@ rewrite_links "../" < "$repo_dir/samples/README.md" \
   | sed -E \
     -e "s#\]\(\.\./docs/portal/(guides|conventions)/([a-z-]+)\.md#](../\1/\2.md#g" \
     -e "s#\]\((Samples\.[A-Za-z]+)\)#](${repo_url}/tree/main/samples/\1)#g" \
+    -e "s#\]\(\.\./docker/README\.md\)#](${repo_url}/blob/main/docker/README.md)#g" \
   > "$docs_dir/samples/README.md"
 
 echo "Synced $count package READMEs, their third-party dependencies and the samples README into $docs_dir"
