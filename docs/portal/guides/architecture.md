@@ -1,8 +1,3 @@
----
-toc: false
-classes: wide
----
-
 # Layered Architecture
 
 This guide explains how the toolkit is organized on disk and in namespaces, and the rule that governs its dependencies: **dependencies only point down the layers**.
@@ -116,4 +111,4 @@ Run it after moving code, adding folders or adding project references.
 
 [Open the dependency map in full](../dependency-map.html){: .btn .btn--primary target="_blank" rel="noopener"}
 
-<iframe src="../dependency-map.html?embedded=1" title="Anarchy.Toolkit dependency map" loading="lazy" style="width: 100%; height: 900px; border: 1px solid #DCDCE2; border-radius: 8px;"></iframe>
+<iframe src="../dependency-map.html?embedded=1" title="Anarchy.Toolkit dependency map" loading="lazy" style="height: 900px; border: 1px solid #DCDCE2; border-radius: 8px;"></iframe>

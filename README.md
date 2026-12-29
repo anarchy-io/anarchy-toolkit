@@ -155,7 +155,7 @@ make docs_serve   # sync the READMEs, then serve with live reload at http://loca
 make docs_build   # sync the READMEs, then build into docs/portal/_site
 ```
 
-Sidebars are defined in `docs/portal/_data/navigation.yml`, and brand colors and fonts in `docs/portal/assets/css/main.scss`.
+The menus, breadcrumbs and previous/next links come from `docs/portal/_data/navigation.yml` (a page missing from it can't be reached from the menus), and brand colors and fonts in `docs/portal/assets/css/main.scss`.
 
 ## License
 

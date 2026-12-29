@@ -25,6 +25,16 @@
   --anarchy-link-visited: #A51414;
   --anarchy-link-hover: #FF751F;
 
+  /* Dark mode: the background is --anarchy-black and the first surface --anarchy-carbon */
+  --anarchy-dark-text: #F5F5F7;
+  --anarchy-dark-muted: #A1A1AA;
+  --anarchy-dark-elevated: #232329;
+  --anarchy-dark-border: #2E2E36;
+  --anarchy-dark-link: #FF8A5C;
+  --anarchy-dark-link-visited: #FFB27A;
+  --anarchy-dark-link-hover: #FFC08C;
+  --anarchy-dark-code: #FF9AC1;
+
   /* Inline code: Bootstrap's light --bs-code-color, as DocFX uses */
   --anarchy-code: #D63384;
 

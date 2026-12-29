@@ -1,0 +1,25 @@
+{% comment %}
+  The page bar: where the page is (from _data/navigation.yml) and an "On this page" menu, in one sticky row under the
+  masthead. It replaces the theme's breadcrumbs, which spell the URL, and both of its sidebars.
+{% endcomment %}
+{% include nav-location.html %}
+<div class="page-bar"{% if nav_section %} data-section="{{ nav_section.url }}"{% endif %}>
+  <div class="page-bar__inner">
+    <nav class="page-bar__crumbs" aria-label="Breadcrumb">
+      <ol>
+        {%- if nav_section and nav_section.url != page.url %}
+        <li><a href="{{ nav_section.url | relative_url }}">{{ nav_section.title }}</a></li>
+        {%- endif %}
+        {%- if nav_parent %}
+        <li><a href="{{ nav_parent.url | relative_url }}">{{ nav_parent.title }}</a></li>
+        {%- endif %}
+        {%- if page.series %}
+        {%- assign series_slug = page.series | slugify %}
+        <li><a href="{{ series_slug | prepend: '/blog/' | append: '/' | relative_url }}">{{ page.series }}</a></li>
+        {%- endif %}
+        <li aria-current="page">{{ page.title | markdownify | strip_html | strip }}</li>
+      </ol>
+    </nav>
+    {% include page-toc.html html=content %}
+  </div>
+</div>

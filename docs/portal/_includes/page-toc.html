@@ -1,0 +1,26 @@
+{% comment %}
+  The level 2 and 3 headings of `include.html`, as a flat list. The theme's own toc.html drops every level 2 heading of
+  a page whose first heading is level 3.
+{% endcomment %}
+{%- capture toc_items -%}
+  {%- assign nodes = include.html | split: "<h" -%}
+  {%- for node in nodes offset: 1 -%}
+    {%- assign level = node | slice: 0, 1 -%}
+    {%- if level == "2" or level == "3" -%}
+      {%- assign heading = node | split: "</h" | first -%}
+      {%- assign tag = heading | split: ">" | first -%}
+      {%- if tag contains 'id="' -%}
+        {%- assign id = tag | split: 'id="' | last | split: '"' | first -%}
+        {%- assign tag_end = tag | append: ">" -%}
+        <li class="page-toc__item page-toc__item--{{ level }}"><a href="#{{ id }}">{{ heading | remove_first: tag_end | strip_html | strip }}</a></li>
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign toc_count = toc_items | split: "<li" | size | minus: 1 -%}
+{%- if toc_count > 1 -%}
+<details class="page-toc">
+  <summary><i class="fas fa-list-ul" aria-hidden="true"></i> <span class="page-toc__label">On this page</span><span class="page-toc__current" aria-hidden="true"></span></summary>
+  <nav aria-label="On this page"><ol>{{ toc_items }}</ol></nav>
+</details>
+{%- endif -%}

@@ -84,7 +84,6 @@ by operations that need them.
 | `aws` | `parameterStorePaths`: the Systems Manager Parameter Store paths loaded by generated entry points of applications that reference `Bootstrap.Aws` (the Lambda ones), in order, through one `AddAwsSystemsManagerParameterStore` call per entry point placed after the presets' host-builder lines and before the environment variables. Entries may contain `${env:NAME}`. Default: the path derived from the application name, as an optional source. |
 | `workers` | `heartbeat` (whether `scaffold job` registers `AddHeartbeat()`; default `true`) and `health` (`selfHost`, the default, or `inProcess`). `scaffold job --container` uses in-process health and records `inProcess` only with `--save-preferences`; the saved value does not select a host for later scaffolds. |
 | `presets` | A top-level list, not a section: the presets bootstrap applied (folders relative to the solution, or package ids with an optional `@version`). Later scaffolds read their modules, host-builder lines and packages from it. |
-
 | `extensions` | A top-level object, not a section: free-form settings of other packages keyed by package id (`extensions.<PackageId>.<setting>`, for example `extensions.Acme.Toolkit.Build.region`). The Toolkit stores and shows them and never interprets them; `config set` and `config unset` accept them. Never store secrets. Readers call `AutomationPreferences.Get<T>("extensions.<PackageId>.<setting>")`. |
 
 Collections replace rather than append. Explicit `false`, empty collections and supported empty strings can intentionally

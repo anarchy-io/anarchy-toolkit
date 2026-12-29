@@ -2,11 +2,6 @@
 layout: archive
 title: Blog
 permalink: /blog/
-classes:
-  - wide
-  - blog-index
-sidebar: false
-toc: false
 ---
 
 Stories behind the Anarchy I/O Toolkit and lessons from building .NET applications. Start with

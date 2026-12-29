@@ -1,4 +1,5 @@
-{% comment %} Use chapter order for series posts and the theme's chronological pager for other posts. {% endcomment %}
+{% comment %} Series posts list their chapters, other posts use the theme's chronological pager, and the documentation pages
+   link their neighbours in the menu. {% endcomment %}
 {% if page.series %}
   {% assign series_slug = page.series | slugify %}
   {% assign series_path = series_slug | prepend: '/blog/' | append: '/' %}
@@ -18,4 +19,12 @@
       <a href="#" class="pagination--pager disabled">{{ site.data.ui-text[locale].pagination_next | default: "Next" }}</a>
     {% endif %}
   </nav>
+{% elsif page.collection != "posts" %}
+  {% include nav-location.html %}
+  {% if nav_previous or nav_next %}
+  <nav class="page-pager" aria-label="Previous and next page">
+    {% if nav_previous %}<a class="page-pager__link" rel="prev" href="{{ nav_previous.url | relative_url }}"><span>Previous</span>{{ nav_previous.title }}</a>{% endif %}
+    {% if nav_next %}<a class="page-pager__link page-pager__link--next" rel="next" href="{{ nav_next.url | relative_url }}"><span>Next</span>{{ nav_next.title }}</a>{% endif %}
+  </nav>
+  {% endif %}
 {% endif %}

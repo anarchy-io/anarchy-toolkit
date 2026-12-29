@@ -28,12 +28,16 @@
   --anarchy-active: var(--anarchy-red);
 }
 
-/* Dark mode is DocFX's own (the Jekyll site has none): keep it, with the brand accents readable on dark */
+/* Dark mode is DocFX's own, with the Jekyll site's dark palette. Both sites remember the choice under the same key. */
 [data-bs-theme="dark"] {
+  --bs-body-color: var(--anarchy-dark-text);
+  --bs-secondary-color: var(--anarchy-dark-muted);
+  --bs-border-color: var(--anarchy-dark-border);
   --bs-body-bg: var(--anarchy-black);
   --bs-tertiary-bg: var(--anarchy-carbon);
-  --anarchy-content-link: var(--anarchy-orange);
-  --anarchy-content-link-hover: var(--anarchy-white);
+  --bs-code-color: var(--anarchy-dark-code);
+  --anarchy-content-link: var(--anarchy-dark-link);
+  --anarchy-content-link-hover: var(--anarchy-dark-link-hover);
   --anarchy-active: var(--anarchy-orange);
 }
 
@@ -90,7 +94,7 @@ body > footer .container-xxl {
 }
 
 /* Brand, as the Jekyll masthead: the logo, the title and the "Build without limits." subtitle under it */
-/* Sizes measured on the Jekyll masthead, whose root font size is 22px on wide screens */
+/* Same pixel sizes as the Jekyll masthead (docs/portal/assets/css/main.scss) */
 body > header .navbar-brand {
   display: grid !important;
   grid-template-columns: auto auto;
@@ -106,9 +110,9 @@ body > header .navbar-brand {
 body > header .navbar-brand::after {
   content: "Build without limits.";
   grid-column: 2;
-  color: var(--anarchy-white);
-  font-size: 13.75px;
-  font-weight: 700;
+  color: var(--anarchy-footer-text);
+  font-size: 0.65em;
+  font-weight: 500;
   letter-spacing: 0;
 }
 
@@ -124,8 +128,8 @@ body > header .navbar-brand #logo {
 
 header .navbar-nav .nav-link {
   position: relative;
-  font-size: 22px;
-  font-weight: 400;
+  font-size: 17px;
+  font-weight: 500;
 }
 
 @media (min-width: 768px) {
@@ -135,7 +139,7 @@ header .navbar-nav .nav-link {
   }
 
   header .navbar-nav {
-    --bs-navbar-nav-link-padding-x: 22px;
+    --bs-navbar-nav-link-padding-x: 14px;
   }
 
   header .navbar-nav .nav-link {
@@ -154,19 +158,11 @@ header .navbar-nav .nav-link {
   }
 
   header .navbar-nav .nav-link {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   body > header .navbar-brand {
     font-size: 18px;
-  }
-
-  body > header .navbar-brand::after {
-    font-size: 11px;
-  }
-
-  body > header .navbar-brand #logo {
-    max-height: 36px;
   }
 
   header #search {
@@ -174,7 +170,15 @@ header .navbar-nav .nav-link {
   }
 }
 
-@media (min-width: 768px) and (max-width: 991.98px) {
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  :root {
+    --anarchy-header-height: 72px;
+  }
+
+  body > header .navbar-brand #logo {
+    max-height: 36px;
+  }
+
   header .navbar-nav {
     --bs-navbar-nav-link-padding-x: 6px;
   }
@@ -185,7 +189,7 @@ header .navbar-nav .nav-link {
 
   body > header .navbar-brand {
     margin-right: 8px;
-    font-size: 16px;
+    font-size: 0; /* the logo alone: the title doesn't fit next to the links */
   }
 
   body > header .navbar-brand::after {
@@ -221,7 +225,7 @@ header .navbar-nav .nav-link {
   header .navbar-nav > .nav-item > a[href*="nuget.org"]::before,
   header .navbar-nav > .nav-item > a[href*="github.com"]::before {
     font-family: "bootstrap-icons";
-    font-size: 25px;
+    font-size: 18px;
     line-height: 1;
     vertical-align: middle;
   }
@@ -343,11 +347,36 @@ footer .anarchy-footer__links i {
   color: var(--anarchy-white);
 }
 
-/* Headings, as on the Jekyll site */
+/* Headings, with the Jekyll site's sizes: DocFX's own are a third larger */
 article h1,
-article h2 {
+article h2,
+article h3,
+article h4 {
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+article h1 {
+  font-size: 28px;
+}
+
+article h2 {
+  margin-top: 2.5rem;
+  font-size: 22.5px;
+}
+
+article h3 {
+  font-size: 20px;
+}
+
+article h4 {
+  font-size: 16px;
+}
+
+/* DocFX sets members and their sections ("Parameters", "Returns") in thin type, too close to the text at these sizes */
+body[data-yaml-mime] article h3[data-uid],
+body[data-yaml-mime] article h4.section {
+  font-weight: 600;
 }
 
 /* Navigation: the current page in the TOC and "In this article" */

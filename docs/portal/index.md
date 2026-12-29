@@ -3,8 +3,6 @@ layout: splash
 title: "Anarchy I/O Toolkit"
 permalink: /
 hidden: true
-sidebar: false
-toc: false
 header:
   overlay_color: "#111114"
   overlay_filter: 0.65
