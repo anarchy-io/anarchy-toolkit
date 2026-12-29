@@ -221,14 +221,7 @@ public static class TestProjectScaffolder
         if (!plan.TestProjectExists)
         {
             report($"Creating {plan.RelativeProjectPath}");
-            var inherit = ApplicationTemplates.InheritsBuildProperties(root);
-            foreach (var (file, content) in TestTemplates.TestProjectFiles(plan.Kind, plan.ProjectName,
-                         SolutionLayout.Namespace(solutionName, plan.RelativeDirectory),
-                         Path.GetRelativePath(plan.Directory, Path.Combine(root, plan.RelativeCommonProjectPath)).Replace('\\', '/'), [], inherit))
-            {
-                FileHelper.WriteNewText(Path.Combine(plan.Directory, file), content);
-            }
-
+            WriteTestProject(root, plan, testProject, SolutionLayout.Namespace(solutionName, plan.RelativeDirectory));
             SolutionGuideFiles.RefreshReadmeMap(root);
         }
 
@@ -259,6 +252,43 @@ public static class TestProjectScaffolder
             Directory.CreateDirectory(folder);
             report($"Created folder {Path.Combine(plan.RelativeDirectory, plan.SourceProjectFolder!).Replace('\\', '/')}");
         }
+    }
+
+    private static void WriteTestProject(string root, TestProjectPlan plan, string testProject, string rootNamespace)
+    {
+        // Only MSBuild knows what the solution's shared props and targets give this very project, so it evaluates the
+        // project without a runner of its own first.
+        foreach (var (file, content) in Render([], testingPlatform: true))
+        {
+            FileHelper.WriteNewText(Path.Combine(plan.Directory, file), content);
+        }
+
+        var inherited = InheritedTestFramework.Evaluate(root, testProject);
+        if (inherited.IsTestingPlatform)
+        {
+            return;
+        }
+
+        var files = inherited.IsPresent ? Render([], testingPlatform: false) : Render([XunitReference(testProject)], testingPlatform: true);
+        File.WriteAllText(testProject, files[Path.GetFileName(testProject)]);
+
+        IReadOnlyDictionary<string, string> Render(IReadOnlyList<(string Id, string? Version)> runner, bool testingPlatform) =>
+            TestTemplates.TestProjectFiles(plan.Kind, plan.ProjectName, rootNamespace,
+                Path.GetRelativePath(plan.Directory, Path.Combine(root, plan.RelativeCommonProjectPath)).Replace('\\', '/'), [],
+                ApplicationTemplates.InheritsBuildProperties(root), runner, testingPlatform);
+    }
+
+    private static (string Id, string? Version) XunitReference(string testProject)
+    {
+        const string package = DependencyInjectionTestProject.XunitPackage;
+        var version = DependencyInjectionTestProject.XunitVersion;
+        if (CentralPackages.Find(Path.GetDirectoryName(testProject)!) is not { } central)
+        {
+            return (package, version);
+        }
+
+        CentralPackages.Ensure(central, package, version);
+        return (package, null);
     }
 
     /// <summary>
