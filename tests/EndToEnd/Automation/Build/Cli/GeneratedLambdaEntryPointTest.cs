@@ -32,7 +32,7 @@ public sealed class GeneratedLambdaEntryPointTest
                   </PropertyGroup>
                 </Project>
                 """, Ct);
-            var app = new ApplicationSpec(ApplicationKind.Api, "Orders") { ApiLambda = true, Swagger = false };
+            var app = new ApplicationSpec(ApplicationKind.Api, "Orders") { ApiLambda = true, ResponseStreaming = true, Swagger = false };
             var context = new ApplicationContext(app, "Orders", "App.Orders", null, (5000, 5001), null)
             {
                 LayeringMode = LayeringMode.Folder,

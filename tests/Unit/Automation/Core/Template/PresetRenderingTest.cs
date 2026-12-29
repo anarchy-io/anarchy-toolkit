@@ -75,6 +75,22 @@ public class PresetRenderingTest
     }
 
     [Fact]
+    public void WebEntryPoints_WithResponseStreaming_InheritsThePresetHooksAndConfiguration()
+    {
+        var app = new ApplicationSpec(ApplicationKind.Api, "Orders") { ApiLambda = true };
+        var buffered = Render(app, Extras);
+        var streaming = Render(app with { ResponseStreaming = true }, Extras);
+
+        streaming["EntryPointLambda.cs"].Should().Be(buffered["EntryPointLambda.cs"]
+            .Replace("public sealed class EntryPointLambda", "public class EntryPointLambda", StringComparison.Ordinal))
+            .And.Contain("AcmeEnvironments.Configure();").And.Contain("/acme/${env:STAGE}/orders");
+        streaming["EntryPointLambdaStreaming.cs"].Should().Contain("public sealed class EntryPointLambdaStreaming : EntryPointLambda")
+            .And.Contain("protected override bool ResponseStreaming => true;")
+            .And.Contain("Orders::Orders.EntryPointLambdaStreaming::HttpApiV2HandlerAsync")
+            .And.NotContain("AcmeEnvironments").And.NotContain("AddAwsSystemsManagerParameterStore");
+    }
+
+    [Fact]
     public void ContainerJob_ServesHealthInProcessWithoutSystemdOnThePortFromTheEnvironment()
     {
         var files = Render(new ApplicationSpec(ApplicationKind.Job, "Orders") { Container = true }, Extras);

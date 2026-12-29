@@ -39,6 +39,9 @@ public sealed record ApplicationSpec(ApplicationKind Kind, string Name, bool Swa
     /// <summary>Whether to generate an API Gateway Lambda handler for an API.</summary>
     public bool ApiLambda { get; init; }
 
+    /// <summary>Whether to generate a second Lambda entry point for response streaming. Requires <see cref="ApiLambda"/>.</summary>
+    public bool ResponseStreaming { get; init; }
+
     /// <summary>Whether to generate a scheduled Lambda handler for a job.</summary>
     public bool EventLambda { get; init; }
 

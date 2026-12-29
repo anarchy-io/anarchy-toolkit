@@ -105,11 +105,12 @@ public class ApplicationTemplatesTest
 
         var files = ApplicationTemplates.Render(context);
 
-        files.Should().ContainKeys("EntryPoint.cs", "EntryPointLambda.cs", "Composition/Startup.cs");
+        files.Should().ContainKeys("EntryPoint.cs", "EntryPointLambda.cs", "Composition/Startup.cs").And.NotContainKey("EntryPointLambdaStreaming.cs");
         files["EntryPoint.cs"].Should().Contain("RUNTIME_HOST");
-        files["EntryPointLambda.cs"].Should().Contain("AwsWebAppMultiTriggerEntryPointBase<Startup>").And.Contain("using Anarchy.Toolkit.Runtime.Web.Aws;");
+        files["EntryPointLambda.cs"].Should().Contain("public sealed class EntryPointLambda : AwsWebAppMultiTriggerEntryPointBase<Startup>")
+            .And.Contain("using Anarchy.Toolkit.Runtime.Web.Aws;");
         ApplicationTemplates.Render(context with { App = app with { Container = false, ApiLambda = false } })
-            .Should().NotContainKey("EntryPointLambda.cs");
+            .Should().NotContainKeys("EntryPointLambda.cs", "EntryPointLambdaStreaming.cs");
     }
 
     [Theory]

@@ -59,6 +59,11 @@ public static partial class ApplicationScaffolder
             return "API Gateway Lambda is only available for APIs.";
         }
 
+        if (app.ResponseStreaming && !app.ApiLambda)
+        {
+            return "Response streaming requires an API Gateway Lambda entry point.";
+        }
+
         if (app.EventLambda && app.Kind != ApplicationKind.Job)
         {
             return "Event Lambda is only available for jobs.";

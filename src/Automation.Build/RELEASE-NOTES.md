@@ -1,5 +1,10 @@
 ## Releases
 
+### 9.2.0
+
+- feat(Automation): Generate an opt-in response-streaming Lambda entry point
+  > `ApplicationSpec.ResponseStreaming` adds `EntryPointLambdaStreaming`, a subclass of the generated `EntryPointLambda`, so preset hooks and configuration sources are inherited instead of copied. It requires `ApiLambda`; without the option the generated files are unchanged.
+
 ### 9.1.0
 
 - Launch background mock servers on Windows and verify process identity before signaling. Linux checks use the boot ID and process start ticks across invocations.

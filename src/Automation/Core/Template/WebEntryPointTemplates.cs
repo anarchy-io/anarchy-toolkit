@@ -4,7 +4,7 @@ namespace Anarchy.Toolkit.Automation.Core.Template;
 
 /// <summary>
 /// The single process entry point of web applications, which runs the local or the container host depending on
-/// <c>RUNTIME_HOST</c> (<c>WebAppEntryPoint.Run</c>), and their optional Lambda entry point.
+/// <c>RUNTIME_HOST</c> (<c>WebAppEntryPoint.Run</c>), and the optional Lambda entry points.
 /// </summary>
 internal static class WebEntryPointTemplates
 {
@@ -26,8 +26,16 @@ internal static class WebEntryPointTemplates
                 ["Namespace"] = context.Namespace,
                 ["Usings"] = PresetRendering.EntryPointUsings(context),
                 ["Startup"] = context.StartupName,
+                ["Sealed"] = context.App.ResponseStreaming ? "" : "sealed ",
                 ["Body"] = LambdaBody(context)
             });
+            if (context.App.ResponseStreaming)
+            {
+                files["EntryPointLambdaStreaming.cs"] = TemplateFiles.Render("Web/EntryPointLambdaStreaming.cs", new Dictionary<string, string>
+                {
+                    ["Namespace"] = context.Namespace
+                });
+            }
         }
 
         return files;

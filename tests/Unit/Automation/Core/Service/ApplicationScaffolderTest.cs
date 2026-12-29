@@ -193,6 +193,15 @@ public class ApplicationScaffolderTest
     }
 
     [Fact]
+    public void Validate_ApiWithResponseStreaming_RequiresAnApiLambda()
+    {
+        var app = Application(ApplicationKind.Api) with { ResponseStreaming = true };
+
+        ApplicationScaffolder.Validate(SolutionLayout.Default, app, []).Should().Contain("requires an API Gateway Lambda");
+        ApplicationScaffolder.Validate(SolutionLayout.Default, app with { ApiLambda = true }, []).Should().BeNull();
+    }
+
+    [Fact]
     public void Create_Cli_WritesTheApplicationWithoutSharedAuthOrSettings()
     {
         var root = Directory.CreateTempSubdirectory("cli-scaffold-").FullName;
