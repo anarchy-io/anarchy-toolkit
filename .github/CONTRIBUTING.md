@@ -113,6 +113,7 @@ Changing any public automation in-code default is a breaking change, even if oth
 ### Commit, generate notes, validate
 
 - Commit the implementation and planned versions first (provisionally for agents). Use `make release_notes RELEASE_BASE=<base-commit>` to add a missing entry under `## Releases` in each affected package's `RELEASE-NOTES.md`, including dependents. Review the generated content for the current version and complete branch impact; the generator leaves existing entries untouched, so update owned release-note text when needed.
+- NuGet allows at most 35,000 characters in a package's `ReleaseNotes` metadata. [`Directory.Build.props`](../Directory.Build.props) reads the entire `RELEASE-NOTES.md` into `PackageReleaseNotes`, so count the whole file, including historical entries and Markdown markup. When it approaches the limit, replace older entries with a link to their archived history and leave room for future releases.
 - Fold release-note changes into the appropriate commits. The final validation includes `ValidateLocalRelease --ReleaseBase <base-commit>` in the shared build invocation, or `make validate_release RELEASE_BASE=<base-commit>` once. This validates current project versions; the notes generator reads committed history. Do not require release validation before every provisional commit and again after each note.
 - Fold remaining owned fixes safely, preserve the validated final tree, and report checks accurately. All final release gates must pass before submission; provisional commits do not bypass them.
 
