@@ -64,11 +64,16 @@ The filter is registered during host initialization; the middleware runs when th
 
 Override `ResponseStreaming` to return `true` and the response is written to the Lambda response stream as the
 application flushes it (for example NDJSON, one item per `FlushAsync`), instead of being buffered; the handler returns
-`null`. The setting applies to the whole function, not to a route: deploy a streaming route as its own function from the
-same assembly, with a second entry point class.
+`null`. The setting applies to the whole function. Deploy `EntryPointLambda` for buffered responses and
+`EntryPointLambdaStreaming` for streamed responses as two separate functions from the same API assembly. For a
+streaming function URL, use `MyApi::MyApi.EntryPointLambdaStreaming::HttpApiV2HandlerAsync` as the second handler string.
+
+Generate both entry points with `anarchy-toolkit scaffold api MyApi --lambda-api --response-streaming`. In an existing
+application using `AwsWebAppMultiTriggerEntryPointBase<TStartup>`, remove `sealed` from `EntryPointLambda` and add
+the subclass below. It inherits the buffered entry point's host-builder hooks and configuration sources.
 
 ```csharp
-public sealed class EntryPointLambdaStreaming : AwsWebAppMultiTriggerEntryPointBase<Startup>
+public sealed class EntryPointLambdaStreaming : EntryPointLambda
 {
     protected override bool ResponseStreaming => true;
 }
