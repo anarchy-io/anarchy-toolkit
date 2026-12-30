@@ -515,6 +515,21 @@ public class AwsMessageBrokerPublisherBaseTest
         afterCallbacks.Should().Equal(false);
     }
 
+    [Fact]
+    public async Task PublishAsync_WhenTheBeforeCallbackThrowsARejection_CountsTheWholeUnsentChunkAsFailed()
+    {
+        using var telemetry = new TestTelemetry();
+        var rejection = new MessageBatchEntriesRejectedException([new RejectedBatchEntry(0, "InternalError", null)]);
+        var publisher = new Publisher(telemetry.Telemetry);
+
+        var act = () => publisher.PublishAsync(Messages("one", "two"), (_, _) => Task.FromException(rejection), null,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        (await act.Should().ThrowAsync<MessageBatchPublishException>()).Which.FailedMessageCount.Should().Be(2);
+        SumTotalCount(telemetry, success: true).Should().Be(0);
+        SumTotalCount(telemetry, success: false).Should().Be(2);
+    }
+
     [Theory]
     [InlineData(false, false, 2)]
     [InlineData(false, true, 1)]

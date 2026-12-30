@@ -3,6 +3,7 @@ using Amazon.SQS.Model;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Entity.Configuration.Amazon;
+using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher.Exceptions;
 
 namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher;
 
@@ -42,9 +43,18 @@ public class SqsMessageBrokerPublisher(
     }
 
     /// <inheritdoc/>
+    /// <exception cref="MessageBatchEntriesRejectedException">AWS rejected one or more entries of the batch.</exception>
     protected override async Task SendBatchRequestAsync(SendMessageBatchRequest batchRequest,
                                                         CancellationToken cancellationToken)
     {
-        await clientSqs.SendMessageBatchAsync(batchRequest, cancellationToken);
+        var response = await clientSqs.SendMessageBatchAsync(batchRequest, cancellationToken);
+
+        if (response.Failed is { Count: > 0 } failed)
+        {
+            throw new MessageBatchEntriesRejectedException(
+                [.. failed.Select(entry => new RejectedBatchEntry(
+                    batchRequest.Entries.FindIndex(sent => sent.Id == entry.Id), entry.Code, entry.Message))],
+                batchRequest.QueueUrl);
+        }
     }
 }
