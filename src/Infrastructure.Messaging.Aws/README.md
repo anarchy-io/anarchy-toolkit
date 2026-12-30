@@ -38,8 +38,19 @@ AWS publishers notify the completion callback once for each completed chunk. A c
 send outcome. The existing `PublishAsync` passes the caller's token and reports callback-only failure as a
 `MessageBatchPublishException` with `FailedMessageCount` equal to zero. On the concrete AWS publishers, opt into
 `PublishWithDistinctCallbackErrorsAsync` to receive `MessageBatchCallbackException` for that case instead. Avoid
-republishing a chunk because its notification failed. These outcomes are per request: neither method checks individual
-SNS/SQS batch response entries, and with `continueOnFailure: false` later chunks may not have been attempted.
+republishing a chunk because its notification failed. With `continueOnFailure: false`, later chunks may not have been
+attempted.
+
+### Rejected batch entries
+
+AWS can accept a batch request and still reject some of its entries. Every batch method then throws
+`MessageBatchPublishException`, whose inner exception is a `MessageBatchEntriesRejectedException` listing the index in
+the chunk, AWS error code and message of each rejected entry (inside an `AggregateException` when callbacks failed too).
+When several chunks fail, the inner exception is the last failure and the log has every one. `FailedMessageCount` and the
+metrics count only the rejected entries as failed.
+
+The completion callback receives `false` for a partly rejected chunk, although its other messages were delivered.
+Publishing the chunk again, as an outbox relay does, delivers those a second time: consumers must tolerate redelivery.
 
 ### Compressed messages
 

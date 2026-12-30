@@ -3,6 +3,7 @@ using Amazon.SimpleNotificationService.Model;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Service.MessageBroker;
 using Anarchy.Toolkit.Core.Telemetry;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Entity.Configuration.Amazon;
+using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher.Exceptions;
 
 namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher;
 
@@ -42,9 +43,18 @@ public class SnsMessageBrokerPublisher(
     }
 
     /// <inheritdoc/>
+    /// <exception cref="MessageBatchEntriesRejectedException">AWS rejected one or more entries of the batch.</exception>
     protected override async Task SendBatchRequestAsync(PublishBatchRequest batchRequest,
                                                         CancellationToken cancellationToken)
     {
-        await clientSns.PublishBatchAsync(batchRequest, cancellationToken);
+        var response = await clientSns.PublishBatchAsync(batchRequest, cancellationToken);
+
+        if (response.Failed is { Count: > 0 } failed)
+        {
+            throw new MessageBatchEntriesRejectedException(
+                [.. failed.Select(entry => new RejectedBatchEntry(
+                    batchRequest.PublishBatchRequestEntries.FindIndex(sent => sent.Id == entry.Id), entry.Code, entry.Message))],
+                batchRequest.TopicArn);
+        }
     }
 }

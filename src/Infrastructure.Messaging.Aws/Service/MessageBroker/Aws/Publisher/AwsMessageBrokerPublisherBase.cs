@@ -65,8 +65,11 @@ public interface IAwsMessageBrokerPublisher<TRequest> : IMessageBrokerPublisher;
 /// the send failures before the callback failures.
 /// </para>
 /// <para>
-/// Note: only the request-level call is checked; partial failures reported inside a successful AWS batch response
-/// are not inspected.
+/// AWS can answer a batch request successfully and still reject some of its entries. Such a chunk fails with a
+/// <see cref="MessageBatchEntriesRejectedException"/>, which becomes the inner exception like any other send failure. Only
+/// the rejected entries count as failed; the rest of the chunk counts as published. The "after" callback still receives
+/// <see langword="false"/> for the whole chunk, so publishing it again redelivers the accepted messages: consumers must
+/// tolerate duplicates.
 /// </para>
 /// </remarks>
 /// <typeparam name="TRequest">The AWS single-message request type.</typeparam>
@@ -268,6 +271,8 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
             {
                 var chunkTimer = Stopwatch.StartNew();
                 Exception? publishFailure = null;
+                var failedCount = 0;
+                var sending = false;
 
                 try
                 {
@@ -283,6 +288,7 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
                         propagatedToken.ThrowIfCancellationRequested();
                     }
 
+                    sending = true;
                     await SendBatchRequestAsync(batchRequest, callerToken);
                 }
                 catch (OperationCanceledException) when (propagatedToken.IsCancellationRequested)
@@ -292,18 +298,22 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
                 catch (Exception ex)
                 {
                     publishFailure = ex;
+                    failedCount = sending && ex is MessageBatchEntriesRejectedException rejection
+                        ? rejection.FailedMessageCount
+                        : batch.Length;
                 }
+
+                totalPublished += batch.Length - failedCount;
+                totalFailed += failedCount;
 
                 if (publishFailure is null)
                 {
-                    totalPublished += batch.Length;
                     RecordChunkSuccess(caller, chunkTimer, requestType, batch);
                 }
                 else
                 {
-                    totalFailed += batch.Length;
                     publishFailures.Add(publishFailure);
-                    RecordChunkFailure(caller, chunkTimer, requestType, batch, publishFailure);
+                    RecordChunkFailure(caller, chunkTimer, requestType, batch.Length - failedCount, failedCount, publishFailure);
                 }
 
                 if (chunkCallbackAfterAsync != null)
@@ -387,15 +397,23 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
         CallSite caller,
         Stopwatch chunkTimer,
         string requestType,
-        OutboundMessage[] batch,
+        int publishedCount,
+        int failedCount,
         Exception ex)
     {
-        RecordMetrics($"{caller.ToMetricPrefix()}.chunk", chunkTimer.Elapsed, batch.Length, false);
+        var prefix = $"{caller.ToMetricPrefix()}.chunk";
+        RecordMetrics(prefix, chunkTimer.Elapsed, failedCount, false);
+
+        if (publishedCount > 0)
+        {
+            telemetry.IncrementCounter($"{prefix}.execution_count", publishedCount,
+                new KeyValuePair<string, object?>("success", true));
+        }
 
         telemetry.Log(LogLevel.Error, caller, ex,
             "Failed to publish outbound message batch for request_type {RequestType} with message_count {MessageCount}",
             requestType,
-            batch.Length);
+            failedCount);
     }
 
     private void RecordFinalMetrics(
@@ -441,6 +459,9 @@ public abstract class AwsMessageBrokerPublisherBase<TRequest, TBatchRequest>(
     /// </summary>
     /// <param name="batchRequest">The batch request built from a chunk of outbound messages.</param>
     /// <param name="cancellationToken">Token to cancel the call.</param>
-    /// <returns>A task that completes when AWS has responded to the batch request.</returns>
+    /// <returns>A task that completes when AWS has accepted every entry of the batch request.</returns>
+    /// <exception cref="MessageBatchEntriesRejectedException">
+    /// AWS rejected one or more entries. Implementations throw it so only those entries count as failed.
+    /// </exception>
     protected abstract Task SendBatchRequestAsync(TBatchRequest batchRequest, CancellationToken cancellationToken);
 }
