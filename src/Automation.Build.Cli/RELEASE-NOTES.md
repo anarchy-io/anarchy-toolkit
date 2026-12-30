@@ -1,5 +1,18 @@
 ## Releases
 
+### 9.4.0
+
+- fix(Infrastructure.Messaging.Aws): Deliver compressed message bodies exactly as published
+  > Messages over the size limit were JSON-encoded before compression, so consumers received them quoted and escaped. The body is now compressed unchanged. **Consumers that decode the body a second time to work around this must stop.** `AwsCloudEventMapper` still reads the old encoding.
+  >
+  > Compressed messages were also sent with an empty body, which AWS does not accept. They now carry the SHA-256 of the original body: a constant would make content-based deduplication on FIFO destinations drop distinct messages. Oversized CloudEvents are therefore sent compressed instead of failing with `AwsCloudEventEmptyBodyException`.
+- feat(Infrastructure.Messaging.Aws): Fail a batch publish when AWS rejects entries
+  > AWS can answer a batch request successfully and still reject some entries. Those were counted as published, so outbox relays marked lost messages as sent. **A batch publish that used to complete silently now throws** `MessageBatchPublishException`, whose inner `MessageBatchEntriesRejectedException` lists the index, code and message of each rejected entry.
+  >
+  > Only the rejected entries count as failed. The after-chunk callback receives `false` for a partly rejected chunk, so publishing it again redelivers the accepted messages: consumers must tolerate duplicates.
+- chore(release): Bump the dependents of the AWS messaging package
+  > `Runtime.Aws` and `Testing.Aws` depend on `Infrastructure.Messaging.Aws` 4.5.0. `Automation.Build.Cli` writes the version of `Runtime.Aws` into the projects it generates, so they get the messaging fixes too.
+
 ### 9.3.0
 
 - feat(Automation): Generate test projects that run their tests
