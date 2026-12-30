@@ -36,7 +36,7 @@ public class SnsMessageBrokerPublisherTest
         await publisher.PublishAsync(new OutboundMessage("id", "orders", body), TestContext.Current.CancellationToken);
 
         var sent = client.PublishRequests.Single();
-        sent.Message.Should().BeEmpty();
+        sent.Message.Should().NotBeEmpty().And.NotBe(body);
         sent.MessageAttributes.Should().ContainKey("CompressionData");
         sent.MessageAttributes["padding"].StringValue.Should().HaveLength(200);
     }

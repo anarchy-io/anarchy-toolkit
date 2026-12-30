@@ -150,20 +150,42 @@ public class AwsCloudEventMapperTest : TestCaseBase
     }
 
     [Fact]
-    public void Requests_WhenBuilderCompressesAndProducesEmptyBody_RejectBothTransports()
+    public void Requests_WhenTheBuilderCompresses_RoundTripTheEventOnBothTransports()
     {
         var cloudEvent = Event();
         cloudEvent.Data = new JObject { ["description"] = new string('a', 300_000) };
         var metadata = Metadata("orders.fifo");
-        var sqs = () => AwsCloudEventMapper.ToSqsRequest(cloudEvent, metadata, new SqsAwsPublisherRequestBuilder(Options));
-        var sns = () => AwsCloudEventMapper.ToSnsRequest(cloudEvent, metadata, new SnsAwsPublisherRequestBuilder(Options));
 
-        sqs.Should().Throw<AwsCloudEventEmptyBodyException>().Which.Transport.Should().Be("SQS");
-        sns.Should().Throw<AwsCloudEventEmptyBodyException>().Which.Transport.Should().Be("SNS");
+        var sqs = AwsCloudEventMapper.ToSqsRequest(cloudEvent, metadata, new SqsAwsPublisherRequestBuilder(Options));
+        var sns = AwsCloudEventMapper.ToSnsRequest(cloudEvent, metadata, new SnsAwsPublisherRequestBuilder(Options));
+        var notification = new JObject
+        {
+            ["Type"] = "Notification",
+            ["MessageId"] = "sns-id",
+            ["TopicArn"] = sns.TopicArn,
+            ["Message"] = sns.Message,
+            ["MessageAttributes"] = new JObject(sns.MessageAttributes.Select(pair => new JProperty(pair.Key, new JObject
+            {
+                ["Type"] = pair.Value.DataType,
+                ["Value"] = pair.Value.StringValue ?? Convert.ToBase64String(pair.Value.BinaryValue.ToArray())
+            })))
+        };
+
+        sqs.MessageAttributes.Should().ContainKey("CompressionData");
+        sns.MessageAttributes.Should().ContainKey("CompressionData");
+        CloudEvent[] received = [
+            AwsCloudEventMapper.FromSqs(LambdaRecord(sqs)).CloudEvent,
+            AwsCloudEventMapper.FromSnsNotification(notification.ToString()).CloudEvent
+        ];
+        foreach (var result in received)
+        {
+            result.Id.Should().Be(cloudEvent.Id);
+            JToken.DeepEquals((JToken)result.Data!, (JToken)cloudEvent.Data).Should().BeTrue();
+        }
     }
 
     [Fact]
-    public void Sqs_WhenReceivedCompressed_DecodesEventAndPreservesMetadata()
+    public void Sqs_WhenReceivedCompressedByAnOlderPublisher_DecodesEventAndPreservesMetadata()
     {
         var request = AwsCloudEventMapper.ToSqsRequest(Event(), Metadata("orders.fifo"),
             new SqsAwsPublisherRequestBuilder(Options));

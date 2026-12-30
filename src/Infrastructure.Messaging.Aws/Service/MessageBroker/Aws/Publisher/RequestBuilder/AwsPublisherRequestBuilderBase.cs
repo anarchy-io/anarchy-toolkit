@@ -3,6 +3,8 @@ using Anarchy.Toolkit.Core.Messaging.Abstractions.Entity.MessageBroker;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Helpers.Compression;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher.RequestBuilder.Exceptions;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.ValueSet.MessageBroker;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher.RequestBuilder;
 
@@ -22,8 +24,9 @@ namespace Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws
 ///   and the deduplication id.</description></item>
 ///   <item><description>Convert all message attributes to string attributes.</description></item>
 ///   <item><description>If body plus attributes is below <see cref="AwsMessageMaxSize"/>, send the body as is.
-///   Otherwise compress the JSON-serialized body into a binary <c>CompressionData</c> attribute, add a
-///   <c>CompressionType</c> attribute and send an empty body. Consumers can restore it with
+///   Otherwise compress the body, unchanged, into a binary <c>CompressionData</c> attribute, add a
+///   <c>CompressionType</c> attribute and send the SHA-256 of the original body as the body: AWS rejects empty bodies,
+///   and content-based deduplication on FIFO destinations only looks at the body. Consumers can restore it with
 ///   <see cref="Anarchy.Toolkit.Infrastructure.Messaging.Aws.Helpers.MessageBroker.InboundMessageMapper"/>.</description></item>
 /// </list>
 /// </remarks>
@@ -71,7 +74,7 @@ public abstract class AwsPublisherRequestBuilderBase<TRequest, TBatchRequest, TA
 
     /// <summary>Sets the message body on the request.</summary>
     /// <param name="request">The request to modify.</param>
-    /// <param name="body">The body (empty when the payload was moved to a compressed attribute).</param>
+    /// <param name="body">The body (the SHA-256 of the payload when it was moved to a compressed attribute).</param>
     protected abstract void SetMessage(TRequest request, string body);
 
     /// <summary>Sets FIFO properties on the request.</summary>
@@ -121,35 +124,7 @@ public abstract class AwsPublisherRequestBuilderBase<TRequest, TBatchRequest, TA
     {
         var result = CreateEmptyRequest();
 
-        SetDestination(result, BuildDestinationAddress(message.Destination));
-
-        if (message.Destination.IsFifo())
-        {
-            SetFifoProps(result, message.PartitionKey, message.DeduplicationId);
-        }
-
-        var resultAttributes = ConvertAttributes(message);
-
-        if (CalculateRequestSizeBytes(message.Message, resultAttributes) < AwsMessageMaxSize)
-        {
-            SetMessage(result, message.Message);
-        }
-        else
-        {
-            if (compressionMethod == CompressionType.Uncompressed)
-            {
-                throw new UncompressedMessageTooLargeException(AwsMessageMaxSize);
-            }
-
-            resultAttributes["CompressionType"] = AwsAttribute(compressionMethod.ToDescription());
-            resultAttributes["CompressionData"] = AwsAttribute(
-                CompressionHelper.CompressFromUtf8(message.Message.ToJson(), compressionMethod)
-            );
-
-            SetMessage(result, string.Empty);
-        }
-
-        SetAttributes(result, resultAttributes);
+        PopulateRequestFromMessage(result, message);
 
         return result;
     }
@@ -194,10 +169,11 @@ public abstract class AwsPublisherRequestBuilderBase<TRequest, TBatchRequest, TA
 
             resultAttributes["CompressionType"] = AwsAttribute(compressionMethod.ToDescription());
             resultAttributes["CompressionData"] = AwsAttribute(
-                CompressionHelper.CompressFromUtf8(message.Message.ToJson(), compressionMethod)
+                CompressionHelper.CompressFromUtf8(message.Message, compressionMethod)
             );
 
-            SetMessage(request, string.Empty);
+            // Not a constant: content-based deduplication hashes only the body, so distinct messages would be dropped
+            SetMessage(request, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(message.Message))));
         }
 
         SetAttributes(request, resultAttributes);
