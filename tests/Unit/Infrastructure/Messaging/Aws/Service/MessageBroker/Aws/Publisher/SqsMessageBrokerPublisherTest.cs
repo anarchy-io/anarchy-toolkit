@@ -36,7 +36,7 @@ public class SqsMessageBrokerPublisherTest
         await publisher.PublishAsync(new OutboundMessage("id", "orders", body), TestContext.Current.CancellationToken);
 
         var sent = client.SendRequests.Single();
-        sent.MessageBody.Should().BeEmpty();
+        sent.MessageBody.Should().NotBeEmpty().And.NotBe(body);
         sent.MessageAttributes.Should().ContainKey("CompressionData");
         sent.MessageAttributes["padding"].StringValue.Should().HaveLength(200);
     }

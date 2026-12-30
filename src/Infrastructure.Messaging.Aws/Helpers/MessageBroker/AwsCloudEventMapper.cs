@@ -32,7 +32,7 @@ public static class AwsCloudEventMapper
     /// <param name="message">Outbound destination, identity, FIFO fields and message attributes.</param>
     /// <param name="builder">The configured SQS request builder.</param>
     /// <returns>A request ready to send to SQS.</returns>
-    /// <exception cref="AwsCloudEventEmptyBodyException">The builder produced an empty body, for example after compression.</exception>
+    /// <exception cref="AwsCloudEventEmptyBodyException">The builder produced an empty body.</exception>
     public static SendMessageRequest ToSqsRequest(CloudEvent cloudEvent, OutboundMessage message,
                                                    SqsAwsPublisherRequestBuilder builder)
     {
@@ -55,7 +55,7 @@ public static class AwsCloudEventMapper
     /// <param name="message">Outbound destination, identity, FIFO fields and message attributes.</param>
     /// <param name="builder">The configured SNS request builder.</param>
     /// <returns>A request ready to publish to SNS.</returns>
-    /// <exception cref="AwsCloudEventEmptyBodyException">The builder produced an empty body, for example after compression.</exception>
+    /// <exception cref="AwsCloudEventEmptyBodyException">The builder produced an empty body.</exception>
     public static PublishRequest ToSnsRequest(CloudEvent cloudEvent, OutboundMessage message,
                                               SnsAwsPublisherRequestBuilder builder)
     {
@@ -272,7 +272,7 @@ public static class AwsCloudEventMapper
         }, StringComparer.Ordinal)
     };
 
-    // The existing publisher compresses a JSON-serialized string rather than the string itself.
+    // Publishers up to 4.4.1 compressed a JSON-serialized string rather than the string itself.
     private static string StructuredBody(string body, Dictionary<string, SQSEvent.MessageAttribute>? attributes)
     {
         if (attributes?.ContainsKey("CompressionData") == true &&

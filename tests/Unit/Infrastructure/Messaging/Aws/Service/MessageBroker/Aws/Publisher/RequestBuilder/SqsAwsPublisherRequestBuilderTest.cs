@@ -1,10 +1,13 @@
+using Amazon.Lambda.SQSEvents;
 using Anarchy.Toolkit.Core.Extensions.System;
 using Anarchy.Toolkit.Core.Helpers.Dates;
 using Anarchy.Toolkit.Core.Messaging.Abstractions.Entity.MessageBroker;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Entity.Configuration.Amazon;
+using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Helpers.MessageBroker;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.Service.MessageBroker.Aws.Publisher.RequestBuilder;
 using Anarchy.Toolkit.Infrastructure.Messaging.Aws.ValueSet.MessageBroker;
 using Anarchy.Toolkit.Testing;
+using Anarchy.Toolkit.Testing.Aws.Fixture;
 using Anarchy.Toolkit.Testing.Helpers.Tests;
 using AwesomeAssertions;
 
@@ -119,7 +122,7 @@ public class SqsAwsPublisherRequestBuilderTest : TestCaseBase
         var result = sut.FromOutboundMessage(fixtureOutbound);
 
         // Assert
-        result.MessageBody.Should().BeEmpty("large messages are moved into CompressionData");
+        result.MessageBody.Should().HaveLength(64, "AWS rejects empty bodies, so the SHA-256 of the payload is sent");
         result.MessageAttributes.Should().ContainKey("Existing");
         result.MessageAttributes.Should().ContainKey("CompressionType");
         result.MessageAttributes.Should().ContainKey("CompressionData");
@@ -187,5 +190,46 @@ public class SqsAwsPublisherRequestBuilderTest : TestCaseBase
         // Assert
         result.QueueUrl.Should().Contain(destination);
         result.Entries.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData(CompressionType.Gzip, false)]
+    [InlineData(CompressionType.Gzip, true)]
+    [InlineData(CompressionType.Zlib, false)]
+    [InlineData(CompressionType.Zlib, true)]
+    public void FromOutboundMessage_WhenCompressed_RoundTripsTheOriginalBody(CompressionType compression, bool batch)
+    {
+        var body = $"{{\"data\":\"{new string('é', 200_000)}\"}}";
+        var outbound = new OutboundMessage(TestHelper.RandomId(), "large", body);
+        var sut = new SqsAwsPublisherRequestBuilder(FixtureOptions, compression);
+
+        var (sentBody, attributes) = batch
+            ? sut.FromOutboundMessage([outbound]).Entries.Select(entry => (entry.MessageBody, entry.MessageAttributes)).Single()
+            : (sut.FromOutboundMessage(outbound).MessageBody, sut.FromOutboundMessage(outbound).MessageAttributes);
+
+        var received = SqsMessageFixture.BaseMessage(withRandomAttributes: false);
+        received.Body = sentBody;
+        received.MessageAttributes = attributes.ToDictionary(pair => pair.Key, pair => new SQSEvent.MessageAttribute
+        {
+            DataType = pair.Value.DataType,
+            StringValue = pair.Value.StringValue,
+            BinaryValue = pair.Value.BinaryValue
+        });
+
+        var result = InboundMessageMapper.FromSqs(received);
+
+        attributes.Should().ContainKey("CompressionData");
+        result.Message.Should().Be(body);
+    }
+
+    [Fact]
+    public void FromOutboundMessage_WhenCompressed_SendsADistinctBodyPerContentForContentBasedDeduplication()
+    {
+        var first = new OutboundMessage(TestHelper.RandomId(), "large.fifo", new string('a', 300_000), "group");
+        var second = new OutboundMessage(TestHelper.RandomId(), "large.fifo", new string('b', 300_000), "group");
+
+        var bodies = Sut().FromOutboundMessage([first, second, first]).Entries.Select(entry => entry.MessageBody).ToArray();
+
+        bodies[0].Should().NotBe(bodies[1]).And.Be(bodies[2]);
     }
 }
